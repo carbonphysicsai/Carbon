@@ -1,0 +1,27 @@
+name: Carbon hygiene
+
+# Repository hygiene ratchet (owner REPO-SPLIT-OVERNIGHT, Wave 0): fails only on NEW Business files, new large or
+# binary blobs, new top-level carbon packages or new core -> challenge imports (tests/ci/hygiene_baseline.json).
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    name: Hygiene ratchet
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pytest only, at the uv.lock pin (the ratchet imports no Carbon module)
+        run: python -m pip install "pytest==9.1.1"
+      - name: Ratchet
+        run: python -m pytest tests/ci/test_architecture_boundaries.py -v --confcutdir=tests/ci -p no:cacheprovider
