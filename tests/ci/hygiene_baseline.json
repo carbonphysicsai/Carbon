@@ -22,7 +22,6 @@
   ],
   "business_files": [
     "Business/Business_Canon.md",
-    "Business/Business_Plan.md",
     "Business/Carbon_Fit/workbench/Carbon_Client_Intake_Preview.html",
     "Business/Carbon_Fit/workbench/Carbon_Client_Pilot_Designer_Preview.html",
     "Business/Carbon_Fit/workbench/Carbon_Opportunity_Workbench.html",
@@ -294,9 +293,6 @@
     "Business/Carbon_Fit/workbench/tools/team_staff_directory.cjs",
     "Business/Commercial_Operating_Model.md",
     "Business/Design_Questions.md",
-    "Business/Financial_Engine.md",
-    "Business/Go_To_Market.md",
-    "Business/Investor_Positioning_and_Market.md",
     "Business/LICENSE",
     "Business/Product_and_Revenue_Architecture.md",
     "Business/README.md",
