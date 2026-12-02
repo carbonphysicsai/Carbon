@@ -67,6 +67,7 @@ from carbon.transport.models import digest
 from .core import Q12, RewardFailure
 from .ledger import encode
 from .waterfall import (
+    WATERFALL_LOYALTY_ROUTE,
     WATERFALL_ROUTE,
     HoldBonusLedger,
     WaterfallEpochObservation,
@@ -650,6 +651,7 @@ class TestnetWinnerIntentIssuer:
                     owner_hotkeys=obs.owner_hotkeys,
                     publisher_hotkey=self.authorization.publisher_hotkey,
                     canary_hotkeys=canary_hotkeys,
+                    miner_etao_bps=obs.miner_etao_bps,
                 )
                 if observe_waterfall and self.hold_ledger is not None:
                     with self.hold_ledger.batch():
@@ -667,6 +669,16 @@ class TestnetWinnerIntentIssuer:
                         self.hold_ledger.record_epoch_emission(
                             epoch, obs.epoch_miner_emission_rao
                         )
+                        if (
+                            self.policy.waterfall.treasury_sinks
+                            or self.policy.waterfall.has_loyalty_rung
+                            or obs.miner_etao_bps is not None
+                        ):
+                            self.hold_ledger.record_epoch_context(
+                                epoch,
+                                obs.treasury_current_stake_rao or 0,
+                                obs.miner_etao_bps,
+                            )
                         if obs.settled_intent_epochs:
                             self.hold_ledger.record_settled_intents(
                                 obs.settled_intent_epochs
@@ -716,13 +728,23 @@ class TestnetWinnerIntentIssuer:
             _refuse("TARGETS_INCONSISTENT")
         return {"challenges": rows, "winners": winners_list, "burn": paid["burn"]}
 
+    def _expected_route(self):
+        if self.policy.waterfall is None:
+            return "DIRECT_WINNER_PLUS_BURN"
+        return (
+            WATERFALL_LOYALTY_ROUTE
+            if self.policy.waterfall.has_loyalty_rung
+            else WATERFALL_ROUTE
+        )
+
     def _body(self, snapshot, records, targets):
         waterfall_mode = self.policy.waterfall is not None
-        route = WATERFALL_ROUTE if waterfall_mode else "DIRECT_WINNER_PLUS_BURN"
+        route = self._expected_route()
         no_winner = (
             not targets["winners"]
             and not targets.get("hold_bonus")
             and not targets.get("treasury")
+            and not targets.get("loyalty")
             if waterfall_mode
             else not targets["winners"]
         )
@@ -787,11 +809,7 @@ class TestnetWinnerIntentIssuer:
         if row is None or row[0] != ref.digest or digest(row[1].encode()) != ref.digest:
             _refuse("UNKNOWN_OR_ALTERED_WINNER_INTENT")
         body = json.loads(row[1])
-        expected_route = (
-            WATERFALL_ROUTE
-            if self.policy.waterfall is not None
-            else "DIRECT_WINNER_PLUS_BURN"
-        )
+        expected_route = self._expected_route()
         if (
             body["context"] != asdict(snapshot.context)
             or body["policy_digest"] != self.authorization.policy_digest
@@ -1074,6 +1092,7 @@ def _settled_waterfall_intents(
             _refuse("CONFLICTING_DISPATCH_JOURNAL")
         if body.get("route", "DIRECT_WINNER_PLUS_BURN") not in (
             WATERFALL_ROUTE,
+            WATERFALL_LOYALTY_ROUTE,
             "DIRECT_WINNER_PLUS_BURN",
         ):
             _refuse("UNKNOWN_OR_ALTERED_WINNER_INTENT")
@@ -1118,6 +1137,7 @@ def _invoke_waterfall_chain_reader(
     coldkeys,
     treasury_coldkeys=(),
     cadence_blocks,
+    include_etao=False,
     chain_reader=None,
 ):
     """Execute the read-only Subtensor waterfall state read in a bounded worker thread
@@ -1140,10 +1160,13 @@ def _invoke_waterfall_chain_reader(
             "cadence_blocks": cadence_blocks,
         }
         sig = inspect.signature(chain_reader)
-        if "treasury_coldkeys" in sig.parameters or any(
+        accepts_var_kw = any(
             p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
-        ):
+        )
+        if "treasury_coldkeys" in sig.parameters or accepts_var_kw:
             kwargs["treasury_coldkeys"] = treasury_coldkeys
+        if include_etao and ("include_etao" in sig.parameters or accepts_var_kw):
+            kwargs["include_etao"] = True
         res = chain_reader(context, **kwargs)
         if inspect.isawaitable(res):
             return await res
@@ -1171,11 +1194,13 @@ def _build_cli_waterfall_observer(
     `weights preview` or `weights run` invocation."""
     wf = policy.waterfall
     sink_coldkeys = tuple(sorted({s.coldkey for s in wf.treasury_sinks}))
-    cache: dict[int, WaterfallEpochObservation] = {}
+    loyalty_sink_coldkeys = tuple(sorted({s.coldkey for s in wf.loyalty_sinks}))
+    cache: dict[tuple[int, str], WaterfallEpochObservation] = {}
 
     def _observe(snapshot, epoch):
-        if epoch in cache:
-            return cache[epoch]
+        cache_key = (epoch, snapshot.block_hash)
+        if cache_key in cache:
+            return cache[cache_key]
         already_settled = hold_ledger.settled_intent_epochs()
         candidate_intents = _settled_waterfall_intents(
             journal_path,
@@ -1201,6 +1226,7 @@ def _build_cli_waterfall_observer(
                 | candidate_recipient_cks
                 | participant_cks
                 | set(sink_coldkeys)
+                | set(loyalty_sink_coldkeys)
             )
         )
         state = _invoke_waterfall_chain_reader(
@@ -1210,6 +1236,7 @@ def _build_cli_waterfall_observer(
             coldkeys=query_coldkeys,
             treasury_coldkeys=sink_coldkeys,
             cadence_blocks=policy.cadence_blocks,
+            include_etao=(wf.challenge_pool_etao_anchor_bps is not None),
             chain_reader=chain_reader,
         )
         if type(state) is not dict:
@@ -1236,37 +1263,10 @@ def _build_cli_waterfall_observer(
         ):
             _refuse("WATERFALL_CHAIN_OBSERVATION_UNAVAILABLE")
 
-        settled = _settled_waterfall_intents(
-            journal_path,
-            asdict(snapshot.context),
-            epoch,
-            snapshot_finalized_block=snapshot.finalized_block,
-            cadence_blocks=policy.cadence_blocks,
-            last_epoch_block=last_epoch_block,
-            already_settled_epochs=already_settled,
-            check_maturity=True,
-        )
-        crown_credits: dict[str, tuple[int, str]] = {}
-        bonus_credits: dict[str, tuple[int, str]] = {}
-        for body in settled:
-            ep = body["epoch"]
-            ep_emission = hold_ledger.epoch_emission(ep)
-            if ep_emission is None:
-                ep_emission = live_emission_rao
-            targets = body.get("targets", {})
-            for holder, weight_q12 in targets.get("winners", ()):
-                delta_rao = (ep_emission * int(weight_q12)) // Q12
-                if delta_rao > 0:
-                    ck = holder["coldkey"]
-                    prev_delta = crown_credits[ck][0] if ck in crown_credits else 0
-                    crown_credits[ck] = (prev_delta + delta_rao, holder["hotkey"])
-            for holder, weight_q12 in targets.get("hold_bonus", ()):
-                delta_rao = (ep_emission * int(weight_q12)) // Q12
-                if delta_rao > 0:
-                    ck = holder["coldkey"]
-                    prev_delta = bonus_credits[ck][0] if ck in bonus_credits else 0
-                    bonus_credits[ck] = (prev_delta + delta_rao, holder["hotkey"])
-
+        # Once `epoch` has already been committed to `hold_ledger` by `issue()`, subsequent mid-epoch
+        # `preview()` / `resolve()` calls MUST reuse ALL committed economic inputs for `epoch`
+        # (`CRIT-03`/`M04`: credits, emission, treasury stake, eTAO split, and sampled coldkey stakes)
+        # while still rechecking current `owner_coldkey`, `owner_hotkeys`, and `snapshot.participants`.
         raw_treasury_stake = state.get("treasury_current_stake_rao")
         if type(raw_treasury_stake) is int and raw_treasury_stake >= 0:
             treasury_stake_rao = raw_treasury_stake
@@ -1276,21 +1276,74 @@ def _build_cli_waterfall_observer(
                 if sink_coldkeys
                 else 0
             )
+        raw_miner_etao_bps = state.get("miner_etao_bps")
+        miner_etao_bps = (
+            raw_miner_etao_bps
+            if type(raw_miner_etao_bps) is int and 1 <= raw_miner_etao_bps <= 10_000
+            else None
+        )
+        effective_emission_rao = live_emission_rao
+        effective_stakes = dict(staked_by_coldkey)
+
+        if hold_ledger.has_epoch_observation(epoch):
+            settled = []
+            crown_credits = hold_ledger.epoch_crown_credits(epoch)
+            bonus_credits = hold_ledger.epoch_bonus_credits(epoch)
+            committed_em = hold_ledger.epoch_emission(epoch)
+            if committed_em is not None:
+                effective_emission_rao = committed_em
+            committed_ctx = hold_ledger.epoch_context(epoch)
+            if committed_ctx is not None:
+                treasury_stake_rao, miner_etao_bps = committed_ctx
+            effective_stakes.update(hold_ledger.epoch_stakes(epoch))
+        else:
+            settled = _settled_waterfall_intents(
+                journal_path,
+                asdict(snapshot.context),
+                epoch,
+                snapshot_finalized_block=snapshot.finalized_block,
+                cadence_blocks=policy.cadence_blocks,
+                last_epoch_block=last_epoch_block,
+                already_settled_epochs=already_settled,
+                check_maturity=True,
+            )
+            crown_credits = {}
+            bonus_credits = {}
+            for body in settled:
+                ep = body["epoch"]
+                ep_emission = hold_ledger.epoch_emission(ep)
+                if ep_emission is None:
+                    ep_emission = live_emission_rao
+                targets = body.get("targets", {})
+                for holder, weight_q12 in targets.get("winners", ()):
+                    delta_rao = (ep_emission * int(weight_q12)) // Q12
+                    if delta_rao > 0:
+                        ck = holder["coldkey"]
+                        prev_delta = crown_credits[ck][0] if ck in crown_credits else 0
+                        crown_credits[ck] = (prev_delta + delta_rao, holder["hotkey"])
+                for holder, weight_q12 in targets.get("hold_bonus", ()):
+                    delta_rao = (ep_emission * int(weight_q12)) // Q12
+                    if delta_rao > 0:
+                        ck = holder["coldkey"]
+                        prev_delta = bonus_credits[ck][0] if ck in bonus_credits else 0
+                        bonus_credits[ck] = (prev_delta + delta_rao, holder["hotkey"])
+
         try:
             obs = WaterfallEpochObservation(
-                epoch_miner_emission_rao=live_emission_rao,
+                epoch_miner_emission_rao=effective_emission_rao,
                 treasury_current_stake_rao=treasury_stake_rao,
-                staked_by_coldkey=dict(staked_by_coldkey),
+                staked_by_coldkey=effective_stakes,
                 crown_credits_by_coldkey=crown_credits or None,
                 bonus_credits_by_coldkey=bonus_credits or None,
                 owner_coldkey=owner_coldkey,
                 owner_hotkeys=tuple(owner_hotkeys),
                 last_epoch_block=last_epoch_block,
                 settled_intent_epochs=tuple(body["epoch"] for body in settled),
+                miner_etao_bps=miner_etao_bps,
             )
         except Exception:  # noqa: BLE001 - closed observation validation error
             _refuse("WATERFALL_OBSERVATION_INVALID")
-        cache[epoch] = obs
+        cache[cache_key] = obs
         return obs
 
     return _observe

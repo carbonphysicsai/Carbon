@@ -167,11 +167,19 @@ def _holder_entries(entries, label):
 
 
 def _complete(targets, *, route="DIRECT_WINNER_PLUS_BURN"):
-    waterfall_mode = route == "WATERFALL_KING_BONUS_TREASURY_BURN"
+    waterfall_mode = route in (
+        "WATERFALL_KING_BONUS_TREASURY_BURN",
+        "WATERFALL_KING_BONUS_TREASURY_LOYALTY_BURN",
+    )
+    loyalty_mode = route == "WATERFALL_KING_BONUS_TREASURY_LOYALTY_BURN"
     expected_keys = (
-        {"challenges", "winners", "hold_bonus", "treasury", "burn"}
-        if waterfall_mode
-        else {"challenges", "winners", "burn"}
+        {"challenges", "winners", "hold_bonus", "treasury", "loyalty", "burn"}
+        if loyalty_mode
+        else (
+            {"challenges", "winners", "hold_bonus", "treasury", "burn"}
+            if waterfall_mode
+            else {"challenges", "winners", "burn"}
+        )
     )
     if type(targets) is not dict or set(targets) != expected_keys:
         raise PublicationFailure("MALFORMED_COMPLETE_TARGET")
@@ -222,8 +230,11 @@ def _complete(targets, *, route="DIRECT_WINNER_PLUS_BURN"):
         return aggregate
     bonus_map = _holder_entries(targets["hold_bonus"], "HOLD_BONUS")
     treasury_map = _holder_entries(targets["treasury"], "TREASURY")
+    loyalty_map = (
+        _holder_entries(targets["loyalty"], "LOYALTY") if loyalty_mode else {}
+    )
     combined = dict(aggregate)
-    for extra in (bonus_map, treasury_map):
+    for extra in (bonus_map, treasury_map, loyalty_map):
         for k, v in extra.items():
             combined[k] = combined.get(k, 0) + v
     if allocated > Q12 or _units(targets["burn"]) != Q12 - sum(combined.values()):

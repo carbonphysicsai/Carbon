@@ -373,6 +373,7 @@ async def read_waterfall_chain_state(
     coldkeys=(),
     treasury_coldkeys=(),
     cadence_blocks=360,
+    include_etao=False,
 ):
     """Read-only, genesis- and block-hash-pinned Subtensor observation for the 4-rung waterfall.
 
@@ -434,14 +435,7 @@ async def read_waterfall_chain_state(
                 [coldkey_list],
             )
 
-        (
-            graph,
-            owner_ck_raw,
-            owner_hk_raw,
-            owner_cut_raw,
-            last_epoch_block_raw,
-            stake_records,
-        ) = await asyncio.gather(
+        gather_tasks = [
             view.read("metagraph", netuid=context.netuid),
             sub.query(
                 "SubtensorModule",
@@ -463,7 +457,35 @@ async def read_waterfall_chain_state(
                 block_hash=digest,
             ),
             _stake_call(),
-        )
+        ]
+        if include_etao:
+            gather_tasks.extend(
+                [
+                    sub.query(
+                        "SubtensorModule",
+                        "SubnetEmissionWeights",
+                        [context.netuid],
+                        block_hash=digest,
+                    ),
+                    sub.query(
+                        "SubtensorModule",
+                        "PendingServerEmission",
+                        [context.netuid],
+                        block_hash=digest,
+                    ),
+                ]
+            )
+        gathered = await asyncio.gather(*gather_tasks)
+        (
+            graph,
+            owner_ck_raw,
+            owner_hk_raw,
+            owner_cut_raw,
+            last_epoch_block_raw,
+            stake_records,
+        ) = gathered[:6]
+        emission_weights_raw = gathered[6] if include_etao else None
+        pending_server_raw = gathered[7] if include_etao else None
         if owner_ck_raw is None or owner_hk_raw is None or last_epoch_block_raw is None:
             raise PublicationFailure("WATERFALL_CHAIN_OBSERVATION_UNAVAILABLE")
         owner_coldkey = _decode_ss58(owner_ck_raw, ss58_encode_fn)
@@ -489,6 +511,41 @@ async def read_waterfall_chain_state(
         cut_u16 = uint(0 if owner_cut_raw is None else owner_cut_raw, 65535)
         after_owner = alpha_out_per_block - (alpha_out_per_block * cut_u16) // 65535
         epoch_miner_emission_rao = (after_owner // 2) * cadence_blocks
+        miner_etao_bps = None
+        if include_etao:
+            if alpha_out_per_block <= 0:
+                raise PublicationFailure("WATERFALL_CHAIN_OBSERVATION_UNAVAILABLE")
+            # Subtensor v480+/v497 `emission_weights.rs` + `run_coinbase.rs`:
+            # `EMISSION_WEIGHT_ONE = u64::MAX` is the fixed denominator for all 5 slots
+            # `[burn, recycle, owner, validator, miner]` even when `SubnetGammaEmission > 0`.
+            emission_weight_one = (1 << 64) - 1
+            if isinstance(emission_weights_raw, (list, tuple)) and len(emission_weights_raw) == 5:
+                slots = [uint(x) for x in emission_weights_raw]
+                sum_slots = sum(slots)
+                miner_parts = slots[4]
+                if miner_parts <= 0 or sum_slots > emission_weight_one:
+                    raise PublicationFailure("WATERFALL_CHAIN_OBSERVATION_UNAVAILABLE")
+                per_block_miner_rao = (
+                    alpha_out_per_block * miner_parts
+                ) // emission_weight_one
+                elapsed_blocks = min(cadence_blocks, target_block - last_epoch_block)
+                remaining_blocks = cadence_blocks - elapsed_blocks
+                if pending_server_raw is not None:
+                    pending_server_rao = _rao_uint(pending_server_raw)
+                    epoch_miner_emission_rao = (
+                        pending_server_rao + per_block_miner_rao * remaining_blocks
+                    )
+                else:
+                    epoch_miner_emission_rao = per_block_miner_rao * cadence_blocks
+                if epoch_miner_emission_rao <= 0:
+                    raise PublicationFailure("WATERFALL_CHAIN_OBSERVATION_UNAVAILABLE")
+                miner_etao_bps = (
+                    miner_parts * 10_000 + emission_weight_one // 2
+                ) // emission_weight_one
+            else:
+                raise PublicationFailure("WATERFALL_CHAIN_OBSERVATION_UNAVAILABLE")
+            if not 1 <= miner_etao_bps <= 10_000:
+                raise PublicationFailure("WATERFALL_CHAIN_OBSERVATION_UNAVAILABLE")
 
         staked_by_coldkey = {ck: 0 for ck in coldkey_list}
         if coldkey_list:
@@ -528,7 +585,7 @@ async def read_waterfall_chain_state(
                 }
             )
         )
-        return {
+        out = {
             "block": target_block,
             "block_hash": digest,
             "last_epoch_block": last_epoch_block,
@@ -538,6 +595,9 @@ async def read_waterfall_chain_state(
             "owner_coldkey": owner_coldkey,
             "owner_hotkeys": owner_hotkeys,
         }
+        if include_etao:
+            out["miner_etao_bps"] = miner_etao_bps
+        return out
     except PublicationFailure:
         raise
     except Exception:  # noqa: BLE001 - redact raw SDK/provider diagnostics

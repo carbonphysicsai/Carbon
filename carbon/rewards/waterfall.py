@@ -46,11 +46,12 @@ U16_MAX = 65535
 #: for every `top <= Q12` (`7_629_511 * 65535 = 500_000_003_385 > Q12 / 2`).
 MIN_POSITIVE_U16_Q12 = (Q12 // (2 * U16_MAX)) + 1
 WATERFALL_ROUTE = "WATERFALL_KING_BONUS_TREASURY_BURN"
+WATERFALL_LOYALTY_ROUTE = "WATERFALL_KING_BONUS_TREASURY_LOYALTY_BURN"
 
 
 @dataclass(frozen=True)
 class PinnedTreasurySink:
-    """Identity-pinned Treasury Vault sink UID (`hotkey`, `coldkey`, `registered_at`).
+    """Identity-pinned Vault sink UID (`hotkey`, `coldkey`, `registered_at`).
     If a sink UID deregisters and another miner registers on that UID or hotkey,
     the tuple fails to match `MetagraphSnapshot` and receives zero weight."""
 
@@ -66,9 +67,10 @@ class PinnedTreasurySink:
 
 @dataclass(frozen=True)
 class WaterfallConfig:
-    """Explicit owner-configured parameters for the 4-rung waterfall.
+    """Explicit owner-configured parameters for the settlement waterfall.
     Setting `hold_cap_q12 = 0` or `window_bonus_rate_bps = 0` disables Rung 2;
-    setting `treasury_stake_cap_rao = 0` or `treasury_sinks = ()` disables Rung 3."""
+    setting `treasury_stake_cap_rao = 0` or `treasury_sinks = ()` disables Rung 3;
+    setting `loyalty_sinks` / `total_slots` activates Rung 4 Holder Loyalty routing (v7+)."""
 
     hold_window_epochs: int
     hold_cap_q12: int
@@ -78,6 +80,15 @@ class WaterfallConfig:
     treasury_stake_cap_rao: int
     excluded_coldkeys: frozenset[str] = frozenset()
     enforce_king_u16_floor: bool = True
+    total_slots: int | None = None
+    loyalty_sinks: tuple[PinnedTreasurySink, ...] = ()
+    treasury_overflow_bps: int = 10_000
+    route_empty_slots_to_overflow: bool = False
+    challenge_pool_etao_anchor_bps: int | None = None
+
+    @property
+    def has_loyalty_rung(self) -> bool:
+        return bool(self.loyalty_sinks) or self.route_empty_slots_to_overflow
 
     def __post_init__(self) -> None:
         if (
@@ -103,11 +114,38 @@ class WaterfallConfig:
             if type(s) is not PinnedTreasurySink or s.hotkey in seen_hk:
                 raise RewardFailure("INVALID_TREASURY_SINKS")
             seen_hk.add(s.hotkey)
+        if type(self.loyalty_sinks) is not tuple or len(self.loyalty_sinks) > 16:
+            raise RewardFailure("INVALID_LOYALTY_SINKS")
+        seen_loyalty_hk = set()
+        for s in self.loyalty_sinks:
+            if (
+                type(s) is not PinnedTreasurySink
+                or s.hotkey in seen_loyalty_hk
+                or s.hotkey in seen_hk
+            ):
+                raise RewardFailure("INVALID_LOYALTY_SINKS")
+            seen_loyalty_hk.add(s.hotkey)
         if (
             type(self.treasury_stake_cap_rao) is not int
             or self.treasury_stake_cap_rao < 0
         ):
             raise RewardFailure("INVALID_TREASURY_STAKE_CAP")
+        if (
+            type(self.treasury_overflow_bps) is not int
+            or not 0 <= self.treasury_overflow_bps <= 10_000
+        ):
+            raise RewardFailure("INVALID_TREASURY_OVERFLOW_BPS")
+        if self.total_slots is not None and (
+            type(self.total_slots) is not int or not 1 <= self.total_slots <= 64
+        ):
+            raise RewardFailure("INVALID_TOTAL_SLOTS")
+        if type(self.route_empty_slots_to_overflow) is not bool:
+            raise RewardFailure("INVALID_EMPTY_SLOT_ROUTE_FLAG")
+        if self.challenge_pool_etao_anchor_bps is not None and (
+            type(self.challenge_pool_etao_anchor_bps) is not int
+            or not 1 <= self.challenge_pool_etao_anchor_bps <= 10_000
+        ):
+            raise RewardFailure("INVALID_ETAO_ANCHOR_BPS")
         if type(self.excluded_coldkeys) is not frozenset:
             raise RewardFailure("INVALID_EXCLUDED_COLDKEYS")
         for ck in self.excluded_coldkeys:
@@ -118,7 +156,7 @@ class WaterfallConfig:
 
 @dataclass(frozen=True)
 class WaterfallEpochObservation:
-    """Per-epoch chain and emission observations for the 4-rung waterfall."""
+    """Per-epoch chain and emission observations for the settlement waterfall."""
 
     epoch_miner_emission_rao: int | None = None
     treasury_current_stake_rao: int | None = None
@@ -129,6 +167,7 @@ class WaterfallEpochObservation:
     owner_hotkeys: tuple[str, ...] = ()
     last_epoch_block: int | None = None
     settled_intent_epochs: tuple[int, ...] = ()
+    miner_etao_bps: int | None = None
 
     def __post_init__(self) -> None:
         if self.epoch_miner_emission_rao is not None and (
@@ -170,6 +209,11 @@ class WaterfallEpochObservation:
             type(ep) is not int or ep < 0 for ep in self.settled_intent_epochs
         ):
             raise RewardFailure("INVALID_SETTLED_INTENT_EPOCHS")
+        if self.miner_etao_bps is not None and (
+            type(self.miner_etao_bps) is not int
+            or not 1 <= self.miner_etao_bps <= 10_000
+        ):
+            raise RewardFailure("INVALID_MINER_ETAO_BPS")
 
 
 from .winner_decay import Winner, WinnerPolicy, winner_fraction
@@ -321,6 +365,11 @@ class HoldBonusLedger:
                 )""")
             self._conn.execute("""CREATE TABLE IF NOT EXISTS hold_settled_intents_v1 (
                     intent_epoch INTEGER PRIMARY KEY
+                )""")
+            self._conn.execute("""CREATE TABLE IF NOT EXISTS hold_epoch_context_v1 (
+                    epoch INTEGER PRIMARY KEY,
+                    treasury_stake_rao TEXT NOT NULL,
+                    miner_etao_bps INTEGER
                 )""")
         if self._jsonl_mode and self.path.exists():
             self._load_jsonl()
@@ -522,6 +571,24 @@ class HoldBonusLedger:
                     if type(si_epoch) is not int or si_epoch < 0:
                         raise RewardFailure("HOLD_LEDGER_CORRUPTED")
                     self.record_settled_intents((si_epoch,))
+                elif kind == "epoch_context.v1":
+                    if set(entry) != {
+                        "kind",
+                        "epoch",
+                        "treasury_stake_rao",
+                        "miner_etao_bps",
+                    }:
+                        raise RewardFailure("HOLD_LEDGER_CORRUPTED")
+                    etao_val = entry["miner_etao_bps"]
+                    if etao_val is not None and (
+                        type(etao_val) is not int or not 1 <= etao_val <= 10_000
+                    ):
+                        raise RewardFailure("HOLD_LEDGER_CORRUPTED")
+                    self.record_epoch_context(
+                        entry["epoch"],
+                        _parse_rao_str(entry["treasury_stake_rao"]),
+                        etao_val,
+                    )
                 else:
                     raise RewardFailure("HOLD_LEDGER_CORRUPTED")
         except RewardFailure:
@@ -547,6 +614,7 @@ class HoldBonusLedger:
                UNION SELECT epoch FROM hold_epoch_bonus_credits_v1
                UNION SELECT epoch FROM hold_epoch_samples_v1
                UNION SELECT epoch FROM hold_epoch_emissions_v1
+               UNION SELECT epoch FROM hold_epoch_context_v1
                UNION SELECT intent_epoch AS epoch FROM hold_settled_intents_v1
                ORDER BY epoch ASC""").fetchall()
         lines: list[str] = []
@@ -626,6 +694,25 @@ class HoldBonusLedger:
                             "kind": "epoch_emission.v1",
                             "epoch": ep,
                             "epoch_miner_emission_rao": em_row[0],
+                        },
+                        sort_keys=True,
+                        separators=(",", ":"),
+                    )
+                )
+            ctx_row = self._conn.execute(
+                "SELECT treasury_stake_rao, miner_etao_bps FROM hold_epoch_context_v1 WHERE epoch=?",
+                (ep,),
+            ).fetchone()
+            if ctx_row is not None:
+                lines.append(
+                    json.dumps(
+                        {
+                            "kind": "epoch_context.v1",
+                            "epoch": ep,
+                            "treasury_stake_rao": ctx_row[0],
+                            "miner_etao_bps": (
+                                None if ctx_row[1] is None else int(ctx_row[1])
+                            ),
                         },
                         sort_keys=True,
                         separators=(",", ":"),
@@ -755,6 +842,58 @@ class HoldBonusLedger:
             (epoch,),
         ).fetchone()
         return None if row is None else int(row[0])
+
+    def record_epoch_context(
+        self,
+        epoch: int,
+        treasury_current_stake_rao: int,
+        miner_etao_bps: int | None = None,
+    ) -> None:
+        """Idempotently record `treasury_current_stake_rao` and `miner_etao_bps` observed at `epoch`."""
+        if type(epoch) is not int or epoch < 0:
+            raise RewardFailure("INVALID_EPOCH")
+        if type(treasury_current_stake_rao) is not int or treasury_current_stake_rao < 0:
+            raise RewardFailure("INVALID_STAKE_RAO")
+        if miner_etao_bps is not None and (
+            type(miner_etao_bps) is not int or not 1 <= miner_etao_bps <= 10_000
+        ):
+            raise RewardFailure("INVALID_MINER_ETAO_BPS")
+        mutated = False
+        with self._conn:
+            prev = self._conn.execute(
+                "SELECT treasury_stake_rao, miner_etao_bps FROM hold_epoch_context_v1 WHERE epoch=?",
+                (epoch,),
+            ).fetchone()
+            if prev is not None:
+                prev_etao = None if prev[1] is None else int(prev[1])
+                if int(prev[0]) != treasury_current_stake_rao or prev_etao != miner_etao_bps:
+                    raise RewardFailure("CONFLICTING_EPOCH_CONTEXT")
+                return
+            self._conn.execute(
+                "INSERT INTO hold_epoch_context_v1(epoch, treasury_stake_rao, miner_etao_bps) VALUES (?,?,?)",
+                (epoch, str(treasury_current_stake_rao), miner_etao_bps),
+            )
+            mutated = True
+        if mutated:
+            self._flush_jsonl()
+
+    def epoch_context(self, epoch: int) -> tuple[int, int | None] | None:
+        """Return `(treasury_current_stake_rao, miner_etao_bps)` recorded at `epoch`, or `None`."""
+        row = self._conn.execute(
+            "SELECT treasury_stake_rao, miner_etao_bps FROM hold_epoch_context_v1 WHERE epoch=?",
+            (epoch,),
+        ).fetchone()
+        if row is None:
+            return None
+        return int(row[0]), (None if row[1] is None else int(row[1]))
+
+    def epoch_stakes(self, epoch: int) -> dict[str, int]:
+        """Return `coldkey -> staked_rao` sampled at `epoch`."""
+        rows = self._conn.execute(
+            "SELECT coldkey, staked_rao FROM hold_epoch_samples_v1 WHERE epoch=?",
+            (epoch,),
+        ).fetchall()
+        return {r[0]: int(r[1]) for r in rows}
 
     def latest_recorded_epoch_before(self, epoch: int) -> int | None:
         """Return the highest epoch `< epoch` recorded in this ledger, or None."""
@@ -979,6 +1118,33 @@ class HoldBonusLedger:
             "SELECT coldkey, cumulative_earned_rao, preferred_hotkey FROM hold_coldkey_totals_v1 ORDER BY coldkey"
         ).fetchall()
         return [(r[0], int(r[1]), r[2]) for r in rows if int(r[1]) > 0]
+
+    def has_epoch_observation(self, epoch: int) -> bool:
+        """Whether `epoch` has already been committed via `record_epoch_emission`, `record_epoch_context`, or `sample_epoch_stakes`."""
+        if type(epoch) is not int or epoch < 0:
+            raise RewardFailure("INVALID_EPOCH")
+        if self.epoch_emission(epoch) is not None or self.epoch_context(epoch) is not None:
+            return True
+        row = self._conn.execute(
+            "SELECT 1 FROM hold_epoch_samples_v1 WHERE epoch=? LIMIT 1", (epoch,)
+        ).fetchone()
+        return row is not None
+
+    def epoch_crown_credits(self, epoch: int) -> dict[str, tuple[int, str]]:
+        """Return committed `coldkey -> (earned_delta_rao, hotkey)` recorded at `epoch`."""
+        rows = self._conn.execute(
+            "SELECT coldkey, earned_delta_rao, hotkey FROM hold_epoch_credits_v1 WHERE epoch=?",
+            (epoch,),
+        ).fetchall()
+        return {r[0]: (int(r[1]), r[2]) for r in rows}
+
+    def epoch_bonus_credits(self, epoch: int) -> dict[str, tuple[int, str]]:
+        """Return committed `coldkey -> (bonus_delta_rao, hotkey)` recorded at `epoch`."""
+        rows = self._conn.execute(
+            "SELECT coldkey, bonus_delta_rao, hotkey FROM hold_epoch_bonus_credits_v1 WHERE epoch=?",
+            (epoch,),
+        ).fetchall()
+        return {r[0]: (int(r[1]), r[2]) for r in rows}
 
     def tracked_coldkeys_preview(
         self,
@@ -1269,6 +1435,47 @@ def _resolve_coldkey_recipient(
     return min(candidates, key=lambda p: p.uid)
 
 
+def _distribute_sinks(
+    budget_q12: int,
+    pins: tuple[PinnedTreasurySink, ...],
+    registered: dict[str, Participant],
+    publisher_hotkey: str | None,
+    owner_hotkeys: tuple[str, ...],
+    *,
+    absorb_remainder: bool = False,
+) -> dict[tuple[str, str, int], int]:
+    """Distribute `budget_q12` across healthy identity-pinned sink UIDs.
+    Enforces `MIN_POSITIVE_U16_Q12` (`CRIT-02`) so no sink allocation ever quantizes to `u16 = 0`
+    during publication; if splitting across all sinks would drop `per_sink` below the u16 quantum,
+    fan-out narrows to `budget_q12 // MIN_POSITIVE_U16_Q12` sinks."""
+    out: dict[tuple[str, str, int], int] = {}
+    if budget_q12 < MIN_POSITIVE_U16_Q12 or not pins:
+        return out
+    active: list[Participant] = []
+    for pin in pins:
+        p = registered.get(pin.hotkey)
+        if (
+            p is not None
+            and (p.coldkey, p.registered_at) == (pin.coldkey, pin.registered_at)
+            and p.hotkey != publisher_hotkey
+            and p.hotkey not in owner_hotkeys
+        ):
+            active.append(p)
+    if not active:
+        return out
+    max_playable = min(len(active), budget_q12 // MIN_POSITIVE_U16_Q12)
+    if max_playable <= 0:
+        return out
+    active = active[:max_playable]
+    per_sink, rem = divmod(budget_q12, len(active))
+    for idx, p in enumerate(active):
+        amt = per_sink + (1 if absorb_remainder and idx < rem else 0)
+        if amt > 0:
+            skey = (p.hotkey, p.coldkey, p.registered_at)
+            out[skey] = out.get(skey, 0) + amt
+    return out
+
+
 def compute_waterfall_targets(
     policy: WinnerPolicy,
     waterfall: WaterfallConfig,
@@ -1286,13 +1493,14 @@ def compute_waterfall_targets(
     owner_hotkeys: tuple[str, ...] = (),
     publisher_hotkey: str | None = None,
     canary_hotkeys: frozenset[str] = frozenset(),
+    miner_etao_bps: int | None = None,
 ) -> dict:
-    """Compute one 360-block epoch's complete 4-rung waterfall in exact Q12 units:
+    """Compute one 360-block epoch's complete settlement waterfall in exact Q12 units:
       Rung 1: Active Challenge King(s) (`winners`)
       Rung 2: Miner Hold Bonus (`hold_bonus`, capped at `min(hold_cap_q12, decayed_from_active_kings_q12)`)
-      Rung 3: Community Treasury Sink(s) (`treasury`, funded ONLY from unused active-King decay)
-      Rung 4: UID 0 Burn (`burn`, receives all empty/excluded Challenge slots, `Q12 % N`, and unused decay)
-    Total `sum(winners) + sum(hold_bonus) + sum(treasury) + burn == Q12` always."""
+      Rung 3: Community Treasury Sink(s) (`treasury`, capped by `treasury_stake_cap_rao` headroom)
+      Rung 4: Holder Loyalty Sink(s) (`loyalty`, when `waterfall.has_loyalty_rung`) + UID 0 Burn fallback (`burn`)
+    Total across all output buckets equals `Q12` always."""
     if type(policy) is not WinnerPolicy:
         raise TypeError("a WinnerPolicy is required")
     if type(waterfall) is not WaterfallConfig:
@@ -1302,6 +1510,10 @@ def compute_waterfall_targets(
     unknown = set(winners) - set(policy.challenges)
     if unknown:
         raise RewardFailure("CHALLENGE_NOT_IN_POLICY")
+    if waterfall.total_slots is not None and waterfall.total_slots < len(
+        policy.challenges
+    ):
+        raise RewardFailure("INVALID_TOTAL_SLOTS")
     if policy.network == "finney" and owner_coldkey is None:
         raise RewardFailure("OWNER_COLDKEY_REQUIRED")
     if (
@@ -1313,8 +1525,9 @@ def compute_waterfall_targets(
         raise RewardFailure("EMISSION_OBSERVATION_REQUIRED")
 
     registered = {p.hotkey: p for p in snapshot.participants}
-    sink_hotkeys = {s.hotkey for s in waterfall.treasury_sinks}
-    sink_coldkeys = {s.coldkey for s in waterfall.treasury_sinks}
+    all_sinks = waterfall.treasury_sinks + waterfall.loyalty_sinks
+    sink_hotkeys = {s.hotkey for s in all_sinks}
+    sink_coldkeys = {s.coldkey for s in all_sinks}
     forbidden_hotkeys = set(owner_hotkeys) | set(canary_hotkeys) | sink_hotkeys
     if publisher_hotkey is not None:
         forbidden_hotkeys.add(publisher_hotkey)
@@ -1347,8 +1560,28 @@ def compute_waterfall_targets(
                 if type(staked_rao) is not int or staked_rao < 0:
                     raise RewardFailure("INVALID_STAKE_RAO")
 
+    # ---------------- Challenge Budget & eTAO Loyalty Delta ----------------
+    challenge_pool_q12 = Q12
+    if waterfall.challenge_pool_etao_anchor_bps is not None:
+        if miner_etao_bps is None:
+            raise RewardFailure("MINER_ETAO_OBSERVATION_REQUIRED")
+        if miner_etao_bps > waterfall.challenge_pool_etao_anchor_bps:
+            challenge_pool_q12 = (
+                Q12 * waterfall.challenge_pool_etao_anchor_bps
+            ) // miner_etao_bps
+    etao_loyalty_delta_q12 = Q12 - challenge_pool_q12
+
+    effective_slots = (
+        waterfall.total_slots
+        if waterfall.total_slots is not None
+        else len(policy.challenges)
+    )
+    slot_share_q12 = challenge_pool_q12 // effective_slots
+    reserved_slots_q12 = challenge_pool_q12 - (slot_share_q12 * len(policy.challenges))
+
     # ---------------- Rung 1: Active Challenge Kings ----------------
     raw_rows = []
+    empty_challenge_slots_q12 = 0
     for challenge in policy.challenges:
         w = winners.get(challenge)
         member = registered.get(w.hotkey) if w is not None else None
@@ -1358,12 +1591,12 @@ def compute_waterfall_targets(
             or w.hotkey in forbidden_hotkeys
             or member.coldkey in king_excluded_coldkeys
         ):
-            # Empty / un-won / excluded Challenge slot: burns directly to UID 0 (never funds Rung 2/3)
             raw_rows.append((challenge, 0, None, False))
+            empty_challenge_slots_q12 += slot_share_q12
             continue
-        amt = policy.share * winner_fraction(w.clock_ms, snapshot.timestamp_ms) // Q12
+        amt = slot_share_q12 * winner_fraction(w.clock_ms, snapshot.timestamp_ms) // Q12
         if amt > 0 and waterfall.enforce_king_u16_floor and amt < MIN_POSITIVE_U16_Q12:
-            amt = min(policy.share, MIN_POSITIVE_U16_Q12)
+            amt = min(slot_share_q12, MIN_POSITIVE_U16_Q12)
         raw_rows.append((challenge, amt, member if amt > 0 else None, True))
 
     challenge_rows = []
@@ -1375,25 +1608,26 @@ def compute_waterfall_targets(
         challenge_rows.append(
             {
                 "context_id": _context_id(challenge),
-                "allocated": policy.share,
+                "allocated": slot_share_q12,
                 "earned": earned,
-                "unearned": policy.share - earned,
+                "unearned": slot_share_q12 - earned,
                 "holder": holder,
             }
         )
         if has_payable_king:
-            decayed_from_active_kings_q12 += policy.share - earned
+            decayed_from_active_kings_q12 += slot_share_q12 - earned
         if earned and member is not None:
             key = (member.hotkey, member.coldkey, member.registered_at)
             king_aggregate[key] = king_aggregate.get(key, 0) + earned
             king_total_q12 += earned
 
-    if king_total_q12 + decayed_from_active_kings_q12 > Q12:
+    if king_total_q12 + decayed_from_active_kings_q12 > challenge_pool_q12:
         raise RewardFailure("OVER_ALLOCATED")
 
-    # ---------------- Rung 2: Miner Hold Bonus (Precedence over Treasury) ----------------
+    # ---------------- Rung 2: Miner Hold Bonus (Active-King Decay Only) ----------------
     bonus_aggregate: dict[tuple[str, str, int], int] = {}
-    bonus_cap_q12 = min(waterfall.hold_cap_q12, decayed_from_active_kings_q12)
+    scaled_hold_cap_q12 = (waterfall.hold_cap_q12 * challenge_pool_q12) // Q12
+    bonus_cap_q12 = min(scaled_hold_cap_q12, decayed_from_active_kings_q12)
     if (
         bonus_cap_q12 > 0
         and waterfall.window_bonus_rate_bps > 0
@@ -1473,38 +1707,67 @@ def compute_waterfall_targets(
     bonus_total_q12 = sum(bonus_aggregate.values())
     residual_after_bonus_q12 = decayed_from_active_kings_q12 - bonus_total_q12
 
+    # In v6 (`has_loyalty_rung == False`), empty slots burn to UID 0 and never enter Rung 3.
+    # In v7 (`route_empty_slots_to_overflow == True`), reserved Paid-Pilot slots + unopened Challenge slots
+    # join post-bonus overflow so they split cleanly across Treasury (up to 50k cap) and Loyalty.
+    shared_overflow_q12 = residual_after_bonus_q12
+    if waterfall.route_empty_slots_to_overflow:
+        shared_overflow_q12 += reserved_slots_q12 + empty_challenge_slots_q12
+
     # ---------------- Rung 3: Community Treasury Sink(s) ----------------
-    treasury_aggregate: dict[tuple[str, str, int], int] = {}
+    treasury_budget_q12 = 0
     if (
-        residual_after_bonus_q12 > 0
+        shared_overflow_q12 > 0
         and waterfall.treasury_sinks
         and waterfall.treasury_stake_cap_rao > 0
         and treasury_current_stake_rao is not None
         and 0 <= treasury_current_stake_rao < waterfall.treasury_stake_cap_rao
     ):
-        active_sinks: list[Participant] = []
-        for pin in waterfall.treasury_sinks:
-            p = registered.get(pin.hotkey)
-            if (
-                p is not None
-                and (p.coldkey, p.registered_at) == (pin.coldkey, pin.registered_at)
-                and p.hotkey != publisher_hotkey
-                and p.hotkey not in owner_hotkeys
-            ):
-                active_sinks.append(p)
-        if active_sinks:
-            per_sink = residual_after_bonus_q12 // len(active_sinks)
-            if per_sink > 0:
-                for p in active_sinks:
-                    skey = (p.hotkey, p.coldkey, p.registered_at)
-                    treasury_aggregate[skey] = (
-                        treasury_aggregate.get(skey, 0) + per_sink
-                    )
+        treasury_budget_q12 = (
+            shared_overflow_q12 * waterfall.treasury_overflow_bps
+        ) // 10_000
+        if (
+            waterfall.has_loyalty_rung
+            and epoch_miner_emission_rao is not None
+            and epoch_miner_emission_rao > 0
+        ):
+            headroom_rao = waterfall.treasury_stake_cap_rao - treasury_current_stake_rao
+            headroom_q12 = (headroom_rao * Q12) // epoch_miner_emission_rao
+            treasury_budget_q12 = min(treasury_budget_q12, headroom_q12)
 
+    treasury_aggregate = _distribute_sinks(
+        treasury_budget_q12,
+        waterfall.treasury_sinks,
+        registered,
+        publisher_hotkey,
+        owner_hotkeys,
+        absorb_remainder=False,
+    )
     treasury_total_q12 = sum(treasury_aggregate.values())
 
-    # ---------------- Rung 4: UID 0 Burn (Fallback + Integer Dust) ----------------
-    burn_q12 = Q12 - king_total_q12 - bonus_total_q12 - treasury_total_q12
+    # ---------------- Rung 4: Holder Loyalty Sink(s) + UID 0 Burn Fallback ----------------
+    loyalty_aggregate: dict[tuple[str, str, int], int] = {}
+    if waterfall.has_loyalty_rung and waterfall.loyalty_sinks:
+        loyalty_budget_q12 = (
+            (shared_overflow_q12 - treasury_total_q12) + etao_loyalty_delta_q12
+        )
+        loyalty_aggregate = _distribute_sinks(
+            loyalty_budget_q12,
+            waterfall.loyalty_sinks,
+            registered,
+            publisher_hotkey,
+            owner_hotkeys,
+            absorb_remainder=True,
+        )
+    loyalty_total_q12 = sum(loyalty_aggregate.values())
+
+    burn_q12 = (
+        Q12
+        - king_total_q12
+        - bonus_total_q12
+        - treasury_total_q12
+        - loyalty_total_q12
+    )
     if burn_q12 < 0:
         raise RewardFailure("OVER_ALLOCATED")
 
@@ -1514,10 +1777,13 @@ def compute_waterfall_targets(
             for k, v in sorted(agg.items())
         ]
 
-    return {
+    result = {
         "challenges": challenge_rows,
         "winners": _fmt(king_aggregate),
         "hold_bonus": _fmt(bonus_aggregate),
         "treasury": _fmt(treasury_aggregate),
         "burn": burn_q12,
     }
+    if waterfall.has_loyalty_rung:
+        result["loyalty"] = _fmt(loyalty_aggregate)
+    return result

@@ -88,7 +88,7 @@ QUALIFIED_SEALED = "qualified_sealed"
 #: OPTIONAL prospective policy block configuring the 4-rung settlement waterfall (`WaterfallConfig`).
 #: Omitted on legacy policies (`policy.waterfall is None`), preserving immutable historical digests.
 WATERFALL_POLICY_KEY = "waterfall"
-_WATERFALL_KEYS = frozenset(
+_WATERFALL_REQUIRED_KEYS = frozenset(
     {
         "hold_window_epochs",
         "hold_cap_q12",
@@ -100,6 +100,16 @@ _WATERFALL_KEYS = frozenset(
         "enforce_king_u16_floor",
     }
 )
+_WATERFALL_OPTIONAL_KEYS = frozenset(
+    {
+        "total_slots",
+        "loyalty_sinks",
+        "treasury_overflow_bps",
+        "route_empty_slots_to_overflow",
+        "challenge_pool_etao_anchor_bps",
+    }
+)
+_WATERFALL_KEYS = _WATERFALL_REQUIRED_KEYS | _WATERFALL_OPTIONAL_KEYS
 _SINK_KEYS = frozenset({"hotkey", "coldkey", "registered_at"})
 _DECAY = {"full_ms": DAY_MS, "halving_ms": DAY_MS}
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
@@ -153,7 +163,12 @@ class WinnerPolicy:
     @property
     def share(self):
         """One Challenge's share of an epoch, in Q12 units."""
-        return Q12 // len(self.challenges)
+        slots = (
+            self.waterfall.total_slots
+            if self.waterfall is not None and self.waterfall.total_slots is not None
+            else len(self.challenges)
+        )
+        return Q12 // slots
 
 
 def load_policy(version=None, directory=None):
@@ -203,7 +218,7 @@ def load_policy(version=None, directory=None):
     ):
         raise RewardFailure("WEIGHT_POLICY_MALFORMED")
     waterfall = (
-        _parse_waterfall(document[WATERFALL_POLICY_KEY])
+        _parse_waterfall(document[WATERFALL_POLICY_KEY], len(challenges))
         if WATERFALL_POLICY_KEY in document
         else None
     )
@@ -230,48 +245,74 @@ def load_policy(version=None, directory=None):
     )
 
 
-def _parse_waterfall(raw):
-    """Validate a policy's `"waterfall"` object strictly and return a frozen `WaterfallConfig`."""
-    from .waterfall import PinnedTreasurySink, WaterfallConfig
+def _parse_sinks_list(sinks_raw):
+    from .waterfall import PinnedTreasurySink
 
-    if type(raw) is not dict or set(raw) != _WATERFALL_KEYS:
+    if type(sinks_raw) is not list:
         raise RewardFailure("WEIGHT_POLICY_MALFORMED")
-    sinks_raw = raw["treasury_sinks"]
+    out = []
+    for entry in sinks_raw:
+        if (
+            type(entry) is not dict
+            or set(entry) != _SINK_KEYS
+            or type(entry["hotkey"]) is not str
+            or type(entry["coldkey"]) is not str
+            or type(entry["registered_at"]) is not int
+        ):
+            raise RewardFailure("WEIGHT_POLICY_MALFORMED")
+        out.append(
+            PinnedTreasurySink(
+                hotkey=entry["hotkey"],
+                coldkey=entry["coldkey"],
+                registered_at=entry["registered_at"],
+            )
+        )
+    return tuple(out)
+
+
+def _parse_waterfall(raw, challenge_count=1):
+    """Validate a policy's `"waterfall"` object strictly and return a frozen `WaterfallConfig`."""
+    from .waterfall import WaterfallConfig
+
+    if type(raw) is not dict or not (
+        _WATERFALL_REQUIRED_KEYS <= set(raw) <= _WATERFALL_KEYS
+    ):
+        raise RewardFailure("WEIGHT_POLICY_MALFORMED")
     excluded_raw = raw["excluded_coldkeys"]
     if (
-        type(sinks_raw) is not list
-        or type(excluded_raw) is not list
+        type(excluded_raw) is not list
         or not all(type(ck) is str for ck in excluded_raw)
         or len(set(excluded_raw)) != len(excluded_raw)
     ):
         raise RewardFailure("WEIGHT_POLICY_MALFORMED")
-    sinks = []
     try:
-        for entry in sinks_raw:
-            if (
-                type(entry) is not dict
-                or set(entry) != _SINK_KEYS
-                or type(entry["hotkey"]) is not str
-                or type(entry["coldkey"]) is not str
-                or type(entry["registered_at"]) is not int
-            ):
-                raise RewardFailure("WEIGHT_POLICY_MALFORMED")
-            sinks.append(
-                PinnedTreasurySink(
-                    hotkey=entry["hotkey"],
-                    coldkey=entry["coldkey"],
-                    registered_at=entry["registered_at"],
-                )
-            )
+        treasury_sinks = _parse_sinks_list(raw["treasury_sinks"])
+        loyalty_sinks = (
+            _parse_sinks_list(raw["loyalty_sinks"])
+            if "loyalty_sinks" in raw
+            else ()
+        )
+        total_slots = raw.get("total_slots")
+        if total_slots is not None and (
+            type(total_slots) is not int or total_slots < challenge_count
+        ):
+            raise RewardFailure("WEIGHT_POLICY_MALFORMED")
         return WaterfallConfig(
             hold_window_epochs=raw["hold_window_epochs"],
             hold_cap_q12=raw["hold_cap_q12"],
             window_bonus_rate_bps=raw["window_bonus_rate_bps"],
             zero_bonus_sold_bps=raw["zero_bonus_sold_bps"],
-            treasury_sinks=tuple(sinks),
+            treasury_sinks=treasury_sinks,
             treasury_stake_cap_rao=raw["treasury_stake_cap_rao"],
             excluded_coldkeys=frozenset(excluded_raw),
             enforce_king_u16_floor=raw["enforce_king_u16_floor"],
+            total_slots=total_slots,
+            loyalty_sinks=loyalty_sinks,
+            treasury_overflow_bps=raw.get("treasury_overflow_bps", 10_000),
+            route_empty_slots_to_overflow=raw.get(
+                "route_empty_slots_to_overflow", False
+            ),
+            challenge_pool_etao_anchor_bps=raw.get("challenge_pool_etao_anchor_bps"),
         )
     except Exception:  # noqa: BLE001 - closed policy validation error
         raise RewardFailure("WEIGHT_POLICY_MALFORMED") from None
