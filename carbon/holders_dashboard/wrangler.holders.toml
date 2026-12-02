@@ -1,0 +1,18 @@
+# carbon-holders: standalone Carbon Holdernomics Worker (holders.carbonphysics.ai).
+name = "carbon-holders"
+main = "worker/index.mjs"
+compatibility_date = "2026-09-16"
+workers_dev = false
+preview_urls = false
+
+[assets]
+directory = "./site-not-built"
+binding = "ASSETS"
+run_worker_first = true
+
+[[routes]]
+pattern = "holders.carbonphysics.ai"
+custom_domain = true
+
+[vars]
+CACHE_SECONDS = "60"

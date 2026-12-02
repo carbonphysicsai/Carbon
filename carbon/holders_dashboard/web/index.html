@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Carbon Subnet 116 Holdernomics: 90-day holder loyalty rewards, The Ignition Pool, position reward simulator, read-only coldkey streak lookup, and public on-chain holder standings.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5f5f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+<title>Carbon Holdernomics · Subnet 116</title>
+<link rel="icon" href="brand/favicon-light-32.png" type="image/png" sizes="32x34" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="brand/favicon-light.svg" type="image/svg+xml" sizes="any" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="brand/favicon-dark-32.png" type="image/png" sizes="32x34" media="(prefers-color-scheme: light)">
+<link rel="icon" href="brand/favicon-dark.svg" type="image/svg+xml" sizes="any" media="(prefers-color-scheme: light)">
+<link rel="preload" href="fonts/neue-0.otf" as="font" type="font/otf" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#app">Skip to content</a>
+<header class="topbar">
+  <a class="wordmark" href="#overview"><img src="brand/brand-2.svg" alt="Carbon" width="96" height="22"><span class="eyebrow">Holdernomics</span></a>
+  <nav class="topnav" aria-label="Sections">
+    <a href="#overview" data-nav="overview" aria-current="page">Overview</a>
+    <a href="#streak" data-nav="streak">Wallet &amp; simulator</a>
+    <a href="#holders" data-nav="holders">Leaderboard</a>
+    <a href="https://dashboard.carbonphysics.ai" rel="noopener">Miner board ↗</a>
+    <a href="https://council.carbonphysics.ai" rel="noopener">Council ↗</a>
+  </nav>
+  <div class="labels" id="labels" aria-label="Network status">
+    <span class="chip chip-label">MAINNET · SN116</span>
+    <span class="chip chip-live">0% BURN</span>
+    <span class="chip" id="modeChip">SELF-CUSTODY</span>
+  </div>
+  <button type="button" class="theme" id="theme" aria-pressed="false" aria-label="Switch between light and dark">Dark</button>
+</header>
+<div class="banner" id="banner" role="note">
+  <strong>Non-custodial L1 loyalty routing.</strong> Principal stays 100% liquid in your own wallet with zero lockups, a 10 <span class="alpha-sym">α</span> gas buffer on Ignition seats, and automated daily payouts straight onto your validator hotkey.
+</div>
+<main id="app" tabindex="-1">
+  <p class="hint" role="status">Loading Subnet 116 holder standings…</p>
+  <noscript><p class="notice">The Holdernomics board draws its interactive lookup, simulator, and standings with JavaScript.</p></noscript>
+</main>
+<footer class="footer">
+  <div class="foot-row"><span class="chip chip-label">SUBNET 116 · FINNEY 964</span><span id="feedstamp">Public on-chain holder telemetry</span></div>
+  <p class="hint">Standings reflect public Subnet 116 staking history from SN116 Genesis (backfilled) under reward-first LIFO accounting. Team wallets, exchanges, EVM contracts, system pallets, validator operators, and non-Bitstarter balances below 50 <span class="alpha-sym">α</span> are excluded automatically. Non-custodial protocol emission routing; daily rates reflect variable on-chain network emissions and are not fixed returns.</p>
+  <div class="foot-row">
+    <a href="#overview">Overview</a>
+    <a href="#streak">Wallet &amp; simulator</a>
+    <a href="#holders">Leaderboard</a>
+    <a href="https://dashboard.carbonphysics.ai/#/waterfall" rel="noopener">Technical 4-rung waterfall ↗</a>
+  </div>
+</footer>
+<script src="holders.js"></script>
+</body>
+</html>
