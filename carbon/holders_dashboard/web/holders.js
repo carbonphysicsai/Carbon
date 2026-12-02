@@ -23,42 +23,50 @@
     ignitionStreamDays: 90,             // loyalty-engine.mjs: IGNITION_STREAM_DAYS = 90n (Days 91-180)
     ignitionMaxPotAlpha: 30000,         // loyalty-engine.mjs: IGNITION_HARD_CAP_RAO = 30,000 alpha
     ignitionReservoirShareBps: 5000,    // loyalty-engine.mjs: 50% of Day-30 free reservoir
-    tier2VaultDripBps: 400,             // loyalty-engine.mjs: 4.0%/day of unreserved vault reservoir
-    tier2PrincipalCapBps: 50,           // loyalty-engine.mjs: 0.50%/day ceiling on matured principal (5.00 alpha/d per 1,000 alpha)
+    tier2VaultDripBps: 400,             // loyalty-engine.mjs: 4.0%/day of unreserved vault reservoir (uncapped participation math)
     tier2MaxAgeMultiplier: 1.5,         // loyalty-engine.mjs: computeDailyTier2Allocation scales 1.00x (Day 90) -> 1.50x (Day 180+)
-    vaultMaxDailyDripBps: 600,          // DeployLoyaltyVault.s.sol: 6.0%/day on-chain circuit breaker
+    vaultMaxDailyDripBps: 600,          // DeployLoyaltyVault.s.sol: 6.0%/day immutable on-chain circuit breaker
 
     // Archive-Verified SN116 Human Holder Baseline (sn116_archive_replay_report.md @ #9,624,735 + bitstarter-24.json):
     qualifyingWallets: 124,             // 101 pure human spot coldkeys (>= 50 alpha) + 24 Bitstarter wallets (1 overlap = 124 unique wallets)
     eligiblePrincipalAlpha: 246996,     // 135,884.59 alpha verified spot human float + 111,111.11 alpha Bitstarter 24 = 246,995.70 alpha
+    maturedPrincipalAlpha: 111111,      // 111,111.11 alpha Genesis-credited 90d principal active at launch (scales dynamically as spot matures)
     ignitionSpotPrincipalAlpha: 135885, // 100% of Ignition Pool reserved strictly for liquid open-market spot Alpha (Bitstarter excluded)
 
     // Launch-Anchored & Pre-Launch Preview Parameters:
     // VERIFY_WITH_CONTRACT: Campaign Day 1 anchors dynamically to `campaignStartBlock` at public launch;
     // entry closes at `campaignStartBlock + 216,000` blocks (30 days). Hydrates automatically from `/data/loyalty.json` when live.
     ignitionEntryCloseUtcIso: "2027-01-01T00:00:00Z",
-    // VERIFY_WITH_CONTRACT: Pre-launch illustrative reservoir & survivor pool; replaced by live `vault.freeReservoirAlpha` & dropout events on launch.
+    // VERIFY_WITH_CONTRACT: Modeled unreserved reservoir & survivor pool; replaced by live `vault.freeReservoirAlpha` & dropout events on launch.
     previewVaultPoolAlpha: 18420,
-    previewIgnitionPotEstimateAlpha: 15000,
+    previewIgnitionPotEstimateAlpha: 30000,
     previewRedistributedAlpha: 3840,
-    // VERIFY_WITH_CONTRACT: Base validator staking rate per 1,000 alpha (~117% annualized); Loyalty rates derive via `computeLoyaltyDailyRates()`.
+    // VERIFY_WITH_CONTRACT: Base validator staking rate per 1,000 alpha (~116.8% APR / ~221% APY); Loyalty rates derive via `computeLoyaltyDailyRates()`.
     previewBaseDailyPer1kAlpha: 3.20,
     survivorEventsLive: false,          // VERIFY_WITH_CONTRACT: Switches true when live dropout redistributions publish in `/data/loyalty.json`
     recentDropoutCount: 0,
     recentDropoutAlpha: 0,
-    flowSplit: { miners: 16, treasury: 42, holders: 42 }
+    flowSplit: { miners: 16, treasury: 0, holders: 84 }
   };
 
-  // Shared single-source-of-truth daily rate calculator used across Hero, Wallet Inspector, and Simulator:
+  // Shared single-source-of-truth daily rate calculator (pure uncapped 4.0%/day reservoir participation):
   //  - Base staking (`< 90d`): `3.20 alpha/d` per `1,000 alpha`
-  //  - Day-90 `1.00x` Loyalty cap (`tier2PrincipalCapBps = 50` = `0.50%/d`): `+5.00 alpha/d` per `1,000 alpha`
-  //  - Day-180 `1.50x` max age weight (`5.00 * 1.5`): up to `+7.50 alpha/d` per `1,000 alpha`
-  //  - Total 90-day holder daily rate: up to `3.20 + 7.50 = 10.70 alpha/d` per `1,000 alpha` (`10.70 / 3.20 = 3.34x` -> `3.3x` base)
-  function computeLoyaltyDailyRates(principalAlpha) {
+  //  - Permanent Loyalty daily pool: `4.0%/day` (`tier2VaultDripBps = 400`) of unreserved free reservoir split pro-rata across
+  //    qualified 90-day holders (`1.00x` at Day 90 scaling linearly to `1.50x` at Day 180+; bounded by the contract's
+  //    immutable `6.0%/day` circuit breaker, with zero artificial 0.5%/day principal cap).
+  function computeLoyaltyDailyRates(principalAlpha, reservoirOverride, maturedPoolOverride, addStakeToPool) {
     var p = Math.max(0, Number(principalAlpha) || 0);
     var scale = p / 1000;
     var basePer1k = HOLDERNOMICS_CONFIG.previewBaseDailyPer1kAlpha;
-    var loyalty1xPer1k = (HOLDERNOMICS_CONFIG.tier2PrincipalCapBps / 10000) * 1000;
+    var unreservedAlpha = reservoirOverride !== undefined && Number(reservoirOverride) > 0
+      ? Number(reservoirOverride)
+      : HOLDERNOMICS_CONFIG.previewVaultPoolAlpha;
+    var baseMaturedPool = maturedPoolOverride !== undefined && Number(maturedPoolOverride) > 0
+      ? Number(maturedPoolOverride)
+      : HOLDERNOMICS_CONFIG.maturedPrincipalAlpha;
+    var effectiveMaturedPool = Math.max(1, baseMaturedPool + (addStakeToPool ? p : 0));
+    var dailyTier2PoolAlpha = unreservedAlpha * (HOLDERNOMICS_CONFIG.tier2VaultDripBps / 10000);
+    var loyalty1xPer1k = (dailyTier2PoolAlpha / effectiveMaturedPool) * 1000;
     var loyaltyMaxPer1k = loyalty1xPer1k * HOLDERNOMICS_CONFIG.tier2MaxAgeMultiplier;
     var totalHolderMaxPer1k = basePer1k + loyaltyMaxPer1k;
     var multVsBase = totalHolderMaxPer1k / basePer1k;
@@ -261,7 +269,7 @@
       streakDays: 55,
       loyaltyWeightNote: "Activates at 1.00× on Day 90 (scales to 1.50× by Day 180)",
       principalNum: 47439.73,
-      bufferNote: "10 α Ignition gas buffer intact · Per-lot LIFO",
+      bufferNote: "Principal intact (beyond a 10 α gas/dust buffer) · Per-lot LIFO",
       ignitionSeat: "Seated (90d Max)",
       ignitionEstNum: 6877.5,
       ignitionNote: "Weighted by spot α × 90 campaign days",
@@ -289,7 +297,7 @@
       upcomingMode: "active_daily",
       daysRemaining: 0,
       retentionProgress: "◆ Verified Bitstarter 24 pledger. Genesis-credited Permanent Loyalty active; Ignition Pool stays 100% reserved for liquid spot buyers.",
-      exitPenaltyText: "Exit today: lose active Day-90 Permanent Loyalty status (+111.1 α/d)."
+      exitPenaltyText: "Exit today: lose active Day-90 Permanent Loyalty status (+147.4 α/d)."
     },
     {
       id: "ignition",
@@ -303,7 +311,7 @@
       streakDays: 6,
       loyaltyWeightNote: "Activates at 1.00× on Day 90",
       principalNum: 1163.64,
-      bufferNote: "Keep >= 1,154 α through Day 90 (10 α buffer)",
+      bufferNote: "Keep >= 1,154 α through Day 90 (beyond a 10 α gas/dust buffer)",
       ignitionSeat: "Seated (66d Wt)",
       ignitionEstNum: 123.7,
       ignitionNote: "Weighted by spot α × campaign days held",
@@ -331,7 +339,7 @@
       upcomingMode: "active_daily",
       daysRemaining: 0,
       retentionProgress: "◆ Verified Bitstarter 24 pledger. Exempt from the 50 α floor for Permanent Loyalty; Ignition Pool stays 100% reserved for spot α.",
-      exitPenaltyText: "Exit today: lose active Day-90 Permanent Loyalty status (+0.2 α/d)."
+      exitPenaltyText: "Exit today: lose active Day-90 Permanent Loyalty status (+0.3 α/d)."
     }
   ];
 
@@ -474,6 +482,7 @@
         redistributedNum: HOLDERNOMICS_CONFIG.previewRedistributedAlpha,
         qualifyingWallets: HOLDERNOMICS_CONFIG.qualifyingWallets,
         eligiblePrincipalNum: HOLDERNOMICS_CONFIG.eligiblePrincipalAlpha,
+        maturedPrincipalNum: HOLDERNOMICS_CONFIG.maturedPrincipalAlpha,
         ignitionSpotPrincipalNum: HOLDERNOMICS_CONFIG.ignitionSpotPrincipalAlpha,
         survivorEventsLive: HOLDERNOMICS_CONFIG.survivorEventsLive,
         recentDropoutCount: HOLDERNOMICS_CONFIG.recentDropoutCount,
@@ -520,6 +529,7 @@
       redistributedNum: Number(liveDoc.ignitionPool && liveDoc.ignitionPool.redistributedAlpha) || 0,
       qualifyingWallets: Number(liveDoc.summary && liveDoc.summary.eligibleHolders) || board.length,
       eligiblePrincipalNum: Number(liveDoc.summary && liveDoc.summary.totalEligiblePrincipalAlpha) || HOLDERNOMICS_CONFIG.eligiblePrincipalAlpha,
+      maturedPrincipalNum: Number(liveDoc.summary && liveDoc.summary.totalMaturedPrincipalAlpha) || HOLDERNOMICS_CONFIG.maturedPrincipalAlpha,
       ignitionSpotPrincipalNum: Number(liveDoc.ignitionPool && liveDoc.ignitionPool.eligibleSpotPrincipalAlpha) || HOLDERNOMICS_CONFIG.ignitionSpotPrincipalAlpha,
       survivorEventsLive: Boolean(liveDoc.ignitionPool && Number(liveDoc.ignitionPool.dropoutCount) > 0),
       recentDropoutCount: Number(liveDoc.ignitionPool && liveDoc.ignitionPool.dropoutCount) || 0,
@@ -754,14 +764,14 @@
   // =========================================================================
   // PROGRESSIVE DISCLOSURE: FULL RULES & MATH MODAL
   // =========================================================================
-  function openRulesModal(focusTopic) {
+  function openRulesModal(focusTopic, state) {
     var existing = document.getElementById("rulesModalBackdrop");
     if (existing && existing.parentNode) {
       existing.parentNode.removeChild(existing);
     }
 
     var returnFocusEl = document.activeElement;
-    var r = computeLoyaltyDailyRates(1000);
+    var r = computeLoyaltyDailyRates(1000, state && state.vaultPoolNum, state && state.maturedPrincipalNum);
     var multStr = r.multVsBase.toFixed(1) + "×";
 
     function closeModal() {
@@ -823,12 +833,13 @@
             h("span", { class: "rules-group-kicker" }, "02 · LOYALTY YIELD"),
             h("h3", null, "Permanent Loyalty Math"),
             h("p", null,
-              h("b", null, "+" + fmtDec(r.loyalty1xDaily, 1) + " ", alphaSym(), "/d"),
-              " per 1,000 ", alphaSym(), " cap at Day-90 (1.0×), scaling linearly to ",
-              h("b", null, "+" + fmtDec(r.loyaltyMaxDaily, 1) + " ", alphaSym(), "/d"),
-              " at Day-180 (1.5×) -> up to ",
+              "Pure uncapped participation: ",
+              h("b", null, "4.0%/day"),
+              " of the unreserved Loyalty Vault splits pro-rata across qualified 90-day holders (1.0× at Day 90 scaling linearly to 1.5× at Day 180; bounded by the contract's immutable 6.0%/day circuit breaker). Currently ",
+              h("b", null, "+" + fmtDec(r.loyalty1xDaily, 1) + " to +" + fmtDec(r.loyaltyMaxDaily, 1) + " ", alphaSym(), "/d"),
+              " per 1,000 ", alphaSym(), " -> up to ",
               h("b", null, fmtDec(r.totalHolderMaxPer1k, 1) + " ", alphaSym(), "/d"),
-              " with " + fmtDec(r.basePer1k, 1) + " ", alphaSym(), "/d base yield (" + multStr + "); variable on-chain rate, auto-staked >= 2 ", alphaSym(), "."
+              " with " + fmtDec(r.basePer1k, 1) + " ", alphaSym(), "/d base yield (" + multStr + "); auto-staked >= 2 ", alphaSym(), "."
             )
           ),
           h("section", { class: "rules-group" },
@@ -844,9 +855,9 @@
             h("p", null,
               "100% reserved for liquid open-market spot ", alphaSym(), " (Bitstarter crowdloan tranches excluded). 30-day entry window weighted strictly by ",
               h("b", null, "spot ", alphaSym(), " × days held"),
-              " (existing/Day-1 holders earn up to 1.5× the weight of Day-30 entries); ",
-              h("b", null, "10 ", alphaSym()),
-              " gas buffer during Days 31-180; early exits route 100% of unpaid Ignition share pro-rata to remaining finishers."
+              " (existing/Day-1 holders earn up to 1.5× the weight of Day-30 entries). Dipping below your locked Day-30 balance ",
+              h("b", null, "(beyond a 10 ", alphaSym(), " gas/dust buffer)"),
+              " during Days 31-180 routes 100% of your unpaid Ignition share pro-rata to remaining finishers."
             )
           )
         ),
@@ -994,7 +1005,7 @@
           : hasBsPlusSpot
             ? "Seated (Spot Only)"
             : (left === 0 ? "Active (90d Max)" : (lbHit.streakDays >= 30 ? "Seated (90d Max)" : ("Seated (" + (60 + lbHit.streakDays) + "d Wt)")));
-        var hitRates = computeLoyaltyDailyRates(lbHit.principalNum);
+        var hitRates = computeLoyaltyDailyRates(lbHit.principalNum, state.vaultPoolNum, state.maturedPrincipalNum);
         return {
           rank: lbHit.rank,
           coldkey: lbHit.coldkey,
@@ -1008,7 +1019,7 @@
             ? ("Rank #" + lbHit.rank + " · Genesis-credited Permanent Loyalty")
             : hasBsPlusSpot
               ? ("Rank #" + lbHit.rank + " · " + fmtDec(lbHit.spotPrincipalNum, 2) + " α spot + Bitstarter")
-              : ("Rank #" + lbHit.rank + " · 10 α Ignition buffer intact"),
+              : ("Rank #" + lbHit.rank + " · Intact (beyond a 10 α gas/dust buffer)"),
           ignitionSeat: shortSeat,
           ignitionEstNum: lbHit.survivorBonusNum,
           ignitionNote: isBsOnly
@@ -1055,7 +1066,7 @@
 
       var chipCls = rec.statusVariant === "green" ? "chip chip-green" : rec.statusVariant === "muted" ? "chip" : "chip chip-label";
       var barVar = rec.statusVariant === "green" ? "green" : rec.statusVariant === "muted" ? "muted" : "red";
-      var walletRates = computeLoyaltyDailyRates(rec.principalNum);
+      var walletRates = computeLoyaltyDailyRates(rec.principalNum, state.vaultPoolNum, state.maturedPrincipalNum);
 
       var upcomingValNode;
       var upcomingSubNode;
@@ -1165,8 +1176,13 @@
         var daysLeftInWindow = windowOpen ? Math.max(1, Math.min(30, Math.ceil((effectiveCloseMs - Date.now()) / 86400000))) : 0;
         var ignitionHoldWeightDays = 60 + daysLeftInWindow; // 90d on Day 1 -> 61d on Day 29
 
-        // Shared single-source-of-truth Loyalty daily rates (`computeLoyaltyDailyRates`):
-        var simRates = computeLoyaltyDailyRates(stake >= HOLDERNOMICS_CONFIG.minEligiblePrincipalAlpha ? stake : 0);
+        // Shared single-source-of-truth Loyalty daily rates (pure uncapped 4.0%/day reservoir participation, including simulated position):
+        var simRates = computeLoyaltyDailyRates(
+          stake >= HOLDERNOMICS_CONFIG.minEligiblePrincipalAlpha ? stake : 0,
+          state.vaultPoolNum,
+          state.maturedPrincipalNum,
+          true
+        );
         var lowDailyLoyalty = simRates.loyalty1xDaily;
         var highDailyLoyalty = simRates.loyaltyMaxDaily;
 
@@ -1214,7 +1230,7 @@
                     h("dd", { class: "note" }, "Stays liquid in your own wallet on SN116")
                   )
                 ),
-            h("p", { class: "footnote" }, "Estimates reflect the 0.50%/day matured-principal Loyalty cap (+5.00 α/d per 1,000 α at Day-90 1.0× weight, scaling to +7.50 α/d at Day-180 1.5× weight) funded by the 4.0%/day vault drip. Entering earlier in the 30-day Ignition window captures higher α × days duration weight.")
+            h("p", { class: "footnote" }, "Estimates reflect pure uncapped participation in the 4.0%/day unreserved Loyalty Vault drip (1.0× weight at Day 90 scaling linearly to 1.5× at Day 180, bounded by the contract's immutable 6.0%/day circuit breaker), accounting for your simulated position's pool share. Entering earlier in the 30-day Ignition window captures higher spot α × days duration weight.")
           )
         );
       }
@@ -1447,7 +1463,7 @@
         var isTop = globalRank === 1;
         var isPinned = pinnedWalletRec && pinnedWalletRec.coldkey === r.coldkey;
         var isActive = r.streakDays >= 90;
-        var rowRates = computeLoyaltyDailyRates(r.principalNum);
+        var rowRates = computeLoyaltyDailyRates(r.principalNum, state.vaultPoolNum, state.maturedPrincipalNum);
         var daysLeft = Math.max(1, 90 - r.streakDays);
 
         var dailyCellNode = isActive
@@ -1555,7 +1571,7 @@
     // =========================================================================
     // ASSEMBLE PAGE (STRICT PREVIEW VS LIVE CONSISTENCY FOR KPI 3)
     // =========================================================================
-    var heroRates = computeLoyaltyDailyRates(1000);
+    var heroRates = computeLoyaltyDailyRates(1000, state.vaultPoolNum, state.maturedPrincipalNum);
     var multRatio = heroRates.multVsBase.toFixed(1);
 
     var kpi3ValueNode;
@@ -1645,7 +1661,7 @@
               h("button", {
                 type: "button",
                 class: "rules-link-btn",
-                onclick: function () { openRulesModal("loyalty"); }
+                onclick: function () { openRulesModal("loyalty", state); }
               }, "Full rules & math (50 ", alphaSym(), " min · LIFO · Bitstarter) ↗")
             )
           ),
@@ -1679,13 +1695,13 @@
             ),
             h("p", { class: "notice" },
               h("strong", null, "Last Holders Standing: "),
-              "Dip more than 10 ", alphaSym(), " below your Day-30 balance and 100% of your unpaid Ignition share routes to remaining holders."
+              "Dip below your Day-30 balance (beyond a 10 ", alphaSym(), " gas/dust buffer) and 100% of your unpaid Ignition share routes to remaining holders."
             ),
             h("div", { class: "card-foot-row" },
               h("button", {
                 type: "button",
                 class: "rules-link-btn",
-                onclick: function () { openRulesModal("ignition"); }
+                onclick: function () { openRulesModal("ignition", state); }
               }, "Ignition weighting & exit rules ↗")
             )
           )
@@ -1745,12 +1761,12 @@
             h("h2", null, "Where holder rewards come from"),
             h("a", { class: "btn btn-sm", href: "https://dashboard.carbonphysics.ai/#/waterfall", rel: "noopener" }, "Technical miner waterfall ↗")
           ),
-          h("p", { class: "hint" }, "Unclaimed Challenge decay and unopened slots never burn. Half (50%) builds the 50,000 ", alphaSym(), " Community Council cap and half (50%), plus 100% of the January 3 emission shift and 100% of all overflow once the 50k ", alphaSym(), " cap fills, routes straight into the non-custodial Holder Loyalty Vault."),
+          h("p", { class: "hint" }, "Unclaimed Challenge decay and unopened slots never burn. For launch, 100% of all post-bonus overflow and 100% of the January 3 emission expansion route straight into the non-custodial Holder Loyalty Vault to fill The Ignition Pool and fund uncapped daily holder participation (Council Treasury holds ~11.7k ", alphaSym(), " and stays dialed to 0% during launch)."),
           flowBarSvg(HOLDERNOMICS_CONFIG.flowSplit.miners, HOLDERNOMICS_CONFIG.flowSplit.treasury),
           h("div", { class: "flow-legend" },
             h("span", null, h("span", { class: "swatch seg-miners" }), "Active Physics Miners (" + HOLDERNOMICS_CONFIG.flowSplit.miners + "%)"),
-            h("span", null, h("span", { class: "swatch seg-treasury" }), "Council Treasury Cap (" + HOLDERNOMICS_CONFIG.flowSplit.treasury + "% -> 0% at 50k ", alphaSym(), ")"),
-            h("span", null, h("span", { class: "swatch seg-holders" }), "Holder Loyalty Vault (" + HOLDERNOMICS_CONFIG.flowSplit.holders + "% -> 84%+ · 0% Burn)")
+            h("span", null, h("span", { class: "swatch seg-treasury" }), "Council Treasury (" + HOLDERNOMICS_CONFIG.flowSplit.treasury + "% during launch · 50k ", alphaSym(), " cap)"),
+            h("span", null, h("span", { class: "swatch seg-holders" }), "Holder Loyalty Vault (" + HOLDERNOMICS_CONFIG.flowSplit.holders + "% -> 87%+ · 100% Overflow · 0% Burn)")
           )
         )
       )

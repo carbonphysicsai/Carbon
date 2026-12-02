@@ -7,14 +7,14 @@
 | Field | Previous (`mainnet-winner-v6`, Stage 5C) | Stage A Target (`mainnet-winner-v7`, Rung 4 Loyalty) |
 | :--- | :--- | :--- |
 | **Version** | `mainnet-winner-v6` | `mainnet-winner-v7` |
-| **`policy_digest`** | `sha256:e98a48db7be3be36136ed6ae3e9fe862695a1b8b3bb76efdce90c6411811592f` | `sha256:2e8e2120348bc6f5d23c6fb8356ad163a9fcd95f853573227ce18f8e2ed5c0d1` |
+| **`policy_digest`** | `sha256:e98a48db7be3be36136ed6ae3e9fe862695a1b8b3bb76efdce90c6411811592f` | `sha256:617031ac7f4afc8b81f96f30239e84c3539cc2e6b68eccabd58f2d67d05c463a` |
 | **Authority** | `OWNER-WEIGHTS-AUTHORITY-01` | `OWNER-WEIGHTS-AUTHORITY-01` |
 | **Network / Netuid** | `finney` / `116` (`burn_uid: 0`, `cadence_blocks: 360`) | `finney` / `116` (`burn_uid: 0`, `cadence_blocks: 360`) |
 | **Route** | `WATERFALL_KING_BONUS_TREASURY_BURN` | `WATERFALL_KING_BONUS_TREASURY_LOYALTY_BURN` |
 | **Slot Architecture** | `1 × 100%` (`electric-motor-magnetics`) | `4 × 25%` (`total_slots: 4`, `route_empty_slots_to_overflow: true`) |
 | **eTAO Anchor** | None | `challenge_pool_etao_anchor_bps: 4100` (`+9%` Jan 3 shift -> `100%` Loyalty) |
-| **Rung 3 Council Treasury** | `100%` of post-bonus decay up to `50,000 α`, excess burned | `50%` of Overflow (`treasury_overflow_bps: 5000`), clamped at `50,000 α` |
-| **Rung 4 Holder Loyalty** | Disabled | `50%` of Overflow + `100%` above `50k α` Council cap (`UID 250` & `UID 251`, `0%` burn) |
+| **Rung 3 Council Treasury** | `100%` of post-bonus decay up to `50,000 α`, excess burned | `0%` during launch pre-fill (`treasury_overflow_bps: 0`; `~11.75k α` parked, sinks retained) |
+| **Rung 4 Holder Loyalty** | Disabled | `100%` of post-bonus Overflow (`UID 250` & `UID 251`, `0%` burn) |
 
 ## 2. Live Deployed Finney (`964`) / `SN116` Loyalty Vault & Sink Pins (Verified Finalized)
 
@@ -38,7 +38,7 @@
    - Pull `feat/waterfall-v7-loyalty` on the weight publisher host (`OWNER-WEIGHTS-AUTHORITY-01`).
    - Allow `settle_pending` to clear any open `mainnet-winner-v6` `REVEAL_PENDING` dispatch before switching `policy_digest` in the same epoch.
 2. **Update `standing.json` (`chmod 0600`, non-symlink):**
-   - Set `"policy_digest": "sha256:2e8e2120348bc6f5d23c6fb8356ad163a9fcd95f853573227ce18f8e2ed5c0d1"`.
+   - Set `"policy_digest": "sha256:617031ac7f4afc8b81f96f30239e84c3539cc2e6b68eccabd58f2d67d05c463a"`.
    - Keep `authority` (`OWNER-WEIGHTS-AUTHORITY-01`), `authority_record`, `publisher_hotkey`, `expected_runtime_spec`, and block window aligned with live `SN116`.
 3. **Switch Policy Flag / Profile:**
    - Update `--policy-version mainnet-winner-v7` (or operator unit config `"policy_version": "mainnet-winner-v7"`), keeping existing `--journal`, `--ledger`, and `--hold-ledger` paths unchanged.
@@ -55,7 +55,7 @@
    Confirm:
    - `"signed": false` and `"policy": "mainnet-winner-v7"`
    - `"route": "WATERFALL_KING_BONUS_TREASURY_LOYALTY_BURN"`
-   - `targets["treasury"]` resolves `UID 498` & `UID 499` and `targets["loyalty"]` resolves `UID 250` & `UID 251`
+   - `targets["treasury"] == []` (`treasury_overflow_bps == 0`) and `targets["loyalty"]` resolves `UID 250` & `UID 251` (`100%` of post-bonus overflow)
    - `burn == 0` (`sum(winners) + sum(hold_bonus) + sum(treasury) + sum(loyalty) + burn == 1000000000000`)
    - `hold_bonus_ledger.jsonl` is unmodified by `preview`.
 5. **Activate Under Owner Go:** Enable/run `weights run` for the next `360`-block `SN116` epoch.

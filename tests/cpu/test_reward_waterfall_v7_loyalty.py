@@ -692,10 +692,10 @@ def test_R3_L4_king_unchallenged_17_days_compiles_cleanly_with_enforce_king_u16_
 def test_registered_mainnet_winner_v7_policy_invariants_and_live_sn116_sinks():
     """Verify registered `mainnet-winner-v7` loads cleanly from `registry.json`, inherits `mainnet-winner-v6`
     qualification, pins live SN116 Loyalty sinks (`UID 250` @ `9632836` & `UID 251` @ `9632837`), and routes
-    50/50 Council/Loyalty overflow with `0%` burn."""
+    100% (`treasury_overflow_bps=0`) of post-bonus overflow to Loyalty with `0%` burn."""
     v6 = load_policy("mainnet-winner-v6")
     v7 = load_policy("mainnet-winner-v7")
-    assert v7.digest == "sha256:2e8e2120348bc6f5d23c6fb8356ad163a9fcd95f853573227ce18f8e2ed5c0d1"
+    assert v7.digest == "sha256:617031ac7f4afc8b81f96f30239e84c3539cc2e6b68eccabd58f2d67d05c463a"
     assert v7.network == "finney" and v7.netuid == 116
     assert v7.authority == MAINNET_AUTHORITY
     assert v7.challenges == v6.challenges == ("electric-motor-magnetics",)
@@ -706,7 +706,7 @@ def test_registered_mainnet_winner_v7_policy_invariants_and_live_sn116_sinks():
     assert wf is not None
     assert wf.total_slots == 4
     assert wf.route_empty_slots_to_overflow is True
-    assert wf.treasury_overflow_bps == 5000
+    assert wf.treasury_overflow_bps == 0
     assert wf.challenge_pool_etao_anchor_bps == 4100
     assert wf.enforce_king_u16_floor is True
     assert wf.treasury_sinks == v6.waterfall.treasury_sinks
@@ -758,8 +758,8 @@ def test_registered_mainnet_winner_v7_policy_invariants_and_live_sn116_sinks():
     )
     assert targets["burn"] == 0
     assert sum(q for _, q in targets["winners"]) == 250_000_000_000
-    assert sum(q for _, q in targets["treasury"]) == 375_000_000_000
-    assert sum(q for _, q in targets["loyalty"]) == 375_000_000_000
+    assert targets["treasury"] == []
+    assert sum(q for _, q in targets["loyalty"]) == 750_000_000_000
     assert {pin["hotkey"] for pin, _ in targets["loyalty"]} == {
         "5E5xnxik8hQE18WS75V8V4Mc2bu8pUGwSq1YekXVwpeBMcfW",
         "5H3zAmQY7ZKCr32Tvm6fskK4VWQ3MLspJXj31rjFHZ9oDkX8",
