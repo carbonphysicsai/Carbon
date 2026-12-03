@@ -652,6 +652,7 @@ class TestnetWinnerIntentIssuer:
                     publisher_hotkey=self.authorization.publisher_hotkey,
                     canary_hotkeys=canary_hotkeys,
                     miner_etao_bps=obs.miner_etao_bps,
+                    settled_intent_epochs=obs.settled_intent_epochs,
                 )
                 if observe_waterfall and self.hold_ledger is not None:
                     with self.hold_ledger.batch():
@@ -664,7 +665,13 @@ class TestnetWinnerIntentIssuer:
                                 epoch, obs.bonus_credits_by_coldkey
                             )
                         self.hold_ledger.sample_epoch_stakes(
-                            epoch, obs.staked_by_coldkey
+                            epoch,
+                            obs.staked_by_coldkey,
+                            extra_coldkeys=tuple(
+                                gf.coldkey
+                                for gf in self.policy.waterfall.grandfathered_lots
+                                if epoch >= gf.clean_hold_start_epoch
+                            ),
                         )
                         self.hold_ledger.record_epoch_emission(
                             epoch, obs.epoch_miner_emission_rao
@@ -1220,9 +1227,11 @@ def _build_cli_waterfall_observer(
         }
         participant_cks = {p.coldkey for p in snapshot.participants}
         tracked_cks = {ck for ck, _, _ in hold_ledger.tracked_coldkeys()}
+        grandfathered_cks = {gf.coldkey for gf in wf.grandfathered_lots}
         query_coldkeys = tuple(
             sorted(
                 tracked_cks
+                | grandfathered_cks
                 | candidate_recipient_cks
                 | participant_cks
                 | set(sink_coldkeys)

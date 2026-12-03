@@ -47,6 +47,8 @@ U16_MAX = 65535
 MIN_POSITIVE_U16_Q12 = (Q12 // (2 * U16_MAX)) + 1
 WATERFALL_ROUTE = "WATERFALL_KING_BONUS_TREASURY_BURN"
 WATERFALL_LOYALTY_ROUTE = "WATERFALL_KING_BONUS_TREASURY_LOYALTY_BURN"
+HOLD_MODE_WINDOW_V1 = "window_v1"
+HOLD_MODE_LOT_VEST_V1 = "lot_vest_v1"
 
 
 @dataclass(frozen=True)
@@ -66,11 +68,40 @@ class PinnedTreasurySink:
 
 
 @dataclass(frozen=True)
+class GrandfatheredCrownLot:
+    """Verified on-chain clean-hold Opening Crown Lot carried across policy cutover.
+
+    Under `hold_mode == "lot_vest_v1"`, when `current_epoch >= clean_hold_start_epoch`,
+    pre-`clean_hold_start_epoch` ledger rows and credits `<= clean_hold_start_epoch` for
+    `coldkey` are superseded by a clean 0%-sold Opening Lot `(born_epoch=clean_hold_start_epoch,
+    initial_rao=initial_crown_rao)`. Any extra on-chain stake above `initial_crown_rao` at
+    `clean_hold_start_epoch` becomes pre-existing external stake (`ExternalLot`), and all
+    samples/credits/sells at `epoch > clean_hold_start_epoch` replay normally on top."""
+
+    coldkey: str
+    hotkey: str
+    clean_hold_start_epoch: int
+    initial_crown_rao: int
+
+    def __post_init__(self) -> None:
+        identifier(self.coldkey)
+        identifier(self.hotkey)
+        if (
+            type(self.clean_hold_start_epoch) is not int
+            or self.clean_hold_start_epoch < 0
+        ):
+            raise RewardFailure("INVALID_GRANDFATHERED_LOT")
+        if type(self.initial_crown_rao) is not int or self.initial_crown_rao <= 0:
+            raise RewardFailure("INVALID_GRANDFATHERED_LOT")
+
+
+@dataclass(frozen=True)
 class WaterfallConfig:
     """Explicit owner-configured parameters for the settlement waterfall.
     Setting `hold_cap_q12 = 0` or `window_bonus_rate_bps = 0` disables Rung 2;
     setting `treasury_stake_cap_rao = 0` or `treasury_sinks = ()` disables Rung 3;
-    setting `loyalty_sinks` / `total_slots` activates Rung 4 Holder Loyalty routing (v7+)."""
+    setting `loyalty_sinks` / `total_slots` activates Rung 4 Holder Loyalty routing (v7+).
+    """
 
     hold_window_epochs: int
     hold_cap_q12: int
@@ -85,10 +116,30 @@ class WaterfallConfig:
     treasury_overflow_bps: int = 10_000
     route_empty_slots_to_overflow: bool = False
     challenge_pool_etao_anchor_bps: int | None = None
+    hold_mode: str = HOLD_MODE_WINDOW_V1
+    free_sell_bps: int = 0
+    prove_lock_epochs: int = 0
+    drip_epochs: int | None = None
+    reign_gap_epochs: int = 40
+    grandfathered_lots: tuple[GrandfatheredCrownLot, ...] = ()
 
     @property
     def has_loyalty_rung(self) -> bool:
         return bool(self.loyalty_sinks) or self.route_empty_slots_to_overflow
+
+    @property
+    def effective_drip_epochs(self) -> int:
+        return (
+            self.drip_epochs
+            if self.drip_epochs is not None
+            else self.hold_window_epochs
+        )
+
+    def grandfathered_for(self, coldkey: str) -> GrandfatheredCrownLot | None:
+        for gf in self.grandfathered_lots:
+            if gf.coldkey == coldkey:
+                return gf
+        return None
 
     def __post_init__(self) -> None:
         if (
@@ -152,6 +203,42 @@ class WaterfallConfig:
             identifier(ck)
         if type(self.enforce_king_u16_floor) is not bool:
             raise RewardFailure("INVALID_KING_FLOOR_FLAG")
+        if self.hold_mode not in (HOLD_MODE_WINDOW_V1, HOLD_MODE_LOT_VEST_V1):
+            raise RewardFailure("INVALID_HOLD_MODE")
+        if type(self.free_sell_bps) is not int or not (
+            0 <= self.free_sell_bps < self.zero_bonus_sold_bps
+        ):
+            raise RewardFailure("INVALID_FREE_SELL_BPS")
+        if type(self.prove_lock_epochs) is not int or not (
+            0 <= self.prove_lock_epochs <= 100_000
+        ):
+            raise RewardFailure("INVALID_PROVE_LOCK_EPOCHS")
+        if self.drip_epochs is not None and (
+            type(self.drip_epochs) is not int or not (1 <= self.drip_epochs <= 100_000)
+        ):
+            raise RewardFailure("INVALID_DRIP_EPOCHS")
+        if type(self.reign_gap_epochs) is not int or not (
+            0 <= self.reign_gap_epochs <= 100_000
+        ):
+            raise RewardFailure("INVALID_REIGN_GAP_EPOCHS")
+        if (
+            type(self.grandfathered_lots) is not tuple
+            or len(self.grandfathered_lots) > 64
+        ):
+            raise RewardFailure("INVALID_GRANDFATHERED_LOT")
+        seen_gf_ck = set()
+        for gf in self.grandfathered_lots:
+            if type(gf) is not GrandfatheredCrownLot or gf.coldkey in seen_gf_ck:
+                raise RewardFailure("INVALID_GRANDFATHERED_LOT")
+            seen_gf_ck.add(gf.coldkey)
+        if self.hold_mode == HOLD_MODE_WINDOW_V1 and (
+            self.free_sell_bps != 0
+            or self.prove_lock_epochs != 0
+            or self.drip_epochs is not None
+            or self.reign_gap_epochs != 40
+            or self.grandfathered_lots
+        ):
+            raise RewardFailure("INVALID_HOLD_MODE")
 
 
 @dataclass(frozen=True)
@@ -236,6 +323,230 @@ def epoch_bonus_rate(
     full_per_epoch = Fraction(window_bonus_rate_bps, 10_000 * hold_window_epochs)
     retention_factor = Fraction(1) - (worst_sold_ratio / cutoff)
     return full_per_epoch * retention_factor
+
+
+def lot_vest_reign_multiplier(
+    worst_sold_ratio: Fraction,
+    free_sell_bps: int,
+    zero_bonus_sold_bps: int,
+) -> Fraction:
+    """Retention multiplier for a `lot_vest_v1` Crown Reign given worst sold ratio `S`:
+    - `S <= free_sell_bps / 10_000`: `1` (full penalty-free GPU cost allowance)
+    - `free < S < cutoff`: linear taper `(cutoff - S) / (cutoff - free)`
+    - `S >= cutoff`: `0` (forfeited)."""
+    if worst_sold_ratio < 0:
+        return Fraction(0)
+    cutoff = Fraction(zero_bonus_sold_bps, 10_000)
+    if worst_sold_ratio >= cutoff:
+        return Fraction(0)
+    free = Fraction(free_sell_bps, 10_000)
+    if worst_sold_ratio <= free:
+        return Fraction(1)
+    return (cutoff - worst_sold_ratio) / (cutoff - free)
+
+
+@dataclass(frozen=True)
+class LotVestStatus:
+    """Coldkey `lot_vest_v1` Hold Bonus evaluation at `current_epoch`."""
+
+    eligible_principal_rao: int
+    dripping_principal_rao: int
+    desired_bonus_exact: Fraction
+    desired_bonus_rao: int
+    worst_sold_ratio: Fraction
+    active_reigns_count: int
+    forfeited_reigns_count: int
+    graduated_reigns_count: int
+    unpaid_bonus_rao: int
+
+
+@dataclass
+class _LotVestCrownLot:
+    born_epoch: int
+    initial_rao: int
+    remaining_rao: int
+    reign: _LotVestReign
+    paid_bonus_rao: int = 0
+
+
+@dataclass
+class _LotVestReign:
+    lots: list[_LotVestCrownLot]
+    last_credit_epoch: int
+    initial_rao: int = 0
+    remaining_rao: int = 0
+    worst_sold_ratio: Fraction = Fraction(0)
+    forfeited: bool = False
+
+
+@dataclass
+class _LotVestStackEntry:
+    kind: str  # "crown" or "external"
+    born_epoch: int
+    remaining_rao: int
+    crown_lot: _LotVestCrownLot | None = None
+
+
+def _lot_target_bonus_rao(
+    lot: _LotVestCrownLot,
+    window_bonus_rate_bps: int,
+    free_sell_bps: int,
+    zero_bonus_sold_bps: int,
+) -> int:
+    if lot.remaining_rao <= 0 or window_bonus_rate_bps == 0 or lot.reign.forfeited:
+        return 0
+    mult = lot_vest_reign_multiplier(
+        lot.reign.worst_sold_ratio, free_sell_bps, zero_bonus_sold_bps
+    )
+    if mult <= 0:
+        return 0
+    if mult == 1:
+        return (lot.remaining_rao * window_bonus_rate_bps) // 10_000
+    return int(Fraction(lot.remaining_rao * window_bonus_rate_bps, 10_000) * mult)
+
+
+def _reign_is_graduated_at(
+    reign: _LotVestReign,
+    epoch: int,
+    *,
+    prove_lock_epochs: int,
+    drip_epochs: int,
+    window_bonus_rate_bps: int,
+    free_sell_bps: int,
+    zero_bonus_sold_bps: int,
+) -> bool:
+    if reign.forfeited or not reign.lots:
+        return False
+    full_window = prove_lock_epochs + drip_epochs
+    for lot in reign.lots:
+        if epoch - lot.born_epoch < full_window:
+            return False
+        target = _lot_target_bonus_rao(
+            lot, window_bonus_rate_bps, free_sell_bps, zero_bonus_sold_bps
+        )
+        if lot.paid_bonus_rao < target:
+            return False
+    return True
+
+
+def _reign_is_open_at(
+    reign: _LotVestReign,
+    epoch: int,
+    *,
+    prove_lock_epochs: int,
+    drip_epochs: int,
+    reign_gap_epochs: int,
+    window_bonus_rate_bps: int,
+    free_sell_bps: int,
+    zero_bonus_sold_bps: int,
+) -> bool:
+    if reign.forfeited or (epoch - reign.last_credit_epoch > reign_gap_epochs):
+        return False
+    return not _reign_is_graduated_at(
+        reign,
+        epoch,
+        prove_lock_epochs=prove_lock_epochs,
+        drip_epochs=drip_epochs,
+        window_bonus_rate_bps=window_bonus_rate_bps,
+        free_sell_bps=free_sell_bps,
+        zero_bonus_sold_bps=zero_bonus_sold_bps,
+    )
+
+
+def _attribute_settled_bonus(
+    crown_lots: list[_LotVestCrownLot],
+    epoch: int,
+    bonus_delta_rao: int,
+    *,
+    prove_lock_epochs: int,
+    drip_epochs: int,
+    window_bonus_rate_bps: int,
+    free_sell_bps: int,
+    zero_bonus_sold_bps: int,
+) -> None:
+    if bonus_delta_rao <= 0:
+        return
+    rem = bonus_delta_rao
+    dripping: list[tuple[_LotVestCrownLot, int]] = []
+    for lot in crown_lots:
+        if epoch - lot.born_epoch < prove_lock_epochs:
+            continue
+        target = _lot_target_bonus_rao(
+            lot, window_bonus_rate_bps, free_sell_bps, zero_bonus_sold_bps
+        )
+        if target > lot.paid_bonus_rao:
+            dripping.append((lot, target))
+    # Pass 1: single-epoch floor slice oldest-lot-first so parallel halving lots finish evenly.
+    given: dict[int, int] = {}
+    for idx, (lot, target) in enumerate(dripping):
+        if rem <= 0:
+            break
+        unpaid = target - lot.paid_bonus_rao
+        cap = min(unpaid, target // drip_epochs)
+        take = min(rem, cap)
+        if take > 0:
+            lot.paid_bonus_rao += take
+            given[idx] = take
+            rem -= take
+    # Pass 1b: ceil +1 rao dust per dripping lot oldest-first.
+    if rem > 0:
+        for idx, (lot, target) in enumerate(dripping):
+            if rem <= 0:
+                break
+            unpaid = target - lot.paid_bonus_rao
+            per_ep_ceil = (target + drip_epochs - 1) // drip_epochs
+            cap = min(unpaid, max(0, per_ep_ceil - given.get(idx, 0)))
+            take = min(rem, cap)
+            if take > 0:
+                lot.paid_bonus_rao += take
+                rem -= take
+    # Pass 2: batched/late settled bonus absorbed oldest-lot-first up to unpaid target.
+    if rem > 0:
+        for lot, target in dripping:
+            if rem <= 0:
+                break
+            take = min(rem, max(0, target - lot.paid_bonus_rao))
+            if take > 0:
+                lot.paid_bonus_rao += take
+                rem -= take
+
+
+def _ratchet_reigns(reigns: list[_LotVestReign], cutoff: Fraction) -> None:
+    for r in reigns:
+        if not r.forfeited and r.initial_rao > 0:
+            sold_r = r.initial_rao - r.remaining_rao
+            r.worst_sold_ratio = max(
+                r.worst_sold_ratio, Fraction(sold_r, r.initial_rao)
+            )
+            if r.worst_sold_ratio >= cutoff:
+                r.forfeited = True
+
+
+def _apply_lifo_drop(
+    drop_rao: int,
+    harvestable_bonus_rao: int,
+    stack: list[_LotVestStackEntry],
+    reigns: list[_LotVestReign],
+    cutoff: Fraction,
+) -> int:
+    if drop_rao <= 0:
+        return harvestable_bonus_rao
+    rem = drop_rao
+    from_bonus = min(rem, harvestable_bonus_rao)
+    harvestable_bonus_rao -= from_bonus
+    rem -= from_bonus
+    while rem > 0 and stack:
+        top = stack[-1]
+        take = min(rem, top.remaining_rao)
+        top.remaining_rao -= take
+        if top.crown_lot is not None:
+            top.crown_lot.remaining_rao = top.remaining_rao
+            top.crown_lot.reign.remaining_rao -= take
+        rem -= take
+        if top.remaining_rao == 0:
+            stack.pop()
+    _ratchet_reigns(reigns, cutoff)
+    return harvestable_bonus_rao
 
 
 def _parse_rao_str(value: object) -> int:
@@ -852,7 +1163,10 @@ class HoldBonusLedger:
         """Idempotently record `treasury_current_stake_rao` and `miner_etao_bps` observed at `epoch`."""
         if type(epoch) is not int or epoch < 0:
             raise RewardFailure("INVALID_EPOCH")
-        if type(treasury_current_stake_rao) is not int or treasury_current_stake_rao < 0:
+        if (
+            type(treasury_current_stake_rao) is not int
+            or treasury_current_stake_rao < 0
+        ):
             raise RewardFailure("INVALID_STAKE_RAO")
         if miner_etao_bps is not None and (
             type(miner_etao_bps) is not int or not 1 <= miner_etao_bps <= 10_000
@@ -866,7 +1180,10 @@ class HoldBonusLedger:
             ).fetchone()
             if prev is not None:
                 prev_etao = None if prev[1] is None else int(prev[1])
-                if int(prev[0]) != treasury_current_stake_rao or prev_etao != miner_etao_bps:
+                if (
+                    int(prev[0]) != treasury_current_stake_rao
+                    or prev_etao != miner_etao_bps
+                ):
                     raise RewardFailure("CONFLICTING_EPOCH_CONTEXT")
                 return
             self._conn.execute(
@@ -1014,6 +1331,8 @@ class HoldBonusLedger:
         self,
         epoch: int,
         staked_by_coldkey: dict[str, int],
+        *,
+        extra_coldkeys: Iterable[str] = (),
     ) -> None:
         """Sample live Subnet-116 stake `B(c, epoch)` once per 360-block epoch.
         Tracks `external_stake_rao` and `last_observed_stake_rao` per coldkey so pre-existing,
@@ -1023,6 +1342,7 @@ class HoldBonusLedger:
             raise RewardFailure("INVALID_EPOCH")
         if type(staked_by_coldkey) is not dict:
             raise RewardFailure("INVALID_STAKE_OBSERVATION")
+        extra_ck_set = {identifier(ck) for ck in extra_coldkeys}
         for ck, staked_val in staked_by_coldkey.items():
             identifier(ck)
             if type(staked_val) is not int or staked_val < 0:
@@ -1039,6 +1359,9 @@ class HoldBonusLedger:
             for ck, (earned_rao, _bonus_rao, _last_obs_s) in sorted(totals_map.items()):
                 if earned_rao > 0 and ck not in staked_by_coldkey:
                     raise RewardFailure("MISSING_COLDKEY_STAKE_OBSERVATION")
+            for ck in sorted(extra_ck_set):
+                if ck not in staked_by_coldkey:
+                    raise RewardFailure("MISSING_COLDKEY_STAKE_OBSERVATION")
 
             candidate_cks = sorted(
                 {
@@ -1048,6 +1371,7 @@ class HoldBonusLedger:
                     or (last_obs_s is not None and ck in staked_by_coldkey)
                 }
                 | {ck for ck, val in staked_by_coldkey.items() if val > 0}
+                | extra_ck_set
             )
             for coldkey in candidate_cks:
                 staked_rao = staked_by_coldkey[coldkey]
@@ -1123,7 +1447,10 @@ class HoldBonusLedger:
         """Whether `epoch` has already been committed via `record_epoch_emission`, `record_epoch_context`, or `sample_epoch_stakes`."""
         if type(epoch) is not int or epoch < 0:
             raise RewardFailure("INVALID_EPOCH")
-        if self.epoch_emission(epoch) is not None or self.epoch_context(epoch) is not None:
+        if (
+            self.epoch_emission(epoch) is not None
+            or self.epoch_context(epoch) is not None
+        ):
             return True
         row = self._conn.execute(
             "SELECT 1 FROM hold_epoch_samples_v1 WHERE epoch=? LIMIT 1", (epoch,)
@@ -1393,6 +1720,352 @@ class HoldBonusLedger:
         )
         return eligible_held_now, worst
 
+    def preferred_hotkey_since(
+        self,
+        coldkey: str,
+        min_epoch_exclusive: int,
+        max_epoch: int,
+    ) -> str | None:
+        """Return most recent Crown credit hotkey strictly after `min_epoch_exclusive` up to `max_epoch`."""
+        row = self._conn.execute(
+            """SELECT hotkey FROM hold_epoch_credits_v1
+               WHERE coldkey=? AND epoch>? AND epoch<=?
+               ORDER BY epoch DESC LIMIT 1""",
+            (coldkey, min_epoch_exclusive, max_epoch),
+        ).fetchone()
+        return None if row is None else str(row[0])
+
+    def lot_vest_status(
+        self,
+        coldkey: str,
+        current_epoch: int,
+        waterfall: WaterfallConfig,
+    ) -> LotVestStatus | None:
+        """Return `lot_vest_v1` status for `coldkey` at `current_epoch` from committed ledger rows."""
+        return self.lot_vest_status_preview(coldkey, current_epoch, waterfall)
+
+    def lot_vest_status_preview(
+        self,
+        coldkey: str,
+        current_epoch: int,
+        waterfall: WaterfallConfig,
+        *,
+        pending_credit_rao: int = 0,
+        pending_credit_hotkey: str | None = None,
+        pending_bonus_rao: int = 0,
+        pending_bonus_hotkey: str | None = None,
+        pending_stake_rao: int | None = None,
+        pending_settled_intent_epochs: Iterable[int] = (),
+    ) -> LotVestStatus | None:
+        """Read-only chronological LIFO + Reign replay of `lot_vest_v1` at `current_epoch`,
+        overlaying any pending current-epoch crown/bonus credits, stake observation, and
+        matured settled-intent epochs in memory.
+        """
+        if type(current_epoch) is not int or current_epoch < 0:
+            raise RewardFailure("INVALID_EPOCH")
+        if type(waterfall) is not WaterfallConfig:
+            raise TypeError("a WaterfallConfig is required")
+        if type(pending_credit_rao) is not int or pending_credit_rao < 0:
+            raise RewardFailure("INVALID_EARNED_RAO")
+        if pending_credit_hotkey is not None:
+            identifier(pending_credit_hotkey)
+        if type(pending_bonus_rao) is not int or pending_bonus_rao < 0:
+            raise RewardFailure("INVALID_EARNED_RAO")
+        if pending_bonus_hotkey is not None:
+            identifier(pending_bonus_hotkey)
+        if pending_stake_rao is not None and (
+            type(pending_stake_rao) is not int or pending_stake_rao < 0
+        ):
+            raise RewardFailure("INVALID_STAKE_RAO")
+        pending_settled_set: set[int] = set()
+        for ie in pending_settled_intent_epochs:
+            if type(ie) is not int or ie < 0:
+                raise RewardFailure("INVALID_SETTLED_INTENT_EPOCHS")
+            pending_settled_set.add(ie)
+
+        crown_by_ep = {
+            int(ep): int(delta_s)
+            for ep, delta_s in self._conn.execute(
+                """SELECT epoch, earned_delta_rao FROM hold_epoch_credits_v1
+                   WHERE coldkey=? AND epoch<=? ORDER BY epoch ASC""",
+                (coldkey, current_epoch),
+            ).fetchall()
+            if int(delta_s) > 0
+        }
+        if pending_credit_rao > 0:
+            existing = self._conn.execute(
+                "SELECT earned_delta_rao, hotkey FROM hold_epoch_credits_v1 WHERE epoch=? AND coldkey=?",
+                (current_epoch, coldkey),
+            ).fetchone()
+            if existing is not None:
+                if int(existing[0]) != pending_credit_rao or (
+                    pending_credit_hotkey is not None
+                    and existing[1] != pending_credit_hotkey
+                ):
+                    raise RewardFailure("CONFLICTING_EPOCH_CREDIT")
+            else:
+                crown_by_ep[current_epoch] = pending_credit_rao
+
+        bonus_by_ep = {
+            int(ep): int(delta_s)
+            for ep, delta_s in self._conn.execute(
+                """SELECT epoch, bonus_delta_rao FROM hold_epoch_bonus_credits_v1
+                   WHERE coldkey=? AND epoch<=? ORDER BY epoch ASC""",
+                (coldkey, current_epoch),
+            ).fetchall()
+            if int(delta_s) > 0
+        }
+        if pending_bonus_rao > 0:
+            existing_bonus = self._conn.execute(
+                "SELECT bonus_delta_rao, hotkey FROM hold_epoch_bonus_credits_v1 WHERE epoch=? AND coldkey=?",
+                (current_epoch, coldkey),
+            ).fetchone()
+            if existing_bonus is not None:
+                if int(existing_bonus[0]) != pending_bonus_rao or (
+                    pending_bonus_hotkey is not None
+                    and existing_bonus[1] != pending_bonus_hotkey
+                ):
+                    raise RewardFailure("CONFLICTING_EPOCH_BONUS_CREDIT")
+            else:
+                bonus_by_ep[current_epoch] = pending_bonus_rao
+
+        stake_by_ep = {
+            int(ep): int(staked_s)
+            for ep, staked_s in self._conn.execute(
+                """SELECT epoch, staked_rao FROM hold_epoch_samples_v1
+                   WHERE coldkey=? AND epoch<=? ORDER BY epoch ASC""",
+                (coldkey, current_epoch),
+            ).fetchall()
+        }
+        if pending_stake_rao is not None:
+            stake_by_ep[current_epoch] = pending_stake_rao
+        if current_epoch not in stake_by_ep:
+            return None
+
+        gf = waterfall.grandfathered_for(coldkey)
+        gf_active = gf is not None and current_epoch >= gf.clean_hold_start_epoch
+
+        prove_lock = waterfall.prove_lock_epochs
+        drip_epochs = waterfall.effective_drip_epochs
+        rate_bps = waterfall.window_bonus_rate_bps
+        free_bps = waterfall.free_sell_bps
+        zero_bps = waterfall.zero_bonus_sold_bps
+        gap_epochs = waterfall.reign_gap_epochs
+        cutoff = Fraction(zero_bps, 10_000)
+
+        reigns: list[_LotVestReign] = []
+        crown_lots: list[_LotVestCrownLot] = []
+        stack: list[_LotVestStackEntry] = []
+        harvestable_bonus_rao = 0
+
+        backfill_clamp_ep: int | None = None
+        if gf_active:
+            assert gf is not None
+            clean_ep = gf.clean_hold_start_epoch
+            min_all_credit_ep = min(crown_by_ep) if crown_by_ep else None
+            if min_all_credit_ep is not None and min_all_credit_ep > clean_ep:
+                has_pre_clean_settled = any(
+                    ie < clean_ep for ie in pending_settled_set
+                ) or (
+                    self._conn.execute(
+                        "SELECT 1 FROM hold_settled_intents_v1 WHERE intent_epoch < ? LIMIT 1",
+                        (clean_ep,),
+                    ).fetchone()
+                    is not None
+                )
+                if has_pre_clean_settled:
+                    backfill_clamp_ep = min_all_credit_ep
+            crown_by_ep = {e: v for e, v in crown_by_ep.items() if e > clean_ep}
+            bonus_by_ep = {e: v for e, v in bonus_by_ep.items() if e > clean_ep}
+            stake_by_ep = {e: v for e, v in stake_by_ep.items() if e >= clean_ep}
+            if current_epoch not in stake_by_ep:
+                return None
+            if clean_ep in stake_by_ep and stake_by_ep[clean_ep] > gf.initial_crown_rao:
+                stack.append(
+                    _LotVestStackEntry(
+                        "external",
+                        clean_ep,
+                        stake_by_ep[clean_ep] - gf.initial_crown_rao,
+                    )
+                )
+            reign0 = _LotVestReign(
+                lots=[],
+                last_credit_epoch=clean_ep,
+                initial_rao=gf.initial_crown_rao,
+                remaining_rao=gf.initial_crown_rao,
+            )
+            lot0 = _LotVestCrownLot(
+                born_epoch=clean_ep,
+                initial_rao=gf.initial_crown_rao,
+                remaining_rao=gf.initial_crown_rao,
+                reign=reign0,
+            )
+            reign0.lots.append(lot0)
+            reigns.append(reign0)
+            crown_lots.append(lot0)
+            stack.append(
+                _LotVestStackEntry("crown", clean_ep, gf.initial_crown_rao, lot0)
+            )
+            if clean_ep in stake_by_ep and stake_by_ep[clean_ep] < gf.initial_crown_rao:
+                harvestable_bonus_rao = _apply_lifo_drop(
+                    gf.initial_crown_rao - stake_by_ep[clean_ep],
+                    harvestable_bonus_rao,
+                    stack,
+                    reigns,
+                    cutoff,
+                )
+            event_epochs = sorted(
+                (set(crown_by_ep) | set(bonus_by_ep) | set(stake_by_ep)) - {clean_ep}
+            )
+        else:
+            event_epochs = sorted(
+                set(crown_by_ep) | set(bonus_by_ep) | set(stake_by_ep)
+            )
+
+        for ep in event_epochs:
+            prev_tracked = harvestable_bonus_rao + sum(e.remaining_rao for e in stack)
+            bonus_delta = bonus_by_ep.get(ep, 0)
+            if bonus_delta > 0:
+                harvestable_bonus_rao += bonus_delta
+                _attribute_settled_bonus(
+                    crown_lots,
+                    ep,
+                    bonus_delta,
+                    prove_lock_epochs=prove_lock,
+                    drip_epochs=drip_epochs,
+                    window_bonus_rate_bps=rate_bps,
+                    free_sell_bps=free_bps,
+                    zero_bonus_sold_bps=zero_bps,
+                )
+
+            crown_delta = crown_by_ep.get(ep, 0)
+            staked_ep = stake_by_ep.get(ep)
+            if (
+                backfill_clamp_ep is not None
+                and ep == backfill_clamp_ep
+                and staked_ep is not None
+                and gf is not None
+            ):
+                # First waterfall epoch > clean_ep absorbed historical v4 lump-sum backfill
+                # (`settled_intent` < clean_ep): strip only pre-clean_ep excess above
+                # Opening Lot / prior tracked stake while keeping real post-clean_ep sells!
+                clamp_base = max(gf.initial_crown_rao, prev_tracked + bonus_delta)
+                crown_delta = min(crown_delta, max(0, staked_ep - clamp_base))
+            expected_after_credits = prev_tracked + bonus_delta + crown_delta
+            # Push any net external/pre-existing inflow before same-epoch Crown lot so
+            # pre-existing stake or same-epoch buys can never mask selling the new Crown.
+            if staked_ep is not None and staked_ep > expected_after_credits:
+                stack.append(
+                    _LotVestStackEntry(
+                        "external", ep, staked_ep - expected_after_credits
+                    )
+                )
+
+            if crown_delta > 0:
+                if reigns and _reign_is_open_at(
+                    reigns[-1],
+                    ep,
+                    prove_lock_epochs=prove_lock,
+                    drip_epochs=drip_epochs,
+                    reign_gap_epochs=gap_epochs,
+                    window_bonus_rate_bps=rate_bps,
+                    free_sell_bps=free_bps,
+                    zero_bonus_sold_bps=zero_bps,
+                ):
+                    reign = reigns[-1]
+                else:
+                    reign = _LotVestReign(lots=[], last_credit_epoch=ep)
+                    reigns.append(reign)
+                lot = _LotVestCrownLot(
+                    born_epoch=ep,
+                    initial_rao=crown_delta,
+                    remaining_rao=crown_delta,
+                    reign=reign,
+                )
+                reign.lots.append(lot)
+                reign.initial_rao += crown_delta
+                reign.remaining_rao += crown_delta
+                reign.last_credit_epoch = ep
+                crown_lots.append(lot)
+                stack.append(_LotVestStackEntry("crown", ep, crown_delta, lot))
+
+            if staked_ep is not None and staked_ep < expected_after_credits:
+                harvestable_bonus_rao = _apply_lifo_drop(
+                    expected_after_credits - staked_ep,
+                    harvestable_bonus_rao,
+                    stack,
+                    reigns,
+                    cutoff,
+                )
+
+        if not crown_lots:
+            return None
+
+        desired_alpha = Fraction(0)
+        eligible_principal = 0
+        dripping_principal = 0
+        unpaid_total = 0
+        for r in reigns:
+            for lot in r.lots:
+                if lot.remaining_rao <= 0:
+                    continue
+                eligible_principal += lot.remaining_rao
+                if current_epoch - lot.born_epoch < prove_lock:
+                    continue
+                target = _lot_target_bonus_rao(lot, rate_bps, free_bps, zero_bps)
+                unpaid = max(0, target - lot.paid_bonus_rao)
+                if unpaid <= 0:
+                    continue
+                dripping_principal += lot.remaining_rao
+                unpaid_total += unpaid
+                desired_alpha += min(Fraction(unpaid), Fraction(target, drip_epochs))
+
+        forfeited_count = sum(1 for r in reigns if r.forfeited)
+        graduated_count = sum(
+            1
+            for r in reigns
+            if _reign_is_graduated_at(
+                r,
+                current_epoch,
+                prove_lock_epochs=prove_lock,
+                drip_epochs=drip_epochs,
+                window_bonus_rate_bps=rate_bps,
+                free_sell_bps=free_bps,
+                zero_bonus_sold_bps=zero_bps,
+            )
+        )
+        active_count = sum(
+            1
+            for r in reigns
+            if not r.forfeited
+            and not _reign_is_graduated_at(
+                r,
+                current_epoch,
+                prove_lock_epochs=prove_lock,
+                drip_epochs=drip_epochs,
+                window_bonus_rate_bps=rate_bps,
+                free_sell_bps=free_bps,
+                zero_bonus_sold_bps=zero_bps,
+            )
+        )
+        non_forfeited = [r for r in reigns if not r.forfeited]
+        worst_ratio = (
+            max(r.worst_sold_ratio for r in non_forfeited)
+            if non_forfeited
+            else reigns[-1].worst_sold_ratio
+        )
+        return LotVestStatus(
+            eligible_principal_rao=eligible_principal,
+            dripping_principal_rao=dripping_principal,
+            desired_bonus_exact=desired_alpha,
+            desired_bonus_rao=int(desired_alpha),
+            worst_sold_ratio=worst_ratio,
+            active_reigns_count=active_count,
+            forfeited_reigns_count=forfeited_count,
+            graduated_reigns_count=graduated_count,
+            unpaid_bonus_rao=unpaid_total,
+        )
+
 
 def _context_id(challenge_name: str) -> str:
     import hashlib
@@ -1494,6 +2167,7 @@ def compute_waterfall_targets(
     publisher_hotkey: str | None = None,
     canary_hotkeys: frozenset[str] = frozenset(),
     miner_etao_bps: int | None = None,
+    settled_intent_epochs: tuple[int, ...] = (),
 ) -> dict:
     """Compute one 360-block epoch's complete settlement waterfall in exact Q12 units:
       Rung 1: Active Challenge King(s) (`winners`)
@@ -1510,6 +2184,10 @@ def compute_waterfall_targets(
     unknown = set(winners) - set(policy.challenges)
     if unknown:
         raise RewardFailure("CHALLENGE_NOT_IN_POLICY")
+    if type(settled_intent_epochs) is not tuple or any(
+        type(ep) is not int or ep < 0 for ep in settled_intent_epochs
+    ):
+        raise RewardFailure("INVALID_SETTLED_INTENT_EPOCHS")
     if waterfall.total_slots is not None and waterfall.total_slots < len(
         policy.challenges
     ):
@@ -1546,19 +2224,54 @@ def compute_waterfall_targets(
         or staked_by_coldkey is not None
     )
     tracked_overlay: list[tuple[str, int, str]] | None = None
-    if hold_ledger is not None and use_overlay:
-        tracked_overlay = hold_ledger.tracked_coldkeys_preview(
-            epoch, crown_credits_by_coldkey, bonus_credits_by_coldkey
-        )
-        if staked_by_coldkey is not None:
-            for coldkey, cum_earned, _pref_hk in tracked_overlay:
-                if cum_earned <= 0:
+    base_tracked: list[tuple[str, int, str]] = []
+    if hold_ledger is not None:
+        if use_overlay:
+            base_tracked = hold_ledger.tracked_coldkeys_preview(
+                epoch, crown_credits_by_coldkey, bonus_credits_by_coldkey
+            )
+        else:
+            base_tracked = hold_ledger.tracked_coldkeys()
+        if (
+            waterfall.hold_mode == HOLD_MODE_LOT_VEST_V1
+            and waterfall.grandfathered_lots
+        ):
+            by_ck = {ck: (earned, hk) for ck, earned, hk in base_tracked}
+            for gf in waterfall.grandfathered_lots:
+                if epoch < gf.clean_hold_start_epoch:
                     continue
-                if coldkey not in staked_by_coldkey:
-                    raise RewardFailure("MISSING_COLDKEY_STAKE_OBSERVATION")
-                staked_rao = staked_by_coldkey[coldkey]
-                if type(staked_rao) is not int or staked_rao < 0:
-                    raise RewardFailure("INVALID_STAKE_RAO")
+                overlay_hk = (
+                    crown_credits_by_coldkey[gf.coldkey][1]
+                    if crown_credits_by_coldkey
+                    and gf.coldkey in crown_credits_by_coldkey
+                    and crown_credits_by_coldkey[gf.coldkey][0] > 0
+                    and epoch > gf.clean_hold_start_epoch
+                    else None
+                )
+                newer_hk = overlay_hk or hold_ledger.preferred_hotkey_since(
+                    gf.coldkey, gf.clean_hold_start_epoch, epoch
+                )
+                prev_earned = by_ck[gf.coldkey][0] if gf.coldkey in by_ck else 0
+                by_ck[gf.coldkey] = (
+                    max(prev_earned, gf.initial_crown_rao),
+                    newer_hk or gf.hotkey,
+                )
+            base_tracked = [
+                (ck, earned, hk)
+                for ck, (earned, hk) in sorted(by_ck.items())
+                if earned > 0
+            ]
+        if use_overlay:
+            tracked_overlay = base_tracked
+            if staked_by_coldkey is not None:
+                for coldkey, cum_earned, _pref_hk in tracked_overlay:
+                    if cum_earned <= 0:
+                        continue
+                    if coldkey not in staked_by_coldkey:
+                        raise RewardFailure("MISSING_COLDKEY_STAKE_OBSERVATION")
+                    staked_rao = staked_by_coldkey[coldkey]
+                    if type(staked_rao) is not int or staked_rao < 0:
+                        raise RewardFailure("INVALID_STAKE_RAO")
 
     # ---------------- Challenge Budget & eTAO Loyalty Delta ----------------
     challenge_pool_q12 = Q12
@@ -1636,60 +2349,90 @@ def compute_waterfall_targets(
         and epoch_miner_emission_rao > 0
     ):
         desired_by_key: dict[tuple[str, str, int], int] = {}
-        tracked = (
-            tracked_overlay
-            if tracked_overlay is not None
-            else hold_ledger.tracked_coldkeys()
-        )
+        tracked = tracked_overlay if tracked_overlay is not None else base_tracked
         for coldkey, _cum_earned, pref_hk in tracked:
             if coldkey in excluded_coldkeys:
                 continue
-            if use_overlay:
-                credit_entry = (crown_credits_by_coldkey or {}).get(coldkey)
-                bonus_entry = (bonus_credits_by_coldkey or {}).get(coldkey)
-                status = hold_ledger.window_status_preview(
-                    coldkey,
-                    epoch,
-                    waterfall.hold_window_epochs,
-                    pending_credit_rao=(
-                        credit_entry[0] if credit_entry is not None else 0
-                    ),
-                    pending_credit_hotkey=(
-                        credit_entry[1] if credit_entry is not None else None
-                    ),
-                    pending_bonus_rao=bonus_entry[0] if bonus_entry is not None else 0,
-                    pending_bonus_hotkey=(
-                        bonus_entry[1] if bonus_entry is not None else None
-                    ),
-                    pending_stake_rao=(
-                        staked_by_coldkey[coldkey]
-                        if staked_by_coldkey is not None
-                        else None
-                    ),
-                )
-            else:
-                status = hold_ledger.window_status(
-                    coldkey, epoch, waterfall.hold_window_epochs
-                )
-            if status is None:
-                continue
-            eligible_held_rao, worst_sold = status
-            if eligible_held_rao <= 0:
-                continue
-            rate = epoch_bonus_rate(
-                worst_sold,
-                waterfall.window_bonus_rate_bps,
-                waterfall.zero_bonus_sold_bps,
-                waterfall.hold_window_epochs,
+            credit_entry = (
+                (crown_credits_by_coldkey or {}).get(coldkey) if use_overlay else None
             )
-            if rate <= 0:
-                continue
+            bonus_entry = (
+                (bonus_credits_by_coldkey or {}).get(coldkey) if use_overlay else None
+            )
+            pending_stake = (
+                staked_by_coldkey[coldkey]
+                if use_overlay and staked_by_coldkey is not None
+                else None
+            )
+            if waterfall.hold_mode == HOLD_MODE_LOT_VEST_V1:
+                if use_overlay:
+                    lot_status = hold_ledger.lot_vest_status_preview(
+                        coldkey,
+                        epoch,
+                        waterfall,
+                        pending_credit_rao=(
+                            credit_entry[0] if credit_entry is not None else 0
+                        ),
+                        pending_credit_hotkey=(
+                            credit_entry[1] if credit_entry is not None else None
+                        ),
+                        pending_bonus_rao=(
+                            bonus_entry[0] if bonus_entry is not None else 0
+                        ),
+                        pending_bonus_hotkey=(
+                            bonus_entry[1] if bonus_entry is not None else None
+                        ),
+                        pending_stake_rao=pending_stake,
+                        pending_settled_intent_epochs=settled_intent_epochs,
+                    )
+                else:
+                    lot_status = hold_ledger.lot_vest_status(coldkey, epoch, waterfall)
+                if lot_status is None or lot_status.desired_bonus_exact <= 0:
+                    continue
+                target_alpha_rao = lot_status.desired_bonus_exact
+            else:
+                if use_overlay:
+                    status = hold_ledger.window_status_preview(
+                        coldkey,
+                        epoch,
+                        waterfall.hold_window_epochs,
+                        pending_credit_rao=(
+                            credit_entry[0] if credit_entry is not None else 0
+                        ),
+                        pending_credit_hotkey=(
+                            credit_entry[1] if credit_entry is not None else None
+                        ),
+                        pending_bonus_rao=(
+                            bonus_entry[0] if bonus_entry is not None else 0
+                        ),
+                        pending_bonus_hotkey=(
+                            bonus_entry[1] if bonus_entry is not None else None
+                        ),
+                        pending_stake_rao=pending_stake,
+                    )
+                else:
+                    status = hold_ledger.window_status(
+                        coldkey, epoch, waterfall.hold_window_epochs
+                    )
+                if status is None:
+                    continue
+                eligible_held_rao, worst_sold = status
+                if eligible_held_rao <= 0:
+                    continue
+                rate = epoch_bonus_rate(
+                    worst_sold,
+                    waterfall.window_bonus_rate_bps,
+                    waterfall.zero_bonus_sold_bps,
+                    waterfall.hold_window_epochs,
+                )
+                if rate <= 0:
+                    continue
+                target_alpha_rao = Fraction(eligible_held_rao) * rate
             recipient = _resolve_coldkey_recipient(
                 coldkey, pref_hk, snapshot, forbidden_hotkeys
             )
             if recipient is None:
                 continue
-            target_alpha_rao = Fraction(eligible_held_rao) * rate
             desired_q12 = int((target_alpha_rao * Q12) // epoch_miner_emission_rao)
             if desired_q12 > 0:
                 rkey = (recipient.hotkey, recipient.coldkey, recipient.registered_at)
@@ -1749,8 +2492,8 @@ def compute_waterfall_targets(
     loyalty_aggregate: dict[tuple[str, str, int], int] = {}
     if waterfall.has_loyalty_rung and waterfall.loyalty_sinks:
         loyalty_budget_q12 = (
-            (shared_overflow_q12 - treasury_total_q12) + etao_loyalty_delta_q12
-        )
+            shared_overflow_q12 - treasury_total_q12
+        ) + etao_loyalty_delta_q12
         loyalty_aggregate = _distribute_sinks(
             loyalty_budget_q12,
             waterfall.loyalty_sinks,
@@ -1762,11 +2505,7 @@ def compute_waterfall_targets(
     loyalty_total_q12 = sum(loyalty_aggregate.values())
 
     burn_q12 = (
-        Q12
-        - king_total_q12
-        - bonus_total_q12
-        - treasury_total_q12
-        - loyalty_total_q12
+        Q12 - king_total_q12 - bonus_total_q12 - treasury_total_q12 - loyalty_total_q12
     )
     if burn_q12 < 0:
         raise RewardFailure("OVER_ALLOCATED")

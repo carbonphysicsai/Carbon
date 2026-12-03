@@ -1,0 +1,83 @@
+{
+  "authority": "OWNER-WEIGHTS-AUTHORITY-01",
+  "baselines": {
+    "electric-motor-magnetics": null
+  },
+  "burn_uid": 0,
+  "cadence_blocks": 360,
+  "challenges": [
+    "electric-motor-magnetics"
+  ],
+  "decay": {
+    "full_ms": 86400000,
+    "halving_ms": 86400000
+  },
+  "membership_note": "MAINNET policy v8 (Prove 30 -> Drip 60 -> Graduate at 90 Miner Hold Bonus + 20% GPU Cost Allowance + UID 354 verified clean-hold credit stacked on Stage A Rung 4 Holder Loyalty Vault & 4x25% Zero-Burn Waterfall on finney netuid 116, 2026-12-03): inherits mainnet-winner-v7 Stage A Loyalty Vault routing and Challenge qualification identically (OWNER-WEIGHTS-AUTHORITY-01, electric-motor-magnetics on pack ee2348b1 under OWNER-MAINNET-QUALIFIED-STANDING-01, full_reset, null first-incumbent baselines, total_slots=4 4x25% slot architecture, enforce_king_u16_floor=true, route_empty_slots_to_overflow=true, challenge_pool_etao_anchor_bps=4100, treasury_overflow_bps=0 with Treasury sinks UID 498 & UID 499 retained up to treasury_stake_cap_rao=50000000000000, 100% post-bonus overflow + post-4100-bps eTAO delta to Rung 4 CarbonLoyaltyVault 0xa55494D4dB43f6280F181cB5e5872D4eb2dA26A8 UID 250 & UID 251, excluded_coldkeys=[owner, TreasuryVault, LoyaltyVault], hold_cap_q12=400000000000) and upgrades Rung 2 Hold Bonus to hold_mode=\"lot_vest_v1\" (prove_lock_epochs=600, drip_epochs=1200, hold_window_epochs=1800, window_bonus_rate_bps=5000, free_sell_bps=2000, zero_bonus_sold_bps=5000, reign_gap_epochs=40) with chronological LIFO stake accounting, Option A bonus-harvest protection, target carry-over, v4/v7 backfill reconciliation, and verified clean-hold grandfathered Opening Lot for UID 354 coldkey 5GNT77U8rC81CAzJu6r2FzkwYHiBFEAtiBnVdSE6WAejoGCd (hotkey 5HKf8RVX7tzCZGf4vmpSFpmetFNxaRcdd3R36rN6UjQ3CLjx, clean_hold_start_epoch=26659 at block 9597240 following final unstake block 9596592 in epoch 26657 observed at epoch 26658, initial_crown_rao=147613555174). Zero schema changes to hold_bonus_ledger.jsonl; prospective and seamless v7 <-> v8 <-> v7 cutover/rollback. Not the registry current policy; activated on SN116 only when live-ops updates StandingAuthorization policy_digest and --policy-version mainnet-winner-v8.",
+  "netuid": 116,
+  "network": "finney",
+  "qualified_sealed": {
+    "electric-motor-magnetics": {
+      "evaluation_pack_digests": [
+        "sha256:ee2348b1738fb13984601473b5624bfefc2f65d8c7c7e91471c2d4c419a5742c"
+      ],
+      "record_sha256": "sha256:cbd0a566f1f3e90d8c0d7e9cdf78b90359ba265344abdeb5f25433335e259235"
+    }
+  },
+  "schema": "carbon.rewards.testnet-winner-policy.v1",
+  "self_improvement_factor": "full_reset",
+  "version": "mainnet-winner-v8",
+  "waterfall": {
+    "challenge_pool_etao_anchor_bps": 4100,
+    "drip_epochs": 1200,
+    "enforce_king_u16_floor": true,
+    "excluded_coldkeys": [
+      "5D5RwyMPFaKLwChEcfb5yPA6VENHxJBagcHkP5aztfg8Ynj9",
+      "5HVHGgWc1RvFFCkS678oB4DBjR8ZumAiAFsVXDf3aJCNbY8T",
+      "5GL7zk9X9896u8ybV3qUtsVRMhBtTUChKyUtNJYfzsnqeXYz"
+    ],
+    "free_sell_bps": 2000,
+    "grandfathered_lots": [
+      {
+        "clean_hold_start_epoch": 26659,
+        "coldkey": "5GNT77U8rC81CAzJu6r2FzkwYHiBFEAtiBnVdSE6WAejoGCd",
+        "hotkey": "5HKf8RVX7tzCZGf4vmpSFpmetFNxaRcdd3R36rN6UjQ3CLjx",
+        "initial_crown_rao": 147613555174
+      }
+    ],
+    "hold_cap_q12": 400000000000,
+    "hold_mode": "lot_vest_v1",
+    "hold_window_epochs": 1800,
+    "loyalty_sinks": [
+      {
+        "coldkey": "5GL7zk9X9896u8ybV3qUtsVRMhBtTUChKyUtNJYfzsnqeXYz",
+        "hotkey": "5E5xnxik8hQE18WS75V8V4Mc2bu8pUGwSq1YekXVwpeBMcfW",
+        "registered_at": 9632836
+      },
+      {
+        "coldkey": "5GL7zk9X9896u8ybV3qUtsVRMhBtTUChKyUtNJYfzsnqeXYz",
+        "hotkey": "5H3zAmQY7ZKCr32Tvm6fskK4VWQ3MLspJXj31rjFHZ9oDkX8",
+        "registered_at": 9632837
+      }
+    ],
+    "prove_lock_epochs": 600,
+    "reign_gap_epochs": 40,
+    "route_empty_slots_to_overflow": true,
+    "total_slots": 4,
+    "treasury_overflow_bps": 0,
+    "treasury_sinks": [
+      {
+        "coldkey": "5HVHGgWc1RvFFCkS678oB4DBjR8ZumAiAFsVXDf3aJCNbY8T",
+        "hotkey": "5EJntfeBXpuJB8Jgss89uFyp468Z3xuBRLppgMPf42EwbgoJ",
+        "registered_at": 9597339
+      },
+      {
+        "coldkey": "5HVHGgWc1RvFFCkS678oB4DBjR8ZumAiAFsVXDf3aJCNbY8T",
+        "hotkey": "5CtoE4XJ9g9NHXY6Fb8DZy1uxGj5DdLPqkRksMMH5TqGVTwb",
+        "registered_at": 9597340
+      }
+    ],
+    "treasury_stake_cap_rao": 50000000000000,
+    "window_bonus_rate_bps": 5000,
+    "zero_bonus_sold_bps": 5000
+  }
+}

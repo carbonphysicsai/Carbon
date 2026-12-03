@@ -109,6 +109,19 @@ _WATERFALL_OPTIONAL_KEYS = frozenset(
         "challenge_pool_etao_anchor_bps",
     }
 )
+_WATERFALL_LOT_VEST_KEYS = frozenset(
+    {
+        "hold_mode",
+        "free_sell_bps",
+        "prove_lock_epochs",
+        "drip_epochs",
+        "reign_gap_epochs",
+        "grandfathered_lots",
+    }
+)
+_GRANDFATHERED_LOT_KEYS = frozenset(
+    {"coldkey", "hotkey", "clean_hold_start_epoch", "initial_crown_rao"}
+)
 _WATERFALL_KEYS = _WATERFALL_REQUIRED_KEYS | _WATERFALL_OPTIONAL_KEYS
 _SINK_KEYS = frozenset({"hotkey", "coldkey", "registered_at"})
 _DECAY = {"full_ms": DAY_MS, "halving_ms": DAY_MS}
@@ -270,13 +283,50 @@ def _parse_sinks_list(sinks_raw):
     return tuple(out)
 
 
+def _parse_grandfathered_lots(raw_lots):
+    from .waterfall import GrandfatheredCrownLot
+
+    if type(raw_lots) is not list:
+        raise RewardFailure("WEIGHT_POLICY_MALFORMED")
+    out = []
+    for entry in raw_lots:
+        if (
+            type(entry) is not dict
+            or set(entry) != _GRANDFATHERED_LOT_KEYS
+            or type(entry["coldkey"]) is not str
+            or type(entry["hotkey"]) is not str
+            or type(entry["clean_hold_start_epoch"]) is not int
+            or type(entry["initial_crown_rao"]) is not int
+        ):
+            raise RewardFailure("WEIGHT_POLICY_MALFORMED")
+        out.append(
+            GrandfatheredCrownLot(
+                coldkey=entry["coldkey"],
+                hotkey=entry["hotkey"],
+                clean_hold_start_epoch=entry["clean_hold_start_epoch"],
+                initial_crown_rao=entry["initial_crown_rao"],
+            )
+        )
+    return tuple(out)
+
+
 def _parse_waterfall(raw, challenge_count=1):
     """Validate a policy's `"waterfall"` object strictly and return a frozen `WaterfallConfig`."""
-    from .waterfall import WaterfallConfig
+    from .waterfall import HOLD_MODE_LOT_VEST_V1, HOLD_MODE_WINDOW_V1, WaterfallConfig
 
-    if type(raw) is not dict or not (
-        _WATERFALL_REQUIRED_KEYS <= set(raw) <= _WATERFALL_KEYS
-    ):
+    if type(raw) is not dict:
+        raise RewardFailure("WEIGHT_POLICY_MALFORMED")
+    raw_keys = set(raw)
+    hold_mode = raw.get("hold_mode", HOLD_MODE_WINDOW_V1)
+    if hold_mode == HOLD_MODE_WINDOW_V1:
+        allowed_keys = _WATERFALL_KEYS | {"hold_mode"}
+        if not (_WATERFALL_REQUIRED_KEYS <= raw_keys <= allowed_keys):
+            raise RewardFailure("WEIGHT_POLICY_MALFORMED")
+    elif hold_mode == HOLD_MODE_LOT_VEST_V1:
+        req_keys = _WATERFALL_REQUIRED_KEYS | _WATERFALL_LOT_VEST_KEYS
+        if not (req_keys <= raw_keys <= (req_keys | _WATERFALL_OPTIONAL_KEYS)):
+            raise RewardFailure("WEIGHT_POLICY_MALFORMED")
+    else:
         raise RewardFailure("WEIGHT_POLICY_MALFORMED")
     excluded_raw = raw["excluded_coldkeys"]
     if (
@@ -288,15 +338,40 @@ def _parse_waterfall(raw, challenge_count=1):
     try:
         treasury_sinks = _parse_sinks_list(raw["treasury_sinks"])
         loyalty_sinks = (
-            _parse_sinks_list(raw["loyalty_sinks"])
-            if "loyalty_sinks" in raw
-            else ()
+            _parse_sinks_list(raw["loyalty_sinks"]) if "loyalty_sinks" in raw else ()
         )
         total_slots = raw.get("total_slots")
         if total_slots is not None and (
             type(total_slots) is not int or total_slots < challenge_count
         ):
             raise RewardFailure("WEIGHT_POLICY_MALFORMED")
+        if hold_mode == HOLD_MODE_LOT_VEST_V1:
+            gf_lots = _parse_grandfathered_lots(raw["grandfathered_lots"])
+            return WaterfallConfig(
+                hold_window_epochs=raw["hold_window_epochs"],
+                hold_cap_q12=raw["hold_cap_q12"],
+                window_bonus_rate_bps=raw["window_bonus_rate_bps"],
+                zero_bonus_sold_bps=raw["zero_bonus_sold_bps"],
+                treasury_sinks=treasury_sinks,
+                treasury_stake_cap_rao=raw["treasury_stake_cap_rao"],
+                excluded_coldkeys=frozenset(excluded_raw),
+                enforce_king_u16_floor=raw["enforce_king_u16_floor"],
+                total_slots=total_slots,
+                loyalty_sinks=loyalty_sinks,
+                treasury_overflow_bps=raw.get("treasury_overflow_bps", 10_000),
+                route_empty_slots_to_overflow=raw.get(
+                    "route_empty_slots_to_overflow", False
+                ),
+                challenge_pool_etao_anchor_bps=raw.get(
+                    "challenge_pool_etao_anchor_bps"
+                ),
+                hold_mode=HOLD_MODE_LOT_VEST_V1,
+                free_sell_bps=raw["free_sell_bps"],
+                prove_lock_epochs=raw["prove_lock_epochs"],
+                drip_epochs=raw["drip_epochs"],
+                reign_gap_epochs=raw["reign_gap_epochs"],
+                grandfathered_lots=gf_lots,
+            )
         return WaterfallConfig(
             hold_window_epochs=raw["hold_window_epochs"],
             hold_cap_q12=raw["hold_cap_q12"],
