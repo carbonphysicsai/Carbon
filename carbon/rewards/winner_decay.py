@@ -100,6 +100,19 @@ _WATERFALL_KEYS = frozenset(
         "enforce_king_u16_floor",
     }
 )
+_WATERFALL_LOT_VEST_KEYS = frozenset(
+    {
+        "hold_mode",
+        "free_sell_bps",
+        "prove_lock_epochs",
+        "drip_epochs",
+        "reign_gap_epochs",
+        "grandfathered_lots",
+    }
+)
+_GRANDFATHERED_LOT_KEYS = frozenset(
+    {"coldkey", "hotkey", "clean_hold_start_epoch", "initial_crown_rao"}
+)
 _SINK_KEYS = frozenset({"hotkey", "coldkey", "registered_at"})
 _DECAY = {"full_ms": DAY_MS, "halving_ms": DAY_MS}
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
@@ -232,9 +245,25 @@ def load_policy(version=None, directory=None):
 
 def _parse_waterfall(raw):
     """Validate a policy's `"waterfall"` object strictly and return a frozen `WaterfallConfig`."""
-    from .waterfall import PinnedTreasurySink, WaterfallConfig
+    from .waterfall import (
+        HOLD_MODE_LOT_VEST_V1,
+        HOLD_MODE_WINDOW_V1,
+        GrandfatheredCrownLot,
+        PinnedTreasurySink,
+        WaterfallConfig,
+    )
 
-    if type(raw) is not dict or set(raw) != _WATERFALL_KEYS:
+    if type(raw) is not dict:
+        raise RewardFailure("WEIGHT_POLICY_MALFORMED")
+    raw_keys = set(raw)
+    hold_mode = raw.get("hold_mode", HOLD_MODE_WINDOW_V1)
+    if hold_mode == HOLD_MODE_WINDOW_V1:
+        if raw_keys not in (_WATERFALL_KEYS, _WATERFALL_KEYS | {"hold_mode"}):
+            raise RewardFailure("WEIGHT_POLICY_MALFORMED")
+    elif hold_mode == HOLD_MODE_LOT_VEST_V1:
+        if raw_keys != (_WATERFALL_KEYS | _WATERFALL_LOT_VEST_KEYS):
+            raise RewardFailure("WEIGHT_POLICY_MALFORMED")
+    else:
         raise RewardFailure("WEIGHT_POLICY_MALFORMED")
     sinks_raw = raw["treasury_sinks"]
     excluded_raw = raw["excluded_coldkeys"]
@@ -246,6 +275,7 @@ def _parse_waterfall(raw):
     ):
         raise RewardFailure("WEIGHT_POLICY_MALFORMED")
     sinks = []
+    gf_lots = []
     try:
         for entry in sinks_raw:
             if (
@@ -262,6 +292,44 @@ def _parse_waterfall(raw):
                     coldkey=entry["coldkey"],
                     registered_at=entry["registered_at"],
                 )
+            )
+        if hold_mode == HOLD_MODE_LOT_VEST_V1:
+            gf_raw = raw["grandfathered_lots"]
+            if type(gf_raw) is not list:
+                raise RewardFailure("WEIGHT_POLICY_MALFORMED")
+            for entry in gf_raw:
+                if (
+                    type(entry) is not dict
+                    or set(entry) != _GRANDFATHERED_LOT_KEYS
+                    or type(entry["coldkey"]) is not str
+                    or type(entry["hotkey"]) is not str
+                    or type(entry["clean_hold_start_epoch"]) is not int
+                    or type(entry["initial_crown_rao"]) is not int
+                ):
+                    raise RewardFailure("WEIGHT_POLICY_MALFORMED")
+                gf_lots.append(
+                    GrandfatheredCrownLot(
+                        coldkey=entry["coldkey"],
+                        hotkey=entry["hotkey"],
+                        clean_hold_start_epoch=entry["clean_hold_start_epoch"],
+                        initial_crown_rao=entry["initial_crown_rao"],
+                    )
+                )
+            return WaterfallConfig(
+                hold_window_epochs=raw["hold_window_epochs"],
+                hold_cap_q12=raw["hold_cap_q12"],
+                window_bonus_rate_bps=raw["window_bonus_rate_bps"],
+                zero_bonus_sold_bps=raw["zero_bonus_sold_bps"],
+                treasury_sinks=tuple(sinks),
+                treasury_stake_cap_rao=raw["treasury_stake_cap_rao"],
+                excluded_coldkeys=frozenset(excluded_raw),
+                enforce_king_u16_floor=raw["enforce_king_u16_floor"],
+                hold_mode=HOLD_MODE_LOT_VEST_V1,
+                free_sell_bps=raw["free_sell_bps"],
+                prove_lock_epochs=raw["prove_lock_epochs"],
+                drip_epochs=raw["drip_epochs"],
+                reign_gap_epochs=raw["reign_gap_epochs"],
+                grandfathered_lots=tuple(gf_lots),
             )
         return WaterfallConfig(
             hold_window_epochs=raw["hold_window_epochs"],
