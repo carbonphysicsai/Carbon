@@ -12,7 +12,7 @@ Fast physics models approximate expensive simulations. An engineer might use one
 
 Carbon brings competitive model discovery and independent evaluation into one system. This repository contains the implementation, scientific contracts, development studies, and commercial plan.
 
-**Mining? [Connect your agent](carbon/miner_mcp/README.md#connect-your-agent).** · [Project status](docs/publications/PROJECT_STATUS.md) · [Business and market](Business/Investor_Positioning_and_Market.md) · [Miner MCP](carbon/miner_mcp/README.md) · [Development setup](docs/DEVELOPMENT.md) · [Brand guide](brand/README.md) · [Website](https://carbonphysics.ai)
+**Mining? [Connect your agent](carbon/miner_mcp/README.md#connect-your-agent).** · [Protocol vaults & emissions](docs/PROTOCOL_VAULTS.md) · [Vault contracts](contracts/vaults/) · [Project status](docs/publications/PROJECT_STATUS.md) · [Business and market](Business/Investor_Positioning_and_Market.md) · [Miner MCP](carbon/miner_mcp/README.md) · [Development setup](docs/DEVELOPMENT.md) · [Brand guide](brand/README.md) · [Website](https://carbonphysics.ai)
 
 ## How Carbon works
 
@@ -72,7 +72,7 @@ Bittensor provides a network for researcher participation and incentives. Carbon
 
 The network thesis is that independent researchers and agents can explore more useful approaches than Carbon could develop with one internal team. Carbon must test that thesis against the cost, speed, and quality of credible alternatives.
 
-The current reward direction is **direct winner plus burn**, with a treasury optional. The separately recorded development testnet publications are non-paying demonstrations. They do not establish miner payouts or production settlement.
+Live Subnet 116 emissions follow a deterministic 4-rung waterfall: active **Challenge Kings** (Rung 1), **Miner Hold Bonus** (Rung 2), the keyless **Carbon Community Treasury Vault** (`UID 498` & `UID 499`, Rung 3, governed on-chain by `CarbonCouncil`), the keyless **Carbon Loyalty Vault** (`UID 250` & `UID 251`, Rung 4, non-custodial holder loyalty distribution vault), and **burn** (`UID 0`). Both vaults are immutable, non-upgradeable Finney EVM contracts whose Substrate coldkeys have no private keys and no team-withdrawal functions. See [Protocol Vaults & Emissions](docs/PROTOCOL_VAULTS.md) and [`contracts/vaults/`](contracts/vaults/) for the full UID registry, Solidity source code, and byte-for-byte Finney bytecode verification commands.
 
 The company's commercial plan is to use the subnet as a research team and pay for useful output through Alpha buyback and burn. This remains a planned commercial mechanism, with implementation and review outstanding. Company revenue, network rewards, and Alpha ownership are distinct.
 
@@ -80,6 +80,8 @@ The company's commercial plan is to use the subnet as a research team and pay fo
 
 | Start here | Read for |
 |---|---|
+| [Protocol vaults & emissions](docs/PROTOCOL_VAULTS.md) | SN116 non-miner UID registry (`UID 498`/`499` Community Treasury, `UID 250`/`251` Loyalty Vault), keyless coldkey proofs, and anti-drain security invariants |
+| [Vault smart contracts](contracts/vaults/) | Verbatim deployed Solidity source (`CarbonCouncil`, `CarbonTreasuryVault`, `CarbonLoyaltyVault`) and live Finney bytecode verifier |
 | [Project status](docs/publications/PROJECT_STATUS.md) | Implemented capabilities, research evidence, open work, and launch milestones |
 | [Business overview](Business/README.md) | Customers, products, company economics, and market position |
 | [Brand and identity](brand/README.md) | Brand & Identity Guide v3, logo assets, typography, colour palette, voice, and disclosure rules |
