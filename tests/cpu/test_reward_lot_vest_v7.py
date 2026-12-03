@@ -883,3 +883,364 @@ def test_multi_challenge_simultaneous_wins_and_reign_gap_split(tmp_path):
         assert st14.desired_bonus_rao == 60 * RAO
     finally:
         ledger.close()
+
+
+def test_uid354_live_v4_lump_sum_backfill_all_three_cutover_histories(tmp_path):
+    """Regression suite for all 3 live SN116 ledger histories with pre-clean v4 backfill:
+    1) E_first = 26656 (v5 cutover before clean_hold_start_epoch=26659),
+    2) E_first = 26661 (v6 cutover after 26659 with lump-sum 5,400 alpha credit at 26661),
+    3) Direct v4 -> v7 cutover at E_first = 26783 (preview & issue + .jsonl reload),
+    plus negative check verifying genuine post-26659 sell below initial_crown_rao still forfeits.
+    """
+    import asyncio
+    import dataclasses
+    from types import SimpleNamespace
+
+    from carbon.chain.publication import RuntimeCapabilities
+    from carbon.chain.publisher import TransactionObservation
+    from carbon.rewards import testnet_winner_publication as twp
+    from carbon.rewards import winner_eligibility as we
+    from carbon.transport.store import ReceiptJournal
+
+    v7 = load_policy("mainnet-winner-v7")
+    v4 = load_policy("mainnet-winner-v4")
+    assert v7.waterfall is not None
+
+    # --- Case 1: E_first = 26656 (v5 cutover BEFORE clean_hold_start_epoch=26659) ---
+    j1 = tmp_path / "case1_v5_pre26659.jsonl"
+    l1 = HoldBonusLedger(j1)
+    try:
+        with l1.batch():
+            l1.record_settled_intents(range(26623, 26655))
+            l1.record_crown_earnings(
+                26656, {UID354_COLDKEY: (3_472 * RAO, UID354_HOTKEY)}
+            )
+            l1.sample_epoch_stakes(26656, {UID354_COLDKEY: 73_800_411_840})
+            l1.record_crown_earnings(
+                26657, {UID354_COLDKEY: (73_808_787_887, UID354_HOTKEY)}
+            )
+            l1.sample_epoch_stakes(26657, {UID354_COLDKEY: 147_613_553_855})
+            l1.record_crown_earnings(
+                26658, {UID354_COLDKEY: (73_800_411_840, UID354_HOTKEY)}
+            )
+            l1.sample_epoch_stakes(26658, {UID354_COLDKEY: 73_800_411_840})
+            l1.record_crown_earnings(
+                26659, {UID354_COLDKEY: (73_808_786_297, UID354_HOTKEY)}
+            )
+            l1.sample_epoch_stakes(26659, {UID354_COLDKEY: UID354_INITIAL_CROWN_RAO})
+            l1.record_crown_earnings(
+                26660, {UID354_COLDKEY: (73_817_162_244, UID354_HOTKEY)}
+            )
+            l1.sample_epoch_stakes(26660, {UID354_COLDKEY: 221_439_442_174})
+            l1.record_crown_earnings(
+                26782, {UID354_COLDKEY: (2_548_313_336_628, UID354_HOTKEY)}
+            )
+            l1.sample_epoch_stakes(26782, {UID354_COLDKEY: 2_786_337_019_015})
+    finally:
+        l1.close()
+
+    r1 = HoldBonusLedger(j1)
+    try:
+        st1 = r1.lot_vest_status(UID354_COLDKEY, 26782, v7.waterfall)
+        assert st1 is not None
+        assert st1.worst_sold_ratio == Fraction(0)
+        assert st1.forfeited_reigns_count == 0
+        assert (
+            st1.eligible_principal_rao
+            == UID354_INITIAL_CROWN_RAO + 73_817_162_244 + 2_548_313_336_628
+        )
+        assert st1.desired_bonus_exact == Fraction(0)
+        st1_unlock = r1.lot_vest_status_preview(
+            UID354_COLDKEY,
+            UID354_CLEAN_START_EPOCH + 600,
+            v7.waterfall,
+            pending_stake_rao=2_786_337_019_015,
+        )
+        assert st1_unlock is not None and st1_unlock.desired_bonus_exact > 0
+    finally:
+        r1.close()
+
+    # --- Case 2: E_first = 26661 (v6 cutover AFTER 26659 with lump-sum 5,400 alpha credit) ---
+    j2 = tmp_path / "case2_v6_post26659.jsonl"
+    l2 = HoldBonusLedger(j2)
+    try:
+        with l2.batch():
+            l2.record_settled_intents(range(26623, 26660))
+            l2.record_crown_earnings(
+                26661, {UID354_COLDKEY: (5_400 * RAO, UID354_HOTKEY)}
+            )
+            l2.sample_epoch_stakes(26661, {UID354_COLDKEY: 295_250_000_000})
+            l2.record_crown_earnings(
+                26782, {UID354_COLDKEY: (2_491_087_019_015, UID354_HOTKEY)}
+            )
+            l2.sample_epoch_stakes(26782, {UID354_COLDKEY: 2_786_337_019_015})
+    finally:
+        l2.close()
+
+    r2 = HoldBonusLedger(j2)
+    try:
+        st2 = r2.lot_vest_status(UID354_COLDKEY, 26782, v7.waterfall)
+        assert st2 is not None
+        assert st2.worst_sold_ratio == Fraction(0)
+        assert st2.forfeited_reigns_count == 0
+        assert st2.eligible_principal_rao == 2_786_337_019_015
+        # Verify strict un-clamped LIFO STILL catches any sell at epoch > E_first!
+        r2.sample_epoch_stakes(26783, {UID354_COLDKEY: 100 * RAO})
+        st2_dump = r2.lot_vest_status(UID354_COLDKEY, 26783, v7.waterfall)
+        assert st2_dump is not None
+        assert st2_dump.forfeited_reigns_count >= 1
+    finally:
+        r2.close()
+
+    # --- Case 3: Direct v4 -> v7 cutover at E_first = 26783 (real publication.sqlite3 + preview + issue) ---
+    journal_path = tmp_path / "publication.sqlite3"
+    winner_ledger_path = tmp_path / "winners.jsonl"
+    j3_path = tmp_path / "case3_v4_to_v7.jsonl"
+
+    snap_base_v7 = _snapshot(1_796_308_284_000, block=26783 * 360)
+    snap_start = dataclasses.replace(
+        snap_base_v7,
+        finalized_block=26623 * 360,
+        timestamp_ms=1_795_615_428_000,
+        participants=snap_base_v7.participants[:355],
+    )
+    ctx = snap_start.context
+    coldkeys_map = {p.hotkey: p.coldkey for p in snap_start.participants}
+    motor_promotion = {
+        "model_id": "m354-v4",
+        "hotkey": UID354_HOTKEY,
+        "previous": None,
+        "previous_hotkey": None,
+        "recipe_digest": "sha256:" + "a" * 64,
+        "contract_digest": "sha256:" + "b" * 64,
+        "incumbent_reason": we.SEALED_TESTNET_REASON,
+        "kind": we.FIRST,
+        "evaluation_pack_digests": [
+            "sha256:ee2348b1738fb13984601473b5624bfefc2f65d8c7c7e91471c2d4c419a5742c"
+        ],
+    }
+
+    class _V4Backend:
+        def __init__(self, state: MetagraphSnapshot, tx_hash: str) -> None:
+            self.context = state.context
+            self.publisher = "hk_publisher"
+            self.state = state
+            self.tx_hash = tx_hash
+            self.tx_block: int | None = None
+            self.row: list[list[int]] = []
+
+        async def observe(self):
+            return self.state, RuntimeCapabilities(
+                snapshot_id=self.state.snapshot_id,
+                spec_version=497,
+                mechanism_count=1,
+                maximum_mechanisms=8,
+                burn_mode="Burn",
+                owner_coldkey=OWNER_COLDKEY,
+                owner_hotkey="hk_burn_owner",
+                owner_hotkeys=("hk_burn_owner",),
+                min_weights=1,
+                max_weight=65535,
+                version_key=1,
+                rate_limit=0,
+                last_update=0,
+                commit_reveal=False,
+                validator_permit=True,
+                sufficient_stake=True,
+            )
+
+        async def execute(
+            self, plan, integer_guard, call_checked, before_sign, dispatch
+        ):
+            uids = [u for u, _ in plan.integers]
+            vals = [v for _, v in plan.integers]
+            await integer_guard(
+                uids,
+                vals,
+                SimpleNamespace(
+                    uid=plan.publisher_uid,
+                    min_allowed_weights=1,
+                    max_weight_limit=65535,
+                    commit_reveal=False,
+                ),
+            )
+            call = SimpleNamespace(data=b"v4-weights", spec_version=497)
+            await call_checked(call, {})
+            await before_sign(call, self.publisher)
+            await dispatch(self.tx_hash)
+            nb = self.state.finalized_block + 1
+            self.state = dataclasses.replace(
+                self.state, finalized_block=nb, block_hash="0x" + f"{nb:064x}"
+            )
+            self.tx_block = nb
+            self.row = [list(x) for x in plan.integers]
+
+        async def transaction(self, tx_hash, block):
+            if tx_hash == self.tx_hash and block == self.tx_block:
+                return TransactionObservation(True, block, self.state.block_hash)
+            return None
+
+        async def revealed(self, publisher, block):
+            return False
+
+        async def weight_row(self, state, uid):
+            return self.row, self.tx_block
+
+    receipts = ReceiptJournal(journal_path, ctx)
+    w_ledger = we.WinnerLedger(winner_ledger_path)
+    w_ledger.observe(
+        v4, "electric-motor-magnetics", motor_promotion, coldkeys_map, 1_795_615_428_000
+    )
+
+    # Record two ROW_VERIFIED v4 intents: one pre-26659 (26623) and one post-26659 (26665)
+    for ep_v4 in (26623, 26665):
+        snap_v4 = (
+            snap_start
+            if ep_v4 == 26623
+            else _snapshot(1_795_615_428_000 + 5 * 60_000, block=ep_v4 * 360)
+        )
+        auth_v4 = twp.StandingAuthorization(
+            authority_record_digest="a" * 64,
+            policy_digest=v4.digest,
+            context=ctx,
+            publisher_hotkey="hk_publisher",
+            expected_runtime_spec=497,
+            valid_from_block=9_500_000,
+            valid_through_block=10_500_000,
+            authority="OWNER-WEIGHTS-AUTHORITY-01",
+        )
+        issuer_v4 = twp.TestnetWinnerIntentIssuer(
+            receipts,
+            auth_v4,
+            v4,
+            w_ledger,
+            {"electric-motor-magnetics": lambda: motor_promotion},
+        )
+        backend_v4 = _V4Backend(snap_v4, f"0x{ep_v4:064x}")
+        pub_v4 = twp.TestnetWinnerPublisher(issuer_v4, backend_v4)
+        ref_v4 = issuer_v4.issue(snap_v4)
+        res_v4 = asyncio.run(pub_v4.publish(ref_v4))
+        assert res_v4["state"] == "ROW_VERIFIED", res_v4["tracking"].get("reason")
+
+    snap_26783 = _snapshot(1_796_308_284_000, block=26783 * 360)
+    auth_v7 = twp.StandingAuthorization(
+        authority_record_digest="a" * 64,
+        policy_digest=v7.digest,
+        context=ctx,
+        publisher_hotkey="hk_publisher",
+        expected_runtime_spec=497,
+        valid_from_block=9_500_000,
+        valid_through_block=10_500_000,
+        authority="OWNER-WEIGHTS-AUTHORITY-01",
+    )
+
+    def _chain_reader(_context, **kwargs):
+        return {
+            "epoch_miner_emission_rao": 3_156_245_345_816,  # 2 * 3_156.25 = 6,312.49 alpha across 2 intents
+            "staked_by_coldkey": {
+                **dict.fromkeys(kwargs["coldkeys"], 0),
+                UID354_COLDKEY: 2_786_337_019_015,
+                VAULT_COLDKEY: 12_474_484_465_253,
+            },
+            "owner_coldkey": OWNER_COLDKEY,
+            "owner_hotkeys": ("hk_burn_owner",),
+            "last_epoch_block": snap_26783.finalized_block - 1,
+        }
+
+    # Preview at E_first = 26783 MUST leave j3_path absent and show 0% sold across full 2,786.34 alpha!
+    l3_preview = HoldBonusLedger(j3_path)
+    try:
+        obs_fn = _build_cli_waterfall_observer(
+            ctx, v7, l3_preview, journal_path, chain_reader=_chain_reader
+        )
+        issuer_v7_prev = twp.TestnetWinnerIntentIssuer(
+            receipts,
+            auth_v7,
+            v7,
+            w_ledger,
+            {"electric-motor-magnetics": lambda: motor_promotion},
+            hold_ledger=l3_preview,
+            waterfall_observer=obs_fn,
+        )
+        prev_out = twp.preview(issuer_v7_prev, snap_26783)
+        assert not j3_path.exists()
+        _assert_waterfall_conserves_q12(prev_out["targets"])
+        obs_26783 = obs_fn(snap_26783, 26783)
+        assert obs_26783.settled_intent_epochs == (26623, 26665)
+        st3_prev = l3_preview.lot_vest_status_preview(
+            UID354_COLDKEY,
+            26783,
+            v7.waterfall,
+            pending_credit_rao=obs_26783.crown_credits_by_coldkey[UID354_COLDKEY][0],
+            pending_credit_hotkey=UID354_HOTKEY,
+            pending_stake_rao=2_786_337_019_015,
+            pending_settled_intent_epochs=obs_26783.settled_intent_epochs,
+        )
+        assert st3_prev is not None
+        assert st3_prev.worst_sold_ratio == Fraction(0)
+        assert st3_prev.forfeited_reigns_count == 0
+        assert st3_prev.eligible_principal_rao == 2_786_337_019_015
+
+        # First real issue() at E_first = 26783 persists JSONL atomically -> reload matches!
+        ref_26783 = issuer_v7_prev.issue(snap_26783)
+        resolved_26783 = issuer_v7_prev.resolve(ref_26783, snap_26783)
+        assert resolved_26783["intent"]["targets"]["burn"] >= 0
+        _assert_waterfall_conserves_q12(resolved_26783["intent"]["targets"])
+        assert j3_path.is_file()
+    finally:
+        l3_preview.close()
+
+    l3_reload = HoldBonusLedger(j3_path)
+    try:
+        assert l3_reload.settled_intent_epochs() == frozenset({26623, 26665})
+        st3_reloaded = l3_reload.lot_vest_status(UID354_COLDKEY, 26783, v7.waterfall)
+        assert st3_reloaded is not None
+        assert st3_reloaded.worst_sold_ratio == Fraction(0)
+        assert st3_reloaded.forfeited_reigns_count == 0
+        assert st3_reloaded.eligible_principal_rao == 2_786_337_019_015
+
+        # Advance to ep = 27259 (UID 354 Opening Lot unlocks!) and verify non-zero Rung 2 drip!
+        unlock_targets = compute_waterfall_targets(
+            v7,
+            v7.waterfall,
+            _snapshot(1_796_308_284_000 + DAY_MS, block=27259 * 360),
+            {"electric-motor-magnetics": Winner(UID354_HOTKEY, 1_795_615_428_000)},
+            epoch=UID354_CLEAN_START_EPOCH + 600,
+            hold_ledger=l3_reload,
+            epoch_miner_emission_rao=100 * RAO,
+            treasury_current_stake_rao=12_474_484_465_253,
+            staked_by_coldkey={UID354_COLDKEY: 2_786_337_019_015},
+            owner_coldkey=OWNER_COLDKEY,
+            owner_hotkeys=("hk_burn_owner",),
+            publisher_hotkey="hk_publisher",
+        )
+        assert len(unlock_targets["hold_bonus"]) == 1
+        assert unlock_targets["hold_bonus"][0][0]["hotkey"] == UID354_HOTKEY
+        assert unlock_targets["hold_bonus"][0][1] > 0
+        _assert_waterfall_conserves_q12(unlock_targets)
+    finally:
+        l3_reload.close()
+
+    # --- Negative Check: real sell below initial_crown_rao between 26659 and E_first=26661 STILL forfeits ---
+    j_neg = tmp_path / "case_neg_real_sell.jsonl"
+    l_neg = HoldBonusLedger(j_neg)
+    try:
+        with l_neg.batch():
+            l_neg.record_settled_intents(range(26623, 26660))
+            l_neg.record_crown_earnings(
+                26661, {UID354_COLDKEY: (5_400 * RAO, UID354_HOTKEY)}
+            )
+            l_neg.sample_epoch_stakes(
+                26661, {UID354_COLDKEY: 50 * RAO}
+            )  # < 147.61 alpha!
+    finally:
+        l_neg.close()
+
+    r_neg = HoldBonusLedger(j_neg)
+    try:
+        st_neg = r_neg.lot_vest_status(UID354_COLDKEY, 26661, v7.waterfall)
+        assert st_neg is not None
+        assert st_neg.forfeited_reigns_count == 1
+        assert st_neg.desired_bonus_exact == Fraction(0)
+    finally:
+        r_neg.close()

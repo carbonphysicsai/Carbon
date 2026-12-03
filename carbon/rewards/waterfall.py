@@ -1579,9 +1579,11 @@ class HoldBonusLedger:
         pending_bonus_rao: int = 0,
         pending_bonus_hotkey: str | None = None,
         pending_stake_rao: int | None = None,
+        pending_settled_intent_epochs: Iterable[int] = (),
     ) -> LotVestStatus | None:
         """Read-only chronological LIFO + Reign replay of `lot_vest_v1` at `current_epoch`,
-        overlaying any pending current-epoch crown/bonus credits and stake observation in memory.
+        overlaying any pending current-epoch crown/bonus credits, stake observation, and
+        matured settled-intent epochs in memory.
         """
         if type(current_epoch) is not int or current_epoch < 0:
             raise RewardFailure("INVALID_EPOCH")
@@ -1599,6 +1601,11 @@ class HoldBonusLedger:
             type(pending_stake_rao) is not int or pending_stake_rao < 0
         ):
             raise RewardFailure("INVALID_STAKE_RAO")
+        pending_settled_set: set[int] = set()
+        for ie in pending_settled_intent_epochs:
+            if type(ie) is not int or ie < 0:
+                raise RewardFailure("INVALID_SETTLED_INTENT_EPOCHS")
+            pending_settled_set.add(ie)
 
         crown_by_ep = {
             int(ep): int(delta_s)
@@ -1675,9 +1682,23 @@ class HoldBonusLedger:
         stack: list[_LotVestStackEntry] = []
         harvestable_bonus_rao = 0
 
+        backfill_clamp_ep: int | None = None
         if gf_active:
             assert gf is not None
             clean_ep = gf.clean_hold_start_epoch
+            min_all_credit_ep = min(crown_by_ep) if crown_by_ep else None
+            if min_all_credit_ep is not None and min_all_credit_ep > clean_ep:
+                has_pre_clean_settled = any(
+                    ie < clean_ep for ie in pending_settled_set
+                ) or (
+                    self._conn.execute(
+                        "SELECT 1 FROM hold_settled_intents_v1 WHERE intent_epoch < ? LIMIT 1",
+                        (clean_ep,),
+                    ).fetchone()
+                    is not None
+                )
+                if has_pre_clean_settled:
+                    backfill_clamp_ep = min_all_credit_ep
             crown_by_ep = {e: v for e, v in crown_by_ep.items() if e > clean_ep}
             bonus_by_ep = {e: v for e, v in bonus_by_ep.items() if e > clean_ep}
             stake_by_ep = {e: v for e, v in stake_by_ep.items() if e >= clean_ep}
@@ -1742,8 +1763,19 @@ class HoldBonusLedger:
                 )
 
             crown_delta = crown_by_ep.get(ep, 0)
-            expected_after_credits = prev_tracked + bonus_delta + crown_delta
             staked_ep = stake_by_ep.get(ep)
+            if (
+                backfill_clamp_ep is not None
+                and ep == backfill_clamp_ep
+                and staked_ep is not None
+                and gf is not None
+            ):
+                # First waterfall epoch > clean_ep absorbed historical v4 lump-sum backfill
+                # (`settled_intent` < clean_ep): strip only pre-clean_ep excess above
+                # Opening Lot / prior tracked stake while keeping real post-clean_ep sells!
+                clamp_base = max(gf.initial_crown_rao, prev_tracked + bonus_delta)
+                crown_delta = min(crown_delta, max(0, staked_ep - clamp_base))
+            expected_after_credits = prev_tracked + bonus_delta + crown_delta
             # Push any net external/pre-existing inflow before same-epoch Crown lot so
             # pre-existing stake or same-epoch buys can never mask selling the new Crown.
             if staked_ep is not None and staked_ep > expected_after_credits:
@@ -1917,6 +1949,7 @@ def compute_waterfall_targets(
     owner_hotkeys: tuple[str, ...] = (),
     publisher_hotkey: str | None = None,
     canary_hotkeys: frozenset[str] = frozenset(),
+    settled_intent_epochs: tuple[int, ...] = (),
 ) -> dict:
     """Compute one 360-block epoch's complete 4-rung waterfall in exact Q12 units:
       Rung 1: Active Challenge King(s) (`winners`)
@@ -1933,6 +1966,10 @@ def compute_waterfall_targets(
     unknown = set(winners) - set(policy.challenges)
     if unknown:
         raise RewardFailure("CHALLENGE_NOT_IN_POLICY")
+    if type(settled_intent_epochs) is not tuple or any(
+        type(ep) is not int or ep < 0 for ep in settled_intent_epochs
+    ):
+        raise RewardFailure("INVALID_SETTLED_INTENT_EPOCHS")
     if policy.network == "finney" and owner_coldkey is None:
         raise RewardFailure("OWNER_COLDKEY_REQUIRED")
     if (
@@ -2101,6 +2138,7 @@ def compute_waterfall_targets(
                             bonus_entry[1] if bonus_entry is not None else None
                         ),
                         pending_stake_rao=pending_stake,
+                        pending_settled_intent_epochs=settled_intent_epochs,
                     )
                 else:
                     lot_status = hold_ledger.lot_vest_status(coldkey, epoch, waterfall)

@@ -650,6 +650,7 @@ class TestnetWinnerIntentIssuer:
                     owner_hotkeys=obs.owner_hotkeys,
                     publisher_hotkey=self.authorization.publisher_hotkey,
                     canary_hotkeys=canary_hotkeys,
+                    settled_intent_epochs=obs.settled_intent_epochs,
                 )
                 if observe_waterfall and self.hold_ledger is not None:
                     with self.hold_ledger.batch():
