@@ -1,0 +1,41 @@
+{
+ "deck_dir": "scripts/dev/reference_packages/elmer",
+ "plate_install_path": "carbon/cold_plate/multichannel.py",
+ "public_repo": {
+  "carbon/__init__.py": "52b90fae8c928a0e2f72629494e7c6d5663945fdb5e68cda8e29da22c98b47b0",
+  "carbon/cold_plate/__init__.py": "98fd3383c70da8a0056ab2ecd1848a39dae269d5a7967a68fcb133de3111d1b7",
+  "carbon/cold_plate/analysis.py": "0f42b8b224c318e232edfb7f4d2ca3449fb22239cebeaaaab61e08f984f877cb",
+  "carbon/cold_plate/analysis_graded.py": "a07ed33b9f9ef493645aa645e367e3def14d4353d3c16147af465bf1ead40923",
+  "carbon/cold_plate/domain.py": "63104d66d3e32be7a35d65483a9535845569b13d56d7a76f7e18c503d9a055ee",
+  "carbon/cold_plate/mesh_family.py": "f5af3d21f5f8d44b57172627679636be5c1d277cab15a51540dbc9d7fa782a08",
+  "carbon/cold_plate/openfoam.py": "e531c7c8c4e241775d94acff1c7caab42198cb97d10a33149be08bfe2805a444",
+  "scripts/dev/reference_packages/elmer/Dockerfile": "eeb1aaed3e79ff1d0dfff148f48b5cf51a64f06182b38938b76622e399b50757",
+  "scripts/dev/reference_packages/elmer/build.sh": "f20c969acaa1eb48274b5159a15e45177aae64716b6b491f08a1f33369867643",
+  "scripts/dev/reference_packages/elmer/f02_deck_v3.py": "b73a642f1aa2fcdeedc3877a7e919cc79c0b29e1802326320774a56800d6da8e",
+  "scripts/dev/reference_packages/elmer/f02_deck_v31.py": "4e321910d5b3649f474867b1d172063533ad8735ff4611f4ffb13abcdccd16cd",
+  "scripts/dev/reference_packages/elmer/f02_deck_v32.py": "1f07272418e1cd6d9a6f3f01ed192ecc9d991f5c600e3e84467de748aafde809",
+  "scripts/dev/reference_packages/elmer/f02_v3_production_tables.json": "240a6ea2d400d8159202b79114c01d48191c175ab714f431e7a4976e0697718c",
+  "scripts/dev/reference_packages/elmer/sources.lock.json": "0ae1508c55bcd003e2662944dc8788b54fed0a97dbab975f160ba8e54eee89b6"
+ },
+ "public_repo_checked_at": "809158d41c7fab5f2843dd8278120f7930418d6d",
+ "starter_designs.json": "72630a73e30b04de56d315bcb52e9576e50ce4c82625065ec5a9e3719d3d927f",
+ "vendor": {
+  "bounds/public_bounds.py": "15251d7858ce79ffad789185c65286b0b58aa537eae68b4cb1902a6e6f12085d",
+  "bounds/public_bounds_selftest.py": "4b4bf95330299b9fac90fab6221c4db28e8bd6c36634977b6aaa104884c5a4e8",
+  "c8b/c8b_deck.py": "5b152c0af3fa3f58824d96e00bef84f20b9dd7ef6859c21a3024a03de536b8db",
+  "c8b/c8b_map.py": "202afecad837224ac764bb87a045f59172dee222a949f325a7c3e4578b83cd6e",
+  "c8b/c8b_pick.py": "e26246e057e73e066575ebfbaec90d719a12782f82c55951300b8967e848ecce",
+  "c8b/c8b_plate.py": "773cab6ea4b753b2046054516a3a073f3ed6c359dfad8113882b57bab3f04d6c",
+  "c8b/c8b_r.py": "cbc6c1744762d37b536c97482c2141c3061e94da9e3563be1e2d606141585ede",
+  "coupled/coupled_r.py": "773a6f4ca96920a33d36a621110e6d3556e59c7e8c8372b3f584db4dff073acb",
+  "coupled/coupled_read.py": "f44b94a92d094f6f8457bf26857e7f2ed83fa86c315fe585e246a6c1298316e1",
+  "coupled/coupled_selftest.py": "0c45fd786f8e6a782908b7324ef109ecf92a8ed839ce3c8f7e050938f10ef823",
+  "hmap/hmap_deck.py": "2456636be8d3205cd341f6472f0bc9c3221c4291571a17e05d3b3cae65da53bd",
+  "law/leak_bt31_signed.json": "f3eefda98fcadd0a14b3b1b57050a166a96c6a2e4fe66d8df49a037a5a42ae35",
+  "plate/multichannel.py": "38f307371b49ceaf73b60ce66638705265f845a23febdbe14c2e71c4efb6644d",
+  "plate/test_multichannel.py": "1cdd07f64d71bd3d09e85ffd2951544f40cadec18e5e8a7fe228cadf3a65353f",
+  "stageA/SHA256SUMS": "12b497513644a8ec0b9cab5ba9aecdfd3995e1c000323960e4429561a73aa8df",
+  "stageA/f02_deck_stageA.py": "44d3095a95d08f1561f238deb0ec43d26da8f78a499f70c896c5f2e28a0ceb0e",
+  "stageA/stageA_designs.py": "606918cd4baba11d8aecd01f6723e2772d0844f6a368bf8ba7c5f0740271b655"
+ }
+}

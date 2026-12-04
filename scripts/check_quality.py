@@ -48,6 +48,29 @@ BLACK_SUMMARY_PART = re.compile(
     r"be left unchanged|fail to reformat)"
 )
 COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$")
+# The AI Chip Cooling solve kit's vendored solver files: their exact bytes are pinned by sha256 in
+# kits/ai_chip_cooling_coupled/MANIFEST.json (and three of them by the public solver evidence), so no formatter or
+# linter may rewrite them. Each file is named; nothing else under kits/ is excluded.
+PINNED_BYTES_PATHS = frozenset(
+    f"kits/ai_chip_cooling_coupled/vendor/{name}"
+    for name in (
+        "bounds/public_bounds.py",
+        "bounds/public_bounds_selftest.py",
+        "c8b/c8b_deck.py",
+        "c8b/c8b_map.py",
+        "c8b/c8b_pick.py",
+        "c8b/c8b_plate.py",
+        "c8b/c8b_r.py",
+        "coupled/coupled_r.py",
+        "coupled/coupled_read.py",
+        "coupled/coupled_selftest.py",
+        "hmap/hmap_deck.py",
+        "plate/multichannel.py",
+        "plate/test_multichannel.py",
+        "stageA/f02_deck_stageA.py",
+        "stageA/stageA_designs.py",
+    )
+)
 
 
 class QualityGateError(RuntimeError):
@@ -102,7 +125,9 @@ def _tracked_python_files(repo: Path) -> list[str]:
         "*.py",
     )
     files = sorted(
-        path for path in output.split("\0") if path and (repo / path).is_file()
+        path
+        for path in output.split("\0")
+        if path and path not in PINNED_BYTES_PATHS and (repo / path).is_file()
     )
     if not files:
         raise QualityGateError("git reported no tracked Python files")
@@ -299,7 +324,7 @@ def _changed_python_files(repo: Path, base: str) -> tuple[str, list[str]]:
     candidates = {
         path
         for path in (*changed_output.split("\0"), *untracked_output.split("\0"))
-        if path and (repo / path).is_file()
+        if path and path not in PINNED_BYTES_PATHS and (repo / path).is_file()
     }
     return merge_base, sorted(candidates)
 

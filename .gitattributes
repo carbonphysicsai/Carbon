@@ -90,3 +90,5 @@ tests/fixtures/gpu_hosts/** text eol=lf
 # Public website (carbonwebsite): exact deployed bytes; never normalize line endings or whitespace.
 website/carbonwebsite/site/** -text whitespace=-trailing-space
 kits/motor-template-1.9/** -text
+# The AI Chip Cooling coupled solve kit: its vendored solver files are sha256-pinned (the plate tool is CRLF).
+kits/ai_chip_cooling_coupled/vendor/** -text
