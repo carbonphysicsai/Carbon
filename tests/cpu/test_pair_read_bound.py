@@ -82,6 +82,37 @@ def test_the_fixed_ceiling_refuses_a_motor_1_8_pair_and_the_sized_one_reads_it(
     assert reader._MAX_BYTES == FIXED  # restored
 
 
+def test_a_real_shaped_motor_1_9_pair_reads_under_the_door_s_sized_ceiling(
+    monkeypatch,
+):
+    """Motor 1.9 REAL (custody-ops, 3 Dec 2026): the full pool bank is 1059 rows of a 246-wide row. Its pair is over the
+    fixed 4 MiB, so every door block that re-reads it outside the producer (the binding, the regrade record, the pool
+    filing, the SE bootstrap) reads it under `lean_recipe_retention._sized_pair_ceiling`, sized from the graded query.
+    """
+    from types import SimpleNamespace
+
+    from carbon.challenge_validator import lean_recipe_retention as retention
+
+    rows, width = 1059, 246
+    rng = random.Random(19)
+    raw, kwargs = big_pair(rows, width, lambda: rng.uniform(-1.0, 1.0))
+    assert len(raw) > FIXED
+    with pytest.raises(reader.PairEvidenceRefused) as refused:
+        reader.read_inference_pair(raw, registered_sha256=sha(raw), **kwargs)
+    assert refused.value.code == "pair_bytes"
+    monkeypatch.setattr(
+        retention,
+        "_graded_query",
+        lambda material, artifacts: ([None] * rows, (rows, width)),
+    )
+    adapter = SimpleNamespace(discovery=SimpleNamespace(_material=None))
+    with retention._sized_pair_ceiling(adapter, {}):
+        assert reader._MAX_BYTES == bound.pair_bytes(rows, width) > len(raw)
+        read = reader.read_inference_pair(raw, registered_sha256=sha(raw), **kwargs)
+    assert [len(o) for o in read.outputs] == [rows * width, rows * width]
+    assert reader._MAX_BYTES == FIXED
+
+
 def test_the_bound_holds_for_the_longest_float_json_writes():
     """An upper bound, not an estimate: every value at its longest repr still fits (a smaller shape, same per-value
     arithmetic)."""

@@ -33,8 +33,35 @@ FIXTURES = REPOSITORY / "tests" / "fixtures" / "exam_registry"
 BUILD_MODULE = "carbon.zz_synthetic_build"
 #: Its sealed kit and grader (one fixture module for both roles).
 SEALED_MODULE = "carbon.zz_synthetic_sealed"
-#: The synthetic published-exam file the registry row names.
-PUBLISHED = "tests/fixtures/exam_registry/zz_published_exam.json"
+#: The synthetic published-exam file the registry row names: accuracy parts (C4 finding 6), published with its constants
+#: row, which the walk installs from a temporary file (`published_exam.install_constants`).
+PUBLISHED = "tests/fixtures/exam_registry/zz_published_parts.json"
+#: The version's synthetic pool-constants row, accuracy parts (the C4 kit's form; every value synthetic).
+CONSTANTS_ROW = {
+    "optimizer": {
+        "coverage_plan_sha256": "0" * 64,
+        "coverage_plan_sums_sha256": "1" * 64,
+        "coverage_class_vocabulary": ["zz-in", "zz-hard", "zz-limit", "zz-transfer"],
+    },
+    "physics": {
+        "cells_sha256": "2" * 64,
+        "gate_statistic": "p90",
+        "gate_threshold": {"total": 1.0, "gap": 1.0},
+        "gate_cases": "agen",
+        "enters": "a",
+        "ad_split": 0.5,
+        "total_rule": "a_only",
+        "scoring": "headroom",
+        "skill_form": "log",
+        "h_min": 4.0,
+        "h_lo": 2.5,
+        "n_min": 12,
+        "target_kind": "accuracy_only",
+        "parts": {"hard": 2, "limit": 2, "transfer": 2},
+    },
+    "pool_only": True,
+    "row_check": {"rel_tol": 0.0, "abs_tol": 1e-9, "subset": 4, "epoch": "E1"},
+}
 
 #: The overlay entry: every field a registered version carries, every value synthetic (no code names any of them).
 ENTRY = {
@@ -69,7 +96,11 @@ EXAM_ROW = {
         "measurement_digest": "sha256:" + "a" * 64,
     },
     "solver_seconds_per_design": {"value": 100, "source": "synthetic"},
-    "terms": {"version": "zz-terms-v0", "sha256": "b" * 64},
+    # C4 finding 5: the published terms the miner client accepts (carbon-submission-terms-vN), at the door's pin
+    "terms": {
+        "version": "carbon-submission-terms-v0",
+        "sha256": "946244f64b9c8580010595822ad997eb22e7184dd4074dfca808868c30232faa",
+    },
     "entry": {
         "title": "Synthetic exam",
         "portfolio": "launch_pending_readiness",
@@ -272,6 +303,10 @@ from carbon.challenge_kit import family_registry
 family_registry.install(path=Path(sys.argv[7]))
 from carbon.scoring import family_graders
 family_graders.install()
+from carbon.scoring import pool_version
+pool_version.CONSTANTS = Path(sys.argv[8])
+from carbon.challenge_registry import published_exam
+published_exam.install_constants(Path(sys.argv[8]))
 
 
 def probe_registry_find():
@@ -313,6 +348,8 @@ def probe_build_pack_roles():
     assert json.loads(roles["construction_kit"]) == material["construction_kit"]
     assert json.loads(roles["interface"]) == material["interface_document"]
     assert physical_pack.physics_contract(family, version) == material["physics_contract"]
+    # C4 finding 1: the two roles physical_dual_pack reads from a family's build module
+    assert {"important_limit_definition", "design_objective"} <= set(roles)
     bank = physical_pack.development_bank(family, version)
     assert (bank["inputs"] == material["practice_inputs"]).all()
 
@@ -386,14 +423,9 @@ def probe_build_entry():
     from carbon.challenge_registry import registry
     entry, = [e for e in registry.entries() if (e.challenge_id, e.version) == (family, version)]
     assert (entry.title, entry.portfolio) == ("Synthetic exam", "launch_pending_readiness")
-    # known and offered as every pool version is: reserved until its own constants are registered and published
-    assert entry.status == registry.RESERVED
-    try:
-        registry._find(family, version)
-    except registry.ChallengeNotImplemented:
-        pass
-    else:
-        raise AssertionError("a version with no registered constants was selectable")
+    # known and offered as every pool version is: its constants are registered (the walk installs them, C4 finding
+    # 6) and its accuracy-parts file is published, so it is IMPLEMENTED (`registry._pool_status`)
+    assert entry.status == registry.IMPLEMENTED
     described = entry.describe()
     assert described["construction_kit"]["version"] == version
     assert described["graph_route"]["example"]["recipe"]["challenge"]["id"] == family
@@ -487,6 +519,9 @@ def probe_grade_published():
     block = published_exam.for_version(family, version)
     assert block["scoring_version"] == "zz-synthetic-pool-sealed-v1"
     assert (family, version) in published_exam._POOL_VERSIONS
+    # C4 finding 6: an accuracy-parts file, published with its constants row
+    assert published_exam.registered_pool(family, version)["kind"] == "accuracy_parts"
+    assert published_exam.REFUSED == {}
 
 
 def probe_grade_copy_opacity():
@@ -501,7 +536,9 @@ def probe_grade_verify_set():
 
 def probe_grade_terms():
     from carbon.challenge_validator import submission_terms
-    assert submission_terms.required_version(family, version) == "zz-terms-v0"
+    assert submission_terms.required_version(family, version) == "carbon-submission-terms-v0"
+    row = exam_registry.field(family, version, "terms")
+    assert submission_terms.PINNED_SHA256[row["version"]] == row["sha256"]
 
 
 def probe_crown_koth_key():
@@ -635,6 +672,13 @@ def walk(tmp_path_factory):
         "families": {FAMILY: _family_row()},
     }
     families.write_text(json.dumps(document), encoding="utf-8")
+    constants = path.with_name("pool_constants.json")
+    document = {
+        "schema": "carbon.pool.constants.v1",
+        "source": "synthetic",
+        "versions": {f"{FAMILY} {VERSION}": CONSTANTS_ROW},
+    }
+    constants.write_text(json.dumps(document), encoding="utf-8")
     done = subprocess.run(
         [
             sys.executable,
@@ -647,6 +691,7 @@ def walk(tmp_path_factory):
             str(FIXTURES),
             TRUST_VERSION,
             str(families),
+            str(constants),
         ],
         cwd=REPOSITORY,
         capture_output=True,

@@ -35,6 +35,7 @@ from carbon.development_session import (
 
 worker = direct_graph_construction_worker
 MOTOR_18 = ("electric-motor-magnetics", "1.8")
+MOTOR_19 = ("electric-motor-magnetics", "1.9")
 posix = pytest.mark.skipif(os.name != "posix", reason="fixed program subprocesses")
 #: The owner's same-version bound (~11:1x): a test assertion only.
 SAME_VERSION_BOUND = 1e-12
@@ -58,7 +59,15 @@ def _vmap64():
 
 
 def test_only_motor_1_8_gets_the_vmap64_program_and_every_other_program_keeps_its_bytes():
-    assert worker.JIT_INFERENCE_VERSIONS == frozenset({MOTOR_18})
+    # A version registered by rows is compiled when its build row says so (inference_program "compiled" or "per_case",
+    # `exam_build.versions_running`; RB 2.0 is one), as Motor 1.9: a trust version grades in one process, and every
+    # judged call of it is compiled alike from its first grade. The code-served set stays exactly Motor 1.8 and 1.9, so a
+    # new family's row moves this set through its own row, never by an edit here (multi-exam M4).
+    from carbon.challenge_registry import exam_build
+
+    by_rows = exam_build.versions_running("compiled", "per_case")
+    assert ("f08-ribbed-bracket", "2.0") in by_rows
+    assert worker.JIT_INFERENCE_VERSIONS == frozenset({MOTOR_18, MOTOR_19}) | by_rows
     assert worker.VMAP64_INFERENCE_VERSIONS == frozenset({MOTOR_18})
     for name, sha in PROGRAM_SHA256.items():
         assert hashlib.sha256(getattr(worker, name).encode()).hexdigest() == sha, name

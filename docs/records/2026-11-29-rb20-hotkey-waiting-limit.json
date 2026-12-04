@@ -1,0 +1,21 @@
+{
+  "label": "One waiting submission per hotkey at submit, Ribbed Bracket 2.0, from its open (owner, 29 Nov 2026 02:05Z)",
+  "owner_words": [
+    {
+      "source": "codex-queue/ops/OWNER_LINES.md, RB20-COLDKEY-WAITING-1",
+      "typed_at": "2026-11-29T02:05:52Z (filed)",
+      "typed_in": "the Lead session, a selected choice: \"1 waiting, as Motor 1.8 (Recommended)\"",
+      "verbatim": "approved: RB 2.0 opens with one waiting submission per hotkey (coldkey_waiting_limit row as Motor 1.8's)."
+    }
+  ],
+  "proposal_answered": "The Lead's choice for the RB 2.0 launch: how many waiting submissions one hotkey may hold. The owner chose one, as Motor 1.8.",
+  "registry": "scripts/validator_host_classes/coldkey_waiting_limit.json",
+  "rule": "carbon/challenge_validator/coldkey_waiting.py, unchanged: a row with \"per\": \"hotkey\" counts only the submitting hotkey's own waiting submissions (queued, building, or built and not yet graded) on this door, refused with code hotkey_submission_waiting.",
+  "schema": "carbon.exam.coldkey-waiting-limit-record.v1",
+  "values": {
+    "f08-ribbed-bracket 2.0": {
+      "limit": 1,
+      "per": "hotkey"
+    }
+  }
+}

@@ -580,11 +580,12 @@ class AttemptLedger:
         """The task id the DOOR re-ran ``from_task`` as, for ``hotkey``'s own task, else None (miner-ux 6054, v2 6039 (3)):
         the place grant from ``from_task`` whose new task's first OUTCOME row is the door's requeue (`BUILD_REQUEUED`)
         under the same hotkey. A miner's own resubmission (a grant without the requeue code) is never named here, and no
-        other hotkey's id ever is. Read only."""
+        other hotkey's id ever is. Read only: a DEFERRED read (`_read`), never the write lock (PR 1437 re-audit: the fee
+        reconcile follows this chain on every submit, preflight and feedback)."""
         values = (contract_digest, from_task, hotkey)
         if not all(type(value) is str and value for value in values):
             return None
-        with self._db() as db:
+        with self._read() as db:
             grant = db.execute(
                 "SELECT new_task FROM queue_place_grants WHERE contract_digest=? AND from_task=?",
                 (contract_digest, from_task),

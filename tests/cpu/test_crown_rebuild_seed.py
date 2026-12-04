@@ -136,7 +136,11 @@ def test_the_request_shape_is_closed_and_carries_no_seed(tmp_path, monkeypatch):
             research.DirectStartTaskRequestV3(**fields, **{extra: 7})
 
 
-def test_the_three_build_sites_take_their_seed_from_the_provider_only():
+def test_the_build_sites_take_their_seed_from_the_provider_only():
+    """Every build site (the three builds, plus the GPU failure's ONE evidence re-run, owner
+    GPU-FAILURE-EVIDENCE-RERUN: the same task's seed, so the re-run repeats the failed build) takes its seed
+    from the provider and nothing else.
+    """
     import ast
     from pathlib import Path
 
@@ -150,7 +154,7 @@ def test_the_three_build_sites_take_their_seed_from_the_provider_only():
         if keyword.arg == "seed"
     ]
     assert seeds and set(seeds) == {"self._seed_for(task_id.value)"}
-    assert len(seeds) == 3
+    assert len(seeds) == 4
 
 
 def research_module_path():

@@ -79,6 +79,13 @@ class ChallengeBinding:
     # The registered per-answer physics gates (pool_adapters.physics_gates): an object with `.gate_names` and
     # `.failed(inputs_row, raw_row)` -> sorted failed gate NAMES (empty = pass). None = no gates supplied.
     physics_gates: object = None
+    # A pool-only version's repeat-agreement gate: an object with `.name` and `.failed(inputs_row, raw_row, twins)` -> bool
+    # (``twins``: the same row's answer in each repeat run). None (every version before it) = no such gate.
+    repeat_gate: object = None
+    # A pool-only version's law gate over its private probes (`pool_law_probes`): an object with `.name` and
+    # `.failed(document, answers)` -> sorted failed law names (``answers``: the model's raw row of each probe, in the
+    # document's order). None (every version before it) = no probes and no such gate.
+    law_gate: object = None
 
 
 def model_input_row(binding, conditions, design):

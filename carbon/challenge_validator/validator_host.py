@@ -43,6 +43,14 @@ With `--domain`, it writes a Caddy reverse-proxy configuration
 https://DOMAIN/ID/VERSION, and the matching endpoint entries for Carbon's
 published-endpoints list, so miners' Launchpad finds them.
 
+Every receiver `setup` prepares names one host grading lock directory
+(STATE/validator/grading), so N receivers on one host take one host lock and its
+lanes instead of grading at once on the same cores. `host-check` (with
+--installed-state, or --receiver-state for each door on the host) reads the
+prepared receivers and refuses a shared port, version or door state, a missing
+or differing host lock, or concurrent worker memory above the host's; it reports
+each receiver's worker CPUs, memory, scratch, output and free disk.
+
 `status` reports every receiver (`receiver_setup.status`). Nothing here holds
 a key: the hotkey is its public ss58 address. DEVELOPMENT only.
 """
@@ -69,6 +77,10 @@ EXAM_SOURCE_SCHEMA = "carbon.validator-host.exam-source.v2"
 EXAM_PRODUCER = Path(__file__).with_name("exam_producer.json")
 EXAM_PRODUCER_SCHEMA = "carbon.validator.exam-producer.v3"
 EXAMS_DIRECTORY = "exams"
+#: The host's official-grading lock directory every receiver `setup` prepares names (`receiver_setup` --grading-lock-dir),
+#: so N receivers on one host take one host lock and its lanes (multi-exam M11).
+GRADING_DIRECTORY = "grading"
+HOST_CHECK_SCHEMA = "carbon.validator-host.check.v1"
 
 
 def _host_dir(installed_state: Path) -> Path:
@@ -490,6 +502,9 @@ def setup(
             "no evaluation pack for " + ", ".join(missing) + "; fetch the signed "
             "exams first, or choose --challenges with packs.",
         )
+    grading = root / GRADING_DIRECTORY
+    grading.mkdir(mode=0o700, exist_ok=True)
+    grading.chmod(0o700)
     used = {entry["port"] for entry in host["receivers"]}
     by_challenge = {
         (e["challenge"]["id"], e["challenge"]["version"]): e for e in host["receivers"]
@@ -514,6 +529,7 @@ def setup(
                 challenge=challenge,
                 hotkey=hotkey,
                 port=port,
+                grading_lock_dir=grading,
                 **exam(challenge),
             )
             host["receivers"].append(entry)
@@ -639,6 +655,141 @@ def status(installed_state: Path, *, receiver_status=None) -> dict:
     }
 
 
+def _worker_budget(challenge: dict) -> dict:
+    """One graded or built worker of this Challenge version: its CPUs, memory, scratch and output bytes, as the
+    version's construction limits publish them (`served_versions.worker_resources`)."""
+    from carbon.challenge_kit.served_versions import worker_resources
+    from carbon.reconstruction.worker.model import (
+        CPU_COUNT,
+        LARGE_MODEL_CPU_COUNT,
+        worker_resources_for,
+    )
+
+    version = worker_resources(challenge["id"], challenge["version"])
+    budget = worker_resources_for(version)
+    return {
+        "cpus": CPU_COUNT if version is None else LARGE_MODEL_CPU_COUNT,
+        "memory_bytes": budget["memory_bytes"],
+        "scratch_bytes": budget["scratch_bytes"],
+        "output_bytes": budget["output_bytes"],
+    }
+
+
+def _host_memory_bytes() -> int | None:
+    """The host's MemTotal (the worker containers run outside the receivers' cgroups), or None when unreadable."""
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemTotal:"):
+                return int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        return None
+    return None
+
+
+def _host_lanes(host_root) -> int | None:
+    """How many local rounds may run at once on this host: the lanes its execution record lists (two-lane mode needs
+    a values row too, `grade_lanes.door_lanes`, so this is an upper bound), else 1 (one host lock); None when the
+    installed record is broken (every round on this host then refuses)."""
+    from carbon.reconstruction.host_execution import HostExecutionRecord
+    from carbon.reconstruction.worker.accelerator_runtime import HOST_ROOT
+    from carbon.reconstruction.worker.model import WorkerFailure
+
+    root = HOST_ROOT if host_root is None else host_root
+    try:
+        record = HostExecutionRecord.load(root)
+    except WorkerFailure:
+        return None
+    if record is None or len(record.lanes) < 2:
+        return 1
+    return len(record.lanes)
+
+
+def host_check(
+    receiver_states: list,
+    *,
+    memory_bytes=None,
+    logical_cpus=None,
+    host_root=None,
+    disk_free=None,
+) -> dict:
+    """Whether the prepared receivers can share this host (multi-exam M11), read from their own receiver.json files,
+    with each one's budget. Nothing is started or changed.
+
+    Refused (``problems``, closed codes): a Challenge version, port or door state served twice; two or more receivers
+    where one holds no host lock (`direct_receiver.grading_lock_dir` None) or where they name different lock
+    directories, so rounds would run at once on the same cores; the largest concurrent workers' memory (one per local
+    lane) above the host's memory. The lanes pin each round to its own cores (`host_execution.resolve_cpuset`), so a
+    shared lock is the CPU budget; per-version worker CPUs, memory, scratch and output and each door state's free disk
+    are reported, not judged.
+    """
+    import os
+    import shutil
+
+    from .direct_receiver import grading_lock_dir, load_config
+
+    def free(path):
+        # a door state is created at its first start: read the filesystem it will live on
+        path = Path(path)
+        while not path.exists() and path.parent != path:
+            path = path.parent
+        return shutil.disk_usage(path).free
+
+    memory_bytes = _host_memory_bytes() if memory_bytes is None else memory_bytes
+    logical_cpus = os.cpu_count() if logical_cpus is None else logical_cpus
+    disk_free = disk_free or free
+    rows, problems = [], []
+    for state in receiver_states:
+        cfg = load_config(Path(state) / "receiver" / receiver_setup.CONFIG_NAME)
+        lock = grading_lock_dir(cfg)
+        rows.append(
+            {
+                "receiver_state": str(state),
+                "challenge": cfg["challenge"],
+                "port": cfg["port"],
+                "root": cfg["root"],
+                "grading_lock_dir": None if lock is None else str(lock),
+                "worker": _worker_budget(cfg["challenge"]),
+                "disk_free_bytes": disk_free(cfg["root"]),
+            }
+        )
+
+    for code, field in (
+        ("challenge_served_twice", "challenge"),
+        ("port_shared", "port"),
+        ("door_state_shared", "root"),
+    ):
+        seen = [json.dumps(row[field], sort_keys=True) for row in rows]
+        if len(set(seen)) < len(seen):
+            problems.append(code)
+    locks = {row["grading_lock_dir"] for row in rows}
+    if len(rows) > 1 and None in locks:
+        problems.append("receiver_without_host_lock")
+    elif len(locks) > 1:
+        problems.append("grading_lock_dirs_differ")
+    lanes = _host_lanes(host_root)
+    if lanes is None:
+        problems.append("host_execution_record_invalid")
+        lanes = 1
+    largest = sorted((row["worker"]["memory_bytes"] for row in rows), reverse=True)
+    concurrent_memory = sum(largest[:lanes])
+    if memory_bytes is None:
+        problems.append("host_memory_unreadable")
+    elif concurrent_memory > memory_bytes:
+        problems.append("host_memory_short")
+    return {
+        "schema": HOST_CHECK_SCHEMA,
+        "status": "HOST_READY" if not problems else "HOST_REFUSED",
+        "problems": problems,
+        "host": {
+            "logical_cpus": logical_cpus,
+            "local_lanes": lanes,
+            "memory_bytes": memory_bytes,
+            "concurrent_worker_memory_bytes": concurrent_memory,
+        },
+        "receivers": rows,
+    }
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -B -m carbon.challenge_validator.validator_host"
@@ -657,8 +808,32 @@ def main(argv=None) -> int:
     proxy.add_argument("--domain", required=True)
     shown = sub.add_parser("status")
     shown.add_argument("--installed-state", type=Path, required=True)
+    checked = sub.add_parser("host-check")
+    where = checked.add_mutually_exclusive_group(required=True)
+    where.add_argument("--installed-state", type=Path)
+    where.add_argument("--receiver-state", type=Path, action="append")
     args = parser.parse_args(argv)
     try:
+        if args.command == "host-check":
+            if args.receiver_state is not None:
+                states = args.receiver_state
+            else:
+                host = read_host(args.installed_state)
+                if host is None:
+                    raise SetupRefused(
+                        "validator_host_not_set_up",
+                        "run install_validator.sh --setup first.",
+                    )
+                states = [Path(e["receiver_state"]) for e in host["receivers"]]
+            try:
+                result = host_check(states)
+            except (ValueError, OSError, KeyError):
+                raise SetupRefused(
+                    "receiver_config_unreadable",
+                    "prepare every named receiver state first.",
+                ) from None
+            print(json.dumps(result, sort_keys=True, indent=2))
+            return 0 if result["status"] == "HOST_READY" else 3
         if args.command == "status":
             result = status(args.installed_state)
             print(json.dumps(result, sort_keys=True, indent=2))

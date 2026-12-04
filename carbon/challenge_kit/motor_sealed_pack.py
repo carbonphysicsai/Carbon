@@ -55,6 +55,10 @@ def _model_row_width(version):
         from carbon.motor import row18
 
         return row18.WIDTH
+    if version == "1.9":
+        from carbon.motor import row19
+
+        return row19.WIDTH
     return None
 
 
@@ -167,7 +171,14 @@ def grid_bank(document, records, *, version="1.1", probes=True, pool=None) -> di
     and each record naming its grid cell, `design_id` (`design-0..4`) and
     `condition_id` (`condition-0..5`), in sorted input order, as Cooling's sealed
     grid does (VALIDATOR_RULING_MOTOR_GRID_SPLIT_20261022). The dual adapter's D
-    groups by `condition_id`."""
+    groups by `condition_id`. A pool-only batch (Motor 1.9 with no grid) is
+    `motor_pool_only_pack`'s."""
+    from carbon.challenge_kit import motor_pool_only_pack
+
+    if motor_pool_only_pack.is_document(document):
+        return motor_pool_only_pack.sealed_bank(
+            document, records, version=version, pool=pool
+        )
     from carbon.challenge_validator import motor_sealed_grid as grid
     from carbon.motor_grid_exam.domain import CONDITION_INPUTS, DESIGN_INPUTS
     from carbon.motor_grid_exam.population import grid_of

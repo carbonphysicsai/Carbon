@@ -90,8 +90,21 @@ def hidden_rule(repository=REPOSITORY):
 
 
 def check_document(document):
+    """The batch cases of a document the Motor kit builds a bank from. A grid
+    batch: `check_grid_document`. A pool-only batch (`motor_pool_only_pack`, the
+    version with no grid) has no batch case: an empty dict, and the kit's own
+    all-pool bank checks the rest of it."""
+    from carbon.challenge_kit import motor_pool_only_pack
+
+    if motor_pool_only_pack.is_document(document):
+        return {}
+    return check_grid_document(document)
+
+
+def check_grid_document(document):
     """A sealed grid batch document: Motor's own case checks, and the 30 cases
-    form a full 5 x 6 design x condition grid."""
+    form a full 5 x 6 design x condition grid. The grid store and its producer
+    read only this one."""
     from carbon.motor_grid_exam.population import grid_of
 
     if type(document) is not dict or document.get("schema") != DOCUMENT_SCHEMA:
@@ -150,6 +163,7 @@ __all__ = [
     "DEPLOYMENT_SCHEMA",
     "MotorSealedGridError",
     "check_document",
+    "check_grid_document",
     "check_reference",
     "grid_source",
     "hidden_rule",

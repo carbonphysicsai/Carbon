@@ -27,9 +27,10 @@ TABLES = (
 
 @pytest.fixture(autouse=True)
 def clean(monkeypatch):
-    monkeypatch.setattr(family_registry, "_INSTALLED", {})
-    monkeypatch.setattr(family_registry, "_REFUSED", {})
-    # a kept row extends the shared tables: each test starts from the code's own
+    # a kept row extends the shared tables: each test starts from the code's own (every committed family removed)
+    import registry_rows
+
+    registry_rows.without_committed_families(monkeypatch)
     for module, name in TABLES:
         monkeypatch.setattr(module, name, dict(getattr(module, name)))
     monkeypatch.delitem(sys.modules, MODULE, raising=False)
@@ -68,10 +69,15 @@ def _write(tmp_path, families):
     return path
 
 
-def test_the_repository_file_is_empty_and_registers_nothing():
-    assert family_registry.load() == {}
-    assert family_registry.install() == {}
-    assert family_registry.families() == ()
+def test_the_repository_file_registers_exactly_its_own_rows():
+    import registry_rows
+
+    committed = registry_rows.served_families()
+    assert family_registry.load() == committed
+    # every committed row is kept (none refused), nothing else is, and no code family is a row
+    assert set(family_registry.install()) == set(committed), family_registry.refused()
+    assert family_registry.families() == tuple(sorted(committed))
+    assert not set(committed) & family_registry.BUILTIN
     assert family_registry.family("electric-motor-magnetics") is None
 
 

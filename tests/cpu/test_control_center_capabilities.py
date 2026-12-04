@@ -117,7 +117,14 @@ def test_challenges_are_the_registry_catalog_with_its_descriptions():
                 # A catalog version with no tested entry yet (Cooling 1.2,
                 # Cooling 1.3 until its pair receipts, F08 1.4, F02 2.3, Battery
                 # 2.2) offers no example, and the page shows none.
-                assert (challenge_id, version) in {
+                # a version registered by rows (RB 2.0) offers no catalog example
+                import registry_rows
+
+                rows = registry_rows.row_versions()
+                assert f"{challenge_id} {version}" in rows or (
+                    challenge_id,
+                    version,
+                ) in {
                     ("chip-cold-plate", "1.2"),
                     ("chip-cold-plate", "1.3"),
                     ("f08-ribbed-bracket", "1.4"),
@@ -154,12 +161,14 @@ def test_the_catalog_follows_the_registry_when_it_changes(monkeypatch):
     kept = tuple(e for e in original if e.status == registry.IMPLEMENTED)
     monkeypatch.setattr(registry, "_entries", lambda: kept)
     document = capabilities.control_center(None)
-    assert set(by_id(document)) == {e.challenge_id for e in kept}
+    # every kept entry but a synthetic test family, which no miner-facing list shows (Lead 14054)
+    shown = {e.challenge_id for e in kept if e.portfolio != registry.SYNTHETIC_TEST}
+    assert set(by_id(document)) == shown
     # The specimen: the same projection over the unmodified registry lists the
     # reserved Challenges this one dropped.
     monkeypatch.setattr(registry, "_entries", lambda: original)
     full = set(by_id(capabilities.control_center(None)))
-    assert full > {e.challenge_id for e in kept}
+    assert full > shown
 
 
 def test_a_configured_profile_makes_implemented_challenges_launchable(host):

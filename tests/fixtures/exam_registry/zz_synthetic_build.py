@@ -12,7 +12,8 @@ import numpy as np
 
 from carbon.development_session.profile import canonical, digest
 
-SCOPE = "PUBLIC_ZZ_SYNTHETIC_DEVELOPMENT_ONLY"
+#: a registered served-recipe scope (C4 finding 4: a door start refuses an unregistered one)
+SCOPE = "PUBLIC_SYNTHETIC_DEVELOPMENT_ONLY"
 LIMITS_SCHEMA = "carbon.zz-synthetic.bundle-construction-limits.v1"
 RESOURCE_SCHEMA = "carbon.zz-synthetic.reconstruction-resources.v1"
 ROWS, INPUTS, OUTPUTS = 8, 2, 1
@@ -156,6 +157,23 @@ def public_roles(challenge_id: str, version: str) -> dict:
         "interface": canonical(interface_document(challenge_id, version)),
         "train": train_bytes(),
         "physics_contract": canonical(physics_contract(challenge_id, version)),
+        # C4 finding 1: `physical_dual_pack` reads these two roles from a family's build module
+        "important_limit_definition": canonical(
+            {
+                "schema": "carbon.zz-synthetic.important-limit-definition.v1",
+                "challenge": {"id": challenge_id, "version": version},
+                "constraints": {},
+                "note": "synthetic pool-only family: no design limit is scored",
+            }
+        ),
+        "design_objective": canonical(
+            {
+                "schema": "carbon.zz-synthetic.design-objective.v1",
+                "challenge": {"id": challenge_id, "version": version},
+                "sense": None,
+                "note": "synthetic pool-only family: accuracy only, no design objective",
+            }
+        ),
     }
 
 

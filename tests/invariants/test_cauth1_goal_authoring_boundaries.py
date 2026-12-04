@@ -121,6 +121,10 @@ _PINNED_NUMPY_PAYLOADS = {
     "carbon/challenge_kit/data/motor-dev-train-1p8-v1.npz": (
         "de1c73cc3fe22bb5945e02626f982ca83a4f0273a82e6c3d0398c28a2e32fbd4"
     ),
+    # RB 2.0's public DEVELOPMENT TRAIN-219 (f08_v2_train.TRAIN_SHA256).
+    "carbon/challenge_kit/data/f08-dev-train-2p0-v3.npz": (
+        "118a30e3fc71c9ec57d2da1a84a7467b017bbc133cee9b4db4676b97093cc479"
+    ),
 }
 
 

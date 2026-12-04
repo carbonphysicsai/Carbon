@@ -21,11 +21,35 @@ import math
 #: - the 947 s whole-task wall FAILS (quiet full repeat pair ~1,058 s, 112 %).
 #: So only the total rises: ceil(1.5 x 1058 / 10) x 10 = 1590 s. Build and inference stay capped at 648 s each.
 MOTOR_18_QUIET_FULL_PAIR_SECONDS = 1058
+#: Motor 1.9 (owner line MOTOR19-BUILD-WALL, typed in model-eval 21 Nov 2026 23:52Z): "Motor 1.9 opens at build wall
+#: 648 s / rebuild total 1,590 s on the RTX 6000 Ada class; raised to 880 s / 1,822 s with the D1 worker image rebuild or
+#: sooner ...; never lowered". Its build and inference walls are the 648 s every graph route v2 version serves; the total
+#: is 1.8's, so a full 1.9 repeat pair has the same room.
+MOTOR_19_REBUILD_TOTAL_SECONDS = 1590
 OVERRIDES = {
     ("electric-motor-magnetics", "1.8"): int(
         math.ceil(1.5 * MOTOR_18_QUIET_FULL_PAIR_SECONDS / 10) * 10
     ),
+    ("electric-motor-magnetics", "1.9"): MOTOR_19_REBUILD_TOTAL_SECONDS,
 }
+#: Versions whose owner line makes EVERY build wall stop Carbon's, never the candidate's: Motor 1.9 (MOTOR19-BUILD-WALL,
+#: OWNER_LINES 390: "a build that hits the wall is typed infra failure, never a candidate failure"; review-b L11, 29 Nov
+#: 2026: the carrier had no such exception). Read by the build round (`research_tasks`,
+#: `research_carrier.WALL_NEVER_COUNTS`); a version not named here keeps the carrier's rule.
+#: RB 2.0 and the joint 1.0 (owner D19-OWNER-CHOICES O2, 3 Dec 2026: "a build stopped at the wall on RB 2.0 or joint 1.0
+#: is never the candidate's (as MOTOR19-BUILD-WALL); fee credited, slot given back").
+BUILD_WALL_NEVER_COUNTS = frozenset(
+    {
+        ("electric-motor-magnetics", "1.9"),
+        ("f08-ribbed-bracket", "2.0"),
+        ("ai-chip-cooling", "1.0"),
+    }
+)
+
+
+def build_wall_never_counts(challenge_id, version) -> bool:
+    """Whether every build wall stop of this version is Carbon's by its owner rule (`BUILD_WALL_NEVER_COUNTS`)."""
+    return (challenge_id, version) in BUILD_WALL_NEVER_COUNTS
 
 
 def total_wall_seconds(challenge_id, version, rebuild_wall_seconds):

@@ -1,5 +1,23 @@
 {
   "schema": "carbon.challenge-kit.family-registry.v1",
   "source": "Host-side registration of NEW Challenge families (add-only; door-code design #1, v2 ruling row 4033). A family the code serves itself is refused; each module is named with its file sha256, checked before import.",
-  "families": {}
+  "families": {
+    "ai-chip-cooling": {
+      "kind": "aichipcooling",
+      "opacity": [
+        "case_id"
+      ],
+      "baseline": null,
+      "modules": {
+        "sealed_kit": {
+          "module": "carbon.scoring.ai_chip_cooling_pool",
+          "sha256": "0ce76b8d2cf5ae09aa2aa920ef412348d53b85476d82fc43c66c5ee83f3aa9eb"
+        },
+        "sealed_grader": {
+          "module": "carbon.scoring.ai_chip_cooling_pool",
+          "sha256": "0ce76b8d2cf5ae09aa2aa920ef412348d53b85476d82fc43c66c5ee83f3aa9eb"
+        }
+      }
+    }
+  }
 }

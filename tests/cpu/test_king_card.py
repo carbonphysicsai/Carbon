@@ -403,3 +403,45 @@ def test_a_lane_with_no_class_record_shows_class_not_recorded(tmp_path):
     assert card["speed"]["class"] == kc.UNRECORDED_CLASS == "class not recorded"
     receipt = json.loads((out / "king-card-receipt.json").read_bytes())
     assert receipt["lane_class_records"] == {"local": {"file": None, "sha256": None}}
+
+
+def test_an_accuracy_alone_version_shows_the_a_half_alone():
+    # X1 (Option A): such a grade stores D equal to A; the card shows A alone.
+    card = _render(accuracy_alone=True)
+    assert set(card["halves"]) == {"A"} == kc.ALONE_KEYS
+    assert card["schema"] == kc.ALONE_SCHEMA != kc.SCHEMA
+    assert kc.check_card(card) is card
+    shown = kc.text(card)
+    assert "D half" not in shown
+    assert "scored by accuracy alone: no design half" in shown
+    assert _render(accuracy_alone=False) == _render()
+    assert set(_render()["halves"]) == kc.HALF_KEYS
+
+
+def test_accuracy_alone_reads_the_public_pool_row_total_rule():
+    raw = json.dumps(
+        {
+            "versions": {
+                "fam 0.1": {"physics": {"total_rule": "a_only"}},
+                "fam 0.2": {"physics": {"total_rule": "half_a_half_d"}},
+                "fam 0.3": {"optimizer": {}},
+            }
+        }
+    ).encode()
+    assert kc.accuracy_alone(raw, "fam", "0.1") is True
+    assert kc.accuracy_alone(raw, "fam", "0.2") is False
+    assert kc.accuracy_alone(raw, "fam", "0.3") is False
+    with pytest.raises(kc.KingCardRefused) as refused:
+        kc.accuracy_alone(raw, "fam", "9.9")
+    assert refused.value.code == "crown_card_registration_unreadable"
+
+
+def test_each_card_shape_is_valid_only_under_its_own_schema_id():
+    # v2 10002: v1 is exactly {A, D}; the accuracy-alone id is exactly {A}
+    alone, both = _render(accuracy_alone=True), _render()
+    for card in (dict(alone, schema=kc.SCHEMA), dict(both, schema=kc.ALONE_SCHEMA)):
+        with pytest.raises(kc.KingCardRefused) as refused:
+            kc.check_card(card)
+        assert refused.value.code == "crown_card_keys"
+    with pytest.raises(kc.KingCardRefused):
+        kc.check_card(dict(both, schema=["not", "a", "string"]))

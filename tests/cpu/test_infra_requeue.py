@@ -1497,3 +1497,334 @@ def test_exam_cap_rearms_the_bypass_once_per_later_attempt(tmp_path):
         assert db.execute(
             "SELECT attempt, reserved_ns FROM exam_requeues WHERE submission_id=?", (A,)
         ).fetchall() == [(3, None)]
+
+
+# ---------------------------------------------------------------- PR 1437 C7: a credit OR a free re-run
+
+
+#: Real ss58 keys: the fee ledger decodes them (the door's own HOTKEY above is a stand-in string).
+FEE_HOTKEY = "5C4hrfjw9DjXZTzV3MwzrrAr9P1MJhSrvWGWqi1eSuyUpnhM"
+FEE_RECEIVER = "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy"
+
+
+@pytest.fixture
+def fee_host(tmp_path, monkeypatch):
+    """Host fee state for the C7 cases: no fixed /var/lib/carbon, no inherited env."""
+    from carbon.challenge_validator import submission_fee
+
+    monkeypatch.setattr(
+        submission_fee, "FIXED_HOST_STATE_ROOT", tmp_path / "no-fixed-root"
+    )
+    monkeypatch.delenv("CARBON_SUBMISSION_FEE_STATE_DIR", raising=False)
+    return tmp_path / "fee-state"
+
+
+def _credited(state_dir, task):
+    """A real host FeeLedger where ``task`` was paid by burn and then credited."""
+    ledger, policy, receiver, cid = _paid(state_dir, task)
+    settlement = ledger.open_settlements(FEE_HOTKEY)[0]["settlement_id"]
+    credit = ledger.issue_infra_credit_for_settlement(
+        settlement, leaf_submission_id=task, reason="grade_failed_infra"
+    )
+    return ledger, policy, credit, receiver, cid
+
+
+def _paid(state_dir, task):
+    """A real host FeeLedger where ``task`` was paid by burn (admitted, nothing credited yet)."""
+    from carbon.chain.fee_burns import ObservedFeeBurn, fee_remark_hash
+    from carbon.challenge_validator import submission_fee as sf
+
+    receiver = FEE_RECEIVER
+    cid = "electric-motor-magnetics"
+    ledger = sf.FeeLedger(state_dir / sf.ledger_file_name(116))
+    burn = ObservedFeeBurn(
+        extrinsic_id="9600100-1",
+        block=9_600_100,
+        extrinsic_idx=1,
+        block_hash="0x" + "aa" * 32,
+        netuid=116,
+        hotkey=FEE_HOTKEY,
+        payer="5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty",
+        amount_rao=25_000_000,
+        alpha_burned_rao=1_865_000_000,
+        remark_hash=fee_remark_hash(116, cid, receiver, FEE_HOTKEY),
+    )
+    ledger.record_indexed_block(9_600_100, [burn])
+    policy = sf.FeePolicy(
+        policy_version="tao-burn-v1",
+        amount_rao=25_000_000,
+        netuid=116,
+        min_block=9_600_000,
+    )
+    with ledger.claim_for_admission(
+        policy=policy,
+        payment={"kind": "burn", "extrinsic_id": "9600100-1"},
+        hotkey=FEE_HOTKEY,
+        receiver=receiver,
+        challenge_id=cid,
+        challenge_version="2.5",
+        known_finalized_head=9_600_105,
+    ) as commit:
+        commit(task)
+    return ledger, policy, receiver, cid
+
+
+def _state_dir_door(tmp_path, fee_host):
+    """A door prepared with ``receiver_setup prepare --state-dir`` (live 567 e2a, the 116 sheet): its state root holds
+    no ``receiver.json`` (that stays in receiver-state/receiver/), no fee env, no fixed /var/lib/carbon, and its policy
+    and armed marker in the root."""
+    from carbon.challenge_validator import submission_fee as sf
+
+    root, ledger = _root(tmp_path)
+    assert not (root / "receiver.json").exists()
+    assert not (root.parent / "receiver.json").exists()
+    (root / sf.ARMED_FLAG_NAME).write_text("armed\n", encoding="ascii")
+    return root, ledger
+
+
+def test_c7_state_dir_layout_a_paid_failed_infra_grade_gets_its_retry_and_then_its_credit(
+    tmp_path, fee_host, monkeypatch
+):
+    """live-ops 16122/16125 (testnet 567, 30 Nov 2026): a paid submit's grade failed FAILED_INFRA, its automatic retry
+    was refused fee_ledger_unreadable because the remedy looked for receiver.json beside the state root, so the miner
+    got neither the retry nor the credit terms s.9 promise. The serving receiver now
+    records its ledger in the root."""
+    from carbon.challenge_validator import auto_retry, infra_requeue
+    from carbon.challenge_validator import submission_fee as sf
+
+    root, ledger = _state_dir_door(tmp_path, fee_host)
+    _failed(root, ledger, A, cause="inference_pair_incomplete")
+    fees, _policy, _receiver, cid = _paid(fee_host, A)
+    # the defect as seen live: the root alone finds no ledger and the door charged, so it fails closed
+    assert infra_requeue._fee_refusal(root, A, apply=True) == "fee_ledger_unreadable"
+
+    sf.record_ledger_location(
+        root, state_dir=fee_host, netuid=116, policy_path=root / sf.POLICY_FILE_NAME
+    )
+    assert sf.read_ledger_location(root)["submission_fee_state_dir"] == str(fee_host)
+    assert (root / sf.LEDGER_LOCATION_NAME).stat().st_mode & 0o077 == 0
+    # the automatic retry now runs: scheduled, applied, the grade handed back to the grader
+    t0 = 1_000 * 10**9
+    assert auto_retry.schedule(
+        root, A, "inference_pair_incomplete", ledger=ledger, clock=lambda: t0
+    )
+    assert dict(auto_retry.apply_due(root, clock=lambda: t0)) == {A: None}
+    assert not (root / "auto-grade" / "markers" / (A + ".json")).exists()
+    # the re-run is the remedy, nothing minted yet
+    assert fees.credit_state_for_submission(A) is None
+
+    # the retried grade fails on Carbon's side again with no retry left: the next reconcile of this hotkey credits it
+    # the remedy hold's hour has passed
+    monkeypatch.setattr(sf, "REMEDY_HOLD_SECONDS", 0)
+    door = SimpleNamespace(
+        fee_ledger=fees,
+        challenge=SimpleNamespace(challenge_id=cid, version="2.5"),
+        version_closed={},
+        grade_marker=lambda _sid: {
+            "state": "FAILED",
+            "code": "single_call_key_unavailable",
+            "next_step": "slot_returned",
+        },
+        adapter=SimpleNamespace(
+            contract_digest=CONTRACT,
+            ledger=SimpleNamespace(
+                path=root / "attempts.sqlite3",
+                requeued_as=lambda *_a: None,
+                miner_withdrawal=lambda *_a: None,
+            ),
+            outcome=lambda _sid: {"state": "RECONSTRUCTED"},
+        ),
+    )
+    [credit] = sf.reconcile_hotkey_credits(door, FEE_HOTKEY)
+    assert credit is not None
+    assert fees.credit_state_for_submission(A) == "AVAILABLE"
+    assert sf.reconcile_hotkey_credits(door, FEE_HOTKEY) == []  # once
+
+
+def test_c7_state_dir_layout_the_recorded_policy_decides_whether_the_door_charged(
+    tmp_path, fee_host
+):
+    """The armed marker sits beside the door's policy file: where the receiver recorded it, not only in the root. A
+    recorded ledger that is gone while that policy is armed still fails closed; unarmed,
+    nothing changes."""
+    from carbon.challenge_validator import infra_requeue
+    from carbon.challenge_validator import submission_fee as sf
+
+    root, ledger = _root(tmp_path)
+    _failed(root, ledger, A)
+    policy_dir = tmp_path / "fee-policy"
+    policy_dir.mkdir(mode=0o700)
+    sf.record_ledger_location(
+        root,
+        state_dir=fee_host,
+        netuid=116,
+        policy_path=policy_dir / sf.POLICY_FILE_NAME,
+    )
+    assert infra_requeue._fee_refusal(root, A, apply=True) is None  # never charged
+    (policy_dir / sf.ARMED_FLAG_NAME).write_text("armed\n", encoding="ascii")
+    assert infra_requeue._fee_refusal(root, A, apply=True) == "fee_ledger_unreadable"
+    # a record that exists but is not exactly of its schema: its ledger history is lost, so every remedy refuses and
+    # the receiver will not overwrite it
+    (policy_dir / sf.ARMED_FLAG_NAME).unlink()
+    (root / sf.LEDGER_LOCATION_NAME).write_text(
+        '{"schema": "other"}\n', encoding="ascii"
+    )
+    assert sf.read_ledger_location(root) is None
+    assert infra_requeue._fee_refusal(root, A, apply=True) == "fee_ledger_unreadable"
+    with pytest.raises(OSError, match="fee_ledger_location_unreadable"):
+        sf.record_ledger_location(
+            root,
+            state_dir=fee_host,
+            netuid=116,
+            policy_path=policy_dir / sf.POLICY_FILE_NAME,
+        )
+
+
+def _disabled_and_restarted(tmp_path, fee_host, root, *, new_dir):
+    """live-ops 16179 (testnet 567, 30 Nov 2026 03:07Z): the door's fee row is disabled, which clears its armed
+    marker, and the door restarts (in the same fee dir, or a NEW one for a later fee
+    test)."""
+    from carbon.challenge_validator import submission_fee as sf
+
+    policy = root / sf.POLICY_FILE_NAME
+    sf.record_ledger_location(root, state_dir=fee_host, netuid=116, policy_path=policy)
+    (root / sf.ARMED_FLAG_NAME).unlink()
+    restarted_dir = tmp_path / "fee-state-fresh" if new_dir else fee_host
+    if new_dir:
+        # fee review finding 5: a new fee dir starts only with the database copied in (never fresh)
+        import shutil
+
+        restarted_dir.mkdir(mode=0o700)
+        name = sf.ledger_file_name(116)
+        shutil.copy2(fee_host / name, restarted_dir / name)
+    sf.record_ledger_location(
+        root, state_dir=restarted_dir, netuid=116, policy_path=policy
+    )
+    assert not (root / sf.ARMED_FLAG_NAME).exists()
+    kept = sf.read_ledger_location(root)["ledgers"]
+    assert str(fee_host / sf.ledger_file_name(116)) in kept
+
+
+@pytest.mark.parametrize("new_dir", [False, True])
+def test_c7_after_a_fee_row_disable_and_restart_the_retry_still_voids_the_credit_first(
+    tmp_path, fee_host, new_dir
+):
+    """Lead 16183 / live-ops 16179: the paid task's scheduled retry was APPLIED while its credit stayed AVAILABLE
+    (re-run AND credit), because the guard skipped the ledger once the armed marker was gone. The guard reads every
+    ledger the door ever recorded: the credit is withdrawn before the re-run, never
+    both."""
+    from carbon.challenge_validator import auto_retry
+    from carbon.challenge_validator import submission_fee as sf
+
+    root, ledger = _state_dir_door(tmp_path, fee_host)
+    _failed(root, ledger, A, cause="inference_pair_incomplete")
+    fees, _policy, _credit, _receiver, _cid = _credited(fee_host, A)
+    assert fees.credit_state_for_submission(A) == "AVAILABLE"
+    _disabled_and_restarted(tmp_path, fee_host, root, new_dir=new_dir)
+    t0 = 1_000 * 10**9
+    assert auto_retry.schedule(
+        root, A, "inference_pair_incomplete", ledger=ledger, clock=lambda: t0
+    )
+    assert dict(auto_retry.apply_due(root, clock=lambda: t0)) == {A: None}
+    # voided: the re-run is the remedy
+    assert fees.credit_state_for_submission(A) is None
+    assert sf.LEDGER_LOCATION_NAME in {p.name for p in root.iterdir()}
+
+
+@pytest.mark.parametrize("new_dir", [False, True])
+def test_c7_after_a_fee_row_disable_and_restart_a_held_credit_still_refuses_the_rerun(
+    tmp_path, fee_host, new_dir
+):
+    from carbon.challenge_validator import infra_requeue
+
+    root, ledger = _state_dir_door(tmp_path, fee_host)
+    _failed(root, ledger, A)
+    fees, policy, credit, receiver, cid = _credited(fee_host, A)
+    fees._reserve(
+        policy=policy,
+        payment={"kind": "credit", "credit_id": credit},
+        hotkey=FEE_HOTKEY,
+        receiver=receiver,
+        challenge_id=cid,
+        challenge_version="2.5",
+        known_finalized_head=9_600_105,
+        door_id=cid + ":2.5:" + str(root / "attempts.sqlite3"),
+        expected_submission_id=B,
+    )
+    _disabled_and_restarted(tmp_path, fee_host, root, new_dir=new_dir)
+    out = infra_requeue.requeue(root, [A], apply=True)
+    assert out["requeued"] == [] and out["refused"] == {A: "fee_credit_redeemed"}
+    assert fees.credit_state_for_submission(A) == "RESERVED"
+
+
+def test_c7_with_fees_off_a_requeue_is_unchanged(tmp_path, fee_host):
+    from carbon.challenge_validator import infra_requeue
+
+    root, ledger = _root(tmp_path)
+    _failed(root, ledger, A)
+    assert infra_requeue._fee_refusal(root, A, apply=True) is None  # no fee ledger
+    out = infra_requeue.requeue(root, [A], apply=True)
+    assert out["requeued"] == [A] and out["refused"] == {}
+
+
+def test_c7_a_configured_but_unarmed_fee_dir_changes_nothing(
+    tmp_path, fee_host, monkeypatch
+):
+    from carbon.challenge_validator import infra_requeue
+    from carbon.challenge_validator import submission_fee as sf
+
+    root, ledger = _root(tmp_path)
+    _failed(root, ledger, A)
+    fee_host.mkdir(mode=0o700)
+    monkeypatch.setenv("CARBON_SUBMISSION_FEE_STATE_DIR", str(fee_host))
+    # a state dir is configured but holds no ledger, and this door never charged a fee
+    assert infra_requeue._fee_refusal(root, A, apply=True) is None
+    # once this door has charged (its armed marker), a missing ledger refuses (fail closed)
+    (root / sf.ARMED_FLAG_NAME).write_text("armed\n", encoding="ascii")
+    assert infra_requeue._fee_refusal(root, A, apply=True) == "fee_ledger_unreadable"
+    (root / sf.ARMED_FLAG_NAME).unlink()
+    out = infra_requeue.requeue(root, [A], apply=True)
+    assert out["requeued"] == [A] and out["refused"] == {}
+
+
+def test_c7_a_requeue_withdraws_an_unredeemed_credit_first(
+    tmp_path, fee_host, monkeypatch
+):
+    from carbon.challenge_validator import infra_requeue
+
+    root, ledger = _root(tmp_path)
+    _failed(root, ledger, A)
+    monkeypatch.setenv("CARBON_SUBMISSION_FEE_STATE_DIR", str(fee_host))
+    fees, _policy, _credit, _receiver, _cid = _credited(fee_host, A)
+    assert fees.credit_state_for_submission(A) == "AVAILABLE"
+    out = infra_requeue.requeue(root, [A], apply=True)
+    assert out["requeued"] == [A] and out["refused"] == {}
+    assert fees.credit_state_for_submission(A) is None  # the re-run is the remedy now
+
+
+def test_c7_a_requeue_is_refused_once_the_miner_holds_the_credit(
+    tmp_path, fee_host, monkeypatch
+):
+    from carbon.challenge_validator import infra_requeue
+
+    root, ledger = _root(tmp_path)
+    _failed(root, ledger, A)
+    monkeypatch.setenv("CARBON_SUBMISSION_FEE_STATE_DIR", str(fee_host))
+    fees, policy, credit, receiver, cid = _credited(fee_host, A)
+    fees._reserve(
+        policy=policy,
+        payment={"kind": "credit", "credit_id": credit},
+        hotkey=FEE_HOTKEY,
+        receiver=receiver,
+        challenge_id=cid,
+        challenge_version="2.5",
+        known_finalized_head=9_600_105,
+        door_id=cid + ":2.5:" + str(root / "attempts.sqlite3"),
+        expected_submission_id=B,
+    )
+    dry = infra_requeue.requeue(root, [A])  # a dry run never reads the fee ledger
+    assert dry["requeued"] == [A]
+    out = infra_requeue.requeue(root, [A], apply=True)
+    assert out["requeued"] == [] and out["refused"] == {A: "fee_credit_redeemed"}
+    assert fees.credit_state_for_submission(A) == "RESERVED"
+    assert not _kept(root, A, "marker.json").exists()  # nothing handed back

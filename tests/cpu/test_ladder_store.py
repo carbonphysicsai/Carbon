@@ -71,31 +71,29 @@ def _noise(value):
     return {"value": value, "measurement_digest": "sha256:" + "9" * 64}
 
 
-def test_a_registered_rebuild_noise_above_eta_widens_the_step(store, tmp_path):
+def test_the_own_document_shows_0_0001_whatever_the_registered_noise(store, tmp_path):
+    """Owner SCORE-FEEDBACK-EVERY-GRADE-4-DECIMALS: a registered rebuild noise no longer widens what the miner's own
+    document shows; every scored grade shows its total to 0.0001, improved or not."""
     coarse = _record(store, _scored(0.63, 0.33, 0.93), noise=_noise(0.05))
-    assert coarse["total"] == 0.6 and "A" not in coarse
-    # 0.64 clears eta (0.60 + 0.02) but not the registered 0.05 step.
+    assert coarse["total"] == 0.63 and "A" not in coarse
+    lower = _record(store, _scored(0.62185, 0.34, 0.94), noise=_noise(0.05))
+    assert lower["status"] == "NO_IMPROVEMENT" and lower["total"] == 0.6218
     assert (
-        _record(store, _scored(0.64, 0.34, 0.94), noise=_noise(0.05))["status"]
-        == "NO_IMPROVEMENT"
-    )
-    assert (
-        _record(store, _scored(0.66, 0.36, 0.96), noise=_noise(0.05))["status"]
+        _record(store, _scored(0.6301, 0.36, 0.96), noise=_noise(0.05))["status"]
         == "IMPROVED"
     )
-    # The same results under no registration step at eta.
     root = tmp_path / "eta"
     root.mkdir(mode=0o700)
     os.chmod(root, 0o700)
     eta = LadderStore(AttemptLedger(root / "attempts.sqlite3"))
     fine = _record(eta, _scored(0.63, 0.33, 0.93))
-    assert fine["total"] == 0.62 and "D" not in fine
+    assert fine["total"] == 0.63 and "D" not in fine
     assert _record(eta, _scored(0.64, 0.34, 0.94))["status"] == "IMPROVED"
 
 
-def test_a_noise_below_eta_keeps_eta_and_a_malformed_one_is_refused(store):
+def test_a_noise_below_eta_shows_0_0001_and_a_malformed_one_is_refused(store):
     fine = _record(store, _scored(0.63, 0.33, 0.93), noise=_noise(0.001))
-    assert fine["total"] == 0.62
+    assert fine["total"] == 0.63
     for bad in ({"value": 0.05}, {**_noise(0.05), "host": "x"}, 0.05):
         with pytest.raises(LadderStoreRefused) as refused:
             _record(store, _scored(0.7, 0.4, 0.9), noise=bad)
@@ -119,8 +117,8 @@ def test_only_the_latest_best_document_is_kept_exactly_as_the_builder_emits_it(s
     first = _record(store, _scored(0.60, 0.30, 0.90))
     assert first["status"] == "IMPROVED"
     assert store.served("5Miner", MOTOR, EXAM) == {"best": first, "latest": first}
-    # Under one step: shown as NO_IMPROVEMENT, and the best does not move.
-    near = _record(store, _scored(0.61, 0.31, 0.91))
+    # Under 0.0001 above the best: NO_IMPROVEMENT, and the best does not move.
+    near = _record(store, _scored(0.60005, 0.31, 0.91))
     assert near["status"] == "NO_IMPROVEMENT"
     assert store.served("5Miner", MOTOR, EXAM) == {"best": first, "latest": near}
     better = _record(store, _scored(0.70, 0.35, 0.95))
@@ -215,7 +213,7 @@ def _intake(store, exam=EXAM):
 
 def test_the_intake_serves_only_the_signed_callers_own_document(store):
     best = _record(store, _scored(0.60, 0.30, 0.90))
-    latest = _record(store, _scored(0.61, 0.31, 0.91))
+    latest = _record(store, _scored(0.60005, 0.31, 0.91))  # under the best + 0.0001
     answer = _intake(store)._feedback("5Miner")
     assert answer.status == 200
     assert answer.body == {
@@ -426,7 +424,7 @@ def test_the_retention_hook_steps_at_eta_while_the_registry_is_empty(
     )
     assert koth_registry.rebuild_noise(MOTOR.challenge_id) is None
     assert _hook(store) == "RECORDED"
-    assert store.served("5Miner", MOTOR, EXAM)["best"]["total"] == 0.62
+    assert store.served("5Miner", MOTOR, EXAM)["best"]["total"] == 0.63
 
 
 def test_the_retention_hook_reads_the_koth_registry(store, monkeypatch):
@@ -441,7 +439,7 @@ def test_the_retention_hook_reads_the_koth_registry(store, monkeypatch):
     monkeypatch.setattr(koth_registry, "rebuild_noise", registered)
     assert _hook(store) == "RECORDED"
     assert asked == [MOTOR.challenge_id]
-    assert store.served("5Miner", MOTOR, EXAM)["best"]["total"] == 0.6
+    assert store.served("5Miner", MOTOR, EXAM)["best"]["total"] == 0.63
 
 
 def test_an_invalid_registry_records_nothing(store, monkeypatch):
@@ -529,10 +527,10 @@ def test_a_newer_ungraded_submit_does_not_wear_the_earlier_grade(store):
     assert served["best"] == first and served["best"]["recipe_digest"] == RECIPE_A
 
 
-def test_a_non_improvement_repeats_the_best_total_under_the_new_submit(store):
+def test_a_non_improvement_shows_its_own_total_under_the_new_submit(store):
     _record_about(store, _scored(0.60, 0.30, 0.90), RECIPE_A, 7)
-    again = _record_about(store, _scored(0.61, 0.31, 0.91), RECIPE_B, 8)
-    assert again["status"] == "NO_IMPROVEMENT" and again["total"] == 0.6
+    again = _record_about(store, _scored(0.59512, 0.31, 0.91), RECIPE_B, 8)
+    assert again["status"] == "NO_IMPROVEMENT" and again["total"] == 0.5951
     assert (again["recipe_digest"], again["epoch"]) == (RECIPE_B, 8)
 
 
@@ -540,9 +538,9 @@ def test_a_v2_best_is_stepped_by_a_v3_grade_and_back(store):
     _record(store, _scored(0.60, 0.30, 0.90))
     better = _record_about(store, _scored(0.70, 0.35, 0.95), RECIPE_A, 9)
     assert better["status"] == "IMPROVED" and better["schema"] == gf.SCHEMA_V3
-    later = _record(store, _scored(0.71, 0.36, 0.96))
+    later = _record(store, _scored(0.69, 0.36, 0.96))
     assert later["status"] == "NO_IMPROVEMENT" and later["schema"] == gf.SCHEMA
-    assert later["total"] == 0.7
+    assert later["total"] == 0.69
 
 
 @pytest.mark.parametrize(

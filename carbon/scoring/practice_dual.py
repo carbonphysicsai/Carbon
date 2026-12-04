@@ -121,7 +121,7 @@ def feedback(adapter, predict):
     inputs = [row["inputs"] for row in rows]
     try:
         graded, first, second = (list(map(list, predict(inputs))) for _ in range(3))
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         _record("predict", exc)
         return _unavailable(adapter, "practice_predict_failed")
     try:
@@ -333,6 +333,50 @@ def _minimums_block(adapter, version, values, pack_kwargs):
     }
 
 
+def _scored_by_accuracy_alone(challenge_id, version):
+    """Whether the version's published pool is the accuracy-parts kind (it has no design half)."""
+    from carbon.challenge_registry import published_exam
+
+    registered = published_exam.registered_pool(challenge_id, version)
+    return (
+        type(registered) is dict
+        and registered.get("kind") == published_exam.ACCURACY_PARTS
+    )
+
+
+def accuracy_alone(document):
+    """The practice document of a version with no design half (v2 24 Nov 2026): no design value, no design parts, no design
+    minimum and no total. The total is absent, not the accuracy: the development grid's accuracy is another number than the
+    exam's parts. The gates and the accuracy stay. An unavailable document is returned as it is.
+    """
+    if document.get("available") is not True:
+        return document
+    from carbon.challenge_registry import published_exam
+
+    minimums = document["minimums"]
+    legs = {leg: row for leg, row in minimums["legs"].items() if leg != "D"}
+    below = [leg for leg, row in legs.items() if row["met"] is False]
+    return {
+        **document,
+        "status": (
+            "PRACTICE_GATE_FAILED"
+            if not document["eligible"]
+            else "PRACTICE_BELOW_MINIMUM" if below else "PRACTICE_SCORED"
+        ),
+        "failed_legs": below if document["eligible"] else [],
+        "minimums": {
+            **minimums,
+            "status": "SET" if legs else "NOT_YET_SET",
+            "legs": legs,
+        },
+        "total": None,
+        "design_value": None,
+        "design_parts": {},
+        "decision_outcome": None,
+        "note": published_exam.PRACTICE_PARTS,
+    }
+
+
 def feedback_v2(kind, version, predict):
     """The practice dual document on the v2 legs: the exam own sealed grader
     (D = min(V, C) with V three decision measures, A its four legs, the law
@@ -362,7 +406,7 @@ def feedback_v2(kind, version, predict):
     inputs = [row["inputs"] for row in rows]
     try:
         graded, first, second = (list(map(list, predict(inputs))) for _ in range(3))
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         _record("predict", exc)
         return unavailable_v2(kind, version, "practice_predict_failed")
     try:
@@ -386,8 +430,11 @@ def feedback_v2(kind, version, predict):
     }
     eligible = all(ok for name, ok in gates.items() if name != REPEAT_GATE)
     a, d = measured.get("A"), measured.get("D")
+    # a version with no design half: its accuracy never waits on a design value its bank may not have
+    alone = _scored_by_accuracy_alone(adapter.CHALLENGE, version)
     scored = eligible and all(
-        type(v) in (int, float) and math.isfinite(v) for v in (a, d)
+        type(v) in (int, float) and math.isfinite(v)
+        for v in ((a,) if alone else (a, d))
     )
     fidelity = measured.get("design_fidelity") or {}
     # The V parts sit under "value" for most packs and at the top of the record for F02's sealed pack.
@@ -400,7 +447,7 @@ def feedback_v2(kind, version, predict):
     minimums = _minimums_block(
         adapter,
         version,
-        {"A": a if scored else None, "D": d if scored else None},
+        {"A": a if scored else None, "D": d if scored and not alone else None},
         {
             "bank_rows": rows,
             "definition": definition,
@@ -411,7 +458,7 @@ def feedback_v2(kind, version, predict):
         },
     )
     below = [leg for leg, row in minimums["legs"].items() if row["met"] is False]
-    return {
+    document = {
         "schema": SCHEMA_V2,
         "scope": SCOPE,
         "bank": BANK_LABEL,
@@ -423,18 +470,18 @@ def feedback_v2(kind, version, predict):
         "status": (
             "PRACTICE_GATE_FAILED"
             if not eligible
-            else "PRACTICE_BELOW_MINIMUM"
-            if below
-            else "PRACTICE_SCORED"
+            else "PRACTICE_BELOW_MINIMUM" if below else "PRACTICE_SCORED"
         ),
         "failed_legs": below if eligible else [],
         "minimums": minimums,
         "gates": gates,
         "gates_failed_laws": list(physics.get("gate_failed_laws", [])),
         "eligible": eligible,
-        "total": ((1 - VALUE_WEIGHT) * a + VALUE_WEIGHT * d if scored else None),
+        "total": (
+            (1 - VALUE_WEIGHT) * a + VALUE_WEIGHT * d if scored and not alone else None
+        ),
         "accuracy": a if scored else None,
-        "design_value": d if scored else None,
+        "design_value": d if scored and not alone else None,
         # The legs, aggregate values only.
         "accuracy_legs": {
             k: number(v) for k, v in (measured.get("A_legs") or {}).items()
@@ -452,6 +499,7 @@ def feedback_v2(kind, version, predict):
             "grade and not comparable with a sealed grade."
         ),
     }
+    return accuracy_alone(document) if alone else document
 
 
 def attach(outcome, adapter, predict):

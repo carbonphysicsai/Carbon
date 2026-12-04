@@ -682,6 +682,18 @@ def _tensors(**arrays) -> bytes:
     return body
 
 
+def inference_binding(binding: dict, trust_outputs: int) -> dict:
+    """The Challenge binding an inference container's ``control.json`` carries. A self-trust candidate's
+    (``trust_outputs`` >= 1, already bound on the host) carries the HOST's decision ``offers_self_trust: True``
+    (miner-x walk F6): the container stages no graph adapter registry, so `bind_recipe` there would read "offers none"
+    and refuse the declaring recipe (``construction_recipe_output_invalid``) on practice and the official grade alike.
+    Every other binding is returned unchanged, so its control is byte-for-byte as before.
+    """
+    if trust_outputs:
+        return {**binding, "offers_self_trust": True}
+    return binding
+
+
 def _checked_binding(recipe: ConstructionRecipe, binding: dict) -> dict:
     """Require a trusted Challenge's exact kit, never one echoed by the recipe."""
     if type(binding) is not dict or set(binding) != {
@@ -1593,7 +1605,7 @@ def _infer_state(
         files.update(staged_files)
     control = {
         "recipe_digest": recipe.digest,
-        "binding": binding,
+        "binding": inference_binding(binding, trust_outputs),
         "codec_modules": codec_modules,
         "state_digest": state_digest,
         "inputs_digest": _digest(inputs_bytes),
@@ -1692,7 +1704,13 @@ def _infer_state(
             "predictions_digest": _digest(raw),
         }
         if trust_outputs:
-            if type(sigma) is not list or len(sigma) != len(inputs):
+            # one trust row per answered row: every input row, or a single-call speed stage's sampled rows only (it
+            # answers `single_call["indices"]`, one call each; walk 1 submit 2, 28 Nov 2026: refused as
+            # single_call_stage_incomplete because the trust rows were compared with the whole bank)
+            answered = (
+                len(inputs) if single_call is None else len(single_call["indices"])
+            )
+            if type(sigma) is not list or len(sigma) != answered:
                 raise ValueError("bundle inference output identity differs")
             expected_receipt["sigma_digest"] = _digest(sigma_raw)
             expected_receipt["trust_outputs"] = trust_outputs

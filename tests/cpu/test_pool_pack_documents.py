@@ -88,6 +88,8 @@ def test_the_table_is_pool_versions_optional_material_keys():
         pool_version.IN_RANGE_CASES,
         pool_version.VARIANT_STARTS,
         pool_version.REGION,
+        pool_version.GATE_FACTS,
+        pool_version.GATE_SAMPLER,
     }
 
 
@@ -167,7 +169,13 @@ def test_both_1_8_registrations_require_their_documents():
                 if pack._registered_leaf(row_entry, row[2])
             }
 
-        four = every - {pool_version.REGION, pool_version.VARIANT_STARTS}
+        # neither 1.8 row registers multi-row law gates (no ``gates`` block)
+        four = every - {
+            pool_version.REGION,
+            pool_version.VARIANT_STARTS,
+            pool_version.GATE_FACTS,
+            pool_version.GATE_SAMPLER,
+        }
         expected = four | ({pool_version.REGION} if name.startswith("chip") else set())
         assert required(entry) == expected, name
         with_rule = json.loads(json.dumps(entry))

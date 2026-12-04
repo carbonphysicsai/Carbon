@@ -28,6 +28,8 @@ import math
 import re
 from pathlib import Path
 
+from carbon.challenge_kit import standin_rows
+
 SCHEMA = "carbon.challenge-registry.exam-registry.v1"
 REGISTRY = Path(__file__).with_name("exam_registry.json")
 
@@ -37,6 +39,9 @@ _SHA = re.compile(r"[0-9a-f]{64}")
 _DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 _NAME = re.compile(r"[a-z0-9][a-z0-9.-]{0,63}")
 _TITLE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ,.()&+/-]{0,119}")
+#: An entry row's portfolio: the two offered ones, or ``synthetic_test`` for a synthetic conformance family, which no
+#: miner-facing list shows (`registry.SYNTHETIC_TEST`; a test holds the three equal to registry's).
+ENTRY_PORTFOLIOS = ("launch", "launch_pending_readiness", "synthetic_test")
 _PATH = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_][A-Za-z0-9_.-]*)*")
 
 
@@ -127,7 +132,7 @@ def _entry(value):
     return (
         _is(value, ("title", "portfolio", "status"))
         and _matches(_TITLE, value["title"])
-        and value["portfolio"] in ("launch", "launch_pending_readiness")
+        and value["portfolio"] in ENTRY_PORTFOLIOS
         and value["status"] in ("open", "retired")
     )
 
@@ -244,6 +249,8 @@ def install(path=None) -> dict:
         )
         if reason is None:
             challenge_id, _, version = name.partition(" ")
+            if standin_rows.absent(challenge_id, version):
+                continue  # a testnet stand-in-only version: absent off testnet (path C)
             good[(challenge_id, version)] = (row, canonical_digest(row))
         else:
             bad[name] = reason

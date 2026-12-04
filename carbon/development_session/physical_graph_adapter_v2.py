@@ -376,6 +376,26 @@ SPECS = {
         "float64",
         "1.6",
     ),
+    # Motor 1.9 (Lead audit #15; exam-motor 5719, 10212; P2): its own 194 public starter designs, 20 inputs (motor19_inputs
+    # REV 4: 1.8's 8, br_t, mur_m, magnet_br_scale_1..8, poles, slots) and the 246-wide row (`carbon.motor.row19`: 1.8's
+    # 240 curve columns, then six scalars), trainer v3 with the curves on (the 240 curve columns of MOTOR_18_LAYOUT; the
+    # scalar tail weighs 1.0) and a 9-output TRUST interface (owner TRUST-REQUIRED-FLOOR0-3EXAMS; model-eval 10253;
+    # `physical_graph_trust_registry`).
+    ("electric-motor-magnetics", "1.9"): Spec(
+        "electric-motor-magnetics",
+        "1.9",
+        "electric-motor-magnetics-public-jax-graph-v2",
+        "motor-dev-train-1p9-v2",
+        "ca21e44774d406b8e11d3c83a8879c86843b39913503b159e0450ebc4aa0a787",
+        194,
+        20,
+        246,
+        "float64",
+        "1.8",
+        trainer="v3",
+        layout=MOTOR_18_LAYOUT,
+        trust_outputs=9,
+    ),
     ("chip-cold-plate", "1.8"): Spec(
         "chip-cold-plate",
         "1.8",

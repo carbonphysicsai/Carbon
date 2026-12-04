@@ -2330,8 +2330,52 @@ scenario("Review's answer names what it could not do; Carbon's endpoint shows it
   assert.equal(other.$("setup-review-receiver_hotkey").value, published.receiver_hotkey);
   assert.equal(other.$("setup-review-intake_challenge").value, published.id + "@" + published.version);
   assert.match(other.text("setup-review-receiver-said"), /Chosen\. Write your profile to keep it/);
+  // The id and the version picked are sent together: by id alone the server would check the address against the
+  // Challenge id's default version.
+  second.script.push({match: r => r.path === "/api/v1/setup/review", answer: () => ({body: copy(answer)})});
+  await other.press([...all(other, "#setup-body form[data-step=review] button")].find(b => /Save my settings/.test(b.textContent)));
+  const sent = lastPost(second, "/api/v1/setup/review").body;
+  assert.deepEqual(sent.intakes, {[published.id]: published.intake});
+  assert.deepEqual(sent.intake_versions, {[published.id]: published.version});
+  assert.equal(sent.receiver_hotkey, published.receiver_hotkey);
+  // Two or three exam doors (N-exam launch, case-procs): Review writes only the intakes it is sent, so the page
+  // sends the miner's other saved own address, with its pinned receiver, beside the edited one, and pins each
+  // receiver by Challenge (one receiver_hotkey names one intake only).
+  const doors = copy(fx.setups.published);
+  const mine = {...copy(published), id: "zz-own-door", version: "1.0", source: "yours", intake: "http://127.0.0.1:9081", receiver_hotkey: "5" + "B".repeat(47)};
+  doors.steps.evaluation.challenges.push(mine);
+  const third = launchable(world({setup: doors}));
+  const both = await open(third);
+  both.go("#setup/review");
+  await both.advance(0);
+  await both.change(both.$("setup-review-receiver-pick"), "0");
+  third.script.push({match: r => r.path === "/api/v1/setup/review", answer: () => ({body: copy(answer)})});
+  await both.press([...all(both, "#setup-body form[data-step=review] button")].find(b => /Save my settings/.test(b.textContent)));
+  const kept = lastPost(third, "/api/v1/setup/review").body;
+  assert.deepEqual(kept.intakes, {[mine.id]: mine.intake, [published.id]: published.intake});
+  assert.deepEqual(kept.receivers, {[mine.id]: mine.receiver_hotkey, [published.id]: published.receiver_hotkey});
+  assert.deepEqual(kept.intake_versions, {[published.id]: published.version});
+  assert.equal(kept.receiver_hotkey, undefined);
+  // A saved own address can be removed (review-c 14366): Review is sent the others only, and with several saved,
+  // "remove all" sends none. Carbon's published endpoint is never the miner's to remove.
+  const two = copy(doors);
+  const mineToo = {...copy(mine), id: "zz-own-door-two", intake: "http://127.0.0.1:9083", receiver_hotkey: "5" + "C".repeat(47)};
+  two.steps.evaluation.challenges.push(mineToo);
+  const fourth = launchable(world({setup: two}));
+  const removing = await open(fourth);
+  removing.go("#setup/review");
+  await removing.advance(0);
+  assert.deepEqual([...all(removing, "button[data-remove-door]")].map(b => b.dataset.removeDoor), [mine.id, mineToo.id]);
+  fourth.script.push({match: r => r.path === "/api/v1/setup/review", answer: () => ({body: copy(answer)})});
+  await removing.press([...all(removing, "button[data-remove-door]")].find(b => b.dataset.removeDoor === mine.id));
+  assert.deepEqual(lastPost(fourth, "/api/v1/setup/review").body, {confirm: true, intakes: {[mineToo.id]: mineToo.intake}, receivers: {[mineToo.id]: mineToo.receiver_hotkey}});
+  fourth.script.push({match: r => r.path === "/api/v1/setup/review", answer: () => ({body: copy(answer)})});
+  await removing.press(removing.$("setup-remove-all-doors"));
+  assert.deepEqual(lastPost(fourth, "/api/v1/setup/review").body, {confirm: true});
   clean(page);
   clean(other);
+  clean(both);
+  clean(removing);
 });
 
 // ---- 12. Graphite and its Library (GRAPHITE-MINER-S5). ----

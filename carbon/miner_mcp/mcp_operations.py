@@ -391,6 +391,19 @@ def _annotations(name):
     )
 
 
+#: The prefix launch puts on a campaign id it returns (`miner_launchpad.runner`: ``"cmp-" + run_id``).
+CAMPAIGN_ID_PREFIX = "cmp-"
+
+
+def campaign_run_id(campaign):
+    """The run id attach looks up: the id launch returns (``cmp-<run id>``) or the bare run id, both accepted (miner-x
+    walk 13205: attach refused the id launch had just given). Anything else is passed through unchanged, so the
+    profile loader's own check still refuses a malformed id."""
+    if type(campaign) is str and campaign.startswith(CAMPAIGN_ID_PREFIX):
+        return campaign[len(CAMPAIGN_ID_PREFIX) :]
+    return campaign
+
+
 class AttachmentBusy(RuntimeError):
     """Another attach or detach is under way, or research calls are in
     flight: a closed code, so concurrent calls never interleave a change."""
@@ -433,6 +446,7 @@ class Attachment:
         from carbon.miner_mcp.serving import Capacity
         from carbon.miner_mcp.standard_cli import attached
 
+        campaign = campaign_run_id(campaign)
         if self.stack is not None:
             raise CampaignAlreadyAttached("this session already owns a campaign")
         if self._changing:

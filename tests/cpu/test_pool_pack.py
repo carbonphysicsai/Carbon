@@ -362,6 +362,16 @@ def test_the_custody_builder_writes_the_pool_pack_and_a_digest_only_record(
     text = json.dumps(record)
     # no truth or design list: the key "designs" (a list), unlike the count "designs_total"
     assert '"truths"' not in text and '"designs"' not in text
+    # G-LEAD-113: the hidden-set fingerprint of the pool material exactly as the pack seals it, digests only
+    from carbon.challenge_kit import hidden_set_fingerprint as hsf
+
+    sealed_pool = json.loads((out / "pack" / source.SEALED_BATCH_FILE).read_bytes())[
+        "document"
+    ]["pool"]
+    published = record["hidden_set_fingerprint"]
+    assert published == hsf.fingerprint(MOTOR, POOL_VERSION, sealed_pool)
+    assert set(published["documents"]) == set(sealed_pool)
+    assert hsf.verify_release(published, sealed_pool)["not_released"] == []
     # the carried batch beside the roles is the canonical one and resolves to the pool bank
     carried = source.read_batch(out / "pack")
     assert carried is not None and carried[0]["pool"] == material()

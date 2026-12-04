@@ -71,6 +71,66 @@ def test_the_committed_registry_sets_25():
     assert cadence["daily_allowance"] == 25
 
 
+def test_the_committed_registry_opens_rb_motor_and_the_joint_at_3():
+    """Owner RB20-ALLOWANCE-RAMP (29 Nov 2026): RB 2.0 opens at 3 a day per allowance group, then 10, then 25; the
+    same ramp applies to each later open (Motor 1.9 and joint 1.0, Fri 4 Dec; board B4).
+    """
+    cadence = exam_cap.registered_cadence()
+    assert cadence["daily_allowance_by_challenge"] == {
+        "ai-chip-cooling": 3,
+        "electric-motor-magnetics": 3,
+        "f08-ribbed-bracket": 3,
+    }
+
+
+@pytest.mark.parametrize("named_last", [False, True])
+def test_a_named_challenge_takes_its_own_number_and_the_rest_the_global_one(
+    tmp_path, named_last
+):
+    # v2 15248: the named Challenge first and last in rebuild_gpu_lane_hours (a loop over its keys once shadowed the
+    # asked Challenge with the last key)
+    other = "chip-cold-plate"
+    order = (other, CHALLENGE) if named_last else (CHALLENGE, other)
+    cadence = _cadence(daily_allowance=25, daily_allowance_by_challenge={CHALLENGE: 3})
+    cadence["rebuild_gpu_lane_hours"] = {name: 1.0 for name in order}
+    cap = _cap(tmp_path, cadence)
+    for index in range(3):
+        block = BLOCK + index * EPOCH
+        assert _admission(cap, block) is None
+        _grade(cap, block)
+    fourth = BLOCK + 3 * EPOCH
+    view = cap.allowance(hotkey="hk1", block=fourth, challenge_id=CHALLENGE)
+    assert view["allowance"] == 3
+    assert cap.allowance(hotkey="hk1", block=fourth)["allowance"] == 25
+    told = _admission(cap, fourth)
+    assert told is not None and told["code"] == "exam_daily_allowance_reached"
+    with pytest.raises(ExamCapRefused) as refused:
+        _grade(cap, fourth)
+    assert refused.value.code == "exam_daily_allowance_reached"
+    # the same group on another Challenge keeps the global number
+    view = cap.allowance(hotkey="hk1", block=fourth, challenge_id=other)
+    assert view["allowance"] == 25
+    # a day after the first, its slot is free again
+    assert _admission(cap, BLOCK + exam_cap.DAY_BLOCKS) is None
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{}, {"f08-ribbed-bracket": 0}, {"f08-ribbed-bracket": True}, {"": 3}, [3], 3],
+)
+def test_a_malformed_per_challenge_value_refuses(tmp_path, bad):
+    document = {
+        "schema": exam_cap.REGISTRY_SCHEMA,
+        "source": "test",
+        **_cadence(daily_allowance_by_challenge=bad),
+    }
+    path = tmp_path / "exam_cadence.json"
+    path.write_text(json.dumps(document))
+    with pytest.raises(ExamCapRefused) as refused:
+        exam_cap.registered_cadence(path)
+    assert refused.value.code == "exam_cadence_unregistered"
+
+
 def test_at_25_the_epoch_limit_binds_first(tmp_path):
     """One graded exam per round, 20 rounds a rolling day: a group reaches at most 20 in any window, so 25 never
     refuses; the round's own limit does, and every later round opens as the oldest round leaves the window.

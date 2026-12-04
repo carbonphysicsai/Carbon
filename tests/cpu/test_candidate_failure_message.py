@@ -211,7 +211,13 @@ def test_an_allocation_failure_below_the_limit_stays_infrastructure():
 
 
 def test_a_gpu_runs_device_memory_is_not_judged_by_the_host_limit():
-    assert _stop(XLA, accelerated=True) is None
+    # owner GPU-FAILURE-EVIDENCE-RERUN (30 Nov 2026): the device's own out-of-memory is the candidate's memory
+    # limit, a limit of its own (never the host memory.max); off a shared GPU (no binding here)
+    assert _stop(XLA, accelerated=True) == (
+        WorkerCode.RUNTIME,
+        carrier.CANDIDATE_MEMORY_LIMIT,
+        {"kind": "device_memory", "shared": False},
+    )
 
 
 def test_the_unrelated_error_is_not_classified():

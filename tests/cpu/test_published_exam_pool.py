@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 import pytest
+import registry_rows
 
 from carbon.challenge_registry import published_exam as pe
 
@@ -90,14 +91,32 @@ POOL_KEYS = frozenset(
 )
 
 
+#: Pool-graded code-served versions with no published block yet, by name: Motor 1.9 serves none until its parts file and
+#: pool values are registered. On an explicitly testnet door its stand-in exam row publishes it from the registry
+#: (kits/motor_1_9/published_exam.json), so there it is not unpublished.
+UNPUBLISHED = frozenset({("electric-motor-magnetics", "1.9")}) - pe.FROM_REGISTRY
+#: A row-served path C stand-in-only pool version off an explicitly testnet door: its overlay entry names its pool
+#: evaluation, its exam row is absent here (v2 16798), so it publishes nothing.
+ABSENT = frozenset(
+    key for key in pe._POOL_VERSIONS if not registry_rows.served_version(key)
+)
+
+
 def test_only_the_pool_versions_are_pool_graded():
     # a version published from its exam registry row is pool-graded with no edit here
-    assert pe._POOL_VERSIONS - pe.FROM_REGISTRY == POOL_KEYS
+    # (RB 2.0 is one: published from its parts file and pool row)
+    assert pe._POOL_VERSIONS - pe.FROM_REGISTRY == POOL_KEYS | UNPUBLISHED | ABSENT
+    for key in UNPUBLISHED | ABSENT:
+        assert pe.for_version(*key) is None, key
+    assert ("f08-ribbed-bracket", "2.0") in pe.FROM_REGISTRY
     for key in SERVED:
         block = pe.for_version(*key)
         if key in pe._POOL_VERSIONS:
             assert block["schema"] == pe.SCHEMA_POOL
-            if pe.ranked_by_accuracy(*key):
+            if pe._is_accuracy_parts(pe.registered_pool(*key)):
+                # no design half; only a registry file publishes this kind
+                assert "design_search" not in block and key in pe.FROM_REGISTRY
+            elif pe.ranked_by_accuracy(*key):
                 assert "design_search" not in block
             elif key in pe._REGISTERED_POOL:
                 assert block["design_search"] != pe._DESIGN_SEARCH

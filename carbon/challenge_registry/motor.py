@@ -279,6 +279,31 @@ def _catalog_examples(version):
     return [{"recipe": catalog_recipe(version=version)}]
 
 
+def _inputs_of(version):
+    """The version's ordered inputs: Motor 1.9's 20 (P2, `carbon.motor.motor19_inputs`), every other version the 8."""
+    from carbon.motor import domain
+
+    if version == "1.9":
+        from carbon.motor import motor19_inputs
+
+        return list(motor19_inputs.all_names(domain.INPUTS))
+    return list(domain.INPUTS)
+
+
+def _outputs_of(version):
+    """The version's outputs and their shapes: Motor 1.9's 246-wide row (`carbon.motor.row19`), every other the torque."""
+    from carbon.motor import domain
+
+    if version == "1.9":
+        from carbon.motor import row18, row19
+
+        return {
+            **{name: [domain.ANGLE_STEPS] for name in row18.ROW},
+            **{name: [1] for name in row19.SCALARS},
+        }
+    return {"torque_nm": [domain.ANGLE_STEPS]}
+
+
 def describe_catalog(version=CATALOG_VERSION):
     """Motor's catalog version: Carbon's tested backbones by catalog id, built
     and judged as the Carbon bundle each names, on the direct recipe path."""
@@ -332,8 +357,8 @@ def describe_catalog(version=CATALOG_VERSION):
             "customer-acceptance model."
         ),
         "interface": {
-            "inputs": list(domain.INPUTS),
-            "outputs": {"torque_nm": [domain.ANGLE_STEPS]},
+            "inputs": _inputs_of(version),
+            "outputs": _outputs_of(version),
             "conventions": (
                 "millimetres, degrees, A/mm^2 and N.m; torque has 60 evenly "
                 "spaced samples over the 15-degree periodic rotor sweep"

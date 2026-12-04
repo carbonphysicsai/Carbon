@@ -1,5 +1,127 @@
 {
   "schema": "carbon.challenge-registry.exam-registry.v1",
   "source": "One row per '<challenge id> <version>' for the facts a version has no code-table row for (owner G-LEAD-61). Every value is the owner's, measured or receipted before it is added; a built-in row in a code table is never repeated here. Read by carbon/challenge_registry/exam_registry.py.",
-  "exams": {}
+  "exams": {
+    "f08-ribbed-bracket 2.0": {
+      "published": {
+        "path": "kits/f08_ribbed_bracket_2_0/published_exam.json",
+        "sha256": "ded949a9a9cc81d54ace7295cc1a436da8fff47cac4b3de56c5096ce6292da3f"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.f08_v2_public",
+        "sha256": "51d0b6d91b97c1accda3fd997c6757438cab76df38306ae8fdd26b3983ecac16",
+        "graph_spec": {
+          "train_sha256": "118a30e3fc71c9ec57d2da1a84a7467b017bbc133cee9b4db4676b97093cc479",
+          "rows": 219,
+          "inputs": 29,
+          "outputs": 22,
+          "dtype": "float32",
+          "trainer": "v2",
+          "layout": null,
+          "trust_outputs": 22
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "trust": {
+          "derive": {
+            "module": "carbon.challenge_kit.f08_20_trust_derive",
+            "sha256": "094dc249b928026039c2b49d5da55e40fd82f433d2e126e8ea296f4cfbaf8895"
+          },
+          "sigma_floor": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "epochs": 512,
+          "learning_rate": 0.002
+        }
+      },
+      "entry": {
+        "title": "Ribbed Bracket (F08, DEVELOPMENT, pool-graded exam, graph training adapter v2, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      }
+    },
+    "electric-motor-magnetics 1.9": {
+      "published": {
+        "path": "kits/motor_1_9/published_exam.json",
+        "sha256": "4eca3aaef6011b8427d4a965d10a449a136ebad97d089d39f3c3408a941bb0e3"
+      }
+    },
+    "ai-chip-cooling 1.0": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.0658,
+        "measurement_digest": "sha256:f8e083f6851742b82225686eb923b61a5479b9522cc47f1708b98498fb9d4d85"
+      },
+      "solver_seconds_per_design": {
+        "value": 92160,
+        "source": "measured coupled r1 design wall, the larger of custody3 and hel1 (custody-ops 14386, exam-joint 16225)"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "AI chip cooling",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "published": {
+        "path": "kits/ai_chip_cooling/published_exam.json",
+        "sha256": "1a55f3f5b5ca88556203a45c7917925c453a3de1d5487b3b5ab5ce27e78bb657"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "621d3c87fbd9d71d4c1a233c82f58351243c6f3ec936104037c977a53ec1b2ac",
+        "graph_spec": {
+          "train_sha256": "ef0f76d8de96ae585f487440edba91efaffe0ce6f4a287485bfd4895b16481a4",
+          "rows": 37,
+          "inputs": 50,
+          "outputs": 3,
+          "dtype": "float64",
+          "trainer": "v2",
+          "layout": null,
+          "trust_outputs": 3
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "trust": {
+          "derive": {
+            "module": "carbon.scoring.ai_chip_cooling_trust",
+            "sha256": "c5a618e41bb909ed6f12aeefcaed62d16d945fd008c0a478aeef8a19a7c2459c"
+          },
+          "sigma_floor": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "epochs": 512,
+          "learning_rate": 0.002
+        },
+        "facts": {
+          "path": "kits/ai_chip_cooling/facts.json",
+          "sha256": "0c7111aeaea0aa4f55a3c2fb69825bb67be05a76ee439b07a1f6a2f23aff6f05"
+        }
+      }
+    }
+  }
 }

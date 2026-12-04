@@ -91,7 +91,9 @@ def test_another_subnet_network_or_challenge_is_refused_with_a_step(changes):
         "intake_serves_another_chain_or_challenge",
     )
     assert refused.value.next_step == environment.INTAKE_MISMATCH_STEP
-    assert "netuid 567" in refused.value.next_step
+    # The same sentence on mainnet and testnet: it names the miner's own network, never one network's number.
+    assert "the network and subnet your setup uses" in refused.value.next_step
+    assert "567" not in refused.value.next_step
 
 
 def test_a_loopback_intake_that_does_not_answer_names_the_tunnel_or_validator():

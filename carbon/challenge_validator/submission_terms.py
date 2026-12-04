@@ -1,6 +1,6 @@
-"""Submission terms at the door (owner G-LEAD-50, 23 Nov 2026, OWNER_LINES block 47): from the next opens every
-submission records the terms version, the sha256 of the terms text as published, and the miner's acceptance; a
-submission without them is refused.
+"""Submission terms at the door (owner G-LEAD-50, 23 Nov 2026, OWNER_LINES block 47): from the next opens (Motor 1.9,
+RB 2.0, the joint exam) every submission records the terms version, the sha256 of the terms text as published, and the
+miner's acceptance; a submission without them is refused.
 
 Per Challenge VERSION, never per door (v2 scope read, row 4781): `TERMS_BY_VERSION` names the versions that require
 terms. The live Motor 1.8 door and every other version are untouched: their discovery carries no ``terms`` and their
@@ -31,15 +31,22 @@ from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
-#: Challenge version -> the terms version its submissions must accept (owner G-LEAD-50). None is named on this public
-#: tree (owner G-LEAD-122); a version registered later names its terms in its exam registry row (``terms``: the version
-#: and its published sha256).
-TERMS_BY_VERSION = {}
+#: Challenge version -> the terms version its submissions must accept (owner G-LEAD-50: Motor 1.9, RB 2.0, joint). Each
+#: charges the submission fee, so each takes the fee-bearing terms v1 (owner, 28 Nov 2026). A
+#: version registered later names its terms in its exam registry row (``terms``: the version and its published sha256).
+TERMS_BY_VERSION = {
+    ("ai-chip-cooling", "1.0"): "carbon-submission-terms-v1",
+    ("electric-motor-magnetics", "1.9"): "carbon-submission-terms-v1",
+    ("f08-ribbed-bracket", "2.0"): "carbon-submission-terms-v1",
+}
 #: Terms version -> sha256 (64 hex) of its text AS PUBLISHED, or None until published and checked by v2.
 PINNED_SHA256 = {
     # docs/terms/carbon-submission-terms-v0.md as published (miner-ux 4825: section (a) minus section 9 and the counsel
     # line, 2154 B); v2 row 4828 verified it byte for byte against the owner-approved file 98de6640.
     "carbon-submission-terms-v0": "946244f64b9c8580010595822ad997eb22e7184dd4074dfca808868c30232faa",
+    # docs/terms/carbon-submission-terms-v1.md as published (section 9 non-custodial submission burn & retry
+    # credits, matched to RB-OPEN-FAIRNESS-4; owner TERMS-V1-SECTION9-FAIRNESS, 29 Nov 2026, replacing 321100f9).
+    "carbon-submission-terms-v1": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
 }
 #: The submit fields that carry the acceptance (inside the hotkey-signed body).
 FIELDS = ("terms_version", "terms_sha256")

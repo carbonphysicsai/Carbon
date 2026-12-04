@@ -68,7 +68,8 @@ class _Provider:
 
 def _door(rows, *, lazy=(), opened=None, closed=None):
     """``lazy``: task ids lazy owners hold; ``opened``: {hotkey: _Provider}; ``closed``: {hotkey: _Provider} reached only
-    through `_provider` (neither open nor lazy). `_provider` records every owner it is asked for."""
+    through `_provider` (neither open nor lazy). `_provider` records every owner it is asked for.
+    """
     asked = []
     opened = dict(opened or {})
     closed = dict(closed or {})
@@ -83,7 +84,9 @@ def _door(rows, *, lazy=(), opened=None, closed=None):
         ledger=_Ledger(rows),
         contract_digest=CONTRACT,
         discovery=SimpleNamespace(info=SimpleNamespace(challenge_key=KEY)),
-        provider_for=SimpleNamespace(lazy_tasks=lambda: frozenset(lazy), _providers=opened),
+        provider_for=SimpleNamespace(
+            lazy_tasks=lambda: frozenset(lazy), _providers=opened
+        ),
         _provider=provider,
     )
     return door, asked
@@ -152,7 +155,7 @@ def test_the_blocks_are_unchanged_when_a_lazy_mate_has_nothing_queued():
         1: DirectTaskStateV3.FAILED_INFRA,  # lazy: terminal
         2: DirectTaskStateV3.CANCELLED,  # lazy: terminal
         3: DirectTaskStateV3.RUNNING,  # open: counted
-        4: DirectTaskStateV3.SUCCEEDED,  # open: built, not counted
+        4: DirectTaskStateV3.SUCCEEDED,  # open: built, awaiting its grade: counted
         5: DirectTaskStateV3.QUEUED,  # neither: read as before, counted
     }
     rows = [(_hotkey(0), _task(0), BLOCK)] + [
@@ -166,7 +169,7 @@ def test_the_blocks_are_unchanged_when_a_lazy_mate_has_nothing_queued():
         opened={_hotkey(3): every[_hotkey(3)], _hotkey(4): every[_hotkey(4)]},
         closed={_hotkey(5): every[_hotkey(5)]},
     )
-    assert _blocks(new) == _blocks(old) == (BLOCK - 30, BLOCK - 50)
+    assert _blocks(new) == _blocks(old) == (BLOCK - 30, BLOCK - 40, BLOCK - 50)
     assert asked == [_hotkey(5)]
 
 
@@ -184,7 +187,8 @@ def test_an_open_mate_view_that_lacks_the_task_falls_through_to_the_old_read():
 
 def test_a_lazy_mate_that_submits_is_opened_and_leaves_the_lazy_tasks():
     """The real receiver: its first touch (a submit's `_provider` -> `OwnerProviders._open`) restores it, after which
-    its tasks are no longer lazy, so the group read sees its new task through its open view."""
+    its tasks are no longer lazy, so the group read sees its new task through its open view.
+    """
     import hashlib
 
     from carbon.challenge_validator.direct_receiver import OwnerProviders

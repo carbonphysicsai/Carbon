@@ -38,7 +38,10 @@ def _contracts():
     ]
 
 
-def _digests(keys):
+def _digests(keys, refused=()):
+    """Each contract's digest, or the name of why it is unavailable (material absent in this tree). ``refused``: more
+    exception types to record by name (the negative control only: an edited pinned file refuses, which moves it).
+    """
     from carbon.reconstruction.served_recipe_contract import registered
 
     out = {}
@@ -49,7 +52,8 @@ def _digests(keys):
             LookupError,
             OSError,
             ValueError,
-        ) as unavailable:  # material absent in this tree
+            *refused,
+        ) as unavailable:
             out[key] = type(unavailable).__name__
     return out
 
@@ -109,8 +113,15 @@ def test_negative_control_a_kit_material_edit_moves_every_contract(monkeypatch):
     keys = _contracts()
     before = _digests(keys)
     built = [key for key, value in before.items() if value.startswith("sha256:")]
+    from carbon.challenge_kit import data_family_build
+
     _edit(monkeypatch, lambda posix: posix.endswith(".json"))
-    after = _digests(keys)
+    # a family registered by data reads its facts once per process (`data_family_build._read`): drop that cache so
+    # the edited bytes are read, as a fresh process would, and again after so no later test sees this edit. Its
+    # edited facts file then refuses by its pin (DataFamilyRefused facts_sha256): its contract moved
+    data_family_build._read.cache_clear()
+    after = _digests(keys, refused=(data_family_build.DataFamilyRefused,))
+    data_family_build._read.cache_clear()
     assert built
     assert all(after[key] != before[key] for key in built)
 

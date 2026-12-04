@@ -41,6 +41,11 @@ CASE_ERRORS_SIDECAR = "case-errors.npz"
 #: version (`pool_exam.gate_verdicts`), written only by a version whose row keeps every record (`crown_official.records_all`).
 GATE_VERDICTS_SIDECAR = "gate-verdicts.json"
 GATE_VERDICTS_SIDECAR_SCHEMA = "carbon.exam.gate-verdicts-sidecar.v1"
+#: B12 (custody-ops 19114, model-eval 19103): a version with a GateSet keeps its grade's relation-gate record beside them
+#: (`relation_gate_grade.grade`: per-law counts incl. collapsed_dropped, the plan digest, the decoy check, K and decoys
+#: per batch; never a row, an answer or the seed). Custody only, never served, never a grade input.
+RELATION_SIDECAR = "relation-gates-record.json"
+RELATION_SIDECAR_SCHEMA = "carbon.exam.relation-gates-record-sidecar.v1"
 ROTATE, KEEP, UNAVAILABLE = "ROTATE", "KEEP", "UNAVAILABLE"
 
 _DDL = """

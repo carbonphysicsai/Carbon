@@ -233,3 +233,81 @@ def test_a_binding_check_off_motor_loads_no_protected_module():
     assert done.returncode == 0, done.stderr[-4000:]
     result = json.loads(done.stdout.strip().splitlines()[-1])
     assert result == {"within": 1, "bad": []}
+
+
+# ---------------------------------------------------------------- 5. a family registered by data (miner-ux 9662 F2)
+
+
+def _family(monkeypatch, grader, kind="synthetic", modules=("sealed_grader",)):
+    from carbon.challenge_kit import family_registry, version_overlay
+    from carbon.scoring import pool_version
+
+    monkeypatch.setitem(pool_version.KINDS, "zz-family", kind)
+    monkeypatch.setattr(version_overlay, "is_overlay", lambda cid, ver: True)
+    monkeypatch.setattr(
+        family_registry,
+        "family",
+        lambda cid: {"kind": "synthetic"} if cid == "zz-family" else None,
+    )
+    monkeypatch.setattr(
+        family_registry, "modules", lambda cid: {m: {} for m in modules}
+    )
+    monkeypatch.setattr(family_registry, "module", lambda cid, role: grader)
+    return pool_version
+
+
+def test_a_data_family_registers_its_pool_binding_from_its_pinned_grader(monkeypatch):
+    binding = _binding()
+    seen = []
+
+    def register_pool():
+        seen.append("registered")
+        monkeypatch.setitem(
+            pool_version._BINDINGS, ("synthetic", "1.0"), lambda: binding
+        )
+
+    grader = SimpleNamespace(
+        CHALLENGE="zz-family", KIND="synthetic", register_pool=register_pool
+    )
+    pool_version = _family(monkeypatch, grader)
+    check = ls.local_check("zz-family", "1.0")
+    assert seen == ["registered"]
+    row = check.per_design(_design(), [1.0, 2.0], None)
+    assert row["gates"] == {"finite": ls.PASS, "ordered": ls.PASS}
+
+
+@pytest.mark.parametrize(
+    "grader, modules",
+    [
+        # a module that serves another Challenge
+        (
+            SimpleNamespace(CHALLENGE="other", KIND="synthetic", register_pool=list),
+            ("sealed_grader",),
+        ),
+        # a module of another kind
+        (
+            SimpleNamespace(CHALLENGE="zz-family", KIND="other", register_pool=list),
+            ("sealed_grader",),
+        ),
+        # a grader that registers nothing
+        (SimpleNamespace(CHALLENGE="zz-family", KIND="synthetic"), ("sealed_grader",)),
+        # a row with no grader module
+        (None, ("sealed_kit",)),
+    ],
+)
+def test_anything_else_still_refuses_in_this_process(monkeypatch, grader, modules):
+    _family(monkeypatch, grader, modules=modules)
+    with pytest.raises(ls.ScorerRefused, match="not registered in this process"):
+        ls.local_check("zz-family", "1.0")
+
+
+def test_a_registration_that_conflicts_is_never_forced(monkeypatch):
+    def register_pool():
+        raise ValueError("('synthetic', '1.0') already has a different pool binding")
+
+    grader = SimpleNamespace(
+        CHALLENGE="zz-family", KIND="synthetic", register_pool=register_pool
+    )
+    _family(monkeypatch, grader)
+    with pytest.raises(ls.ScorerRefused, match="not registered in this process"):
+        ls.local_check("zz-family", "1.0")

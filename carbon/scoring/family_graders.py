@@ -21,7 +21,8 @@ with no row. With no row, nothing is wrapped. This module adds no scoring rule a
 The interface a family's modules serve. ``sealed_kit``: ``sealed_bank(document, records, version=, [pool=])`` and
 ``private_roles(bank)``. ``sealed_grader``: ``CHALLENGE`` (the family), ``VERSION``, ``VERSIONS``, ``POOL_VERSIONS`` (the
 pool-graded versions, may be empty), ``FILES`` and ``adapter_for_bank(bank, version)`` (``ValueError``: a population with
-no grader), plus what `physical_dual_pack` asks of an adapter. A pool-graded family's grader sets ``POOL_GRADED = True``.
+no grader), plus what `physical_dual_pack` asks of an adapter. A pool-graded family's grader sets ``POOL_GRADED = True``,
+its row's ``KIND`` and ``register_pool()`` (its pool binding), called here once. `family_pool` gives all of it from facts.
 """
 
 from __future__ import annotations
@@ -156,6 +157,12 @@ def install() -> tuple:
             continue
         try:
             served = _load(challenge, blocks)
+            register_pool = getattr(served[1], "register_pool", None)
+            if register_pool is not None:
+                kind = family_registry.family(challenge)["kind"]
+                if getattr(served[1], "KIND", None) != kind:
+                    raise FamilyGraderRefused("the grader's kind is not its row's")
+                register_pool()
             from carbon.scoring import physical_adapters
 
             # (refuses a statically named Challenge, or another adapter registered for it)
@@ -169,6 +176,12 @@ def install() -> tuple:
         _wrap()
         _SERVED[challenge] = served
     return tuple(sorted(_SERVED))
+
+
+def grader(challenge):
+    """The served family's grader module, or None (`pool_pack` writes its sealed pack)."""
+    served = _served(challenge)
+    return None if served is None else served[1]
 
 
 def refused() -> dict:

@@ -64,10 +64,21 @@ def test_the_first_observation_builds(challenge_id, rule, monkeypatch):
     # F08 1.4 / F02 2.3 are direct campaigns with no capability-registry
     # contract yet (LAUNCHPAD_F08_F02_CAMPAIGNS_HUMAN_INPUT_20261021): their
     # description's own list is the check above; every other Challenge's list
-    # still matches its registry.
-    if key.challenge_id in ("f08-ribbed-bracket", "f02"):
-        from carbon.reconstruction.capability_registry import UnknownChallenge
+    # still matches its registry. A family registered by rows has none either
+    # (`CONTRACTS` holds the code families' contracts): the same check.
+    from carbon.direct_campaign import registered
 
+    served = registered.keys()  # the module's function, not a dict
+    no_contract = {"f08-ribbed-bracket", "f02"} | {
+        challenge_id for challenge_id, _version in served
+    }
+    if key.challenge_id in no_contract:
+        from carbon.reconstruction.capability_registry import (
+            CONTRACTS,
+            UnknownChallenge,
+        )
+
+        assert key.challenge_id not in CONTRACTS
         with pytest.raises(UnknownChallenge):
             public_registry(key.challenge_id)
     elif key.version == "1.0" or key.challenge_id != "electric-motor-magnetics":

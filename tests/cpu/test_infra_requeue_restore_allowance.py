@@ -251,3 +251,19 @@ def test_any_other_row_or_bypass_shape_is_refused(tmp_path):
         C: "bypass_still_armed",
         D: "exam_row_present",
     }
+
+
+def test_a_restore_the_fee_ledger_refuses_moves_nothing(tmp_path, monkeypatch):
+    """A free re-run and an unused fee payment or retry credit are never both given."""
+    root, ledger = _root(tmp_path)
+    _refused_on_allowance(root, ledger, A)
+    monkeypatch.setattr(
+        infra_requeue,
+        "_fee_refusal",
+        lambda _root_dir, _task, *, apply: "fee_credit_redeemed" if apply else None,
+    )
+    assert infra_requeue.restore_allowance(root, [A], ruling=RULING)["restored"] == [A]
+    out = infra_requeue.restore_allowance(root, [A], ruling=RULING, apply=True)
+    assert out["restored"] == [] and out["refused"] == {A: "fee_credit_redeemed"}
+    assert (root / "auto-grade" / "markers" / (A + ".json")).exists()
+    assert not root.joinpath(*KEPT).exists()

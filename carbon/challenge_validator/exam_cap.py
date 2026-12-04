@@ -20,6 +20,9 @@ whole number of at least 1. When it is present, ``a`` IS that number, per allowa
 day, whatever ``R``, ``M`` and ``sum_t`` are (they are still read and reported); the one-per-epoch limit is unchanged.
 With the one-per-epoch limit a group grades at most 20 times in a rolling day (20 epochs), so a value above 20 never
 refuses before the epoch limit does. When it is absent, ``a`` is the formula above, as before. A malformed value refuses (``exam_cadence_unregistered``).
+``daily_allowance_by_challenge`` ({challenge_id: whole number >= 1}, owner RB20-ALLOWANCE-RAMP, 29 Nov 2026) sets ``a`` for
+the Challenges it names, ahead of ``daily_allowance``: a new open starts at 3, then 10, then 25 (each step after 24 h with
+median queue wait under 2 h and no FAILED_INFRA, measured numbers posted first), each step a values-only change here.
 
 **No per-version cap.** The earlier per-exam-version C = 20 is gone; cadence already bounds
 every miner.
@@ -249,7 +252,8 @@ def install_coldkeys(reader):
 
 def _grade_time_identity(hotkey, challenge_id, challenge_version, block, regrade):
     """``(coldkey, receipt_block)`` to file on a GRADED row of a version that keeps every record, else ``(None, None)``.
-    Never raises: a coldkey the snapshot cannot give is None (the row is still reserved exactly as before)."""
+    Never raises: a coldkey the snapshot cannot give is None (the row is still reserved exactly as before).
+    """
     from carbon.challenge_validator import crown_official
 
     if regrade or not crown_official.records_all(challenge_id, challenge_version):
@@ -331,8 +335,23 @@ _V2_KEYS = {
     "measurement_digest",
     "class_record_digest",
 }
-#: Keys a v2 registry MAY carry: ``daily_allowance`` (owner G18) sets ``a`` directly when present.
-_V2_OPTIONAL = {"daily_allowance"}
+#: Keys a v2 registry MAY carry: ``daily_allowance`` (owner G18) sets ``a`` directly when present;
+#: ``daily_allowance_by_challenge`` ({challenge_id: whole number >= 1}) sets ``a`` for the Challenges it names, ahead of
+#: ``daily_allowance`` (owner RB20-ALLOWANCE-RAMP, 29 Nov 2026: a new open starts at 3 a day per allowance group, then
+#: 10, then 25, each step a values-only change of this file).
+_V2_OPTIONAL = {"daily_allowance", "daily_allowance_by_challenge"}
+
+
+def _whole(value) -> bool:
+    return type(value) is int and value >= 1
+
+
+def _by_challenge_ok(value) -> bool:
+    return (
+        type(value) is dict
+        and bool(value)
+        and all(type(name) is str and name and _whole(a) for name, a in value.items())
+    )
 
 
 def _positive(value) -> bool:
@@ -359,10 +378,11 @@ def registered_cadence(path=None) -> dict:
             or not _V2_KEYS <= set(document) <= _V2_KEYS | _V2_OPTIONAL
             or (
                 "daily_allowance" in document
-                and (
-                    type(document["daily_allowance"]) is not int
-                    or document["daily_allowance"] < 1
-                )
+                and not _whole(document["daily_allowance"])
+            )
+            or (
+                "daily_allowance_by_challenge" in document
+                and not _by_challenge_ok(document["daily_allowance_by_challenge"])
             )
             or document["schema"] != REGISTRY_SCHEMA
             or type(document["source"]) is not str
@@ -396,6 +416,10 @@ def registered_cadence(path=None) -> dict:
     }
     if "daily_allowance" in document:
         cadence["daily_allowance"] = document["daily_allowance"]
+    if "daily_allowance_by_challenge" in document:
+        cadence["daily_allowance_by_challenge"] = dict(
+            document["daily_allowance_by_challenge"]
+        )
     if path is None:
         _add_registered_lane_hours(cadence["rebuild_gpu_lane_hours"])
     return cadence
@@ -576,9 +600,10 @@ class ExamCap:
     def _window(epoch):
         return epoch - DAY_EPOCHS, epoch
 
-    def _allowance(self, db, group, epoch, cadence):
+    def _allowance(self, db, group, epoch, cadence, challenge_id=None):
         """``a`` and its inputs for one requester's allowance group at one epoch (read-only). ``M`` counts groups
-        (each pre-release row is its own hotkey's)."""
+        (each pre-release row is its own hotkey's). A Challenge named in ``daily_allowance_by_challenge`` takes that
+        number; any other takes ``daily_allowance``, else the formula."""
         low, high = self._window(epoch)
         rows = db.execute(
             f"SELECT DISTINCT {_ROW_GROUP} FROM exam_graded WHERE kind='GRADED' AND "
@@ -588,19 +613,21 @@ class ExamCap:
         active = {row[0] for row in rows} | {group}
         measured = cadence["rebuild_gpu_lane_hours"]
         total = 0.0
-        for challenge_id in measured:
+        for name in measured:
             mean = db.execute(
                 "SELECT AVG(lane_seconds) FROM exam_graded WHERE kind='GRADED' AND "
                 "state='COUNTED' AND lane_seconds IS NOT NULL AND challenge_id=? AND "
                 "epoch>? AND epoch<=?",
-                (challenge_id, low, high),
+                (name, low, high),
             ).fetchone()[0]
             if mean is not None:
                 total += mean / 3600.0
             else:
-                total += measured[challenge_id]
+                total += measured[name]
         capacity = cadence["capacity_gpu_lane_hours_per_day"]
-        fixed = cadence.get("daily_allowance")
+        fixed = (cadence.get("daily_allowance_by_challenge") or {}).get(challenge_id)
+        if fixed is None:
+            fixed = cadence.get("daily_allowance")
         allowed = (
             fixed
             if fixed is not None
@@ -613,12 +640,14 @@ class ExamCap:
             "capacity_gpu_lane_hours_per_day": capacity,
         }
 
-    def allowance(self, *, hotkey: str, block: int) -> dict:
-        """The current daily allowance for a hotkey's group (operator view, no side effects)."""
+    def allowance(self, *, hotkey: str, block: int, challenge_id=None) -> dict:
+        """The current daily allowance for a hotkey's group (operator view, no side effects); with ``challenge_id``,
+        that Challenge's (its ``daily_allowance_by_challenge`` number when it has one).
+        """
         cadence = self.cadence()
         group = group_of(hotkey)
         with read_snapshot(self.ledger) as db:
-            return self._allowance(db, group, epoch_of(block), cadence)
+            return self._allowance(db, group, epoch_of(block), cadence, challenge_id)
 
     def _limit_refusal(
         self,
@@ -644,7 +673,7 @@ class ExamCap:
             "kind='GRADED' AND state IN ('RESERVED','COUNTED') AND submission_id<>? "
             "AND submission_id NOT IN (SELECT submission_id FROM exam_requeues)"
         )
-        allowed = self._allowance(db, group, epoch, cadence)["allowance"]
+        allowed = self._allowance(db, group, epoch, cadence, challenge_id)["allowance"]
         # A hotkey's OWN rows always count for it, whatever group they were filed under (a row filed before the
         # grouping, or before a funder-map merge moved its group: Test Lead-B 7 Nov (a)); its group's other rows too.
         mine = f"({_ROW_GROUP}=? OR hotkey=?)"

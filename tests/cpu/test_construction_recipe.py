@@ -287,15 +287,32 @@ def test_the_registered_spec_decides_for_every_bind_site(monkeypatch):
     assert (
         bind(trust_recipe()).declares_self_trust is True
     )  # a trust version binds the declaring recipe
-    assert (
-        bind(graph_recipe()).declares_self_trust is False
-    )  # and still binds the base one
+    # and REQUIRES it (owner TRUST-REQUIRED-3EXAMS): the base one is refused, typed
+    with pytest.raises(RecipeRefused, match="construction_recipe_trust_required"):
+        bind(graph_recipe())
     monkeypatch.setitem(v2.SPECS, key, dataclasses.replace(base, trust_outputs=0))
     with pytest.raises(RecipeRefused, match="construction_recipe_output_invalid"):
         bind(trust_recipe())  # a version that offers none refuses it
     monkeypatch.delitem(v2.SPECS, key)
     with pytest.raises(RecipeRefused, match="construction_recipe_output_invalid"):
         bind(trust_recipe())  # an unregistered version offers none
+
+
+def test_a_version_that_offers_trust_requires_it_and_one_that_does_not_is_unchanged():
+    # owner TRUST-REQUIRED-3EXAMS (26 Nov 2026): every submission on a trust version carries the trust columns
+    common = {
+        "challenge_id": "battery-example",
+        "challenge_version": "development-v1",
+        "train_digest": sha("a"),
+        "interface_digest": sha("b"),
+        "construction_limits_digest": sha("c"),
+    }
+    with pytest.raises(RecipeRefused, match="construction_recipe_trust_required"):
+        bind_recipe(graph_recipe(), **common, offers_self_trust=True)
+    assert bind_recipe(trust_recipe(), **common, offers_self_trust=True)
+    # a version that offers no trust binds the base recipe exactly as before
+    assert bind_recipe(graph_recipe(), **common, offers_self_trust=False)
+    assert bind_recipe(graph_recipe(), **common)
 
 
 def test_a_declaring_recipe_needs_held_out_rows_a_typed_refusal_before_any_grade(

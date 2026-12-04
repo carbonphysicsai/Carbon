@@ -462,12 +462,20 @@ def _campaign_bytes(root):
     where the rglob walk made three calls per entry (``is_symlink``, ``is_file``, ``stat``). It runs on every task
     start, workspace write and source chunk, under the provider's lock, over the owner's whole campaign tree
     (submit latency, live 116 21 Nov 2026).
+
+    A folder this user cannot list is skipped, as the rglob walk skipped it: a miner research run leaves the worker
+    uid's own home, tmp and cache folders (mode 700) in its scratch, which a miner who is not root cannot list on
+    native Linux Docker (miner-x P2, 4 Dec 2026: every practice stopped with PermissionError).
     """
     if not os.path.isdir(root):
         return 0
     size, pending = 0, [os.fspath(root)]
     while pending:
-        with os.scandir(pending.pop()) as listing:
+        try:
+            listing = os.scandir(pending.pop())
+        except PermissionError:
+            continue
+        with listing:
             for entry in listing:
                 if entry.is_symlink():
                     raise ValueError("campaign symlink rejected")

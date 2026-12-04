@@ -102,8 +102,37 @@ class MenuRule:
     d_form: str = menu_score.D_SHARE
     k: float | None = None
     #: the registered limit band (`menu_score.LIMIT_BANDS`): ``none`` (default, every version so far) or
-    #: ``borderline_1u`` (menu_top5_v4, owner G-LEAD-47; original_limits + regret_u only)
+    #: ``borderline_1u`` (menu_top5_v4, owner MOTOR19-MENUS-TO-LIMIT; original_limits + regret_u only)
     limit_band: str = menu_score.LIMIT_BAND_NONE
+
+
+@dataclass(frozen=True)
+class RowCheckRule:
+    """The row-independence re-check of a version with NO menu (an accuracy-only pool version): the same keyed plan and the
+    same comparison a menu version runs, on the version's registered tolerance, size and constant id.
+    """
+
+    rowcheck: tuple  # (rel_tol, abs_tol, subset)
+    epoch: str  # a constant: it names the plan, and changes only with a new version
+
+
+def check_row_rule(rule):
+    _require(isinstance(rule, RowCheckRule), "row_check_rule_required")
+    _require(
+        type(rule.epoch) is str and _ID.fullmatch(rule.epoch), "row_check_epoch_invalid"
+    )
+    _require(_rowcheck_ok(rule.rowcheck), "row_check_invalid")
+    return rule
+
+
+def _rowcheck_ok(rowcheck):
+    return (
+        type(rowcheck) is tuple
+        and len(rowcheck) == 3
+        and all(_finite(t) and t >= 0 for t in rowcheck[:2])
+        and type(rowcheck[2]) is int
+        and rowcheck[2] > 0
+    )
 
 
 def check_rule(rule):
@@ -136,14 +165,7 @@ def check_rule(rule):
         type(rule.rotation_days) is int and rule.rotation_days > 0,
         "menu_rotation_days_invalid",
     )
-    _require(
-        type(rule.rowcheck) is tuple
-        and len(rule.rowcheck) == 3
-        and all(_finite(t) and t >= 0 for t in rule.rowcheck[:2])
-        and type(rule.rowcheck[2]) is int
-        and rule.rowcheck[2] > 0,
-        "menu_rowcheck_invalid",
-    )
+    _require(_rowcheck_ok(rule.rowcheck), "menu_rowcheck_invalid")
     _require(
         rule.min_tasks_exception is None
         or (
@@ -481,10 +503,15 @@ def read_rowcheck_side_file(raw):
 
 def rowcheck_differs(graded, recheck, positions, rule):
     """True when any re-check answer differs from the graded answer at the same bank position beyond the registered
-    tolerance (|a - b| > abs_tol + rel_tol |a|, or a non-finite value on one side only). ``graded``: the graded raw
-    answers by bank position; ``recheck``: the fresh instance's raw answers in ``positions`` order.
+    tolerance (|a - b| > abs_tol + rel_tol max(|a|, |b|), per value, never scaled by any other answer; or a non-finite
+    value on one side only). ``graded``: the graded raw answers by bank position; ``recheck``: the fresh instance's
+    raw answers in ``positions`` order. ``rule``: the
+    version's menu rule, or its `RowCheckRule` when it has no menu.
     """
-    check_rule(rule)
+    if isinstance(rule, RowCheckRule):
+        check_row_rule(rule)
+    else:
+        check_rule(rule)
     rel_tol, abs_tol, _subset = rule.rowcheck
     _require(
         type(recheck) is list and len(recheck) == len(positions),
@@ -500,7 +527,7 @@ def rowcheck_differs(graded, recheck, positions, rule):
             fa, fb = _finite(a), _finite(b)
             if fa != fb:
                 return True
-            if fa and abs(a - b) > abs_tol + rel_tol * abs(a):
+            if fa and abs(a - b) > abs_tol + rel_tol * max(abs(a), abs(b)):
                 return True
     return False
 

@@ -15,7 +15,8 @@ What it is and is not:
   digest (`motor18_dual_pack._SUBSET_FILES`), so such a grade journals ``grade_case_errors_unavailable`` instead.
 - One entry per ANSWERED case in the order the grader asked them (one served row each): the target cases of
   `pool_physics_score._ratios` (source 0), then the registered in-range case set (source 1), then (v2, a version with a
-  confirmation set) the confirmation cases (source 2, `pool_exam._confirmation_cases`).
+  confirmation set) the confirmation cases (source 2, `pool_exam._confirmation_cases`), then (v3, a version with a
+  sealed decision set) the decision-set cases (source 3, the same recorder).
 - ``row_index`` joins a case to the grade's retained positional predictions: the index in the exam's ``bank_rows`` of
   the row the model's table answered it from (the same quantised exact-input key the table looks up; door-code 5141).
   A key that two bank rows share maps to its FIRST row, as the table's dict does; ``n_duplicate_keys`` counts them.
@@ -41,12 +42,18 @@ SIDECAR = "case-errors.npz"
 #: as written and is read as v1 (`READABLE_SCHEMAS`), never rewritten. v2 adds ``signed_error`` (answer minus truth, for a
 #: scalar output whose answer and truth are both finite numbers; NaN for a waveform output, whose registered error has
 #: no sign, and wherever either is absent) and source 2 (`SOURCE_CONFIRMATION`). Every v1 member is unchanged.
-SCHEMA = "carbon.exam.case-errors.v2"
+#: v3 (bank 10156 GAP 2, PROSPECTIVE): adds source 3 (`SOURCE_DECISION`), every v2 member unchanged; a v2 file stays v2,
+#: and a grade with no decision-set case still WRITES v2 (`encode`; v2 ruling: v3 only where a decision set is registered).
+SCHEMA = "carbon.exam.case-errors.v3"
+SCHEMA_V2 = "carbon.exam.case-errors.v2"
 SCHEMA_V1 = "carbon.exam.case-errors.v1"
-READABLE_SCHEMAS = (SCHEMA_V1, SCHEMA)
+READABLE_SCHEMAS = (SCHEMA_V1, SCHEMA_V2, SCHEMA)
 #: A case's source: a target case, a registered in-range set case, or a confirmation case (owner CROWN-CONFIRMATION-SET:
 #: the hidden confirmation rows answered in the same inference; v2 only).
 SOURCE_TARGET, SOURCE_IN_RANGE, SOURCE_CONFIRMATION = 0, 1, 2
+#: A sealed decision-set case (owner DECISION-SET-SEALED: the trust test's own designs, answered in the same inference,
+#: never scored or shown; v3 only).
+SOURCE_DECISION = 3
 
 
 class CaseErrorsRefused(ValueError):
@@ -247,9 +254,12 @@ def encode(content, exam_key):
     import numpy as np
 
     _require(type(exam_key) is str and exam_key, "case_errors_exam_key_missing")
+    # v3 only where a sealed decision set was answered (source 3); every other grade writes its v2 file byte for byte
+    # as before (v2 RULING 28-29 Nov: a retained form changes only for the versions that register a decision set)
+    schema = SCHEMA if SOURCE_DECISION in content.get("source", ()) else SCHEMA_V2
     members = {
         **to_arrays(content),
-        "schema": np.asarray(SCHEMA, dtype=np.str_),
+        "schema": np.asarray(schema, dtype=np.str_),
         "exam_key": np.asarray(exam_key, dtype=np.str_),
     }
     out = io.BytesIO()

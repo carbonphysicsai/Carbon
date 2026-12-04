@@ -103,6 +103,36 @@ def _require_live_chain_or_staging(receiver_state: Path) -> None:
         )
 
 
+def _mark_staging_root(receiver_state: Path, *, development: bool) -> None:
+    """`prepare --staging` (G2 D4, case-procs 9248): write the staging marker of a REHEARSAL root, the step a
+    localnet prepare needs (`_require_live_chain_or_staging`). Only a process bound to the localnet may mark a root,
+    and only for a DEVELOPMENT install (``install_miner.sh --development-candidate``), whose candidate the prepare
+    then checks against this exact clean tree; a live root is never marked here, and the release precheck refuses
+    any door root that carries the marker (`carbon_release.chain_binding_item`)."""
+    from carbon.chain.models import CARBON_NETWORK, LOCALNET
+
+    if CARBON_NETWORK != LOCALNET:
+        raise SetupRefused(
+            "staging_needs_localnet",
+            "--staging is for a rehearsal on the localnet only: bind CARBON_CHAIN_NETWORK=localnet, "
+            "or prepare a live door without --staging.",
+        )
+    if not development:
+        raise SetupRefused(
+            "staging_needs_development_candidate",
+            "--staging needs a DEVELOPMENT install of this exact tree: run install_miner.sh "
+            "--development-candidate <revision> <tree> <build_inputs digest> first.",
+        )
+    receiver = Path(receiver_state) / "receiver"
+    receiver.mkdir(mode=0o700, parents=True, exist_ok=True)
+    marker = receiver / STAGING_MARKER
+    if not marker.exists():
+        marker.write_text(
+            "staging rehearsal root (receiver_setup prepare --staging)\n",
+            encoding="utf-8",
+        )
+
+
 def _sha(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
@@ -329,6 +359,37 @@ def _official_gpu_receipts(value) -> str:
     return str(selected)
 
 
+def _grading_lock_dir(value, receipts: str | None) -> str:
+    """The host's official-grading lock directory (`direct_receiver.grading_lock_dir`): exact, absolute, no symlink, an
+    existing directory owned by this user with no group or other access, and the receipt store's own directory when a
+    store is configured."""
+    selected = Path(value) if isinstance(value, (str, Path)) else None
+    if (
+        selected is None
+        or not selected.is_absolute()
+        or selected.is_symlink()
+        or selected.resolve() != selected
+        or not selected.is_dir()
+    ):
+        raise SetupRefused(
+            "grading_lock_dir_invalid",
+            "give the exact absolute path of an existing directory (no symlink); every receiver on this host names the same one.",
+        )
+    status = selected.stat()
+    foreign = hasattr(os, "getuid") and status.st_uid != os.getuid()
+    if status.st_mode & 0o077 or foreign:
+        raise SetupRefused(
+            "grading_lock_dir_invalid",
+            "the grading lock directory must be owned by this user with no group or other access (chmod 700).",
+        )
+    if receipts is not None and Path(receipts).parent != selected:
+        raise SetupRefused(
+            "grading_lock_dir_not_receipts_parent",
+            "with --official-gpu-receipts the grading lock directory must be the receipt store's own directory.",
+        )
+    return str(selected)
+
+
 def _gpu_lane_keys(
     graph_gpu_image_manifest,
     graph_gpu_ops,
@@ -393,6 +454,8 @@ def prepare(
     construction_runtimes: bool = True,
     official_gpu_receipts: Path | None = None,
     state_dir: Path | None = None,
+    staging: bool = False,
+    grading_lock_dir: Path | None = None,
 ) -> dict:
     """Write the runner profile and receiver configuration; return public facts.
 
@@ -414,9 +477,17 @@ def prepare(
     (`direct_receiver.install_official_receipt_store`); without it every catalog entry is refused for official grading
     (`catalog_gpu_receipt_pending`), so it is required whenever ``gpu_construction_images`` is given.
 
+    ``grading_lock_dir`` (multi-exam M11): the host's official-grading lock directory. Every receiver on one host names
+    the same existing directory, so their build and grade rounds take one host lock and its lanes instead of running at
+    once on the same cores. With ``official_gpu_receipts`` it must be that store's directory (the receipt worker yields
+    to the lock beside its store). Without either, the receiver holds no host lock (one door per host only).
+
     ``speed_sample_key_file`` is the pool versions' K_speed (the custody job writes it beside the signed copy,
     `copy_issuance`): an exact private file, recorded in the configuration so the receiver times single-design
     calls under it; without it a pool grade has no speed evidence (typed unavailable).
+
+    ``staging`` (G2 D4): mark this receiver state a staging root first (`_mark_staging_root`): the localnet only,
+    and a DEVELOPMENT install only. Without it a localnet prepare still refuses an unmarked root, as before.
     """
     from carbon.challenge_validator.direct_receiver import (
         chain_network_record,
@@ -479,6 +550,10 @@ def prepare(
     if official_gpu_receipts is not None:
         gpu_keys["official_gpu_receipts"] = _official_gpu_receipts(
             official_gpu_receipts
+        )
+    if grading_lock_dir is not None:
+        gpu_keys["grading_lock_dir"] = _grading_lock_dir(
+            grading_lock_dir, gpu_keys.get("official_gpu_receipts")
         )
     for name, path in (
         ("installed_state", installed_state),
@@ -558,6 +633,8 @@ def prepare(
         installed.candidate_implementation(installed_state, repository=repository)
         is not None
     )
+    if staging:
+        _mark_staging_root(receiver_state, development=development)
     _require_live_chain_or_staging(receiver_state)
     checks = checks or LiveChecks(
         repo=repository, candidate_state_dir=installed_state if development else None
@@ -678,6 +755,7 @@ def prepare(
         "graph_gpu_lane": "graph_gpu_image_manifest" in gpu_keys,
         "gpu_construction_images": len(gpu_keys.get("gpu_construction_images", ())),
         "official_gpu_receipts": "official_gpu_receipts" in gpu_keys,
+        "grading_lock_dir": gpu_keys.get("grading_lock_dir"),
         "construction_runtime_mode": (
             "full_cpu" if construction_runtimes else "installed_worker_only"
         ),
@@ -1051,6 +1129,10 @@ def catalog_state(config: dict) -> dict:
     inventory_status = "COMPLETE" if found["ready"] else "INCOMPLETE"
     if found["image_inventory"] == "UNVERIFIED":
         inventory_status = "UNVERIFIED"
+    if found.get("applicable") is False:
+        # Carbon lists no catalog entry for the served version (RB 2.0): nothing to hold, so the catalog neither makes
+        # nor breaks health, which the service, intake and pack checks decide (case-procs 17252)
+        inventory_status = "NOT_APPLICABLE"
     return {
         "status": inventory_status,
         "ready": found["ready"],
@@ -1242,8 +1324,18 @@ def main(argv=None) -> int:
         type=Path,
         help="the official GPU receipt store directory (the receipt worker's --store-dir); required with --gpu-construction-image",
     )
+    prep.add_argument(
+        "--grading-lock-dir",
+        type=Path,
+        help="the host's official-grading lock directory: give every receiver on one host the same one, so their rounds share one host lock (with --official-gpu-receipts it must be that store's directory)",
+    )
     prep.add_argument("--port", type=int, default=DEFAULT_PORT)
     prep.add_argument("--lifetime-seconds", type=int, default=DEFAULT_LIFETIME_SECONDS)
+    prep.add_argument(
+        "--staging",
+        action="store_true",
+        help="mark --receiver-state a staging rehearsal root (localnet and a --development-candidate install only)",
+    )
     gpu = sub.add_parser("gpu-check")
     gpu.add_argument("--graph-gpu-image-manifest", type=Path)
     gpu.add_argument("--graph-gpu-ops", type=Path)
@@ -1306,7 +1398,9 @@ def main(argv=None) -> int:
                 gpu_construction_images=tuple(args.gpu_construction_image),
                 construction_runtimes=args.construction_runtimes,
                 official_gpu_receipts=args.official_gpu_receipts,
+                grading_lock_dir=args.grading_lock_dir,
                 state_dir=args.state_dir,
+                staging=args.staging,
             )
     except SetupRefused as refusal:
         print(

@@ -73,10 +73,11 @@ def kind(challenge_id, version):
 
 def adapter(challenge_id, version):
     """The sealed v2 grader as the development adapter of a dev-grid version, under its
-    development evaluation version, or None for any other version."""
+    development evaluation version; a POOL-ONLY overlay version's dispatched pool grader
+    (`pool_only_adapter`); or None for any other version."""
     chosen = kind(challenge_id, version)
     if chosen is None:
-        return None
+        return pool_only_adapter(challenge_id, version)
     if chosen == REGISTERED_KIND:
         return _REGISTERED[(challenge_id, version)][1](version)
     from carbon.challenge_kit import version_registry
@@ -94,6 +95,29 @@ def adapter(challenge_id, version):
     # ``sealed`` is the sealed module itself or a Variant of it for this version.
     module = getattr(sealed, "_module", sealed)
     return physical.Variant(module, version, evaluation, case_id)
+
+
+def pool_only_adapter(challenge_id, version):
+    """A POOL-ONLY version registered by an overlay row (RB 2.0): no dev grid and no development evaluation, so its
+    adapter is the pool grader its dispatch installed in the Challenge's sealed module (`version_overlay._extend`, run by
+    `kind`'s `_dispatched`). None for any other version, or when the dispatch has not been applied. Its measure runs no
+    base measure, so a development bank is never graded by it. Read from ``sys.modules`` only: no new import site.
+    """
+    import sys
+
+    try:
+        from carbon.challenge_kit import version_overlay, version_registry
+    except ImportError:
+        return None
+    if not version_overlay.is_overlay(challenge_id, version):
+        return None
+    entry = version_registry.entry(challenge_id, version)
+    if entry.development_evaluation is not None or not entry.sealed_evaluation:
+        return None
+    sealed = sys.modules.get(version_overlay.SEALED_TARGET.get(challenge_id, ""))
+    if sealed is None or version not in getattr(sealed, "POOL_VERSIONS", {}):
+        return None
+    return sealed.adapter(version)
 
 
 def bank(challenge_id, version):

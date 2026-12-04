@@ -19,7 +19,25 @@ def test_every_contracted_challenge_declares_its_research_environment():
 
 
 def test_no_declaration_for_a_challenge_without_a_contract():
-    assert set(standard.ENVIRONMENTS) <= set(CONTRACTS)
+    """A declaration names a Challenge with a construction contract, or one the registry serves by rows (Ribbed
+    Bracket 2.0, RB launch sheet M4): never an unknown id."""
+    from carbon.challenge_registry import registry
+
+    registered = {entry.challenge_id for entry in registry.entries()}
+    assert set(standard.ENVIRONMENTS) <= set(CONTRACTS) | registered
+
+
+def test_ribbed_bracket_declares_its_research_environment():
+    """Invariant 16 for the RB 2.0 launch: every provision works or is a named gap, never silent."""
+    assert set(standard.offered()["f08-ribbed-bracket"]) == set(standard.PROVISIONS)
+    assert set(standard.gaps()["f08-ribbed-bracket"]) == {"generate", "compute"}
+    # stated for 2.0 only: describe of another version shows none of it (v2 on 4cb2f892)
+    assert standard.public_provisions("f08-ribbed-bracket", "2.0") is not None
+    assert standard.public_provisions("f08-ribbed-bracket", "1.7") is None
+    # a Challenge with no version scope is unchanged
+    assert standard.public_provisions(
+        "electric-motor-magnetics", "1.8"
+    ) == standard.public_provisions("electric-motor-magnetics")
 
 
 @pytest.mark.parametrize("challenge", sorted(standard.offered()))

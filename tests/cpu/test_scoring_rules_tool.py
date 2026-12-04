@@ -80,8 +80,11 @@ def test_the_rules_are_the_published_block_cut_to_the_allow_list(key):
         *SCORING_RULES_SECTIONS,
     }
     # The formula, the legs, the gates and the minimums are all there.
+    accuracy_only = pe.ranked_by_accuracy(*key) or pe._is_accuracy_parts(
+        pe.registered_pool(*key)
+    )
     assert rules["score"]["formula"] == (
-        "TOTAL = A" if pe.ranked_by_accuracy(*key) else "TOTAL = 0.5 * A + 0.5 * D"
+        "TOTAL = A" if accuracy_only else "TOTAL = 0.5 * A + 0.5 * D"
     )
     assert rules["gates"] and rules["minimums"]
 
@@ -94,6 +97,25 @@ def test_mcp_rules_follow_the_registered_version_availability(key):
         for row in catalog["challenges"]
     }
     arguments = {"challenge_id": key[0], "version": key[1]}
+    if key not in statuses:
+        # only a synthetic test family is off the catalog: the MCP refuses it exactly as an id no one registered
+        # (Lead 14054, v2 14069), so naming it reveals nothing
+        from carbon.challenge_registry import registry
+
+        (entry,) = [e for e in registry.entries() if (e.challenge_id, e.version) == key]
+        assert entry.portfolio == registry.SYNTHETIC_TEST, key
+        words = []
+        for name in (key[0], "zz-never-registered"):
+            with pytest.raises(ToolError) as refused:
+                asyncio.run(
+                    _server().call_tool(
+                        PREFIX + "scoring_rules",
+                        {"challenge_id": name, "version": key[1]},
+                    )
+                )
+            words.append(str(refused.value).replace(name, "<id>"))
+        assert words[0] == words[1]
+        return
     if statuses[key] == "RESERVED":
         with pytest.raises(ToolError, match="challenge_not_implemented") as refused:
             asyncio.run(_server().call_tool(PREFIX + "scoring_rules", arguments))

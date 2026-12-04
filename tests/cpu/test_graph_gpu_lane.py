@@ -347,6 +347,7 @@ def _lane_setup(
     eligible=True,
     allowlist=None,
     device_kind="NVIDIA GeForce RTX 4090",
+    ops=("dot_general", "tanh"),
 ):
     from carbon.challenge_validator import direct_receiver as receiver
     from carbon.development_session import research_campaign
@@ -358,7 +359,7 @@ def _lane_setup(
         "schema": lane.SCHEMA,
         "allowlist_digest": Allowlist(allowlist or allowlist_bytes).digest,
         "class_record_digest": "sha256:" + "2" * 64,
-        "ops": ["dot_general", "tanh"],
+        "ops": list(ops),
     }
     monkeypatch.setattr(receiver, "private_json", lambda _: record)
     from carbon.development_session import research_carrier
@@ -422,6 +423,14 @@ def test_a_wrong_worker_record_or_host_is_refused(tmp_path, monkeypatch):
     receiver, cfg, _ = _lane_setup(monkeypatch, tmp_path)
     with pytest.raises(ValueError, match="graph-route version"):
         receiver.graph_gpu_lane(cfg, {}, None, "testnet")
+
+
+def test_an_empty_ops_record_never_starts_the_lane(tmp_path, monkeypatch):
+    """review-b D9 G8: an empty record would rebuild every graph on the CPU worker, whose wall stop is charged to the
+    miner; the lane refuses at start instead."""
+    receiver, cfg, allowlist_bytes = _lane_setup(monkeypatch, tmp_path, ops=())
+    with pytest.raises(lane.GpuOpsRecordInvalid, match="graph_gpu_ops_empty"):
+        receiver.graph_gpu_lane(cfg, {}, allowlist_bytes, "testnet")
 
 
 # ---- the first-build shadow of a new GPU build box (Validator-2 (e)) ------------------------

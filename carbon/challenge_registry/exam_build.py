@@ -10,6 +10,8 @@ A row of ``exam_registry.json`` may carry ``build``:
   version with its rebuild wall has (`version_registry.task_wall_seconds`); raise-only;
 - ``nonfinite_rule`` (may be left out): the version's rule for a proven non-finite answer (`NONFINITE_RULES`, owner
   G-LEAD-75; `carbon.development_session.nonfinite_infer`); a version without it keeps today's;
+- ``facts`` (exactly when ``module`` is `DATA_MODULE`): ``{path, sha256}`` of the version's facts file, a repository path;
+  the shared module serves every `FUNCTIONS` from it and checks its sha256 before reading it (case-procs T1);
 - ``trust`` (exactly when ``graph_spec.trust_outputs`` is above zero): the version's self-trust training registration, the
   pinned ``derive`` module and the owner's ``sigma_floor`` (one per trust output), ``epochs`` and ``learning_rate``. The
   derive is staged alone into the build container, so it may import only `TRUST_IMPORTS`.
@@ -60,7 +62,9 @@ SPEC_FIELDS = (
     "trust_outputs",
 )
 _BLOCK = {"module", "sha256", "graph_spec", "inference_program"}
-_OPTIONAL = {"total_wall_seconds", "nonfinite_rule", "trust"}
+_OPTIONAL = {"total_wall_seconds", "nonfinite_rule", "trust", "facts"}
+#: The shared build module of a family registered by data: it reads the row's ``facts`` and nothing else serves them.
+DATA_MODULE = "carbon.challenge_kit.data_family_build"
 #: The registered non-finite rules (`nonfinite_infer.RULE`; a test holds them equal).
 NONFINITE_RULES = ("first_free_per_day.v1",)
 _TRUST = {"derive", "sigma_floor", "epochs", "learning_rate"}
@@ -150,6 +154,10 @@ def _check(key, block) -> None:
     if type(block) is not dict or set(block) - _OPTIONAL != _BLOCK:
         raise ExamBuildRefused("build_block_fields")
     entry = version_registry.entry(*key)
+    if entry.rebuild_wall_seconds not in (None, version_registry.REBUILD_LIMIT_SECONDS):
+        # The worker image runs one rebuild wall (`reconstruction.worker.model`: REBUILD_LIMIT_SECONDS, or C-03's 600 s
+        # with none): a row naming another would publish a wall no build runs. 648 is the rule (case-procs D2).
+        raise ExamBuildRefused("build_rebuild_wall_not_served")
     if "total_wall_seconds" in block and not _count(
         block["total_wall_seconds"],
         version_registry.task_wall_seconds(entry.rebuild_wall_seconds),
@@ -172,6 +180,17 @@ def _check(key, block) -> None:
         if program == "per_case" and spec["trust_outputs"]:
             # the per-case program has no trust variant (`v2_trust_infer_query`)
             raise ExamBuildRefused("build_inference_program_trust")
+    if ("facts" in block) != (block["module"] == DATA_MODULE):
+        raise ExamBuildRefused("build_facts_differ_from_the_module")
+    if "facts" in block and not (
+        type(block["facts"]) is dict
+        and set(block["facts"]) == {"path", "sha256"}
+        and type(block["facts"]["path"]) is str
+        and block["facts"]["path"]
+        and type(block["facts"]["sha256"]) is str
+        and _SHA.fullmatch(block["facts"]["sha256"])
+    ):
+        raise ExamBuildRefused("build_facts_block")
     trust_outputs = 0 if spec is None else spec["trust_outputs"]
     if ("trust" in block) != (trust_outputs > 0):
         raise ExamBuildRefused("build_trust_differs_from_the_spec")

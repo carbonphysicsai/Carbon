@@ -103,7 +103,8 @@ def test_exactly_the_catalog_versions_serve_v7_and_nothing_else_moves():
         assert (
             sv.serves_v8(*key) and sv.serves_uncapped(*key) and not sv.serves_v7(*key)
         )
-        assert sv.material_allowlist_bytes(key[0], before) == v8  # its predecessor
+        if before is not None:  # a FIRST version (a family registered by data) has none
+            assert sv.material_allowlist_bytes(key[0], before) == v8  # its predecessor
     for key, before in PREDECESSOR.items():
         assert sv.material_allowlist_bytes(*key) == v7
         assert sv.is_step2(*key) and not sv.step_caps(*key)
@@ -369,7 +370,16 @@ def test_motor_1_3_is_its_own_catalog_campaign():
 
     # 1.6: intended effect of registering Motor 1.6 through the version overlay with catalog: true
     # 1.8: intended effect of registering Motor 1.8 through the version overlay (campaign catalog, like 1.6)
-    assert campaign.CATALOG_VERSIONS == ("1.2", "1.3", "1.4", "1.5", "1.6", "1.8")
+    # 1.9: intended effect of registering Motor 1.9 through the version overlay (campaign catalog, like 1.8)
+    assert campaign.CATALOG_VERSIONS == (
+        "1.2",
+        "1.3",
+        "1.4",
+        "1.5",
+        "1.6",
+        "1.8",
+        "1.9",
+    )
     document = describe(MOTOR, "1.3")
     assert document["identity"] == "carbon.electric-motor-magnetics-catalog.1.3"
     recipe = catalog_recipe(version="1.3")
@@ -383,6 +393,7 @@ def test_motor_1_3_is_its_own_catalog_campaign():
         "1.5",
         "1.6",
         "1.8",
+        "1.9",
     }
     assert built[(MOTOR, "1.3")]().key.version == "1.3"
     assert built[(MOTOR, "1.2")]().key.version == "1.2"

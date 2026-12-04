@@ -72,10 +72,12 @@ def _row(**changes):
 
 @pytest.fixture
 def tables(monkeypatch):
+    # the code's own tables alone: every committed family removed, nothing installed
+    import registry_rows
+
+    registry_rows.without_committed_families(monkeypatch)
     for module, name, _live in TABLES:
         monkeypatch.setattr(module, name, dict(getattr(module, name)))
-    monkeypatch.setattr(family_registry, "_INSTALLED", {})
-    monkeypatch.setattr(family_registry, "_REFUSED", {})
 
 
 def _install(tmp_path, families):
@@ -86,10 +88,22 @@ def _install(tmp_path, families):
     return family_registry.install(path=path)
 
 
-def test_the_committed_file_registers_no_family_and_every_table_is_the_code_s(tables):
-    assert family_registry.load() == {} and family_registry.families() == ()
+def test_the_committed_file_adds_only_its_own_families_and_every_code_entry_is_unmoved(
+    tables,
+):
+    import registry_rows
+
+    committed = registry_rows.served_families()
+    # without a committed family, every table is the code's own
     for module, name, live in TABLES:
         assert getattr(module, name) == live, name
+    assert family_registry.load() == committed
+    assert set(family_registry.install()) == set(committed), family_registry.refused()
+    for module, name, live in TABLES:
+        table = getattr(module, name)
+        assert {k: v for k, v in table.items() if k not in committed} == live, name
+        assert set(table) - set(live) <= set(committed), name
+    assert set(committed) <= set(pool_version.KINDS)
 
 
 def test_the_registry_alone_loads_neither_table_s_module():
@@ -106,7 +120,13 @@ def test_the_registry_alone_loads_neither_table_s_module():
         check=True,
         timeout=120,
     )
-    assert done.stdout.strip() == "[]"
+    import registry_rows
+
+    # with no committed family the registry imports no scoring module; a committed family is installed on import
+    # (`family_registry.install()`), which extends exactly these two tables
+    loaded = ["carbon.scoring.copy_derivation", "carbon.scoring.pool_version"]
+    expected = loaded if registry_rows.committed_families() else []
+    assert done.stdout.strip() == str(expected)
 
 
 def test_a_registered_family_is_in_each_table(tables, tmp_path):

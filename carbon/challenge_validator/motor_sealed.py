@@ -42,6 +42,7 @@ CHALLENGE_VERSION = "1.1"
 #: 1.6 (pool grade, in-pack baseline) is 1.5's exam material under a new scoring.
 #: 1.8 (menu headroom; predecessor 1.6) carries the same 1.1 sealed batch as its plain A batch
 #: (`pool_pack` canonicalises it under 1.8). 1.7 was never registered and stays refused.
+#: 1.9 is NOT here: it is pool-only (`motor19_pool_only`, `motor_pool_only_pack`) and reads no sealed batch of this family.
 SERVED_VERSIONS = (CHALLENGE_VERSION, "1.2", "1.3", "1.4", "1.5", "1.6", "1.8")
 RULE_SCHEMA = "carbon.motor.sealed-batch-rule.v1"
 DOCUMENT_SCHEMA = "carbon.motor.sealed-batch.v1"

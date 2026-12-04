@@ -373,7 +373,21 @@ def compare(registration, references, models, *, score_pack=None):
                     if registration["schema"] == SCHEMA_V3
                     else "solver_measurement_required"
                 )
+            # An all-pool bank (every case with no measured reference: reference_present all False) has no measured
+            # reference run: its elapsed time is exactly 0 and every descriptive output that needs a reference is
+            # UNMEASURED (None), never 0 and never a pass (C4 run 11, door-code 9965). A row with any reference keeps
+            # today's rule: a positive measured time.
+            unmeasured = (
+                "reference_present" in row
+                and type(row["reference_present"]) is list
+                and not any(row["reference_present"])
+            )
+            if unmeasured and (
+                type(row["elapsed_s"]) not in (int, float) or row["elapsed_s"] != 0
+            ):
+                raise BenchmarkRefused("measurement_out_of_range")
             reference_rows[cid] = {
+                "unmeasured": unmeasured,
                 "outputs": (
                     _masked_outputs(
                         row["outputs"],
@@ -383,7 +397,9 @@ def compare(registration, references, models, *, score_pack=None):
                     if "reference_present" in row
                     else _outputs(row["outputs"], registration["output"]["size"])
                 ),
-                "elapsed_s": _number(row["elapsed_s"], positive=True),
+                "elapsed_s": (
+                    None if unmeasured else _number(row["elapsed_s"], positive=True)
+                ),
                 "peak_memory_bytes": _peak_memory(
                     row["peak_memory_bytes"], registration
                 ),
@@ -437,6 +453,7 @@ def compare(registration, references, models, *, score_pack=None):
                 for phase in ("preprocess", "export", "inference", "postprocess")
             }
             errors, weights, solver_times, model_times, memories = [], [], [], [], []
+            unmeasured_cases = 0
             for case in selected:
                 cid = case["id"]
                 ref_status = refs[cid]["status"]
@@ -503,18 +520,24 @@ def compare(registration, references, models, *, score_pack=None):
                 if any(not passed for passed in row["gates"].values()):
                     counts["scientific_inadmissible"] += 1
                 reference = reference_rows[cid]
-                try:
-                    # Descriptive only; a masked case (no reference) has no error.
-                    case_error = statistics.fmean(
-                        _derived(abs(a - b))
-                        for a, b in zip(prediction, reference["outputs"], strict=True)
-                        if b is not None
-                    )
-                except OverflowError as exc:
-                    raise BenchmarkRefused("derived_nonfinite") from exc
-                errors.append(_derived(case_error))
-                weights.append(float(case["weight"]))
-                solver_times.append(reference["elapsed_s"])
+                if reference["unmeasured"]:
+                    # no measured reference: no descriptive error and no solver time for this case
+                    unmeasured_cases += 1
+                else:
+                    try:
+                        # Descriptive only; a masked case (no reference) has no error.
+                        case_error = statistics.fmean(
+                            _derived(abs(a - b))
+                            for a, b in zip(
+                                prediction, reference["outputs"], strict=True
+                            )
+                            if b is not None
+                        )
+                    except OverflowError as exc:
+                        raise BenchmarkRefused("derived_nonfinite") from exc
+                    errors.append(_derived(case_error))
+                    weights.append(float(case["weight"]))
+                    solver_times.append(reference["elapsed_s"])
                 model_times.append(total)
                 for phase, elapsed in timing.items():
                     phase_seconds[phase] = _derived(phase_seconds[phase] + elapsed)
@@ -523,14 +546,16 @@ def compare(registration, references, models, *, score_pack=None):
             complete = counts["resolved"] == len(selected)
             mandatory_gates_pass = complete and counts["scientific_inadmissible"] == 0
             status = measurement_status(counts)
-            solver_total = _sum(solver_times) if complete else None
+            # the descriptive outputs that need a measured reference (an all-pool bank has none)
+            referenced = complete and not unmeasured_cases
+            solver_total = _sum(solver_times) if referenced else None
             model_total = _sum(model_times) if complete else None
             mean_error = (
                 _derived(
                     _sum(w * e for w, e in zip(weights, errors, strict=True))
                     / _sum(weights)
                 )
-                if complete
+                if referenced
                 else None
             )
             by_role[role] = {
@@ -543,14 +568,14 @@ def compare(registration, references, models, *, score_pack=None):
                 "solver_seconds": solver_total,
                 "model_seconds": model_total,
                 "solver_query_latency": (
-                    _latency_distribution(solver_times) if complete else None
+                    _latency_distribution(solver_times) if referenced else None
                 ),
                 "model_query_latency": (
                     _latency_distribution(model_times) if complete else None
                 ),
                 "model_phase_seconds": phase_seconds if complete else None,
                 "paired_speedup": (
-                    _derived(solver_total / model_total) if complete else None
+                    _derived(solver_total / model_total) if referenced else None
                 ),
                 "observed_serial_queries_per_second": (
                     _derived(len(selected) / model_total) if complete else None
@@ -581,6 +606,8 @@ def compare(registration, references, models, *, score_pack=None):
         row
         for row in results
         if row["by_role"]["P"]["status"] == "MEASURED_DEVELOPMENT"
+        # a role with no measured reference has no error to rank on
+        and row["by_role"]["P"]["mean_absolute_error"] is not None
     ]
     for row in results:
         row["pareto_p"] = (

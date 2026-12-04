@@ -17,6 +17,8 @@ docs/development/evidence/f02-cold-pack-20261020/train40v2.summary.json -text wh
 # file a checkout would change, including one these rules miss.
 *.json -text
 *.jsonl -text
+# The ai-chip-cooling 1.0 starter kit: every file is sha256-pinned by tests/cpu/test_ai_chip_cooling_template_10.py.
+kits/ai-chip-cooling-template-1.0/** -text
 docs/development/evidence/** -text
 # The published submission terms: their sha256 is pinned (dashboard build, doors, every submission).
 docs/terms/*.md -text
@@ -87,3 +89,4 @@ tests/fixtures/gpu_hosts/** text eol=lf
 
 # Public website (carbonwebsite): exact deployed bytes; never normalize line endings or whitespace.
 website/carbonwebsite/site/** -text whitespace=-trailing-space
+kits/motor-template-1.9/** -text

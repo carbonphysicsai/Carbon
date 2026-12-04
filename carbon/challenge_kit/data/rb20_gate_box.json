@@ -1,0 +1,180 @@
+{
+ "inputs": [
+  {
+   "lower": 180.0,
+   "name": "length_mm",
+   "source": "public TRAIN-219 table sha256 d2f38db7c802df51979a5637893d0a148b88c17128fcf6af1166f2244d25cf17 by rb20_s4_draw.train_box 1ac1c93f83293b6b",
+   "upper": 260.0
+  },
+  {
+   "lower": 60.0,
+   "name": "width_mm",
+   "source": "public TRAIN-219 table sha256 d2f38db7c802df51979a5637893d0a148b88c17128fcf6af1166f2244d25cf17 by rb20_s4_draw.train_box 1ac1c93f83293b6b",
+   "upper": 100.0
+  },
+  {
+   "lower": 4.0,
+   "name": "thickness_mm",
+   "source": "public TRAIN-219 table sha256 d2f38db7c802df51979a5637893d0a148b88c17128fcf6af1166f2244d25cf17 by rb20_s4_draw.train_box 1ac1c93f83293b6b",
+   "upper": 8.0
+  },
+  {
+   "lower": 8.0,
+   "name": "rib_height_mm",
+   "source": "public TRAIN-219 table sha256 d2f38db7c802df51979a5637893d0a148b88c17128fcf6af1166f2244d25cf17 by rb20_s4_draw.train_box 1ac1c93f83293b6b",
+   "upper": 16.0
+  },
+  {
+   "lower": 3.0,
+   "name": "rib_thickness_mm",
+   "source": "public TRAIN-219 table sha256 d2f38db7c802df51979a5637893d0a148b88c17128fcf6af1166f2244d25cf17 by rb20_s4_draw.train_box 1ac1c93f83293b6b",
+   "upper": 5.0
+  },
+  {
+   "lower": 20.0,
+   "name": "relief_length_mm",
+   "source": "public TRAIN-219 table sha256 d2f38db7c802df51979a5637893d0a148b88c17128fcf6af1166f2244d25cf17 by rb20_s4_draw.train_box 1ac1c93f83293b6b",
+   "upper": 60.0
+  },
+  {
+   "lower": 0.5078252344158652,
+   "name": "fillet_radius_mm",
+   "source": "public TRAIN-219 table sha256 d2f38db7c802df51979a5637893d0a148b88c17128fcf6af1166f2244d25cf17 by rb20_s4_draw.train_box 1ac1c93f83293b6b",
+   "upper": 2.25
+  },
+  {
+   "lower": 0.0,
+   "name": "alloy_index",
+   "source": "kit alloys ALLOY_IDS (3), model-eval 15346",
+   "upper": 2.0
+  },
+  {
+   "lower": 0.055682,
+   "name": "payload_mass_kg",
+   "source": "public TRAIN-219 table sha256 d2f38db7c802df51979a5637893d0a148b88c17128fcf6af1166f2244d25cf17 by rb20_s4_draw.train_box 1ac1c93f83293b6b",
+   "upper": 0.993666
+  },
+  {
+   "lower": 0.17555459338635557,
+   "name": "load_angle_deg",
+   "source": "public TRAIN-219 table sha256 d2f38db7c802df51979a5637893d0a148b88c17128fcf6af1166f2244d25cf17 by rb20_s4_draw.train_box 1ac1c93f83293b6b",
+   "upper": 44.95614947074662
+  },
+  {
+   "lower": -0.9894480758520398,
+   "name": "load_position_in_gap",
+   "source": "public TRAIN-219 table sha256 d2f38db7c802df51979a5637893d0a148b88c17128fcf6af1166f2244d25cf17 by rb20_s4_draw.train_box 1ac1c93f83293b6b",
+   "upper": 0.9937230299048618
+  },
+  {
+   "lower": 0.005102699202645905,
+   "name": "damping_ratio",
+   "source": "public TRAIN-219 table sha256 d2f38db7c802df51979a5637893d0a148b88c17128fcf6af1166f2244d25cf17 by rb20_s4_draw.train_box 1ac1c93f83293b6b",
+   "upper": 0.019919463848718667
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_00",
+   "source": "public TRAIN npz sha256 118a30e3fc71c9ec57d2da1a84a7467b017bbc133cee9b4db4676b97093cc479",
+   "upper": 0.3333333432674408
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_01",
+   "source": "public TRAIN npz sha256 118a30e3fc71c9ec57d2da1a84a7467b017bbc133cee9b4db4676b97093cc479",
+   "upper": 0.3333333432674408
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_02",
+   "source": "public TRAIN npz sha256 118a30e3fc71c9ec57d2da1a84a7467b017bbc133cee9b4db4676b97093cc479",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_03",
+   "source": "public TRAIN npz sha256 118a30e3fc71c9ec57d2da1a84a7467b017bbc133cee9b4db4676b97093cc479",
+   "upper": 0.5
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_04",
+   "source": "public TRAIN npz sha256 118a30e3fc71c9ec57d2da1a84a7467b017bbc133cee9b4db4676b97093cc479",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_05",
+   "source": "public TRAIN npz sha256 118a30e3fc71c9ec57d2da1a84a7467b017bbc133cee9b4db4676b97093cc479",
+   "upper": 0.5
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_06",
+   "source": "public TRAIN npz sha256 118a30e3fc71c9ec57d2da1a84a7467b017bbc133cee9b4db4676b97093cc479",
+   "upper": 0.5
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_07",
+   "source": "public TRAIN npz sha256 118a30e3fc71c9ec57d2da1a84a7467b017bbc133cee9b4db4676b97093cc479",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_08",
+   "source": "public TRAIN npz sha256 118a30e3fc71c9ec57d2da1a84a7467b017bbc133cee9b4db4676b97093cc479",
+   "upper": 0.5
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_09",
+   "source": "public TRAIN npz sha256 118a30e3fc71c9ec57d2da1a84a7467b017bbc133cee9b4db4676b97093cc479",
+   "upper": 0.5
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_10",
+   "source": "public TRAIN npz sha256 118a30e3fc71c9ec57d2da1a84a7467b017bbc133cee9b4db4676b97093cc479",
+   "upper": 0.5
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_11",
+   "source": "public TRAIN npz sha256 118a30e3fc71c9ec57d2da1a84a7467b017bbc133cee9b4db4676b97093cc479",
+   "upper": 0.3333333432674408
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_12",
+   "source": "public TRAIN npz sha256 118a30e3fc71c9ec57d2da1a84a7467b017bbc133cee9b4db4676b97093cc479",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_13",
+   "source": "public TRAIN npz sha256 118a30e3fc71c9ec57d2da1a84a7467b017bbc133cee9b4db4676b97093cc479",
+   "upper": 0.5
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_14",
+   "source": "public TRAIN npz sha256 118a30e3fc71c9ec57d2da1a84a7467b017bbc133cee9b4db4676b97093cc479",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_15",
+   "source": "public TRAIN npz sha256 118a30e3fc71c9ec57d2da1a84a7467b017bbc133cee9b4db4676b97093cc479",
+   "upper": 1.0
+  },
+  {
+   "lower": 2.0,
+   "name": "rib_count",
+   "source": "held at its one public value 2, model-eval 13157 (3) and 15346",
+   "upper": 2.0
+  }
+ ],
+ "ruling": "model-eval RECEIPTS 15346",
+ "schema": "carbon.rb20.gate-box.v1"
+}

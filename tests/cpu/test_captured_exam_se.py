@@ -210,6 +210,39 @@ def test_any_failed_gate_gives_a_gated_se_and_still_keeps_the_accuracy_record(
     assert _se(tmp_path / "b")["reason"] == "gated"
 
 
+@pytest.mark.usefixtures("geometric_v1_stand_in")
+def test_a_graded_relation_gate_record_is_kept_beside_the_accuracy_record(tmp_path):
+    """B12 (custody-ops 19114, model-eval 19103 proofs): the grade's relation-gate record (counts, ids and the plan
+    digest; K and decoys per batch; collapsed_dropped per law) is a custody sidecar; a grade with no gate set writes
+    none."""
+    the_sets = _sets(per_class=2)
+    policies, material = _registered(the_sets, threshold=2.5)
+    _result, captured = _staged(the_sets, policies, material)
+    assert "relation_gates" not in captured
+    _write(tmp_path / "none", captured, {"x": "PASS", "repeat": "FAIL"}, None)
+    assert not (tmp_path / "none" / exam_rotation.RELATION_SIDECAR).exists()
+    relation = {
+        "schema": "carbon.relation-gate-record.v1",
+        "plan_sha256": "sha256:" + "1" * 64,
+        "rows": 9,
+        "gates": {"l1": {"verdict": "PASS", "bases": 4, "collapsed_dropped": 1}},
+        "decoys": {"checked": 3, "mismatched": 0},
+        "batches": {"count": 2, "decoys": [1, 2]},
+    }
+    _write(
+        tmp_path / "a",
+        {**captured, "relation_gates": relation},
+        {"x": "PASS", "repeat": "FAIL"},
+        None,
+    )
+    kept = json.loads((tmp_path / "a" / exam_rotation.RELATION_SIDECAR).read_bytes())
+    assert kept == {
+        "schema": exam_rotation.RELATION_SIDECAR_SCHEMA,
+        "exam_key": KEY,
+        "record": relation,
+    }
+
+
 def test_the_writer_never_raises(tmp_path, capsys):
     def broken():
         raise RuntimeError("no")

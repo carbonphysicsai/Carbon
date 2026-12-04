@@ -53,9 +53,11 @@ import collections
 import hashlib
 import json
 import math
+import re
 import statistics
 from dataclasses import dataclass, replace
 
+from carbon.challenge_kit import standin_rows
 from carbon.scoring import pool_grader
 from carbon.scoring import typed_state_output as tso
 from carbon.scoring.design_fidelity import benefit
@@ -70,6 +72,8 @@ GATE_CASES = ("agen", "pool")
 AD_SPLIT_BUILT = 0.5
 CELL_SCALES = ("agen_scales", "agen_scales_x_a_multiplier")
 TOTAL_RULES = ("half_a_half_d", "a_only")
+#: A part's name (it is in a refusal code, so it is a plain lower-case word).
+_PART = re.compile(r"[a-z][a-z0-9_]{0,31}")
 #: How a version scores its battery cells (owner 6 Nov via EQ: headroom scoring adopted, provisional). "cells": the 5 Nov
 #: fit-loses scoring-cell map (cell atom benefit(|err| / scale)). "headroom": HEADROOM_SCORING_PLAN rev 2 (f3f47127):
 #: per admitted (class, output) the log (or linear) skill against the oracle classical anchor A_c, on the geometric mean
@@ -194,10 +198,22 @@ class PhysicsRule:
     #: as every interface output's (`_valid`). Which outputs, if any, is the owner's per version.
     report_only_outputs: tuple = ()
     #: The version's registered REPORT-ONLY CELLS: (class, output) pairs recorded like any but never gated and never
-    #: scored in THAT class only (a registered owner line names
-    #: them), or () (every other version: every path bit for bit). Every in-range class keeps at
+    #: scored in THAT class only (owner MAGNET CELLS MOTOR, 21 Nov 2026: magnet_min_b_t reported, not gated, in the
+    #: TRAIN classes T1 / T2), or () (every other version: every path bit for bit). Every in-range class keeps at
     #: least one gated output (V2 FINAL 741).
     report_only_cells: tuple = ()
+    #: The version's registered PARTS (owner SCORING-3PART-ACCURACY, 24 Nov 2026): ((family, minimum designs), ...) in
+    #: name order, or () (every other version: every path bit for bit). The parts are exactly the sealed document's
+    #: families, each has at least one scored cell, and each holds at least its minimum of DISTINCT hidden designs (a
+    #: design at several operating points counts once). A part that does not is refused BY NAME: without this an empty
+    #: family is silently absent and the others take its weight. Each minimum is the owner's; there is no default.
+    parts: tuple = ()
+    #: Headroom only: the largest error, in U, that ONE case adds to its cell (owner value, > 1), or None (every other
+    #: version: no cap, every path bit for bit). A cell is the geometric mean of its cases' errors, so without a cap one
+    #: case answered absurdly moves the whole cell. It must be at least every admitted cell's anchor: below it, a model
+    #: that answers nothing well would keep a part of the skill. The gate and the record's median / p90 / max are the
+    #: uncapped errors.
+    row_cap_u: object = None
 
 
 def typed_map(rule):
@@ -302,6 +318,10 @@ def check_rule(rule):
         ),
         "in_range_cases_are_not_the_registered_ones",
     )
+    _require(
+        rule.row_cap_u is None or rule.typed_outputs is None,
+        "row_cap_with_typed_outputs_is_not_built",
+    )
     if rule.typed_outputs is not None:
         _require(rule.scoring == "headroom", "typed_outputs_need_headroom_scoring")
         _require(
@@ -341,6 +361,90 @@ def check_rule(rule):
     _require(
         not {o for _c, o in cells_only} & set(typed_map(rule)),
         "report_only_cell_is_a_typed_output",
+    )
+    if rule.row_cap_u is not None:
+        _require(rule.scoring == "headroom", "row_cap_needs_headroom_scoring")
+        _require(
+            _is_number(rule.row_cap_u) and rule.row_cap_u > 1, "row_cap_must_exceed_1"
+        )
+    _require(
+        type(rule.parts) is tuple
+        and all(
+            type(part) is tuple
+            and len(part) == 2
+            and type(part[0]) is str
+            and _PART.fullmatch(part[0]) is not None
+            and type(part[1]) is int
+            and part[1] >= 1
+            for part in rule.parts
+        )
+        and [name for name, _n in rule.parts]
+        == sorted({name for name, _n in rule.parts}),
+        "parts_malformed",
+    )
+
+
+def check_parts(rule, cells, plan, sets, *, minimums=True):
+    """The version's registered parts against its sealed cells and targets, or `PhysicsRefused` naming the part (the exam's
+    structure, checked before any submission is graded). Nothing for a version that registers none. ``minimums`` False
+    (a sealed part's sets, `attach_cells` ``sealed_part``): each part still needs a scored cell, but its minimum of
+    designs is the open exam's and is not applied to the sealed sets.
+    """
+    if not rule.parts:
+        return
+    found = {family for family, _classes in cells.families}
+    for part, _minimum in rule.parts:
+        _require(part in found, f"part_missing_from_the_sealed_document:{part}")
+    registered = {part for part, _minimum in rule.parts}
+    for family in sorted(found):
+        _require(family in registered, f"part_not_registered:{family}")
+    for part, minimum in rule.parts:
+        scored = {(c, o) for f, c, o in cells.scored if f == part}
+        _require(scored, f"part_has_no_admitted_cell:{part}")
+        if not minimums:
+            continue
+        designs = set()
+        for group in sets:
+            for spec in group:
+                name = plan.class_of(spec.target_id)
+                outputs = {o for c, o in scored if c == name}
+                if outputs & (set(spec.outputs) | set(_typed_names(spec))):
+                    designs.update(tuple(spec.designs[i]) for i in spec.agen or ())
+        _require(len(designs) >= minimum, f"part_has_too_few_designs:{part}")
+
+
+def _restricted_cells(cells, classes):
+    """``cells`` with only the families, scored cells and anchors of ``classes`` (a family with none of them goes)."""
+    keep = frozenset(classes)
+    fields = {
+        "families": tuple(
+            (family, tuple(name for name in names if name in keep))
+            for family, names in cells.families
+            if any(name in keep for name in names)
+        ),
+        "scored": tuple(key for key in cells.scored if key[1] in keep),
+    }
+    if isinstance(cells, HeadroomAdmission):
+        fields["anchors"] = tuple(item for item in cells.anchors if item[0][1] in keep)
+        fields["not_admitted"] = tuple(k for k in cells.not_admitted if k[1] in keep)
+        fields["typed_anchors"] = tuple(
+            item for item in cells.typed_anchors if item[0][1] in keep
+        )
+    return replace(cells, **fields)
+
+
+def sealed_part_rule(rule, classes):
+    """An attached ``rule`` restricted to the coverage classes ``classes`` of a sealed part (a version's confirmation
+    sets with a registered class list, model-eval 11249): its scored cells, anchors and families of those classes only,
+    and its parts the families they leave. A set's family value under it (`family_value`) is the equal-weight mean over
+    those parts, the same number for every model graded on the same sets. Anchors stay the open exam's.
+    """
+    cells = _restricted_cells(rule.cells, classes)
+    present = {family for family, _names in cells.families}
+    return replace(
+        rule,
+        cells=cells,
+        parts=tuple(item for item in rule.parts if item[0] in present),
     )
 
 
@@ -498,6 +602,10 @@ def headroom_admission(document, rule):
     H_min, its 90 % lower bound ≥ H_lo, n ≥ n_min, A_c > 1. A PASS that these numbers contradict refuses
     (``headroom_verdict_contradicts_the_thresholds``): a structural fault, never a candidate's. FAIL cells are
     report-only. (C), (O) and (V) are the Validator's verdicts and are taken as written.
+
+    Testnet stand-in (model-eval 16704 (1)): R may read `standin_rows.R_NOT_APPLIED` only in the listed stand-in
+    admission of a path C testnet-only version on an explicitly testnet door (`standin_rows.testnet_standin_cells`);
+    there it counts as admitted for R alone. Anywhere else that value is malformed, as before.
     """
     _require(
         type(document) is dict
@@ -505,6 +613,20 @@ def headroom_admission(document, rule):
         and document["schema"] == HEADROOM_SCHEMA,
         "headroom_admission_malformed",
     )
+    standin = []
+
+    def r_not_applied(value):
+        # read only when a cell carries the stand-in value, so every other document is checked exactly as before
+        if value != standin_rows.R_NOT_APPLIED:
+            return False
+        if not standin:
+            try:
+                sha = hashlib.sha256(cell_map_bytes(document)).hexdigest()
+            except (TypeError, ValueError):
+                sha = None  # not a canonical document: never a listed one
+            standin.append(standin_rows.testnet_standin_cells(sha))
+        return standin[0]
+
     families = document["families"]
     _require(
         type(families) is dict
@@ -543,13 +665,19 @@ def headroom_admission(document, rule):
             and cell["n"] >= 1
             and type(cell["tests"]) is dict
             and set(cell["tests"]) == set(ADMISSION_TESTS)
-            and all(v in VERDICTS for v in cell["tests"].values()),
+            and all(
+                v in VERDICTS or (t == "R" and r_not_applied(v))
+                for t, v in cell["tests"].items()
+            ),
             "headroom_admission_cell_malformed",
         )
         key = (cell["family"], cell["class"], cell["output"])
         _require(key not in seen, "headroom_admission_duplicate_cell")
         seen.add(key)
-        value_ok = all(cell["tests"][t] == "PASS" for t in ADMISSION_TESTS)
+        value_ok = all(
+            cell["tests"][t] == "PASS" or (t == "R" and r_not_applied(cell["tests"][t]))
+            for t in ADMISSION_TESTS
+        )
         if value_ok:
             _require(
                 cell["anchor_u"] > 1
@@ -594,6 +722,12 @@ def headroom_admission(document, rule):
         not_admitted=tuple(sorted(refused)),
         typed_anchors=tuple(sorted(typed_anchors)),
     )
+
+
+def floored(rule, error_u):
+    """One case's error in U as its cell reads it: floored at 1 U, and at most the version's registered `row_cap_u`."""
+    value = max(error_u, 1.0)
+    return value if rule.row_cap_u is None else min(value, rule.row_cap_u)
 
 
 def skill(rule, anchor, error):
@@ -677,7 +811,9 @@ def _typed_case(spec, index, prediction, typed):
     )
 
 
-def attach_cells(rule, document, plan, sets, in_range_document=None):
+def attach_cells(
+    rule, document, plan, sets, in_range_document=None, *, sealed_part=None
+):
     """``rule`` with its sealed scoring cells attached, or `PhysicsRefused`: the EXAM's structure, checked once before any
     submission is graded, so a structural fault is never a candidate's result.
 
@@ -689,6 +825,11 @@ def attach_cells(rule, document, plan, sets, in_range_document=None):
     in-range output; an in-range case set that is not the registered one, or whose case names an out-of-range plan
     class or an output the threshold does not cover; and a version with no in-range gate case at all (the gate would
     pass on nothing).
+
+    ``sealed_part`` (a frozenset of coverage classes) checks a SEALED part of the exam (its confirmation sets) instead
+    of the open sets: the cells and parts are restricted to those classes (`sealed_part_rule`), and what belongs to the
+    open exam alone is not applied: the parts' minimum designs, the in-range gate cases (no gate reads a sealed part)
+    and the headroom admission's case counts (those are the open exam's). Its result is a structure check only.
     """
     check_rule(rule)
     _require(
@@ -704,6 +845,18 @@ def attach_cells(rule, document, plan, sets, in_range_document=None):
         "scoring_cell_output_is_report_only",
     )
     _require(cells.sha256 == rule.cells_sha256, "scoring_cells_sha256_mismatch")
+    if sealed_part is not None:
+        cells = _restricted_cells(cells, sealed_part)
+        present = {family for family, _names in cells.families}
+        rule = replace(
+            rule, parts=tuple(item for item in rule.parts if item[0] in present)
+        )
+    check_parts(rule, cells, plan, sets, minimums=sealed_part is None)
+    _require(
+        rule.row_cap_u is None
+        or all(anchor <= rule.row_cap_u for _cell, anchor in cells.anchors),
+        "row_cap_below_an_admitted_anchor",
+    )
     all_specs = [spec for group in sets for spec in group]
     ranges = class_ranges(all_specs, plan)
     # a report-only name must be a real output of the exam's targets, and a report-only cell a real class of the plan
@@ -713,11 +866,17 @@ def attach_cells(rule, document, plan, sets, in_range_document=None):
     for spec in all_specs:
         carried.setdefault(plan.class_of(spec.target_id), set()).update(spec.outputs)
     _require(
-        set(rule.report_only_outputs) <= set().union(*carried.values()),
+        sealed_part
+        is not None  # the open sets check the names; a sealed part may hold fewer classes
+        or set(rule.report_only_outputs) <= set().union(*carried.values()),
         "report_only_output_not_an_output",
     )
     _require(
-        all(output in carried.get(name, ()) for name, output in rule.report_only_cells),
+        all(
+            output in carried.get(name, ())
+            for name, output in rule.report_only_cells
+            if sealed_part is None or name in sealed_part
+        ),
         "report_only_cell_not_an_output_of_its_class",
     )
     for _family, classes in cells.families:
@@ -768,7 +927,7 @@ def attach_cells(rule, document, plan, sets, in_range_document=None):
                     "headroom_output_with_zero_u",
                 )
         for name, kind in ranges.items():
-            if kind != IN_RANGE:
+            if kind != IN_RANGE or sealed_part is not None:
                 continue
             members = cases.get(name, [])
             _require(
@@ -804,6 +963,8 @@ def attach_cells(rule, document, plan, sets, in_range_document=None):
                         "accuracy_gate_output_with_zero_u",
                     )
     extra = None
+    if sealed_part is not None:
+        return replace(rule, cells=cells)
     if rule.in_range_cases_sha256 is None:
         _require(in_range_document is None, "in_range_cases_not_registered")
     else:
@@ -1031,7 +1192,7 @@ def _headroom_row(rule, name, output, values):
         }
     if not values:
         return {"admitted": True, "class_error_u": None, "skill": None}
-    error = math.exp(statistics.fmean(math.log(max(v, 1.0)) for v in values))
+    error = math.exp(statistics.fmean(math.log(floored(rule, v)) for v in values))
     return {
         "admitted": True,
         "class_error_u": error,
@@ -1192,19 +1353,51 @@ def target_cells(spec, predict, scales, plan, rule):
             )
             entry = sums[(family, name, output)]
             if headroom:
-                # ln of the error in U, floored at 1 U (the reference resolves nothing finer)
-                entry[0] += math.log(max(error / spec.u_at(index, output), 1.0))
+                # ln of the error in U, floored at 1 U (the reference resolves nothing finer), capped where registered
+                entry[0] += math.log(floored(rule, error / spec.u_at(index, output)))
             else:
                 entry[0] += _atom(rule, error, scales[output])
             entry[1] += 1
     return {key: (total, n) for key, (total, n) in sums.items()}
 
 
-def compose(contributions, rule=None):
-    """A set's family value from its targets' `target_cells`: each cell the pooled mean of its case atoms (headroom: the
-    skill S_c of the geometric mean exp(mean ln e) against the cell's anchor), each family the mean of its cells with a
-    case, the value the equal-weight mean over the families with a cell. None when no cell has a case (only a resample
-    can draw that; the grade's structure check refuses it for a set).
+def design_cells(specs, predict, scales, plan, rule):
+    """A set's `target_cells` split by DESIGN: ``[(class, sums), ...]``, one per distinct design of a class (the design
+    vector, as `check_parts` counts designs), in the targets' own order. A design asked at several conditions, in one
+    target or in several, is one unit, and several designs of one target are several. The sums add up to the targets'
+    own, so the composed value is the same; only what a resample draws changes.
+    """
+    units, typed = {}, typed_map(rule)
+    for spec in specs:
+        name = plan.class_of(spec.target_id)
+        by_design = {}
+        for index in spec.agen or ():
+            by_design.setdefault(tuple(spec.designs[index]), []).append(index)
+        for design, indices in by_design.items():
+            cells = target_cells(
+                replace(spec, agen=tuple(indices)),
+                predict,
+                scales,
+                plan,
+                rule,
+            )
+            if not cells:
+                continue
+            held = units.setdefault((name, design), {})
+            for cell, (total, n) in cells.items():
+                if cell in held:
+                    before, count = held[cell]
+                    total = (
+                        tso.add(before, total) if cell[2] in typed else before + total
+                    )
+                    n += count
+                held[cell] = (total, n)
+    return [(name, sums) for (name, _design), sums in units.items()]
+
+
+def _family_cells(contributions, rule):
+    """``{family: [cell value, ...]}`` of `compose`: each cell the pooled mean of its case atoms (headroom: the skill
+    S_c of the geometric mean exp(mean ln e) against the cell's anchor), kept under its family when it has a case.
     """
     headroom = rule is not None and rule.scoring == "headroom"
     typed = typed_map(rule) if rule is not None else {}
@@ -1235,11 +1428,30 @@ def compose(contributions, rule=None):
                 else total / n
             )
             families.setdefault(key[0], []).append(value)
-    if not families:
+    return families
+
+
+def family_means(contributions, rule=None):
+    """``{family: value}``: each family (a registered PART under SCORING-3PART-ACCURACY) the mean of its cells with a
+    case, exactly the per-family means `compose` averages; ``{}`` when no cell has a case. Custody reads (learning gain,
+    model-eval 10222) take the parts from here, so a part value is the number the score composes.
+    """
+    return {
+        family: statistics.fmean(cells)
+        for family, cells in sorted(_family_cells(contributions, rule).items())
+    }
+
+
+def compose(contributions, rule=None):
+    """A set's family value from its targets' `target_cells`: each cell the pooled mean of its case atoms (headroom: the
+    skill S_c of the geometric mean exp(mean ln e) against the cell's anchor), each family the mean of its cells with a
+    case, the value the equal-weight mean over the families with a cell. None when no cell has a case (only a resample
+    can draw that; the grade's structure check refuses it for a set).
+    """
+    means = family_means(contributions, rule)
+    if not means:
         return None
-    return statistics.fmean(
-        statistics.fmean(cells) for _family, cells in sorted(families.items())
-    )
+    return statistics.fmean(means.values())
 
 
 def family_value(specs, predict, scales, plan, rule):
@@ -1282,6 +1494,7 @@ __all__ = [
     "check_rule",
     "class_ranges",
     "compose",
+    "family_means",
     "family_value",
     "headroom_admission",
     "in_range_cases",

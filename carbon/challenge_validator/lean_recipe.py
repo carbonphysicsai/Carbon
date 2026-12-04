@@ -481,9 +481,9 @@ def _host_build_wall_guard(claims, host_quiet, research_carrier, remote_lane):
         probe.verdict()  # ends the sampling thread
 
 
-#: The one build-requeue refusal that may clear in the same process (its ledger rows not all written yet); every other
-#: refusal is remembered (`_requeue_failed_build`).
-_REQUEUE_RETRYABLE = frozenset({"incomplete"})
+#: The build-requeue refusals that may clear in the same process (ledger rows not all written yet; the fee ledger not
+#: readable now); every other refusal is remembered (`_requeue_failed_build`).
+_REQUEUE_RETRYABLE = frozenset({"incomplete", "fee_ledger_unreadable"})
 #: The shortest interval between two requeue asks of one task (`_requeue_failed_build`).
 REQUEUE_ASK_SECONDS = 300
 #: The owner refusals an advance pass skips (that task only), never the end of the pass.
@@ -545,6 +545,9 @@ class LeanRecipeAdapter(ChallengeAdapter):
 
     strategy_schema = RECIPE_SCHEMA
     disclosure_fields = frozenset({"task_id", "state_digest", "predictions_digest"})
+    #: ``(door root, task) -> refusal code or None``, asked before a free rebuild starts. Set by the receiver that
+    #: builds this adapter: nothing a miner imports reaches what it calls.
+    rebuild_guard: Callable | None = None
 
     def __init__(
         self,
@@ -952,13 +955,16 @@ class LeanRecipeAdapter(ChallengeAdapter):
             )
 
     def _pending_group_blocks(self, hotkey, task_id, block):
-        """The receipt blocks of the ``hotkey``'s allowance group's EARLIER accepted submissions to this door (a receipt
-        block before ``block``, in its daily window) that hold no exam slot yet, are not a re-queued grade, and are QUEUED
-        or RUNNING (A20, Lead 16 Nov 2026), for the admission check (`ExamCap.admission_refusal`): each will take a slot
-        of that window when graded. Read-only and best effort: the group's hotkeys first, then only their receipts; a
-        provider read only for the group's own unslotted ones inside the window; anything unreadable is left out (never a
-        refusal from a guess). A built task waiting for its grade (SUCCEEDED) is not counted (its state cannot tell a
-        later refusal apart): the check errs toward admitting."""
+        """The receipt blocks of the ``hotkey``'s allowance group's EARLIER accepted submissions to this door (every one
+        already recorded when this runs under the admission lock, whatever its block, in its daily window) that hold no
+        exam slot yet, are not a re-queued grade, and are QUEUED, RUNNING or SUCCEEDED (built, awaiting its grade) (A20,
+        Lead 16 Nov 2026; fee review finding 2, 30 Nov 2026: same-block hotkeys of one group, and a group whose built
+        task waits for its grade, were admitted, built free and released their burns unspent), for the admission check
+        (`ExamCap.admission_refusal`): each will take a slot of that window when graded. Read-only and best effort: the
+        group's hotkeys first, then only their receipts; a provider read only for the group's own unslotted ones inside
+        the window; anything unreadable is left out (never a refusal from a guess). A SUCCEEDED task whose grade is then
+        refused without a slot is counted until it leaves the window: a rare wrong refusal, told at admission, nothing
+        charged."""
         from carbon.challenge_validator import exam_cap
         from carbon.research import (
             DirectGetTaskRequestV3,
@@ -1032,14 +1038,22 @@ class LeanRecipeAdapter(ChallengeAdapter):
         opened = opened if type(opened) is dict else {}
         challenge_key = self.discovery.info.challenge_key
         blocks = []
+        # built and waiting for its grade counts too (fee review finding 2 (ii))
+        pending = (
+            DirectTaskStateV3.QUEUED,
+            DirectTaskStateV3.RUNNING,
+            DirectTaskStateV3.SUCCEEDED,
+        )
         for other, (owner, raw) in first.items():
             if other == task_id:
                 continue
             try:
                 other_block = json.loads(raw).get("block") if raw else None
+                # every other accepted group submission in the window counts, whatever its block or task id: this runs
+                # under the admission lock, so every row here arrived earlier (finding 2 (i); task ids are digests,
+                # never an arrival order, door-code)
                 if (
                     type(other_block) is not int
-                    or other_block >= block
                     or exam_cap.epoch_of(other_block) <= low
                 ):
                     continue
@@ -1050,11 +1064,9 @@ class LeanRecipeAdapter(ChallengeAdapter):
                 if view is not None:
                     # read from the open view (no owner lock); a view it does not hold falls through to the old read
                     # (V2: this block is the probing bound, so nothing unread is ever skipped)
-                    if getattr(
-                        view, "challenge_key", None
-                    ) == challenge_key and getattr(view, "state", None) in (
-                        DirectTaskStateV3.QUEUED,
-                        DirectTaskStateV3.RUNNING,
+                    if (
+                        getattr(view, "challenge_key", None) == challenge_key
+                        and getattr(view, "state", None) in pending
                     ):
                         blocks.append(other_block)
                     continue
@@ -1069,7 +1081,7 @@ class LeanRecipeAdapter(ChallengeAdapter):
                 )
             except Exception:  # noqa: BLE001, S112 - unreadable: left out
                 continue
-            if task.state in (DirectTaskStateV3.QUEUED, DirectTaskStateV3.RUNNING):
+            if task.state in pending:
                 blocks.append(other_block)
         return tuple(blocks)
 
@@ -1974,6 +1986,17 @@ class LeanRecipeAdapter(ChallengeAdapter):
                 self.contract_digest, apply=False, operator=True, **ask
             )
             if result != "requeuable":
+                refused(result)
+                return None
+            # a free rebuild and a retry credit are never both given: the receiver's guard (`rebuild_guard`) has the
+            # fee ledger withdraw an unused one in the same step, or refuses the rebuild when the miner already used it
+            guard = self.rebuild_guard
+            result = (
+                None
+                if guard is None
+                else guard(Path(self.ledger.path).parent, task_id.value)
+            )
+            if result is not None:
                 refused(result)
                 return None
             from carbon.research import canonical_bytes

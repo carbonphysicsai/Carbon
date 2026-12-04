@@ -9,6 +9,8 @@ already resubmitted, never anything but FAILED_INFRA, and never a failure of the
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -310,3 +312,43 @@ def test_a_stop_cancel_resubmission_that_fails_is_requeued_at_the_original_place
     assert _requeue(ledger, from_task=resubmit) == "requeued"
     order = ledger.submitted_outcomes(CONTRACT)
     assert order.index(N) < order.index(A)  # the stopped task's place, ahead of A
+
+
+def test_a_rebuild_the_fee_guard_refuses_never_starts(ledger):
+    """A free rebuild and a retry credit are never both given: a credit the miner already used stops the rebuild."""
+    asked = []
+    _queue(ledger)
+    door, provider = _door(ledger), _Provider({A: DirectTaskStateV3.FAILED_INFRA})
+    door.rebuild_guard = lambda root, task: asked.append(task) or "fee_credit_redeemed"
+    assert door._requeue_failed_build(HOTKEYS[0], ResearchTaskId(A), provider) is None
+    assert provider.started == [] and asked == [A]
+    assert N not in ledger.submitted_outcomes(CONTRACT)
+
+
+def test_the_receivers_rebuild_guard_is_the_fee_remedy_check(tmp_path, monkeypatch):
+    from carbon.challenge_validator import direct_intake, submission_fee
+
+    monkeypatch.setattr(
+        submission_fee, "remedy_refusal_for_root", lambda root, task: (root, task)
+    )
+    assert direct_intake._rebuild_guard(tmp_path, A) == (tmp_path, A)
+
+
+def test_no_third_builder_of_the_adapter_can_skip_the_rebuild_guard():
+    """With no guard a rebuild runs unchecked, so every builder is pinned: `DirectRecipeIntake`, which charges and sets
+    it, and the set-batch adapters, which only grade and never rebuild. A new one must decide this first.
+    """
+    root = Path(__file__).resolve().parents[2]
+    built = {}
+    for top in ("carbon", "scripts"):
+        for path in (root / top).rglob("*.py"):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            count = len(re.findall(r"(?<!class )\bLeanRecipeAdapter\(", text))
+            if count:
+                built[path.relative_to(root).as_posix()] = count
+    assert built == {
+        "carbon/challenge_validator/direct_intake.py": 1,
+        "carbon/challenge_validator/direct_receiver.py": 1,
+    }
+    intake = root / "carbon/challenge_validator/direct_intake.py"
+    assert "adapter.rebuild_guard = _rebuild_guard" in intake.read_text("utf-8")

@@ -16,6 +16,9 @@ def test_a_graph_not_staged_says_to_stage_it_first():
     text = supervisor.NEXT_ACTIONS["construction_recipe_graph_workspace_missing"]
     assert "stage" in text.lower() and "submit again" in text
     assert "Nothing was submitted" in text
+    # The same check refuses a practice whose graph files are not in the local workspace (testnet walk, miner-x
+    # 13205 F2): the words say what to do there too, and never that a practice was a submit.
+    assert "For practice, put them in your local workspace" in text
 
 
 def test_the_idempotency_conflict_names_the_field_to_pass():

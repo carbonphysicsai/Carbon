@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from carbon.challenge_kit import version_registry
+from carbon.challenge_kit import standin_rows, version_registry
 from carbon.challenge_registry import (
     exam_build,
     exam_entry,
@@ -80,9 +81,46 @@ def _digest(entry):
     return hashlib.sha256(body.encode()).hexdigest()
 
 
-def test_the_committed_registry_adds_no_entry():
-    assert exam_entry.rows() == {}
-    assert registry.entries() == registry._code_entries()
+#: The committed rows that may carry a ``launch`` block, kept BY HAND (review-c 12724): a launched row is paid by
+#: `build_weight_policy --from-registry`, so a name is added only with the owner's own line. None today.
+LAUNCHED: frozenset = frozenset()
+
+
+def test_only_hand_named_rows_carry_a_launch_block():
+    """Deriving the other pins from the committed file means a new row needs no test edit; this is the one human stop:
+    a committed ``launch`` key that is not named here fails (review-c 12684, 12724).
+    """
+    document = json.loads(
+        Path(exam_registry.__file__).with_name("exam_registry.json").read_bytes()
+    )
+    launched = {k for k, row in document["exams"].items() if "launch" in row}
+    assert launched <= LAUNCHED, sorted(launched - LAUNCHED)
+
+
+def test_the_committed_rows_add_exactly_their_entries():
+    # the entries the rows add are exactly the committed entry rows (read from the file, not the code under test), each
+    # reserved until its exam is published; RB 2.0 (the first, published with its parts file) is one; every code
+    # entry is unchanged
+    rb20 = ("f08-ribbed-bracket", "2.0")
+    document = json.loads(
+        Path(exam_registry.__file__).with_name("exam_registry.json").read_bytes()
+    )
+    committed = {
+        tuple(key.rsplit(" ", 1))
+        for key, row in document["exams"].items()
+        if "entry" in row and not standin_rows.absent(*key.rsplit(" ", 1))
+    }
+    assert rb20 in committed and set(exam_entry.rows()) == committed
+    code = registry._code_entries()
+    entries = registry.entries()
+    assert [e for e in entries if e in code] == list(code)
+    added = {(e.challenge_id, e.version): e for e in entries if e not in code}
+    assert set(added) == committed
+    # RB 2.0 left RESERVED when its parts file was published beside its pool row
+    assert added[rb20].status == registry.IMPLEMENTED
+    for key, entry in added.items():
+        if published_exam.for_version(*key) is None:
+            assert entry.status == registry.RESERVED, key
 
 
 @pytest.mark.parametrize("key", sorted(LIVE))

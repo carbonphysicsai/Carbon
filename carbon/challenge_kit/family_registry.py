@@ -39,6 +39,7 @@ import re
 import sys
 from pathlib import Path
 
+from carbon.challenge_kit import standin_rows
 from carbon.challenge_registry import pinned_module
 
 SCHEMA = "carbon.challenge-kit.family-registry.v1"
@@ -183,7 +184,34 @@ def load(path=None) -> dict:
         or not isinstance(document.get("families"), dict)
     ):
         raise FamilyRefused("the family registry has the wrong schema")
-    return document["families"]
+    return {
+        name: row
+        for name, row in document["families"].items()
+        if not _standin_only(name)
+    }
+
+
+def _standin_only(challenge_id) -> bool:
+    """Whether the family is a testnet stand-in-only one here (`standin_rows.family_absent`): every version the host
+    overlay file registers for it is listed and this is no testnet door. A family with an image version never is.
+    """
+    if not any(name == challenge_id for name, _ in standin_rows.STANDIN_ROWS):
+        return False  # read nothing more for an unlisted family
+    from . import version_overlay
+
+    try:
+        rows = json.loads(Path(version_overlay.OVERLAY_PATH).read_bytes())["versions"]
+        versions = [
+            key.partition(" ")[2]
+            for key in rows
+            if key.partition(" ")[0] == challenge_id
+        ]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        # the overlay's own reader refuses it; the family row stays as written
+        return False
+    return not _builtin(challenge_id) and standin_rows.family_absent(
+        challenge_id, versions
+    )
 
 
 def install(path=None) -> dict:

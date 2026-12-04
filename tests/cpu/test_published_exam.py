@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 
 import pytest
+import registry_rows
 
 from carbon import challenge_registry as challenges
 from carbon.challenge_registry import published_exam as pe
@@ -94,7 +95,16 @@ def test_the_four_launch_versions_serve_a_block_and_others_serve_none():
             *overlay_pool,
         ]
     )
-    assert pe.served() == sorted([*SERVED, *pe._POOL_VERSIONS])
+    # RB 2.0 is accuracy-only: its block is written from its constants and parts file, both registered. Motor 1.9 is a
+    # pool version with no block until its parts file and pool values are registered: it alone, by name
+    unpublished = pe._POOL_VERSIONS - set(pe.served())
+    # a row-served path C stand-in-only pool version off testnet (v2 16798) publishes nothing either
+    absent = {key for key in pe._POOL_VERSIONS if not registry_rows.served_version(key)}
+    # on an explicitly testnet door Motor 1.9's stand-in exam row publishes it from the registry
+    # (kits/motor_1_9/published_exam.json), so there it is served
+    motor_19 = {("electric-motor-magnetics", "1.9")} - pe.FROM_REGISTRY
+    assert unpublished == motor_19 | absent
+    assert pe.served() == sorted([*SERVED, *(pe._POOL_VERSIONS - unpublished)])
     for key in SERVED:
         assert _block(key)["schema"] == pe.SCHEMA
         assert _block(key)["scope"].startswith(key[0])

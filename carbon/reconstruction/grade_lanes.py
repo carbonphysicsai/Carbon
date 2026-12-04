@@ -9,7 +9,9 @@ lanes instead, so two rounds run at once on separate cores. Nothing else changes
 EVERY lane for each round, which is today's single host lock, so it never runs next to anyone:
 
 1. `REGISTRY` has the row ``"<challenge> <version>": {"lanes": 2}`` (a values-only path; no file, no row, any other
-   value = one lane);
+   value = one lane); a row may also name ``"networks"`` (`ROW_NETWORKS`), and then only a door bound to one of them
+   (its ``CARBON_CHAIN_NETWORK``) reads it: any other door, mainnet included, gets one lane (owner
+   N-EXAM-PROOF-CONCURRENT-GPUYARD, 29 Nov 2026: two lanes for the testnet N-exam proof only);
 2. the host's execution record (`host_execution.HostExecutionRecord`, schema v2) lists at least two lane cpusets,
    pairwise disjoint and of one size;
 3. no core shares an SMT sibling with a core of another lane (the kernel's ``thread_siblings_list``; F1). A sibling list
@@ -48,6 +50,9 @@ REGISTRY = (
 SCHEMA = "carbon.exam.grade-lanes.v1"
 #: The most lanes a values row may ask for (the owner's pick: two).
 MAX_LANES = 2
+#: The chain networks a values row may name in ``"networks"`` (`carbon.chain.models`): a row naming some applies only to
+#: a door bound to one of them.
+ROW_NETWORKS = ("testnet", "finney", "localnet")
 #: The most REMOTE lanes (`carbon.reconstruction.remote_lane`) a values row may ask for, beside the local ones: lane
 #: indices ``MAX_LANES`` onwards. A one-lane round holds them too (`ALL_LANES`), so it never runs beside a remote round.
 #: Two remote boxes x 4 lanes (owner's FSN1 + HEL1 acceptance, 16 Nov 2026; CV-Motor L12464): operational, not science.
@@ -76,15 +81,35 @@ def _log(event, **fields):
         log(event, **fields)
 
 
+def _bound_network():
+    """The chain network this door process is bound to: ``CARBON_CHAIN_NETWORK``, testnet when unset or empty (the
+    same rule as `carbon.chain.models.CARBON_NETWORK`, read here so this module imports nothing new).
+    """
+    return os.environ.get("CARBON_CHAIN_NETWORK") or "testnet"
+
+
 def _row(challenge_id, version, path):
     """The well-formed values row of ``"<challenge_id> <version>"`` (``{"lanes": n}``, optionally with
-    ``"remote_lanes": m``), or None."""
+    ``"remote_lanes": m`` and ``"networks": [...]``) that applies to this door, or None. A row naming networks applies
+    only to a door bound to one of them; a malformed list is no row (one lane)."""
     document = json.loads(Path(REGISTRY if path is None else path).read_bytes())
     if type(document) is not dict or document.get("schema") != SCHEMA:
         return None
     row = (document.get("rows") or {}).get(f"{challenge_id} {version}")
-    if type(row) is not dict or set(row) not in ({"lanes"}, {"lanes", "remote_lanes"}):
+    if type(row) is not dict:
         return None
+    if set(row) - {"networks"} not in ({"lanes"}, {"lanes", "remote_lanes"}):
+        return None
+    if "networks" in row:
+        networks = row["networks"]
+        if (
+            type(networks) is not list
+            or not networks
+            or len(set(networks)) != len(networks)
+            or any(network not in ROW_NETWORKS for network in networks)
+            or _bound_network() not in networks
+        ):
+            return None
     lanes = row["lanes"]
     if type(lanes) is not int or not 1 <= lanes <= MAX_LANES:
         return None

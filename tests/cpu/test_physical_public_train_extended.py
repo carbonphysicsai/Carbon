@@ -118,6 +118,8 @@ def test_every_registered_motor_and_cooling_version_loads_the_same_train_as_befo
             entry = version_registry.entry(challenge, version)
             if entry.train in ppt.EXTENDED or entry.train in ppt.FRESH_LAMBDA:
                 continue  # a 1.8 version serves its OWN frozen TRAIN (tested below)
+            if (challenge, version) == (MOTOR, "1.9"):
+                continue  # 1.9 serves its own 241-wide TRAIN (tested in test_motor19_public_train)
             got = ppt.load_public_train(challenge, entry.version)["train"]
             if entry.train == version_registry.COOLING_TRAIN_ENCODED:
                 assert got == ppt._load_encoded(challenge)["train"]

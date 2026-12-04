@@ -1453,7 +1453,8 @@ def test_a_host_fault_stays_carbons(tmp_path, monkeypatch):
     with pytest.raises(retention.RetentionUnavailable) as caught:
         run()
     assert not isinstance(caught.value, retention.CandidateWallLimitReached)
-    assert str(caught.value) == "subset_repeat_incomplete"
+    # owner FIX-CARBON-SIDE-HARD-STOPS: no candidate program failure in the cause chain, so Carbon's `_infra` code
+    assert str(caught.value) == "subset_repeat_incomplete_infra"
 
 
 @pytest.mark.parametrize(

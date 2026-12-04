@@ -96,6 +96,11 @@ def main(argv=None):
             document.get("challenge_id"),
             document.get("challenge_version"),
         )
+        alone = king_card.accuracy_alone(
+            registration,
+            document.get("challenge_id"),
+            document.get("challenge_version"),
+        )
         lane_classes, lanes = {}, {}
         for item in args.lane_class:
             lane, sep, path = item.partition("=")
@@ -124,6 +129,7 @@ def main(argv=None):
             public_outputs=outputs,
             public_classes=classes,
             lane_classes=lane_classes,
+            accuracy_alone=alone,
         )
         receipt = king_card.receipt(
             card,

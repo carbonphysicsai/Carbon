@@ -382,3 +382,148 @@ def test_infer_state_refuses_the_stage_without_its_program_or_with_a_measured_qu
         worker._infer_state(
             ledger, **common, program=sct.program(INFER_PROGRAM), measure_query=True
         )
+
+
+def _trust_single_call_runner(calls, *, sigma_rows=None, k=2):
+    """A stand-in for the C-03 run of a SELF-TRUST candidate's single-call stage: it answers only the sampled rows
+    (`SAMPLE`), splits off `k` trust columns per answered row into sigma.json, and names both in its receipt, as the
+    trust program composed with the single-call program writes them. Nothing is executed.
+    """
+
+    def run(ledger, *, owner, identity, source, files, output_validator, **kwargs):
+        control = json.loads(files["control.json"])
+        block = control["single_call"]
+        rows = len(block["indices"]) if sigma_rows is None else sigma_rows
+        width = control["expected_output_shape"][1:]
+        predictions = canonical(
+            [np.zeros(width, dtype=np.float32).tolist()] * len(block["indices"])
+        )
+        sigma = canonical([[0.25] * k] * rows)
+        receipt = {
+            "schema": sct.SCHEMA,
+            "recipe_digest": control["recipe_digest"],
+            "state_digest": control["state_digest"],
+            "inputs_digest": control["inputs_digest"],
+            "predictions_digest": _digest(predictions),
+            "sigma_digest": _digest(sigma),
+            "trust_outputs": k,
+            "single_call": {
+                "scope": sct.SCOPE,
+                "indices": block["indices"],
+                "warmup_digest": block["warmup_digest"],
+                "call_s": [0.01] * sct.SAMPLE,
+            },
+        }
+        snapshot = ledger.root / f"op-{len(calls)}" / "snapshot"
+        snapshot.mkdir(parents=True)
+        written = {
+            "predictions.json": predictions,
+            "receipt.json": canonical(receipt),
+            "sigma.json": sigma,
+        }
+        for name, raw in written.items():
+            (snapshot / name).write_bytes(raw)
+        calls.append(control)
+        return {
+            "operation": f"op-{len(calls) - 1}",
+            "files": {name: _digest(raw) for name, raw in written.items()},
+        }
+
+    return run
+
+
+def _trust_counts():
+    """Every trust count k to run below, read from the registry (Lead 28 Nov: every walk trust bug checked on each
+    trust version): each served trust version's (RB 2.0, by its build row) and each code trust training registration's
+    sigma floor length (Motor 1.9: 5, registered whether or not this base serves it; review-c 28 Nov).
+    """
+    from carbon.development_session import physical_graph_adapter_v2 as v2
+    from carbon.development_session import physical_graph_trust_registry as registry
+
+    served = {spec.trust_outputs for spec in v2.SPECS.values() if spec.trust_outputs}
+    registered = {
+        len(entry["sigma_floor"])
+        for entry in registry.REGISTRATIONS.values()
+        if type(entry.get("sigma_floor")) is tuple
+    }
+    return sorted(served | registered)
+
+
+@posix
+@pytest.mark.parametrize("k", _trust_counts())
+def test_a_trust_candidates_single_call_stage_has_one_trust_row_per_timed_call(
+    built, tmp_path, k
+):
+    """Walk 1 submit 2 (28 Nov 2026): the stage answers the 20 sampled rows of a larger graded query, and the host
+    compared the trust rows with every graded row, so every self-trust grade failed single_call_stage_incomplete.
+    """
+    common = {
+        "owner": "o",
+        "identity": "i",
+        "inference_image": None,
+        "recipe": built.recipe,
+        "binding": built.binding,
+        "state": built.state,
+        "state_digest": _digest(built.state),
+        "inputs": built.rows,
+        "expected_output_shape": (sct.SAMPLE, *built.rows.shape[1:]),
+        "allowlist_bytes": built.material["allowlist_bytes"],
+        "expected_output_dtype": "float32",
+        "input_name": "inputs/forcing",
+        "program": sct.program(INFER_PROGRAM),
+        "single_call": {"indices": list(range(2, 22)), "warmup": built.warmup},
+        "trust_outputs": k,
+    }
+    # the regression needs a graded query larger than the sample
+    assert len(built.rows) != sct.SAMPLE
+    calls = []
+    result = worker._infer_state(
+        SimpleNamespace(root=tmp_path / "ok"),
+        runner=_trust_single_call_runner(calls, k=k),
+        **common,
+    )
+    assert calls[0]["trust_outputs"] == k
+    assert result.receipt["trust_outputs"] == k
+    assert len(result.receipt["single_call"]["call_s"]) == sct.SAMPLE
+    # a trust file with one row per graded row (not per timed call) still refuses
+    with pytest.raises(ValueError, match="bundle inference output identity differs"):
+        worker._infer_state(
+            SimpleNamespace(root=tmp_path / "bank"),
+            runner=_trust_single_call_runner([], sigma_rows=len(built.rows), k=k),
+            **common,
+        )
+
+
+def test_a_timed_answer_matches_within_a_last_bit_tolerance_only():
+    """D19 G7 (Lead): rel 1e-6, abs 0. A last-bit difference passes; a real move, a NaN, a different length fails."""
+    graded = [[3.0, 100.0], [7.0, -2.0]]
+    indices = [0, 1]
+    near = [[3.0 * (1 + 5e-7), 100.0], [7.0, -2.0 * (1 - 5e-7)]]
+    assert sct.outputs_match_graded(near, graded, indices)
+    far = [[3.0 * (1 + 5e-6), 100.0], [7.0, -2.0]]
+    assert not sct.outputs_match_graded(far, graded, indices)
+    nan = [[3.0, float("nan")], [7.0, -2.0]]
+    assert not sct.outputs_match_graded(nan, graded, indices)
+    assert not sct.outputs_match_graded([[3.0], [7.0, -2.0]], graded, indices)
+    # abs 0: a graded zero is matched only by zero
+    assert not sct.outputs_match_graded([[1e-12]], [[0.0]], [0])
+    assert sct.outputs_match_graded([[0.0]], [[0.0]], [0])
+
+
+def test_one_huge_answer_on_another_row_never_widens_the_speed_match_at_the_real_motor_1_9_shape():
+    """review-c 3 Dec 2026: the tolerance is per value (1e-6 x max(|timed|, |graded|), abs 0), never scaled by another
+    answer, so a 1e12 answer elsewhere in the 1059 x 246 graded query cannot let a 1e-3 relative move pass.
+    """
+    import random
+
+    rows, width = 1059, 246
+    rng = random.Random(19)
+    graded = [[rng.uniform(1.0, 50.0) for _ in range(width)] for _ in range(rows)]
+    graded[900][7] = 1e12
+    indices = [5, 400, 1058]
+    timed = [list(graded[i]) for i in indices]
+    assert sct.outputs_match_graded(timed, graded, indices)
+    timed[0][7] = graded[5][7] * (1 + 5e-7)
+    assert sct.outputs_match_graded(timed, graded, indices)
+    timed[0][7] = graded[5][7] * (1 + 1e-3)
+    assert not sct.outputs_match_graded(timed, graded, indices)

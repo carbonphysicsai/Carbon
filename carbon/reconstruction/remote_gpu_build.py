@@ -136,6 +136,9 @@ DOWN_SECONDS = 600
 DOWN_AFTER_LOSSES = 2
 #: The graph route's first-build shadow op: ``<task>~shadow``, on a proven box other than the new one.
 SHADOW_SUFFIX = "~shadow"
+#: The ONE evidence re-run of a GPU build failure (owner GPU-FAILURE-EVIDENCE-RERUN, 30 Nov 2026): ``<task>~gpu1``, the
+#: old repeat probe's name, always on a healthy box (`_healthy_only`).
+EVIDENCE_SUFFIX = "~gpu1"
 #: The values rows: ``{"schema", "rows": {"<challenge> <version>": {"device_kind": str, "slots"?: int}}}``.
 VALUES = (
     Path(__file__).resolve().parents[2]
@@ -174,6 +177,8 @@ def set_healthy_only(predicate):
 
 
 def _healthy_only(identity):
+    if type(identity) is str and identity.endswith(EVIDENCE_SUFFIX):
+        return True  # the evidence re-run is asked only of a healthy box
     if _HEALTHY_ONLY is None:
         return False
     try:
@@ -339,6 +344,8 @@ _OFFERED: ContextVar[_Offer | None] = ContextVar(
 _OP: ContextVar[OpBinding | None] = ContextVar(
     "carbon_remote_gpu_build_op", default=None
 )
+#: Whether the running op holds its box ALONE (`_solo`: the evidence re-run, every slot of an idle box taken).
+_SOLO: ContextVar[bool] = ContextVar("carbon_remote_gpu_build_solo", default=False)
 #: Inside `shadowing`: the new box a shadow op must NOT run on (it runs on a proven box).
 _SHADOW_OF: ContextVar[str | None] = ContextVar(
     "carbon_remote_gpu_build_shadow_of", default=None
@@ -1464,12 +1471,14 @@ def op(
                 deadline=deadline,
             )
         token = _OP.set(binding)
+        solo = _SOLO.set(_solo(identity))
         try:
             yield binding
         except RemoteLaneDown as error:
             _note_loss(binding, error)
             raise
         finally:
+            _SOLO.reset(solo)
             _OP.reset(token)
 
 
@@ -1506,9 +1515,46 @@ def _note_loss(binding, error):
         note_loss(binding.lane, diagnostic)
 
 
+def _solo(identity):
+    """Whether the op takes a box ALONE: the evidence re-run (`EVIDENCE_SUFFIX`, owner GPU-FAILURE-EVIDENCE-RERUN), so
+    no neighbour shares its GPU and a failure it repeats is its own (door-code 16642).
+    """
+    return type(identity) is str and identity.endswith(EVIDENCE_SUFFIX)
+
+
+def _try_lane_solo(offer, lane, *, held):
+    """EVERY slot of an idle ``lane`` for one op (each slot lock held for the op's life, so no other build starts beside
+    it), or None when any slot is busy or a lost controller's record sits in one."""
+    inner = ExitStack()
+    try:
+        for slot in range(lane.slots):
+            directory = Path(lane.lane_dir) / f"slot-{slot}"
+            fd = _open(directory / "slot.lock")
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                os.close(fd)
+                inner.close()
+                return None
+            inner.callback(_unlock, fd)
+            if (directory / "active-allocation.json").exists():
+                inner.close()
+                return None
+        if not _admit(offer, lane):
+            inner.close()
+            return None
+        _ensure_box_files(lane)
+    except BaseException:
+        inner.close()
+        raise
+    held.enter_context(inner)
+    return OpBinding(lane, 0)
+
+
 def _take(offer, identity, *, held, check, pause, poll, deadline):
     shadow = type(identity) is str and identity.endswith(SHADOW_SUFFIX)
     healthy = not shadow and _healthy_only(identity)
+    solo = not shadow and _solo(identity)
     while True:
         lanes = _candidates(offer, shadow=shadow)
         if not lanes:
@@ -1519,11 +1565,21 @@ def _take(offer, identity, *, held, check, pause, poll, deadline):
             )
         order = sorted(lanes, key=lambda lane: (-_free_slots(lane), lane.spec.name))
         for lane in order:
+            if solo:
+                binding = _try_lane_solo(offer, lane, held=held)
+                if binding is not None:
+                    return binding
+                continue  # the evidence re-run waits for an idle box
             if healthy and _live_count(lane) >= HEALTHY_MAX_LIVE:
                 continue  # a rebuild waits for a box with fewer builds running (owner G-LEAD-10)
             binding = _try_lane(offer, lane, held=held, shadow=shadow)
             if binding is not None:
                 return binding
+        if solo:
+            # the evidence re-run waits ONE bound for an idle box (door-code 16647): a busy box may never idle, and
+            # expiry is no evidence, so the task stays Carbon's (FAILED_INFRA)
+            _wait(check, deadline, pause, poll, b"remote_gpu_build_no_idle_box")
+            continue
         if healthy and any(_live_ops(lane) for lane in lanes):
             # waiting for a healthy box is progress, never Carbon's failure: the bound is for slots no live op holds
             deadline = max(deadline, time.monotonic() + SLOT_WAIT_SECONDS)
@@ -2662,13 +2718,25 @@ def wall_stop_observable(observation, *, box_seconds=None, needed=None):
     return type(age) is float and math.isfinite(age) and age >= needed
 
 
+def shared_now(binding=None):
+    """Whether another build runs on the running op's GPU NOW (a slot of its box held besides its own), read at the
+    failure (door-code 16642: never the slot count). An op holding its box alone (`_solo`) shares nothing.
+    """
+    if _SOLO.get():
+        return False
+    binding = _current() if binding is None else binding
+    return binding is not None and _live_count(binding.lane) > 1
+
+
 def shared_memory_exhausted(error, markers, binding=None):
     """Whether ``error`` of the running op is device memory exhaustion (one of ``markers`` in its diagnostic) on a box
-    whose GPU more than one build shares: Carbon's (`RemoteLaneDown`), so a build that ran out of memory beside a
-    neighbour is never the miner's.
+    whose GPU another build shares NOW: Carbon's (`RemoteLaneDown`), so a build that ran out of memory beside a
+    neighbour is never the miner's. "Shares" is read from the live slot count at the failure (`shared_now`), never the
+    box's configured slot count (external fee review v2 B: on a multi-slot box with no neighbour running, a build's
+    own device memory exhaustion is its own, so it cannot mint Carbon's evidence by exhausting the GPU alone).
     """
     binding = _current() if binding is None else binding
-    if binding is None or binding.lane.slots == 1 or isinstance(error, RemoteLaneDown):
+    if binding is None or isinstance(error, RemoteLaneDown) or not shared_now(binding):
         return False
     diagnostic = getattr(error, "private_diagnostic", b"")
     return type(diagnostic) is bytes and any(marker in diagnostic for marker in markers)
@@ -2696,6 +2764,7 @@ __all__ = [
     "DEFAULT_SLOTS",
     "DOWN_AFTER_LOSSES",
     "DOWN_SECONDS",
+    "EVIDENCE_SUFFIX",
     "MAX_LANES",
     "MAX_SLOTS",
     "RECORD",
@@ -2756,6 +2825,7 @@ __all__ = [
     "request_fields",
     "retyped",
     "shadowing",
+    "shared_now",
     "slot_environment",
     "slot_fraction",
     "spawn_watchdog",

@@ -5,6 +5,36 @@
     "electric-motor-magnetics 1.8": {
       "margin": 0.0129,
       "score": "A"
+    },
+    "electric-motor-magnetics 1.9": {
+      "confirmation": {
+        "first_crown": "open_rule_only",
+        "number": "A",
+        "tie": "confirms"
+      },
+      "baseline_floor": 0.061301020473422334,
+      "margin": 0.0086,
+      "records": "all"
+    },
+    "f08-ribbed-bracket 2.0": {
+      "confirmation": {
+        "first_crown": "open_rule_only",
+        "number": "A",
+        "tie": "confirms"
+      },
+      "baseline_floor": 0.3249302801495816,
+      "margin": 0.0086,
+      "records": "all"
+    },
+    "ai-chip-cooling 1.0": {
+      "confirmation": {
+        "first_crown": "open_rule_only",
+        "number": "A",
+        "tie": "confirms"
+      },
+      "baseline_floor": 0.44115310169968386,
+      "margin": 0.0086,
+      "records": "all"
     }
   }
 }

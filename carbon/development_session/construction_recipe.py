@@ -265,7 +265,12 @@ def bind_recipe(
     is accepted only for a version whose registered Spec offers a trust interface (``offers_self_trust`` None = read it from
     the registry, so every bind site, intake, build and regrade, decides the same way with no site change); otherwise it
     is refused with the output-block refusal it always was for a digest that is not the version's. An explicit value is
-    for a caller that already knows; only ``True`` offers."""
+    for a caller that already knows; only ``True`` offers.
+
+    A version that offers a trust interface REQUIRES it (owner TRUST-REQUIRED-3EXAMS, 26 Nov 2026: one confidence value
+    per scored output from every submission, collected, never scored): a recipe that does not declare self-trust for
+    such a version is refused (``construction_recipe_trust_required``). No version offered one before that line, so no
+    recipe bound before it moves."""
     recipe = ConstructionRecipe.from_dict(value)
     offers = (
         _version_offers_self_trust(challenge_id, challenge_version)
@@ -274,6 +279,8 @@ def bind_recipe(
     )
     if recipe.declares_self_trust and not offers:
         raise RecipeRefused("construction_recipe_output_invalid")
+    if offers and not recipe.declares_self_trust:
+        raise RecipeRefused("construction_recipe_trust_required")
     if recipe.declares_self_trust and not _uses_held_out_rows(recipe):
         raise RecipeRefused("construction_recipe_trust_needs_held_out_rows")
     declared = recipe.to_dict()["challenge"]

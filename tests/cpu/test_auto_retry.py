@@ -747,3 +747,27 @@ def test_the_miner_sees_only_the_existing_failed_infra_form_for_it():
     )
     assert DirectRecipeIntake._failure_class_row(intake, A) is None
     assert DirectRecipeIntake._grade_state(intake, HOTKEY, A) is None
+
+
+def test_relation_refusal_retry_rules():
+    """D19 X2 (Lead, model-eval 19224): the all-collapse refusal repeats under the fixed plan seed, so it is given back
+    (credited) with no automatic retry; X1: a relation-pass wall stop is Carbon's and keeps its one free retry.
+    """
+    assert not auto_retry.retryable("relation_gate_refused_rows_collapse_in_dtype")
+    assert auto_retry.retryable("relation_gate_wall_stop")
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "inference_pair_incomplete_infra",
+        "subset_repeat_incomplete_infra",
+        "menu_rowcheck_incomplete_infra",
+    ],
+)
+def test_a_carbon_side_incomplete_run_is_per_task_and_retried(code):
+    """Owner FIX-CARBON-SIDE-HARD-STOPS (review-c 4 Dec): a killed repeat-pair, subset-repeat or row-check run is one
+    task's Carbon failure: retried, never a version-wide gap that keeps the task PENDING and makes the door wait (the
+    row-check code starts with the version-wide ``menu_`` prefix)."""
+    assert auto_retry.version_wide(code) is False
+    assert auto_retry.retryable(code) is True

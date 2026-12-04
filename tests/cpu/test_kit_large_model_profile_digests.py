@@ -12,6 +12,7 @@ digests is test_published_policy_is_enforced."""
 
 import pytest
 import rc43_surfaces
+import registry_rows
 
 from carbon.battery import construction_bundle_material as battery_material
 from carbon.challenge_kit import physical_material, served_versions, version_overlay
@@ -138,34 +139,48 @@ def test_every_other_version_keeps_its_bytes(monkeypatch):
     assert current == {key: _digest(*key) for key in current}
 
 
-@pytest.mark.parametrize("key", sorted(NEW_REGISTRATIONS))
+@pytest.mark.parametrize(
+    "key", sorted(k for k in NEW_REGISTRATIONS if registry_rows.served_version(k))
+)
 def test_new_registrations_publish_and_enforce_their_current_profile(key, monkeypatch):
     before = NEW_REGISTRATIONS[key]
     assert registry.VERSIONS[key].predecessor == before
     material = physical_material.bundle_material(*key)
-    predecessor = physical_material.bundle_material(key[0], before)
-    if registry.entry(*key).train == registry.entry(key[0], before).train:
-        assert material["train"] == predecessor["train"]
-    else:
-        # a version with its OWN frozen TRAIN (Motor / Cooling 1.8) serves exactly that pinned artifact
+    limits = material["construction_limits_document"]
+    if before is None:
+        # a FIRST version (a new family registered by data) has no predecessor to keep: it serves exactly its own
+        # pinned TRAIN, and its resource policy is held below by the enforcement check alone
         from carbon.challenge_kit import physical_public_train
 
         assert (
             material["train"] == physical_public_train.load_public_train(*key)["train"]
         )
-    assert material["allowlist_bytes"] == predecessor["allowlist_bytes"]
-    limits = material["construction_limits_document"]
-    # the predecessor's policy, except a version's own owner-set whole-task wall (Motor 1.8: `task_wall_overrides`)
-    from carbon.challenge_kit import task_wall_overrides
+    else:
+        predecessor = physical_material.bundle_material(key[0], before)
+        if registry.entry(*key).train == registry.entry(key[0], before).train:
+            assert material["train"] == predecessor["train"]
+        else:
+            # a version with its OWN frozen TRAIN (Motor / Cooling 1.8) serves exactly that pinned artifact
+            from carbon.challenge_kit import physical_public_train
 
-    expected = dict(
-        predecessor["construction_limits_document"]["reconstruction_resource_policy"]
-    )
-    if key in task_wall_overrides.OVERRIDES:
-        expected["total_reconstruction_wall_seconds_max"] = (
-            task_wall_overrides.OVERRIDES[key]
+            assert (
+                material["train"]
+                == physical_public_train.load_public_train(*key)["train"]
+            )
+        assert material["allowlist_bytes"] == predecessor["allowlist_bytes"]
+        # the predecessor's policy, except a version's own owner-set whole-task wall (Motor 1.8: `task_wall_overrides`)
+        from carbon.challenge_kit import task_wall_overrides
+
+        expected = dict(
+            predecessor["construction_limits_document"][
+                "reconstruction_resource_policy"
+            ]
         )
-    assert limits["reconstruction_resource_policy"] == expected
+        if key in task_wall_overrides.OVERRIDES:
+            expected["total_reconstruction_wall_seconds_max"] = (
+                task_wall_overrides.OVERRIDES[key]
+            )
+        assert limits["reconstruction_resource_policy"] == expected
     kit = material["construction_kit"]
     binding = {
         "challenge_id": key[0],

@@ -253,6 +253,8 @@ def _mining_versions(text, marker):
         "Ribbed Bracket": F08,
         "Burst Thermal": F02,
         "Battery": version_registry.BATTERY,
+        # lowercase "cooling": the "Cooling" name above is case sensitive, so the two never match each other
+        "AI chip cooling": "ai-chip-cooling",
     }
     for name, challenge in names.items():
         for match in re.finditer(
@@ -282,6 +284,15 @@ def _reachable(key):
         registry.describe(*key)
     except (registry.ChallengeNotImplemented, registry.UnsupportedVersion):
         return False
+    except registry.UnknownChallenge:
+        # only a synthetic test family is refused to miners as an unregistered id (Lead 14054); any other unknown
+        # version is a fault, never "unreachable"; a path C stand-in-only version off testnet is not served (v2 16798)
+        import registry_rows
+
+        unreachable = registry_rows.synthetic_versions()
+        if key in unreachable or not registry_rows.served_version(key):
+            return False
+        raise
     return True
 
 
@@ -313,7 +324,15 @@ def test_t9_the_mining_guide_lists_exactly_the_large_resource_versions():
         for key in version_registry.VERSIONS
         if served_versions.worker_resources(*key) is not None and _reachable(key)
     }
-    assert _mining_versions(text, "**Rebuild resources.**") == large
+    # a synthetic row family is never named to miners: the guide lists every other one
+    import registry_rows
+
+    synthetic = registry_rows.synthetic_versions()
+    # nor a path C testnet stand-in-only version (the public guide is no testnet door; v2 16798)
+    from carbon.challenge_kit import standin_rows
+
+    hidden = synthetic | set(standin_rows.STANDIN_ROWS)
+    assert _mining_versions(text, "**Rebuild resources.**") == large - hidden
     line = next(r for r in text.splitlines() if "**Rebuild resources.**" in r)
     resources = model.LARGE_MODEL_RESOURCES
     assert (
@@ -326,7 +345,8 @@ def test_t9_the_mining_guide_lists_exactly_the_large_resource_versions():
         for key, entry in version_registry.VERSIONS.items()
         if entry.rebuild_wall_seconds is not None and _reachable(key)
     }
-    assert _mining_versions(text, "**Build time limit.**") == walled
+    assert _mining_versions(text, "**Build time limit.**") == walled - hidden
+    assert not any(challenge in text for challenge, _version in synthetic)
 
 
 # --- T10 ------------------------------------------------------------------------------------

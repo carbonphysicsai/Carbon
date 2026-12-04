@@ -10,12 +10,25 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from typing import Literal
 
 from carbon.development_session.construction_recipe import SCHEMA as RECIPE_SCHEMA
 
 SCHEMA = "carbon.served-construction-recipe-contract.v1"
+#: The evidence label of every named scope.
+_LABELS = {
+    "PUBLIC_SYNTHETIC_DEVELOPMENT_ONLY": "DEVELOPMENT_PUBLIC_SYNTHETIC",
+    "PUBLIC_BATTERY_DEVELOPMENT_ONLY": "DEVELOPMENT_PUBLIC_BATTERY",
+    "PUBLIC_PHYSICAL_DEVELOPMENT_ONLY": "DEVELOPMENT_PUBLIC_PHYSICAL",
+    "PUBLIC_F08_DEVELOPMENT_ONLY": "DEVELOPMENT_PUBLIC_PHYSICAL",
+    "PUBLIC_F02_DEVELOPMENT_ONLY": "DEVELOPMENT_PUBLIC_PHYSICAL",
+}
+#: A physics family registered by data names its own public development scope in its facts, in this form (the data
+#: family build's own check, `data_family_build`); its evidence is public physical development material, as F08's and
+#: F02's (miner-ux 8682 J2; release 9318: a new family's door start refused its scope). Anything else stays refused.
+_FAMILY_SCOPE = re.compile(r"PUBLIC_[A-Z0-9_]+_DEVELOPMENT_ONLY")
 
 
 @dataclass(frozen=True)
@@ -37,17 +50,11 @@ class ServedRecipeContract:
 
     @property
     def evidence_label(self) -> str:
-        labels = {
-            "PUBLIC_SYNTHETIC_DEVELOPMENT_ONLY": "DEVELOPMENT_PUBLIC_SYNTHETIC",
-            "PUBLIC_BATTERY_DEVELOPMENT_ONLY": "DEVELOPMENT_PUBLIC_BATTERY",
-            "PUBLIC_PHYSICAL_DEVELOPMENT_ONLY": "DEVELOPMENT_PUBLIC_PHYSICAL",
-            "PUBLIC_F08_DEVELOPMENT_ONLY": "DEVELOPMENT_PUBLIC_PHYSICAL",
-            "PUBLIC_F02_DEVELOPMENT_ONLY": "DEVELOPMENT_PUBLIC_PHYSICAL",
-        }
-        try:
-            return labels[self.scope]
-        except KeyError:
-            raise ValueError("served recipe scope is unregistered") from None
+        if self.scope in _LABELS:
+            return _LABELS[self.scope]
+        if type(self.scope) is str and _FAMILY_SCOPE.fullmatch(self.scope):
+            return "DEVELOPMENT_PUBLIC_PHYSICAL"
+        raise ValueError("served recipe scope is unregistered")
 
     @property
     def document(self) -> dict:

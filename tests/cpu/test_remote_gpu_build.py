@@ -219,7 +219,7 @@ def test_no_record_and_no_row_is_no_lane(host):
 
 
 def test_the_checked_in_values_file_names_motor_and_cooling_1_8_on_the_a100():
-    """Lead, 16 Nov (for V2's read): Motor 1.8 builds on the Lambda A100 40GB, 4 shared slots to start; Cooling 1.8
+    """Lead, 16 Nov (for V2's read): Motor 1.8 builds on the A100 40GB, 4 shared slots to start; Cooling 1.8
     (C5g, 20 Nov) on the same class and shape. A door uses it only with the operator's boxes directory (or a local slot
     lane) installed."""
     document = json.loads(remote_gpu_build.VALUES.read_bytes())
@@ -227,7 +227,23 @@ def test_the_checked_in_values_file_names_motor_and_cooling_1_8_on_the_a100():
     assert set(document["rows"]) == {
         "electric-motor-magnetics 1.8",
         "chip-cold-plate 1.8",
+        "electric-motor-magnetics 1.9",
+        "f08-ribbed-bracket 2.0",
+        "ai-chip-cooling 1.0",
     }
+    # owner G-LEAD-59 / 60 (23 Nov 2026, OWNER-A6000-48GB-BUILD-CLASS-01): Motor 1.9 and RB 2.0 open on the Lambda RTX
+    # A6000 48 GB VM (class record 54446e4a), 2 shared slots at the first admission (3 once MemTotal >= 56 GiB);
+    # owner ALL-NEW-CHALLENGES-A6000-BUILDS (29 Nov 2026): ai-chip-cooling 1.0 on the same class and shape
+    for challenge, version in (
+        ("electric-motor-magnetics", "1.9"),
+        ("f08-ribbed-bracket", "2.0"),
+        ("ai-chip-cooling", "1.0"),
+    ):
+        assert remote_gpu_build.values_row(challenge, version) == {
+            "device_kind": "NVIDIA RTX A6000",
+            "slots": 2,
+            "memory": "shared",
+        }
     # Lead pick (A), 20 Nov 2026 (owner's line replacing C8 / G19): 4 shared slots per box, same per-slot envelope
     assert remote_gpu_build.values_row("electric-motor-magnetics", "1.8") == {
         "device_kind": "NVIDIA A100-SXM4-40GB",
@@ -1608,14 +1624,28 @@ def test_a_device_oom_on_a_shared_gpu_is_carbons_not_a_cpu_rebuild(host, monkeyp
 
     monkeypatch.setattr(research_carrier, "_run_supervised", failing)
     monkeypatch.setattr(remote_gpu_build, "healthy", lambda binding=None: True)
-    with remote_gpu_build.offered(shared), pytest.raises(RemoteLaneDown):
+
+    def run():
+        research_carrier._run(
+            None, identity=BUILD, accelerator="VALIDATOR_OWN_GPU", provenance="X"
+        )
+
+    # a neighbour build actually running on the GPU: the exhaustion is Carbon's
+    with remote_gpu_build.offered(shared), _op(), pytest.raises(RemoteLaneDown):
+        run()
+    # external fee review v2 B: the box has 4 slots but no neighbour runs, so the exhaustion is its own (the live count,
+    # never the configured slots, says "shared")
+    with remote_gpu_build.offered(shared), pytest.raises(WorkerFailure) as alone:
+        run()
+    assert type(alone.value) is WorkerFailure
+    # the solo evidence re-run holds every slot: never shared, its own
+    with remote_gpu_build.offered(shared), pytest.raises(WorkerFailure) as solo:
         research_carrier._run(
             None, identity="t~gpu1", accelerator="VALIDATOR_OWN_GPU", provenance="X"
         )
+    assert type(solo.value) is WorkerFailure
     with remote_gpu_build.offered(one), pytest.raises(WorkerFailure) as raised:
-        research_carrier._run(
-            None, identity="t~gpu1", accelerator="VALIDATOR_OWN_GPU", provenance="X"
-        )
+        run()
     assert type(raised.value) is WorkerFailure  # one build on the GPU: as before
     other = WorkerFailure(WorkerCode.RUNTIME, private_diagnostic=b"exit=1\nValueError")
     assert not remote_gpu_build.shared_memory_exhausted(
@@ -1648,15 +1678,21 @@ def test_a_wall_counts_on_a_one_slot_local_lane_only_and_a_shared_one_owns_no_oo
     host,
 ):
     """Over-broad rules audit #7, V2 timing ruling: no op holds a whole lane any more, so a local lane shared by more
-    than one slot never counts a wall stop and a device memory exhaustion on it stays Carbon's; a one-slot local lane
-    counts its wall and owns its memory, as a local GPU build's always did."""
+    than one slot never counts a wall stop and a device memory exhaustion on it beside a neighbour stays Carbon's; a
+    one-slot local lane counts its wall and owns its memory, as a local GPU build's always did. External fee review v2
+    B (door-code 17579, intent kept): "beside a neighbour" is the live slot count, never the configured slots.
+    """
     oom = WorkerFailure(WorkerCode.RUNTIME, private_diagnostic=b"RESOURCE_EXHAUSTED")
     markers = (b"RESOURCE_EXHAUSTED",)
     shared = _lane(host, local=True, slots=2, memory="shared")
     for slot in (0, 1):
         binding = remote_gpu_build.OpBinding(shared, slot)
         assert remote_gpu_build.wall_counts(binding) is False
-        assert remote_gpu_build.shared_memory_exhausted(oom, markers, binding)
+    with remote_gpu_build.offered(shared), _op() as neighbour, _op() as mine:
+        assert neighbour is not None and mine is not None
+        assert remote_gpu_build.shared_memory_exhausted(oom, markers, mine)
+    with remote_gpu_build.offered(shared), _op() as alone:
+        assert not remote_gpu_build.shared_memory_exhausted(oom, markers, alone)
     one = _lane(host, local=True, slots=1, cpusets=("0-3",))
     binding = remote_gpu_build.OpBinding(one, 0)
     assert remote_gpu_build.wall_counts(binding) is True
@@ -2919,7 +2955,7 @@ def test_an_a100_door_with_an_ada_box_file_in_its_dir_offers_no_ada_slot(host):
     ],
 )
 def test_a_box_of_another_slot_shape_is_read(host, cpusets):
-    """Over-broad rules audit S7 B2 270: a rented box (a Lium pod of another vCPU count) is not refused for its shape;
+    """Over-broad rules audit S7 B2 270: a rented box (a pod of another vCPU count) is not refused for its shape;
     equal, disjoint sets of at least 4 cores each."""
     path = write_box(host, box_document() | {"slot_cpusets": cpusets})
     lane = remote_gpu_build.read_box(path, kind=KIND, slots=7)

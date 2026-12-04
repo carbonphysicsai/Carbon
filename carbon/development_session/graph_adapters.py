@@ -19,6 +19,11 @@ each module's `SPECS` equal to it.
 
 from __future__ import annotations
 
+#: The TRAIN share a trust version's TEMPLATE recipe gives the physics fit; the rest is held out for the trust head
+#: (`construction_recipe._uses_held_out_rows` needs a value in (0, 1)). A shown default the miner changes freely, not a
+#: graded value: door-code pick 27 Nov 2026 (review-c 11576 A, 11630), model-eval may rule another.
+TRUST_TEMPLATE_TRAIN_FRACTION = 0.8
+
 
 def modules() -> tuple:
     """Every registered adapter module: F08/F02's v1, graph route v2's, then
@@ -100,15 +105,23 @@ def graph_recipe(
     challenge_id: str, version: str, submission_digest=None, *, configuration=None
 ):
     """A graph recipe for the version's graph training adapter: its kit, the
-    adapter's TRAIN use at train_fraction 1.0 and `configuration` (empty: every
-    surface keeps its registered default). Without `submission_digest` it is
-    an unfilled template (None): the miner's graph, staged in their
-    workspace, names it."""
+    adapter's TRAIN use and `configuration` (empty: every surface keeps its
+    registered default). Without `submission_digest` it is an unfilled template
+    (None): the miner's graph, staged in their workspace, names it.
+
+    A version whose adapter block offers a trust interface (its ``trust`` key) REQUIRES the declaration (owner
+    TRUST-REQUIRED-3EXAMS; `construction_recipe.bind_recipe` refuses the base form), so its recipe declares self-trust:
+    the output binds `construction_recipe.trust_declaration_digest` of the kit's interface and the TRAIN use holds rows
+    back for the trust head (`TRUST_TEMPLATE_TRAIN_FRACTION`). Every other version keeps the base form at 1.0.
+    """
     from carbon.challenge_kit import physical_material
+
+    from .construction_recipe import trust_declaration_digest
 
     block = adapter_block(challenge_id, version)
     kit = physical_material.construction_kit(challenge_id, version)
     configuration = {"training": {}} if configuration is None else configuration
+    trust = "trust" in block
     return {
         "schema": "carbon.construction-recipe.v1",
         "challenge": kit,
@@ -116,12 +129,19 @@ def graph_recipe(
         "procedure": {
             "entrypoint": None,
             "configuration": configuration,
-            "train_use": {"dataset": block["train_use_dataset"], "train_fraction": 1.0},
+            "train_use": {
+                "dataset": block["train_use_dataset"],
+                "train_fraction": TRUST_TEMPLATE_TRAIN_FRACTION if trust else 1.0,
+            },
             "initial_state": None,
         },
         "output": {
             "format": block["output_format"],
-            "interface_digest": kit["interface_digest"],
+            "interface_digest": (
+                trust_declaration_digest(kit["interface_digest"])
+                if trust
+                else kit["interface_digest"]
+            ),
         },
     }
 

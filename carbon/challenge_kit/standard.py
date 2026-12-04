@@ -418,6 +418,82 @@ ENVIRONMENTS: dict[str, dict[str, Status] | Retired] = {
             "the miner's keys and downstream admission authority.",
         ),
     },
+    # Ribbed Bracket: served by registry rows, not a capability-registry contract (RB launch sheet M4, invariant 16).
+    # Stated for 2.0, the launch version (read of code/main 6a435afc and the testnet walk).
+    "f08-ribbed-bracket": {
+        "research": Provided(
+            (
+                "carbon.challenge_registry.published_exam:for_version",
+                "carbon.challenge_kit.f08_v2_public:load_public_train",
+                "carbon.challenge_kit.f08_v2_public:interface_document",
+            ),
+            "Public material for 2.0: the How you're tested page, the interface with its units, the 219 public "
+            "training rows, and the starter kit with its guide (kits/rb-template-2.0). The hidden cases and their "
+            "uncertainties are absent by structure.",
+        ),
+        "hypothesize": Provided(
+            (
+                "carbon.challenge_kit.f08_v2_public:construction_kit",
+                "carbon.challenge_kit.f08_v2_public:construction_limits_document",
+            ),
+            "The graph route's operations and the construction limits served for 2.0: any graph within them can be "
+            "tried.",
+        ),
+        "train": Provided(
+            (
+                "carbon.direct_campaign.registered:campaign",
+                "carbon.challenge_kit.f08_v2_public:train_facts",
+            ),
+            "Practice rebuilds and trains the miner's own graph with the validator's JAX construction runtime, on "
+            "the miner's CPU (see compute).",
+        ),
+        "generate": Gap(
+            reason=(
+                "No miner-runnable Ribbed Bracket 2.0 generator or reference solver ships: the 219 public training "
+                "rows are the only labelled data, and the solver deck and sampler that made them are not in the "
+                "public tree."
+            ),
+            next_step=(
+                "A Ribbed Bracket kit that runs the public draw and the reference solve on the miner's own machine, "
+                "once its solver deck is cleared to ship."
+            ),
+        ),
+        "evaluate": Provided(
+            (
+                "carbon.challenge_kit.f08_v2_public:practice_summary",
+                "carbon.challenge_kit.f08_v2_public:practice_gates",
+            ),
+            "Practice runs the exam's own physics checks (g1 to g5) on every answer and reports the error for each "
+            "output on the 219 public training rows. Those are the training rows, so practice shows that a recipe "
+            "builds, runs and passes its checks; it is not the exam's score, whose scale uses uncertainties that "
+            "stay private. Scoring miner-generated cases is not wired.",
+        ),
+        "compute": Gap(
+            reason=(
+                "Ribbed Bracket 2.0 practice runs on the miner's CPU only: no GPU practice and no remote practice "
+                "path is offered for this version."
+            ),
+            next_step=(
+                "A GPU practice lane for versions registered by rows, with its own pinned worker declaration."
+            ),
+        ),
+        "model": Provided(
+            (
+                "carbon.development_session.model_provider:select",
+                "carbon.challenge_registry.agent_plan:provider_plan",
+            ),
+            "The Challenge-neutral setup freezes the miner's model selection and ceilings in its run plan and calls "
+            "with the miner's own key.",
+        ),
+        "agent": Provided(
+            (
+                "carbon.miner_mcp.standard_cli:main",
+                "scripts.dev.miner_launchpad.hermes_setup:config_document",
+            ),
+            "Carbon's MCP tools run 2.0 practice end to end (testnet walk: launch, attach, stage the graph, "
+            "practise); an MCP-capable agent the miner connects in setup drives them.",
+        ),
+    },
 }
 
 
@@ -438,14 +514,21 @@ def retired() -> dict[str, Retired]:
     }
 
 
-def public_provisions(challenge_id: str) -> dict | None:
+#: A declaration stated for named versions only: shown for those versions, never for the Challenge's others.
+VERSIONS = {"f08-ribbed-bracket": ("2.0",)}
+
+
+def public_provisions(challenge_id: str, version: str | None = None) -> dict | None:
     """One Challenge's public provision statuses, without evidence symbols.
 
-    A Challenge without a declared environment has no provisions to offer.
+    A Challenge without a declared environment has no provisions to offer, and neither does a version its
+    declaration is not stated for (`VERSIONS`, v2 on RB launch M4).
     Retired history is labelled as retired rather than converted to gaps.
     """
     table = ENVIRONMENTS.get(challenge_id)
     if table is None:
+        return None
+    if version is not None and version not in VERSIONS.get(challenge_id, (version,)):
         return None
     if isinstance(table, Retired):
         return {"retired": table.decision}

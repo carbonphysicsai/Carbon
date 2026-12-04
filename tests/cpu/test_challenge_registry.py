@@ -41,7 +41,13 @@ def _expected_status(challenge_id, version):
     return "IMPLEMENTED"
 
 
-def test_the_catalog_names_launch_reserved_and_deferred_challenges():
+def test_the_catalog_names_launch_reserved_and_deferred_challenges(monkeypatch):
+    import registry_rows
+
+    from carbon.challenge_kit import standin_rows
+
+    # an unset network (no explicitly testnet door): every path C stand-in-only version is off the catalog (v2 16798)
+    monkeypatch.delenv(standin_rows.NETWORK_ENVIRONMENT, raising=False)
     listed = {c["challenge_id"]: c for c in challenges.catalog(NOTHING)["challenges"]}
     # Battery is out of the launch set (OWNER-BATTERY-OUT-OF-LAUNCH-01): implemented and kept,
     # in the historical portfolio, and not offered to a miner (see test_battery_is_not_offered).
@@ -54,7 +60,7 @@ def test_the_catalog_names_launch_reserved_and_deferred_challenges():
     # readiness record pending, so not `launch` yet (Gate6, 2026-10-21).
     assert {
         k for k, c in listed.items() if c["portfolio"] == "launch_pending_readiness"
-    } == {"f08-ribbed-bracket", "f02"}
+    } == {"f08-ribbed-bracket", "f02"} | registry_rows.pending_challenges()
     assert {k for k, c in listed.items() if c["status"] == "DEFERRED"} == {
         "power-magnetics",
         "airfoil",
@@ -95,7 +101,9 @@ def test_the_catalog_names_launch_reserved_and_deferred_challenges():
     }
     # Motor 1.4: graph route v2; Motor 1.5: pool-graded; Motor 1.6: pool-graded, in-pack baseline.
     # Motor 1.8: back-EMF, its own frozen 194 x 240 TRAIN; reserved until its pool constants are registered.
-    assert set(motor) == {"1.0", "1.2", "1.3", "1.4", "1.5", "1.6", "1.8"}
+    # Motor 1.9: 1.8 + magnet_min_b_t (194 x 241, derived at load); its REAL pool row is registered on every network
+    # (registry-a 80ab189b, test_electric_motor_magnetics_1_9_registration), so it is listed beside 1.8.
+    assert set(motor) == {"1.0", "1.2", "1.3", "1.4", "1.5", "1.6", "1.8", "1.9"}
     for entry in motor.values():
         assert entry["status"] == _expected_status(MOTOR, entry["version"])
         # A catalog version adds the one shared GPU practice profile.
@@ -384,13 +392,15 @@ def test_cooling_resolves_each_registered_version_exactly():
 
 
 def test_launch_pending_readiness_never_counts_as_launch():
+    import registry_rows
+
     from carbon.challenge_registry.registry import LAUNCH_PENDING_READINESS, entries
 
     pending = {
         e.challenge_id for e in entries() if e.portfolio == LAUNCH_PENDING_READINESS
     }
     launch = {e.challenge_id for e in entries() if e.portfolio == "launch"}
-    assert pending == {"f08-ribbed-bracket", "f02"}
+    assert pending == {"f08-ribbed-bracket", "f02"} | registry_rows.pending_challenges()
     assert not pending & launch
     # The catalog carries the value as it is; nothing rewrites it to launch.
     listed = challenges.catalog(NOTHING)["challenges"]

@@ -3,7 +3,7 @@
 A process binds its network once at import from ``CARBON_CHAIN_NETWORK`` (testnet 567 when unset, finney 116 when it says so), and
 nothing used to set it for a miner, so mainnet needed a hand-set variable in every process. The installer's ``--network`` now sets it
 for the install's own steps, for the Control Center it starts, in the systemd user unit, and in the signer command it prints; an
-update that names no network keeps a unit that already runs mainnet; and a testnet install is byte-for-byte what it was.
+update that names no network keeps the network its unit names; an install naming no network is byte-for-byte what it was.
 A finney-bound process reads ONLY the 116 endpoint (`test_published_endpoints_finney`). Stand-ins for Docker and systemd; nothing is built.
 """
 
@@ -23,33 +23,26 @@ def sandbox(tmp_path):
 # ---- the unit text --------------------------------------------------------------------------------
 
 
-def test_the_testnet_unit_is_unchanged_and_the_mainnet_unit_adds_one_line(tmp_path):
+@pytest.mark.parametrize("network", ["finney", "testnet"])
+def test_no_network_is_unchanged_and_a_named_network_adds_one_line(tmp_path, network):
     state = tmp_path / "state"
     plain = environment.service_unit(state, 8788, repo=tmp_path / "repo")
     assert "CARBON_CHAIN_NETWORK" not in plain
-    # naming the default network, or none, is the same bytes as before
+    # naming none is the same bytes as before
     assert (
         environment.service_unit(state, 8788, repo=tmp_path / "repo", network=None)
         == plain
     )
-    assert (
-        environment.service_unit(state, 8788, repo=tmp_path / "repo", network="testnet")
-        == plain
+    # a named network, testnet too: a testnet stand-in version is registered only where it is exactly testnet
+    named = environment.service_unit(
+        state, 8788, repo=tmp_path / "repo", network=network
     )
-    mainnet = environment.service_unit(
-        state, 8788, repo=tmp_path / "repo", network="finney"
-    )
-    lines = mainnet.splitlines()
-    assert lines.count("Environment=CARBON_CHAIN_NETWORK=finney") == 1
+    line = f"Environment=CARBON_CHAIN_NETWORK={network}"
+    lines = named.splitlines()
+    assert lines.count(line) == 1
     # the only difference is that one line, inside [Service]
-    assert [x for x in lines if x not in plain.splitlines()] == [
-        "Environment=CARBON_CHAIN_NETWORK=finney"
-    ]
-    assert (
-        lines.index("[Service]")
-        < lines.index("Environment=CARBON_CHAIN_NETWORK=finney")
-        < lines.index("[Install]")
-    )
+    assert [x for x in lines if x not in plain.splitlines()] == [line]
+    assert lines.index("[Service]") < lines.index(line) < lines.index("[Install]")
 
 
 def test_an_unknown_network_is_refused_not_written(tmp_path):
@@ -123,10 +116,14 @@ def test_the_default_install_is_the_testnet_install_it_was(sandbox):
     )
     assert "CARBON_CHAIN_NETWORK" not in done.stdout
     assert "registered on subnet 567" in done.stdout
-    # naming testnet is the same install
+    # naming testnet is the same install, bound to testnet by name (a testnet stand-in version needs it exactly)
     again = sandbox.run("--network", "testnet")
     assert again.returncode == 0, again.stderr
-    assert "CARBON_CHAIN_NETWORK" not in again.stdout
+    assert any(
+        line.startswith("control center network=testnet") for line in sandbox.logged()
+    )
+    assert "CARBON_CHAIN_NETWORK=testnet PYTHONDONTWRITEBYTECODE=1" in again.stdout
+    assert "registered on subnet 567" in again.stdout
 
 
 def test_the_service_unit_is_written_for_mainnet_and_an_update_keeps_it(sandbox):

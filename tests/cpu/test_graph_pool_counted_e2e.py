@@ -47,8 +47,13 @@ TASK = "rtsk_" + "4" * 64
 CONTRACT = "sha256:" + "c" * 64
 
 
-def _graph_originals(case, outputs, *, ensemble=False):
-    """Original-byte fixture at the graph worker boundary, never a model claim."""
+def _graph_originals(case, outputs, *, ensemble=False, trust=None):
+    """Original-byte fixture at the graph worker boundary, never a model claim.
+
+    ``trust`` (`test_graph_pool_trust_e2e`): a self-trust producer fixture in place of the ensemble one; its receipts
+    also name the split-off trust columns (``sigma.json``) and their count, as `trust_infer` writes them.
+    """
+    ensemble = ensemble or trust is not None
     material = physical_material.bundle_material(MOTOR, VERSION)
     kit = material["construction_kit"]
     document = _json({"schema": "toy-level4-document"})
@@ -92,7 +97,7 @@ def _graph_originals(case, outputs, *, ensemble=False):
     if ensemble:
         from test_graph_state_custody import producer_fixture
 
-        producer = producer_fixture(key=(MOTOR, VERSION))
+        producer = trust or producer_fixture(key=(MOTOR, VERSION))
         material = producer["material"]
         recipe = producer["recipe"].to_dict()
         recipe_raw = producer["recipe"].canonical_bytes
@@ -115,6 +120,11 @@ def _graph_originals(case, outputs, *, ensemble=False):
         "inputs_digest": _sha(case["case_bank"]),
         "predictions_digest": _sha(predictions),
     }
+    sigma = None
+    if trust is not None:
+        # synthetic trust columns, one row of k per prediction row; the timed receipt below copies both fields
+        sigma = _json([[0.25] * trust["trust_outputs"] for _ in outputs])
+        inferred.update(sigma_digest=_sha(sigma), trust_outputs=trust["trust_outputs"])
     worker = {
         "schema": "carbon.direct-private-attempt.graph.v1",
         "image_id": IMAGE,
@@ -171,11 +181,61 @@ def _graph_originals(case, outputs, *, ensemble=False):
         "worker-evidence.json": _json(worker),
         "task-receipt.json": b"synthetic graph worker terminal; never network evidence",
         **({"timed-query-receipt.json": _json(timed)} if ensemble else {}),
+        **({"sigma.json": sigma} if sigma is not None else {}),
     }
     return material, recipe, artifacts, worker
 
 
-def _setup(case, tmp_path, monkeypatch, *, candidate_failure=False, ensemble=False):
+def _trust_single_call_runner(outputs, indices):
+    """The container of a self-trust candidate's single-call speed stage, as a stand-in (nothing is executed): it
+    answers the sampled rows exactly as the graded run did, one trust row of k per answered row, and writes the
+    receipt the trust program composed with the single-call program writes (`trust_infer`, `single_call_timing`).
+    """
+    from carbon.development_session import single_call_timing
+
+    def run(ledger, *, owner, identity, source, files, output_validator, **kwargs):
+        control = json.loads(files["control.json"])
+        block = control["single_call"]
+        assert block["indices"] == sorted(indices)
+        k = control["trust_outputs"]
+        predictions = _json([outputs[i] for i in block["indices"]])
+        sigma = _json([[0.25] * k for _ in block["indices"]])
+        receipt = {
+            "schema": single_call_timing.SCHEMA,
+            "recipe_digest": control["recipe_digest"],
+            "state_digest": control["state_digest"],
+            "inputs_digest": control["inputs_digest"],
+            "predictions_digest": _sha(predictions),
+            "sigma_digest": _sha(sigma),
+            "trust_outputs": k,
+            "single_call": {
+                "scope": single_call_timing.SCOPE,
+                "indices": block["indices"],
+                "warmup_digest": block["warmup_digest"],
+                "call_s": [0.02] * single_call_timing.SAMPLE,
+            },
+        }
+        operation = "operation-" + "9" * 64
+        snapshot = ledger.root / operation / "snapshot"
+        snapshot.mkdir(parents=True)
+        written = {
+            "predictions.json": predictions,
+            "receipt.json": _json(receipt),
+            "sigma.json": sigma,
+        }
+        for name, raw in written.items():
+            (snapshot / name).write_bytes(raw)
+        return {
+            "operation": operation,
+            "files": {name: _sha(raw) for name, raw in written.items()},
+        }
+
+    return run
+
+
+def _setup(
+    case, tmp_path, monkeypatch, *, candidate_failure=False, ensemble=False, trust=None
+):
     outputs = copy.deepcopy(case["outputs"])
     if candidate_failure:
         row = next(
@@ -183,7 +243,7 @@ def _setup(case, tmp_path, monkeypatch, *, candidate_failure=False, ensemble=Fal
         )
         outputs[row] = [-1.0] * len(outputs[row])
     material, recipe, artifacts, worker = _graph_originals(
-        case, outputs, ensemble=ensemble
+        case, outputs, ensemble=ensemble, trust=trust
     )
     base, entries = tmp_path / "graph-artifacts", tmp_path / "graph-entries"
     base.mkdir(mode=0o700)
@@ -258,6 +318,7 @@ def _setup(case, tmp_path, monkeypatch, *, candidate_failure=False, ensemble=Fal
         _checked=lambda _key: (None, None),
     )
     calls = []
+    real_infer_state = bundle_construction_worker._infer_state
 
     def repeat_worker(_ledger, **kwargs):
         assert kwargs["expected_state_digest"] == _sha(artifacts["state.npz"])
@@ -288,6 +349,9 @@ def _setup(case, tmp_path, monkeypatch, *, candidate_failure=False, ensemble=Fal
             }
             (snapshot / "predictions.json").write_bytes(raw)
             (snapshot / "receipt.json").write_bytes(_json(receipt))
+            if "sigma.json" in artifacts:
+                # a self-trust graded pass also splits off its trust columns, named by the receipt's sigma_digest
+                (snapshot / "sigma.json").write_bytes(artifacts["sigma.json"])
             return SimpleNamespace(
                 receipt=receipt,
                 predictions=outputs,
@@ -296,6 +360,14 @@ def _setup(case, tmp_path, monkeypatch, *, candidate_failure=False, ensemble=Fal
             )
         indices = kwargs["single_call"]["indices"]
         calls.append("single")
+        if "sigma.json" in artifacts:
+            # a self-trust candidate's speed stage runs the REAL `_infer_state` (its output checks, walk 1 submit 2);
+            # only the container is a stand-in, answering the sampled rows as the graded run did
+            assert kwargs["trust_outputs"] == trust["trust_outputs"]
+            return real_infer_state(
+                _ledger,
+                **{**kwargs, "runner": _trust_single_call_runner(outputs, indices)},
+            )
         return SimpleNamespace(
             predictions=[outputs[i] for i in indices],
             receipt={

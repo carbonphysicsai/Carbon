@@ -112,6 +112,57 @@ def test_mandatory_gate_failure_not_compensated(gate):
     assert result["score"] is None
 
 
+@pytest.mark.parametrize("gate", ["toy_physics", "toy_required_accuracy"])
+def test_a_gate_failure_with_its_accuracy_left_unmeasured_is_the_gate_verdict(gate):
+    """model-eval ruling, 28 Nov 2026 (walk submit 3), scoped to the pool-only new versions: inside
+    `gate_verdict_first` a grade whose gate failed and left A unmeasured (None, CANDIDATE_INVALID) reads the failed
+    gate, with its id, A None and no score; outside it (every live door, Motor 1.8) the label is exactly as before.
+    """
+    body, benchmark = fixture()
+    benchmark["models"][0]["gates"][gate] = "FAIL"
+    benchmark["models"][0]["measurements"]["A"].update(
+        status="CANDIDATE_INVALID", value=None
+    )
+    # a live door (no opt-in): unchanged, CANDIDATE_INVALID first
+    assert row(body, benchmark)["status"] == "CANDIDATE_INVALID"
+    with dual.gate_verdict_first():
+        result = row(body, benchmark)
+    assert result["status"] == "MANDATORY_GATE_FAILED"
+    assert [name for name, verdict in result["gates"].items() if verdict == "FAIL"] == [
+        gate
+    ]
+    assert result["legs"]["A"] is None and result["components"]["A"] is None
+    assert result["score"] is None
+    # the opt-in ends with the block, and a nested False reads as before
+    assert row(body, benchmark)["status"] == "CANDIDATE_INVALID"
+    with dual.gate_verdict_first(), dual.gate_verdict_first(False):
+        assert row(body, benchmark)["status"] == "CANDIDATE_INVALID"
+    # a real invalid candidate (every gate passed) keeps its own label inside the opt-in too
+    body, benchmark = fixture()
+    benchmark["models"][0]["measurements"]["A"].update(
+        status="CANDIDATE_INVALID", value=None
+    )
+    with dual.gate_verdict_first():
+        assert row(body, benchmark)["status"] == "CANDIDATE_INVALID"
+
+
+def test_only_a_registered_pool_only_version_opts_in_and_motor_18_does_not():
+    """The grade entry's opt-in comes from the registered ``pool_only`` (`pool_version`), never a version list: RB 2.0
+    is registered pool-only; the live Motor 1.8 door is not, so its verdict labels stay as served.
+    """
+    from types import SimpleNamespace
+
+    from carbon.challenge_validator import lean_recipe_retention as retention
+
+    def adapter(challenge, version):
+        return SimpleNamespace(challenge_id=challenge, challenge_version=version)
+
+    assert retention._pool_only_version(adapter("f08-ribbed-bracket", "2.0"))
+    assert not retention._pool_only_version(adapter("electric-motor-magnetics", "1.8"))
+    assert not retention._pool_only_version(adapter("no-such-exam", "0.0"))
+    assert not retention._pool_only_version(SimpleNamespace())
+
+
 def test_registered_minimum_applied_before_combination():
     body, benchmark = fixture()
     body["legs"]["A"]["minimum"] = 0.2

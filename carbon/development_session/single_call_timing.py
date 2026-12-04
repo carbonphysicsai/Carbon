@@ -280,13 +280,45 @@ def check_receipt_block(block, *, control: dict) -> list:
     return list(block["call_s"])
 
 
+#: D19 G7 (Lead, review-b audit dissent): a timed answer matches the graded one within this relative tolerance (abs 0):
+#: a last-bit difference of one value passes; a graph that does other work when timed moves its answers far more.
+OUTPUTS_MATCH_REL_TOL = 1e-6
+
+
+def _values(row):
+    return list(row) if isinstance(row, (list, tuple)) else [row]
+
+
+def _close(timed, graded) -> bool:
+    """One timed answer against its graded answer: the same length, each value within `OUTPUTS_MATCH_REL_TOL` x
+    max(|timed|, |graded|) of the graded value (abs 0; per value, never scaled by any other answer: review-c 3 Dec 2026),
+    a non-finite value matching only an equal one (a NaN never matches).
+    """
+    timed, graded = _values(timed), _values(graded)
+    if len(timed) != len(graded):
+        return False
+    for a, b in zip(timed, graded):
+        if type(a) not in (int, float) or type(b) not in (int, float):
+            if a != b:
+                return False
+            continue
+        if not (math.isfinite(a) and math.isfinite(b)):
+            if a != b:
+                return False
+            continue
+        if abs(a - b) > OUTPUTS_MATCH_REL_TOL * max(abs(a), abs(b)):
+            return False
+    return True
+
+
 def outputs_match_graded(single_outputs, graded_outputs, indices) -> bool:
-    """Whether the timed calls answered exactly as the graded run did on the same rows: a graph that does
-    different work when timed is the candidate's, never infrastructure."""
+    """Whether the timed calls answered as the graded run did on the same rows, within `OUTPUTS_MATCH_REL_TOL`
+    (`_close`): a graph that does different work when timed is the candidate's, never infrastructure.
+    """
     if len(single_outputs) != len(indices):
         return False
     return all(
-        single_outputs[position] == graded_outputs[index]
+        _close(single_outputs[position], graded_outputs[index])
         for position, index in enumerate(indices)
     )
 

@@ -86,10 +86,27 @@ def _refused(held, reason):
 # --- live campaigns ------------------------------------------------------------
 
 
-def test_the_committed_registry_adds_no_campaign():
-    assert registered.keys() == ()
-    assert set(campaigns._versioned_campaigns()) == set(campaigns._code_campaigns())
-    assert registered.PRACTICE_PROVENANCE not in campaigns.practice_provenances()
+def test_the_committed_registry_adds_exactly_its_offered_row_versions_campaigns():
+    # Every version a committed build row offers (entry not retired; RB 2.0 was the first) gets exactly the campaign
+    # the rows add, and the registered practice provenance is served with them; every code campaign is unchanged
+    # (MULTI-EXAM: a property over the rows, never one exam's name)
+    import registry_rows
+
+    exams = registry_rows.committed_exams()
+    offered = {
+        tuple(name.split())
+        for name in registry_rows.row_versions()
+        if exams[name].get("entry", {}).get("status", "retired") != "retired"
+    }
+    assert offered
+    assert set(registered.keys()) == offered
+    assert len(registered.keys()) == len(offered)
+    assert (
+        set(campaigns._versioned_campaigns())
+        == set(campaigns._code_campaigns()) | offered
+    )
+    assert not set(campaigns._code_campaigns()) & offered
+    assert registered.PRACTICE_PROVENANCE in campaigns.practice_provenances()
 
 
 @pytest.mark.parametrize("key", sorted(LIVE))
@@ -222,6 +239,39 @@ def test_an_unnamed_unit_refuses_until_the_module_names_it(rows):
         contracts._unit_label(direct_spec.F02, "MPa")
 
 
+def test_a_shared_module_names_each_versions_units_by_its_function(rows):
+    # one module serving many data families (data_family_build): its unit_labels(challenge, version) answers per
+    # version, and wins over a static table (case-procs C4 walk M4)
+    real = rows.module.interface_document
+
+    def interface(*key):
+        document = real(*key)
+        document["output"]["units"] = ["W/m2"]
+        return document
+
+    asked = []
+
+    def unit_labels(*key):
+        asked.append(key)
+        return {"W/m2": "watt_per_square_metre"}
+
+    rows.module.interface_document = interface
+    rows.module.UNIT_LABELS = {"MPa": "megapascal"}
+    _refused(rows, "campaign_interface_unserved")
+    rows.module.unit_labels = unit_labels
+    registered._serving.cache_clear()
+    assert registered.keys() == (KEY,)
+    spec = registered.spec_for(*KEY)
+    assert contracts._unit_label(spec, "W/m2") == "watt_per_square_metre"
+    assert contracts._unit_label(spec, "Hz") == "hertz"
+    # the function, not the static table, names this version's units
+    with pytest.raises(KeyError):
+        contracts._unit_label(spec, "MPa")
+    assert set(asked) == {KEY}
+    rows.module.unit_labels = lambda *key: [("W/m2", "watt_per_square_metre")]
+    _refused(rows, "campaign_facts_malformed")
+
+
 def test_a_failing_module_takes_no_other_campaign_down(rows):
     def broken(*key):
         raise AttributeError("module bug")
@@ -342,8 +392,8 @@ def test_limits_without_a_catalog_bind_the_graph_route_only(rows, monkeypatch):
 def test_a_version_registered_by_rows_is_never_claimed_by_a_code_campaign(
     rows, monkeypatch
 ):
-    """miner-ux 8683 R1: an overlay version outside CODE_SERVED_OVERLAY whose entry names the direct campaign kind gets
-    its registered campaign, not the F08 1.x practice; a version the code serves keeps its code campaign.
+    """miner-ux 8683 R1: an overlay version outside CODE_SERVED_OVERLAY whose entry names the direct campaign kind (RB 2.0
+    would) gets its registered campaign, not the F08 1.x practice; a version the code serves keeps its code campaign.
     """
     from carbon.challenge_kit import version_registry
     from carbon.challenge_registry import code_served
@@ -370,3 +420,36 @@ def test_a_version_registered_by_rows_is_never_claimed_by_a_code_campaign(
     assert campaigns._versioned_campaigns()[rows_key].func is campaigns._registered
     live = ("f02", "2.5")
     assert campaigns._code_campaigns()[live].func is campaigns._f02_direct
+
+
+def test_a_module_stating_its_published_gates_adds_eligible_and_the_counts(
+    rows, monkeypatch
+):
+    """Walk 1 (28 Nov 2026): practice says whether the model would pass the grade's physics gates (any failing answer
+    fails the whole grade), by gate name and count of failing practice answers only."""
+    spec = registered.spec_for(*KEY)
+    material = _material()
+    answers = np.full((4, 1), 0.25)
+
+    def gates(challenge_id, version, rows_, material_):
+        return {"g_a": 0, "g_b": int((np.asarray(rows_) > 0.2).sum())}
+
+    monkeypatch.setattr(rows.module, "practice_gates", gates, raising=False)
+    value = practice.summary(
+        spec, "0.1", material["interface_document"], answers, material
+    )
+    assert value["gate_failures"] == {"g_b": 4}
+    assert value["eligible"] is False
+    monkeypatch.setattr(
+        rows.module, "practice_gates", lambda *a: {"g_a": 0, "g_b": 0}, raising=False
+    )
+    value = practice.summary(
+        spec, "0.1", material["interface_document"], answers, material
+    )
+    assert value["eligible"] is True and value["gate_failures"] == {}
+    for bad in ({}, {"g": 5}, {"g": -1}, {"g": True}, {"g": 1.0}, {"": 0}, [("g", 0)]):
+        monkeypatch.setattr(rows.module, "practice_gates", lambda *a, b=bad: b)
+        with pytest.raises(ValueError, match="registered_practice_gates_invalid"):
+            practice.summary(
+                spec, "0.1", material["interface_document"], answers, material
+            )

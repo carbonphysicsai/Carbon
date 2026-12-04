@@ -1,7 +1,7 @@
 """The speed gate and the cadence read a new version's values from its exam registry row, and no live value moves.
 
-The literals were read from main before the change (Motor 1.8, Cooling 1.8, F08 1.7, F02 2.5 and the
-versions then in flight). Every registry case runs in a fresh interpreter with synthetic rows.
+The literals were read from main before the change (Motor 1.8, Cooling 1.8, the Motor 1.9 stack, RB 2.0, F08 1.7, F02
+2.5). Every registry case runs in a fresh interpreter with synthetic rows.
 """
 
 from __future__ import annotations
@@ -322,3 +322,33 @@ def test_an_unregistered_challenge_is_a_typed_refusal_that_old_readers_still_cat
         speed_gate.ceiling_seconds("not-a-challenge", "1.0")
     assert isinstance(refused.value, KeyError)
     assert refused.value.code == "speed_gate_unregistered"
+
+
+def test_the_joint_ceiling_is_registered_directly_and_leaves_its_row_unchanged():
+    """Owner JOINT-SPEED-CAP-3S3: ai-chip-cooling 1.0's ceiling is 3.3 s per design, registered in speed_gate, not by
+    changing its exam registry row (whose digest is the version's registered identity); every other ceiling is the
+    solver rule as before, and the published block and the speed line say the registered value.
+    """
+    from carbon.challenge_registry import published_exam as pe
+
+    joint = ("ai-chip-cooling", "1.0")
+    assert speed_gate.CEILING_SECONDS_BY_VERSION == {joint: 3.3}
+    assert speed_gate.ceiling_seconds(*joint) == 3.3
+    assert speed_gate.solver_seconds(*joint) == 92160  # the row's value, unchanged
+    assert speed_gate.registered_ceiling("ai-chip-cooling", None) is None
+    assert speed_gate.ceilings() == CEILINGS
+    adapter = SimpleNamespace(challenge_id=joint[0], challenge_version=joint[1])
+    assert lean_recipe_retention._speed_ceiling(adapter) == 3.3
+    block = pe.for_version(*joint)
+    if block is not None and "speed_gate" in block:
+        assert block["speed_gate"]["ceiling_seconds_per_design"] == 3.3
+        assert block["speed_gate"]["rule"] == (
+            "seconds per design <= the ceiling registered for this version"
+        )
+        speed = next(
+            line for line in block["how_you_are_tested"] if line["id"] == "speed"
+        )
+        assert speed["text"].startswith(
+            "Your model must answer each design in at most 3.3 s,"
+        )
+        assert "1/500" not in speed["text"]

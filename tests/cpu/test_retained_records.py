@@ -1,9 +1,10 @@
-"""Retained records of the new exams (owner, 25 Nov 2026: every new exam version it names keeps ALL solver outputs of
-every solve, scored or unscored, in its retained records, as bank 8319 to 8321 and door-code 8330 S3 and S4 specify).
+"""Retained records of the new exams (owner, 25 Nov 2026, verbatim: "approved: every new exam (Motor 1.9, RB 2.0, joint)
+keeps ALL solver outputs of every solve, scored or unscored, in its retained records, as bank 8319 to 8321 and door-code
+8330 S3 and S4 specify; build S3 and S4 now with the confirmation head.").
 
 Claims:
-1. REGISTRATION: a crown row may carry ``"records": "all"``; any other value refuses. No public repository row carries
-   it, the live 1.8 row included. `records_all` is true only for the served version under it.
+1. REGISTRATION: a crown row may carry ``"records": "all"``; any other value refuses. The repository's Motor 1.9 and RB 2.0
+   rows carry it, the live 1.8 row does not. `records_all` is true only for the served version under it.
 2. S3 LEDGER: a version under it files the coldkey (read from the receiver's own snapshot) and the signed receipt block on
    every GRADED row it reserves; a regrade, or any other version, files neither; a coldkey the snapshot cannot give is
    NULL and the reservation is exactly as before; an older ledger gains both columns, NULL on its rows.
@@ -46,12 +47,9 @@ from test_pool_multiclass_regions import (  # noqa: F401  (a fixture)
 )
 
 from carbon.battery.pool_store import StateError
+from carbon.challenge_kit import standin_rows
 from carbon.challenge_validator import bank_promotion as bp
-from carbon.challenge_validator import (
-    crown_official,
-    exam_cap,
-    exam_rotation,
-)
+from carbon.challenge_validator import crown_official, exam_cap, exam_rotation
 from carbon.challenge_validator import lean_recipe_retention as retention
 from carbon.challenge_validator.ledger import AttemptLedger
 from carbon.scoring import pool_exam
@@ -102,11 +100,24 @@ def test_without_the_key_or_without_an_installed_rule_nothing_more_is_kept(tmp_p
     assert not crown_official.records_all()
 
 
-def test_no_public_repository_row_keeps_every_record_and_the_live_row_is_unchanged():
-    """The versions whose rows keep every record live on carbon-internal until they open (owner G-LEAD-122)."""
+def test_the_repository_rows_under_the_owner_line_keep_every_record():
     rows = json.loads(Path(crown_official.REGISTRY).read_bytes())["versions"]
-    assert {name for name, row in rows.items() if row.get("records") == "all"} == set()
+    keeping = {name for name, row in rows.items() if row.get("records") == "all"}
+    # the joint keeps every record too, on its testnet stand-in crown row (Lead 16966)
+    assert keeping == {
+        "electric-motor-magnetics 1.9",
+        "f08-ribbed-bracket 2.0",
+        "ai-chip-cooling 1.0",
+    }
     assert rows["electric-motor-magnetics 1.8"] == {"margin": 0.0129, "score": "A"}
+    for name in keeping:
+        challenge, version = name.rsplit(" ", 1)
+        # a STAND-IN crown row (the mark, not the pool listing: Motor 1.9 is listed, its crown row is real)
+        stand_in = standin_rows.STANDIN_MARK in rows[name]
+        if stand_in and not standin_rows.explicit_testnet():
+            assert crown_official.registered(challenge, version) is None
+            continue
+        assert crown_official.registered(challenge, version)["records"] == "all"
 
 
 # ---------------------------------------------------------------- 2. S3 ledger

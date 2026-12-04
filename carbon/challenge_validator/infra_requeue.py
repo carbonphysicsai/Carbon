@@ -738,6 +738,18 @@ def scan(root, *, split=DEFAULT_SPLIT):
     return out
 
 
+def _fee_refusal(root, task, *, apply):
+    """PR 1437 `C7` (owner fee values, 28 Nov 2026): a paid task gets a retry credit OR a free re-run, never
+    both. Applied only: an unredeemed credit is withdrawn before the remedy runs; a credit the miner already holds
+    or spent refuses it (``fee_credit_redeemed``). With no fee ledger on this host, or no fee record for the task,
+    None: the remedy runs exactly as before. A dry run never touches the fee ledger."""
+    if not apply:
+        return None
+    from .submission_fee import remedy_refusal_for_root
+
+    return remedy_refusal_for_root(root, task)
+
+
 def requeue(root, tasks, *, apply=False, clock=time.time_ns, auto=False):
     """``{"requeued": [...], "refused": {task: code}}`` for each task (see the module text). ``auto``: the receiver's
     own one automatic retry (`auto_retry`), logged as such."""
@@ -770,6 +782,10 @@ def requeue(root, tasks, *, apply=False, clock=time.time_ns, auto=False):
             action, code = _decision(root, db, door, task, auto=auto)
         if action is None:
             out["refused"][task] = code
+            continue
+        fee_refusal = _fee_refusal(root, task, apply=apply)
+        if fee_refusal is not None:
+            out["refused"][task] = fee_refusal
             continue
         if apply:
             attempt = _failed_attempt(root, task)
@@ -1549,6 +1565,10 @@ def restore_platform(root, tasks, *, ruling, apply=False, clock=time.time_ns):
         if code is not None:
             out["refused"][task] = code
             continue
+        fee_refusal = _fee_refusal(root, task, apply=apply)
+        if fee_refusal is not None:
+            out["refused"][task] = fee_refusal
+            continue
         if apply:
             paths = _restore_paths(root, task, attempt)
             _hand_back_once(
@@ -1706,6 +1726,8 @@ def restore_allowance(root, tasks, *, ruling, apply=False, clock=time.time_ns):
                 is not None
             )
             given_back_rows = 0 if code is not None else len(_rows(db, task))
+        if code is None:
+            code = _fee_refusal(root, task, apply=apply)
         if code is not None:
             out["refused"][task] = code
             continue
@@ -1872,6 +1894,9 @@ def _auto_rearm(root, ledger, cap, door, task, *, apply, clock):
         attempt, code, refusal = _rearm_refusal(root, db, door, task, auto=True)
     if refusal is not None:
         return refusal
+    fee_refusal = _fee_refusal(root, task, apply=apply)
+    if fee_refusal is not None:
+        return fee_refusal
     if apply:
         paths = _restore_paths(root, task, attempt)
         paths["kept_marker"].parent.mkdir(mode=0o700, exist_ok=True)
@@ -1911,6 +1936,10 @@ def rearm(root, tasks, *, ruling, apply=False, clock=time.time_ns):
             attempt, code, refusal = _rearm_refusal(root, db, door, task)
         if refusal is not None:
             out["refused"][task] = refusal
+            continue
+        fee_refusal = _fee_refusal(root, task, apply=apply)
+        if fee_refusal is not None:
+            out["refused"][task] = fee_refusal
             continue
         causes = _rearm_causes(root, task, attempt)
         if apply:
@@ -2042,6 +2071,10 @@ def regrade(root, tasks, *, ruling, apply=False, clock=time.time_ns):
         if refusal is not None:
             out["refused"][task] = refusal
             continue
+        fee_refusal = _fee_refusal(root, task, apply=apply)
+        if fee_refusal is not None:
+            out["refused"][task] = fee_refusal
+            continue
         if apply:
             paths = _restore_paths(root, task, attempt)
             paths["kept_marker"].parent.mkdir(mode=0o700, exist_ok=True)
@@ -2122,6 +2155,10 @@ def rebuild(root, tasks, *, ruling, apply=False, clock=time.time_ns):
                 continue
         if _marker(_paths(root, task)["marker"]) in _DELIVERED:
             out["refused"][task] = "graded"
+            continue
+        fee_refusal = _fee_refusal(root, task, apply=apply)
+        if fee_refusal is not None:
+            out["refused"][task] = fee_refusal
             continue
         if apply:
             directory = Path(root) / "auto-grade" / "requeued"

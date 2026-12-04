@@ -188,15 +188,28 @@ def test_smoothness_refuses_steps_it_cannot_take(steps):
     assert err.value.code == "steps"
 
 
-def test_a_box_must_be_finite_and_open():
+def test_a_box_must_be_finite_and_ordered():
     for lower, upper in (
-        ((0.0,), (0.0,)),
+        ((1.0,), (0.0,)),
         ((0.0,), (np.inf,)),
         ((0.0, 1.0), (1.0,)),
         ((), ()),
     ):
         with pytest.raises(gl.GateRefused):
             gl.Box(lower=lower, upper=upper)
+
+
+def test_a_held_input_has_equal_bounds_and_is_never_moved():
+    held = gl.Box(lower=(0.0, 2.0), upper=(1.0, 2.0))
+    gate = gl.smoothness("answer_smooth", ("ulp", 0.1), [1.0], 1.0, RULE)
+    base = np.array([[0.5, 2.0], [0.25, 2.0]])
+    made = gl.rows(gate, np.random.default_rng(1), base, held)
+    assert np.all(made[:, :, 1] == 2.0)
+    assert np.all(made[:, 1:, 0] != made[:, :1, 0])
+    # a scored design off the held value keeps its own: it is never moved onto the public one
+    off = np.array([[0.5, 3.0]])
+    made = gl.rows(gate, np.random.default_rng(1), off, held, anchored=1)
+    assert np.all(made[:, :, 1] == 3.0) and gl.askable(made, held).all()
 
 
 def test_the_shared_type_names_no_challenge():

@@ -26,8 +26,8 @@ numpy only.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Optional
 
 import numpy as np
 
@@ -57,7 +57,9 @@ class GateRefused(ValueError):
 
 @dataclass(frozen=True)
 class Box:
-    """The public input box, in the version's input order: ``lower[i] < upper[i]``, every bound finite."""
+    """The public input box, in the version's input order: ``lower[i] <= upper[i]``, every bound finite. Equal bounds
+    hold an input at its one public value (model-eval 13157, 13280): no draw or smoothness step moves it.
+    """
 
     lower: tuple
     upper: tuple
@@ -69,7 +71,7 @@ class Box:
         if lo.ndim != 1 or lo.shape != hi.shape or lo.size == 0:
             raise GateRefused("box_shape")
         if not (
-            np.all(np.isfinite(lo)) and np.all(np.isfinite(hi)) and np.all(lo < hi)
+            np.all(np.isfinite(lo)) and np.all(np.isfinite(hi)) and np.all(lo <= hi)
         ):
             raise GateRefused("box_bounds")
         object.__setattr__(self, "lower", tuple(float(v) for v in lo))
@@ -104,7 +106,7 @@ class RelationGate:
     partners: Callable  # (rng, base_inputs (n, d), box) -> (n, k, d)
     check: Callable  # (inputs (n, k, d), outputs (n, k, m), tol) -> int (n,) of PASS / FAIL / NOT_APPLICABLE
     margin: Callable  # (inputs, outputs, tol) -> float (n,) in tol units (1.0 = at the bar), custody record only
-    tol: Optional[float]  # None = refuse to grade
+    tol: float | None  # None = refuse to grade
     rule_text: str  # the one published sentence: no design, no value, no margin
 
     def __post_init__(self):
@@ -123,13 +125,12 @@ class RelationGate:
             callable(self.partners) and callable(self.check) and callable(self.margin)
         ):
             raise GateRefused("callables", gid)
-        if self.tol is not None:
-            if (
-                type(self.tol) not in (int, float)
-                or not np.isfinite(self.tol)
-                or self.tol <= 0
-            ):
-                raise GateRefused("tol", gid)
+        if self.tol is not None and (
+            type(self.tol) not in (int, float)
+            or not np.isfinite(self.tol)
+            or self.tol <= 0
+        ):
+            raise GateRefused("tol", gid)
         text = self.rule_text
         if (
             type(text) is not str
@@ -141,21 +142,34 @@ class RelationGate:
             raise GateRefused("rule_text", gid)
 
 
-def rows(gate, rng, base_inputs, box):
-    """The gate's input rows for ``base_inputs`` (n, d): (n, k, d), checked before any model sees them."""
+def askable(made, box):
+    """Per base of ``made`` (n, k, d): whether every partner input either equals its base's value or lies inside the
+    box (model-eval 13490, anchored scored bases). A non-finite partner is neither."""
+    made = np.asarray(made, dtype=float)
+    ok = (made == made[:, :1, :]) | ((made >= box.lo) & (made <= box.hi))
+    return np.all(ok, axis=(1, 2))
+
+
+def rows(gate, rng, base_inputs, box, anchored=0):
+    """The gate's input rows for ``base_inputs`` (n, d): (n, k, d), checked before any model sees them.
+
+    The last ``anchored`` bases are scored designs taken whole, which may lie outside the box: they are not held to it
+    here, and the caller asks only those `askable` accepts. Every other base keeps the box rules.
+    """
+    strict = None if not anchored else -int(anchored)
     base = np.asarray(base_inputs, dtype=float)
     if base.ndim != 2 or base.shape[1] != len(box.lower):
         raise GateRefused("base_shape", gate.gate_id)
-    if gate.base != "offbox" and not np.all(box.contains(base)):
+    if gate.base != "offbox" and not np.all(box.contains(base[:strict])):
         raise GateRefused("base_off_box", gate.gate_id)
     out = np.asarray(gate.partners(rng, base.copy(), box), dtype=float)
     if out.shape != (base.shape[0], gate.arity, base.shape[1]):
         raise GateRefused("partners_shape", gate.gate_id)
-    if not np.all(np.isfinite(out)):
+    if not np.all(np.isfinite(out[:strict])):
         raise GateRefused("partners_nonfinite", gate.gate_id)
     if not np.array_equal(out[:, 0, :], base):
         raise GateRefused("partners_row0", gate.gate_id)
-    if gate.base != "offbox" and not np.all(box.contains(out)):
+    if gate.base != "offbox" and not np.all(box.contains(out[:strict])):
         raise GateRefused("partners_off_box", gate.gate_id)
     return out
 
@@ -202,11 +216,14 @@ def margins(gate, inputs, outputs):
     return np.where(finite & ~np.isnan(got), got, np.inf)
 
 
-def smoothness(gate_id, steps, u, tol, rule_text):
+def smoothness(gate_id, steps, u, tol, rule_text, *, columns=None, frozen=()):
     """A G3 gate on the scored rows: each base x is answered again at x moved by each step along one random sign
     direction (a step of ``"ulp"`` is one float64 spacing on every input; a number in (0, 0.5] is that fraction of each
     input's box width, so one of the two ways along an input always stays in the box); PASS when every output moves
     at most ``tol`` in its U (``u``, per output) for every step.
+
+    ``columns`` (optional): the output columns compared, one ``u`` each (default: every column, ``u`` as wide as the
+    row). ``frozen`` (optional): input indexes never moved (a discrete input such as a pole or slot count).
 
     Shape only: the steps, U and tol come from the exam seat and model-eval by row, never from here.
     """
@@ -219,10 +236,18 @@ def smoothness(gate_id, steps, u, tol, rule_text):
     u = np.asarray(u, dtype=float)
     if u.ndim != 1 or u.size == 0 or not np.all(np.isfinite(u)) or not np.all(u > 0):
         raise GateRefused("u", gate_id)
+    if columns is not None:
+        columns = np.asarray(columns, dtype=int)
+        if columns.shape != u.shape or len(set(columns.tolist())) != columns.size:
+            raise GateRefused("columns", gate_id)
+    frozen = tuple(frozen)
 
     def partners(rng, base, box):
         n, d = base.shape
         sign = np.where(rng.random((n, d)) < 0.5, -1.0, 1.0)
+        if any(type(i) is not int or not 0 <= i < d for i in frozen):
+            raise GateRefused("frozen", gate_id)
+        sign[:, list(frozen)] = 0.0
         out = [base]
         for step in steps:
             for flip in (
@@ -234,7 +259,10 @@ def smoothness(gate_id, steps, u, tol, rule_text):
                     moved = np.nextafter(base, target)
                 else:
                     moved = base + sign * flip * step * box.width
-                inside = (moved >= box.lo) & (moved <= box.hi)
+                # a held input (box) or frozen column is never moved, wherever its base value lies
+                moved = np.where(box.width > 0, moved, base)
+                moved[:, list(frozen)] = base[:, list(frozen)]
+                inside = (moved == base) | ((moved >= box.lo) & (moved <= box.hi))
                 if flip > 0:
                     first = np.where(inside, moved, np.nan)
                 else:
@@ -243,8 +271,13 @@ def smoothness(gate_id, steps, u, tol, rule_text):
         return np.stack(out, axis=1)
 
     def _ratio(inputs, outputs):
-        if outputs.shape[2] != u.size:
-            raise GateRefused("u_width", gate_id)
+        if columns is None:
+            if outputs.shape[2] != u.size:
+                raise GateRefused("u_width", gate_id)
+        else:
+            if columns.max() >= outputs.shape[2] or columns.min() < 0:
+                raise GateRefused("u_width", gate_id)
+            outputs = outputs[:, :, columns]
         return np.max(np.abs(outputs[:, 1:, :] - outputs[:, :1, :]) / u, axis=(1, 2))
 
     def check(inputs, outputs, tol_value):

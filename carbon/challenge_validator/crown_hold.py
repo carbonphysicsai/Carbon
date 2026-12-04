@@ -64,6 +64,9 @@ _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,255}")
 
 #: True while the served version registers a menu (set by `install` at receiver start).
 ACTIVE = False
+#: True while the served version registers its own row check and no menu (`pool_menu.RowCheckRule`): its grades run the
+#: row-independence re-check, and no crown is held for it (the hold is the menu's). Set by `install`.
+ROW_CHECK = False
 #: ``(challenge_id, version)`` the receiver serves, set by `install` (None until then).
 SERVED = None
 #: The registry's off entry for the served version, read once by `install`: ``{"menu_epoch", "evaluation_pack_digest"}``
@@ -79,6 +82,21 @@ def menu_registered(challenge_id, version, *, path=None) -> bool:
     """Whether the version's raw registration carries a ``menu`` block (no other constant is read or checked)."""
     # an unreadable registration cannot show the version is NOT a menu version: hold (fail closed)
     return _reason(challenge_id, version, path=path) != "off"
+
+
+def row_check_registered(challenge_id, version, *, path=None) -> bool:
+    """Whether the version's raw registration carries a ``row_check`` block (no other constant is read or checked).
+    Unreadable is not a row-check version: `menu_registered` is then True, so nothing is left unchecked.
+    """
+    from carbon.challenge_kit import standin_rows
+    from carbon.scoring import pool_version
+
+    try:
+        document = standin_rows.constants_document(path or pool_version.CONSTANTS)
+        entry = document["versions"].get(f"{challenge_id} {version}")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False
+    return type(entry) is dict and "row_check" in entry
 
 
 def _say(line, log):
@@ -107,9 +125,10 @@ def install(challenge_id, version, *, log=None):
     entry ONCE and says what it found. Logs, last, ``crown_hold_active=<bool> reason=<menu|unreadable|off>`` (Ops Watch).
     The off entry takes effect only once `bind_pack` names the served pack and only while its epoch is the registered one.
     """
-    global ACTIVE, SERVED, OFF, PACK, EPOCH
+    global ACTIVE, ROW_CHECK, SERVED, OFF, PACK, EPOCH
     reason = _reason(challenge_id, version)
     ACTIVE = reason != "off"
+    ROW_CHECK = not ACTIVE and row_check_registered(challenge_id, version)
     SERVED = (challenge_id, version)
     PACK = None
     OFF = registered_off(challenge_id, version) if ACTIVE else None
@@ -152,10 +171,11 @@ def off_in_force() -> bool:
 
 
 def _reason(challenge_id, version, *, path=None):
+    from carbon.challenge_kit import standin_rows
     from carbon.scoring import pool_version
 
     try:
-        document = json.loads(Path(path or pool_version.CONSTANTS).read_bytes())
+        document = standin_rows.constants_document(path or pool_version.CONSTANTS)
         entry = document["versions"].get(f"{challenge_id} {version}")
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return "unreadable"

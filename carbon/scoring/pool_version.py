@@ -22,6 +22,7 @@ import math
 import re
 from pathlib import Path
 
+from carbon.challenge_kit import standin_rows
 from carbon.scoring import physical_dual_pack as physical
 from carbon.scoring import pool_adapters, pool_exam, pool_grader
 from carbon.scoring import pool_proof_suite as suite
@@ -68,8 +69,28 @@ REGION = "region"
 #: sha256 (`confirmation_sets_sha256`) the constants register. Their designs are plain pool rows of the bank (nothing
 #: marks them), answered in the same inference; their number is private, for the crown only. Custody: hidden truths.
 CONFIRMATION_SETS = "confirmation_sets"
+#: Optional material field, NEW versions whose constants register a ``decision`` only (owner DECISION-SET-SEALED): the
+#: sealed decision sets of the trust test, shaped exactly as ``sets``, whose canonical sha256 (`decision_sets_sha256`) the
+#: constants register. Plain pool rows of the bank (nothing marks them), answered in the same inference; kept only as
+#: per-case errors (`case_errors` source 3), never scored or shown. Custody: hidden truths.
+DECISION_SETS = "decision_sets"
+#: Optional material field, pool-only versions whose binding carries a ``law_gate`` only: the private law probes
+#: (`pool_law_probes`). Custody: which rows are probes.
+LAW_PROBES = "law_probes"
+#: Optional material fields, NEW versions whose constants register a ``gates`` block only (door-code 13169), both or
+#: neither: the sealed gate facts (a JSON object) and the gate sampler (`GATE_SAMPLER_SCHEMA`: rows of non-negative shares
+#: summing to 1), each pinned by its canonical sha256 (`gate_document_sha256`) at ``gates.facts_sha256`` and
+#: ``gates.sampler_sha256``; `relation_gate_grade.registered` loads both. Data only: no code runs from the pack. Custody.
+GATE_FACTS = "gate_facts"
+GATE_SAMPLER = "gate_sampler"
+GATE_SAMPLER_SCHEMA = "carbon.pool.gate-sampler.v1"
+#: The leaves of a registered ``gates`` block.
+GATE_LEAVES = ("facts_sha256", "sampler_sha256")
 _OPTIONAL_MATERIAL_KEYS = {
+    GATE_FACTS,
+    GATE_SAMPLER,
     CONFIRMATION_SETS,
+    DECISION_SETS,
     MENU,
     REGION,
     RESPONSE_REFERENCE,
@@ -78,6 +99,7 @@ _OPTIONAL_MATERIAL_KEYS = {
     VARIANT_STARTS,
     SCORING_CELLS,
     IN_RANGE_CASES,
+    LAW_PROBES,
 }
 MATERIAL_SCHEMA = "carbon.pool.sealed-material.v1"
 _MATERIAL_KEYS = {
@@ -100,9 +122,6 @@ KINDS = {
     "chip-cold-plate": "cooling",
 }
 
-# A family registered by data joins `KINDS` here (add-only; `family_registry._extend`): none is registered today.
-from carbon.challenge_kit import family_registry  # noqa: F401
-
 
 class PoolConstantsNotRegistered(pool_exam.ExamRefused):
     """A constant the owner has not picked: the version refuses to grade (Carbon's gap, never a candidate's)."""
@@ -119,7 +138,7 @@ def registered_a_multiplier(challenge_id, version, *, path=CONSTANTS):
     ``A multiplier``), or `PoolConstantsNotRegistered`. A positive finite number, never defaulted.
     """
     try:
-        document = json.loads(Path(path).read_bytes())
+        document = standin_rows.constants_document(path)
         if document["schema"] != SCHEMA:
             raise ValueError
         value = _picked(
@@ -240,6 +259,10 @@ def _physics(value):
     scored in that class (`pool_physics_score.PhysicsRule.report_only_cells`); absent = none.
     Either scoring may register ``"report_only_outputs"``: a non-empty list of output names that are recorded but never
     gated or scored (`pool_physics_score.PhysicsRule.report_only_outputs`); absent = none (every other version).
+    ``"parts"`` (either scoring): ``{family: minimum designs}``, every scored family the version has and no other, each with
+    its least number of distinct hidden designs (`pool_physics_score.PhysicsRule.parts`); absent = none (every other
+    version: an empty family is then simply absent). A headroom rule may register ``"row_cap_u"``: the largest error, in
+    U, one case adds to its cell (`pool_physics_score.PhysicsRule.row_cap_u`); absent = no cap (every other version).
     """
     from carbon.scoring import pool_physics_score, typed_state_output
 
@@ -272,8 +295,9 @@ def _physics(value):
             "region_sha256",
             "report_only_outputs",
             "report_only_cells",
+            "parts",
         }
-        | ({"typed_outputs"} if headroom else {"scoring"})
+        | ({"typed_outputs", "row_cap_u"} if headroom else {"scoring"})
     )
     if not required <= set(value) <= allowed:
         raise PoolConstantsNotRegistered("pool_constants_malformed")
@@ -306,6 +330,10 @@ def _physics(value):
             for part in pair:
                 _picked(part)
         value = dict(value, report_only_cells=tuple(tuple(pair) for pair in pairs))
+    if "parts" in value:
+        if type(value["parts"]) is not dict or not value["parts"]:
+            raise PoolConstantsNotRegistered("pool_constants_malformed")
+        value = dict(value, parts=tuple(sorted(value["parts"].items())))
     rule = pool_physics_score.PhysicsRule(
         **value, **({"cell_scale": None} if headroom else {})
     )
@@ -374,7 +402,7 @@ def _menu(value):
     menu_top5_v1, the default; ``original_limits`` = menu_top5_v2, back-off 0) and an optional ``"d_form"``
     (``share``, the default; ``regret_u`` = menu_top5_v3 with ``original_limits``, which needs the owner's ``"k"``) and
     an optional ``"limit_band"`` (``none``, the default; ``borderline_1u`` = menu_top5_v4 with ``original_limits`` and
-    ``regret_u``: owner G-LEAD-47, menus go to the limit); a null or HUMAN_INPUT refuses.
+    ``regret_u``: owner MOTOR19-MENUS-TO-LIMIT, menus go to the limit); a null or HUMAN_INPUT refuses.
     """
     from carbon.scoring import pool_menu
 
@@ -453,6 +481,42 @@ def registered_menu(challenge_id, version, *, path=CONSTANTS):
     return registered_policies(challenge_id, version, path=path).menu
 
 
+def _row_check(value):
+    """A NEW accuracy-only version's ``"row_check"``: ``{"rel_tol", "abs_tol", "subset", "epoch"}`` as a
+    `pool_menu.RowCheckRule`; None when the key is absent (every registered version). A null or HUMAN_INPUT refuses.
+    """
+    from carbon.scoring import pool_menu
+
+    if value is _ABSENT:
+        return None
+    value = _picked(value)
+    if type(value) is not dict or set(value) != {
+        "rel_tol",
+        "abs_tol",
+        "subset",
+        "epoch",
+    }:
+        raise PoolConstantsNotRegistered("pool_constants_malformed")
+    rule = pool_menu.RowCheckRule(
+        rowcheck=tuple(_picked(value[n]) for n in ("rel_tol", "abs_tol", "subset")),
+        epoch=_picked(value["epoch"]),
+    )
+    try:
+        return pool_menu.check_row_rule(rule)
+    except pool_exam.ExamRefused:
+        raise PoolConstantsNotRegistered("pool_constants_malformed") from None
+
+
+def registered_row_rule(challenge_id, version, *, path=None):
+    """The rule that carries the version's row-independence re-check (``rowcheck``, ``epoch``): its menu rule, or its
+    `pool_menu.RowCheckRule` when it has no menu; None when it has neither."""
+    where = {} if path is None else {"path": path}
+    menu = registered_menu(challenge_id, version, **where)
+    if menu is not None:
+        return menu
+    return registered_policies(challenge_id, version, **where).row_check
+
+
 def _pool_only(value):
     """A NEW version's ``"pool_only": true`` (`pool_proof_suite.Policies.pool_only`); absent = False (every registered
     version). Only the JSON literal true registers it; anything else refuses."""
@@ -466,18 +530,45 @@ def _pool_only(value):
 def _confirmation(value):
     """A NEW version's confirmation set (owner CROWN-CONFIRMATION-SET, 25 Nov 2026): ``{"sets_sha256": <64 hex>}``, the
     fingerprint at open of its sealed confirmation sets (`confirmation_sets_sha256`); absent = None (every registered
-    version, unchanged). HUMAN_INPUT refuses; so does any other shape."""
+    version, unchanged). HUMAN_INPUT refuses; so does any other shape.
+
+    Optional ``"classes"``: the coverage-plan classes the confirmation sets hold, a non-empty list of distinct names in
+    sorted order (model-eval 11249: RB 2.0's confirmation sets hold its hard and transfer classes, its limit part landed
+    no case). Then every confirmation set holds exactly those classes and its number is the family value over the parts
+    they make (`pool_exam._check_confirmation_sets`); absent = every class of the plan, as before.
+    """
     if value is _ABSENT:
         return None
     value = _picked(value)
     digest = value.get("sets_sha256") if type(value) is dict else None
     if (
-        set(value) != {"sets_sha256"}
+        not {"sets_sha256"} <= set(value) <= {"sets_sha256", "classes"}
         or type(digest) is not str
         or re.fullmatch(r"[0-9a-f]{64}", _picked(digest)) is None
     ):
         raise PoolConstantsNotRegistered("pool_constants_malformed")
-    return {"sets_sha256": digest}
+    if "classes" not in value:
+        return {"sets_sha256": digest}
+    classes = _picked(value["classes"])
+    if (
+        type(classes) is not list
+        or not classes
+        or not all(type(name) is str and name for name in classes)
+        or classes != sorted(set(classes))
+    ):
+        raise PoolConstantsNotRegistered("pool_constants_malformed")
+    return {"sets_sha256": digest, "classes": tuple(classes)}
+
+
+def _decision(value):
+    """A NEW version's sealed decision set (owner DECISION-SET-SEALED, 25 Nov 2026): ``{"sets_sha256": <64 hex>}``, the
+    fingerprint of its sealed decision sets (`decision_sets_sha256`); absent = None (every registered version,
+    unchanged). Same form and refusals as `_confirmation`, without its ``"classes"`` (no grade reads a decision set's
+    classes, so one registered refuses: nothing dead is registered)."""
+    decision = _confirmation(value)
+    if decision is not None and "classes" in decision:
+        raise PoolConstantsNotRegistered("pool_constants_malformed")
+    return decision
 
 
 def confirmation_sets_sha256(groups):
@@ -487,14 +578,110 @@ def confirmation_sets_sha256(groups):
     return hashlib.sha256(_canonical(groups).encode()).hexdigest()
 
 
+def decision_sets_sha256(groups):
+    """The fingerprint of a version's sealed decision sets: the same canonical form as `confirmation_sets_sha256`."""
+    return confirmation_sets_sha256(groups)
+
+
+#: The only blocks an accuracy-only version registers, and the only optimizer leaves: what its grade reads. Every other key
+#: (an optimizer budget, the honesty scale, A / C rules, A scales and multiplier, a menu) is a value no grade of it reads, so
+#: one present is refused (v2 24 Nov 2026: nothing dead is registered). ``provisional`` and ``fit_breaker`` hold text and
+#: conformance pointers, as in every version's row. ``confirmation`` is the crown's confirmation set (owner
+#: CROWN-CONFIRMATION-SET, 25 Nov 2026), which a crown of an accuracy-only version reads.
+_ACCURACY_ONLY_KEYS = frozenset(
+    {
+        "optimizer",
+        "physics",
+        "pool_only",
+        "row_check",
+        "confirmation",
+        "decision",
+        "provisional",
+        "fit_breaker",
+        # the multi-row law gates' sealed document pins (`registered_gates`), read by `relation_gate_grade.registered`
+        "gates",
+    }
+)
+_ACCURACY_ONLY_OPTIMIZER_KEYS = frozenset(
+    {
+        "coverage_plan_sha256",
+        "coverage_plan_sums_sha256",
+        "coverage_class_vocabulary",
+    }
+)
+
+
+def _accuracy_only_policies(entry):
+    """The policies of a version scored by accuracy alone (it registers ``row_check``): its physics block with
+    ``total_rule`` a_only, headroom scoring and accuracy-only targets, its coverage plan, ``pool_only`` and its row check.
+    Every policy its grade never reads is None, so a read of one fails instead of finding a number.
+    """
+    required = {"optimizer", "physics", "pool_only", "row_check"}
+    if not required <= set(entry) <= _ACCURACY_ONLY_KEYS:
+        raise PoolConstantsNotRegistered("pool_constants_malformed")
+    optimizer = _picked(entry["optimizer"])
+    if (
+        type(optimizer) is not dict
+        or not {
+            "coverage_plan_sha256",
+            "coverage_plan_sums_sha256",
+        }
+        <= set(optimizer)
+        <= _ACCURACY_ONLY_OPTIMIZER_KEYS
+    ):
+        raise PoolConstantsNotRegistered("pool_constants_malformed")
+    try:
+        policies = suite.Policies(
+            optimizer=pool_grader.OptimizerPolicy(
+                budget=None,
+                sigma0=None,
+                population=None,
+                coverage_plan_sha256=_coverage_plan_sha256(
+                    optimizer["coverage_plan_sha256"]
+                ),
+                coverage_plan_sums_sha256=_coverage_plan_sha256(
+                    optimizer["coverage_plan_sums_sha256"]
+                ),
+                coverage_class_vocabulary=_coverage_class_vocabulary(
+                    optimizer.get("coverage_class_vocabulary", _ABSENT)
+                ),
+            ),
+            honesty=None,
+            agen_scales={},
+            a_rule=None,
+            c_rule=None,
+            physics=_physics(entry["physics"]),
+            pool_only=_pool_only(entry["pool_only"]),
+            row_check=_row_check(entry["row_check"]),
+            confirmation=_confirmation(entry.get("confirmation", _ABSENT)),
+            decision=_decision(entry.get("decision", _ABSENT)),
+        )
+    except pool_exam.ExamRefused:
+        raise
+    except (KeyError, TypeError, ValueError):
+        raise PoolConstantsNotRegistered("pool_constants_malformed") from None
+    rule = policies.physics
+    if (
+        rule.total_rule != "a_only"
+        or rule.scoring != "headroom"
+        or rule.target_kind != "accuracy_only"
+    ):
+        raise PoolConstantsNotRegistered("pool_constants_malformed")
+    return policies
+
+
 def registered_policies(challenge_id, version, *, path=CONSTANTS):
     """The version's `pool_proof_suite.Policies` from the registered file, or `PoolConstantsNotRegistered`."""
     try:
-        document = json.loads(Path(path).read_bytes())
+        document = standin_rows.constants_document(path)
         if document["schema"] != SCHEMA:
             raise ValueError
         entry = document["versions"][f"{challenge_id} {version}"]
+        if "row_check" in entry:
+            return _network_cells(_accuracy_only_policies(entry), challenge_id, version)
         optimizer, honesty = entry["optimizer"], entry["honesty"]
+    except PoolConstantsNotRegistered:
+        raise
     except (OSError, ValueError, KeyError, TypeError):
         raise PoolConstantsNotRegistered(
             "pool_constants_unregistered_version"
@@ -547,7 +734,12 @@ def registered_policies(challenge_id, version, *, path=CONSTANTS):
             pool_only=_pool_only(entry.get("pool_only", _ABSENT)),
             # optional, NEW versions only: absent is no confirmation set, unchanged
             confirmation=_confirmation(entry.get("confirmation", _ABSENT)),
+            # optional, NEW versions only: absent is no decision set, unchanged
+            decision=_decision(entry.get("decision", _ABSENT)),
         )
+        if policies.decision is not None and policies.physics is None:
+            # the decision cases' errors are measured by the physics rule: a version without one has none
+            raise PoolConstantsNotRegistered("pool_constants_malformed")
         if policies.confirmation is not None and policies.physics is None:
             # the confirmation number is the physics family value on its rows: a version without one has none
             raise PoolConstantsNotRegistered("pool_constants_malformed")
@@ -559,14 +751,69 @@ def registered_policies(challenge_id, version, *, path=CONSTANTS):
             # an A-only total has no D for a menu to score
             raise PoolConstantsNotRegistered("pool_constants_malformed")
         if policies.pool_only and (policies.physics is None or policies.menu is None):
-            # a pool-only version's A is its physics A and its D its menu D: without either it has no total
+            # a pool-only version's A is its physics A and its D its menu D: without either it has no total (an
+            # accuracy-only version has no D: `_accuracy_only_policies`)
             raise PoolConstantsNotRegistered("pool_constants_malformed")
         pool_grader._check_policies(policies.optimizer, policies.honesty)
     except pool_exam.ExamRefused:
         raise
     except (KeyError, TypeError, ValueError):
         raise PoolConstantsNotRegistered("pool_constants_malformed") from None
-    return policies
+    return _network_cells(policies, challenge_id, version)
+
+
+def _network_cells(policies, challenge_id, version):
+    """``policies`` with the pack pins this door binds (`testnet_fixture_admission.bound_pins`): the registered ones, or
+    on an EXPLICITLY testnet door a version's testnet pack pins (its fixture admission, coverage plan, plan SUMS and
+    confirmation sets); a registered row naming any testnet pin refuses typed. Unchanged for every other version.
+    """
+    from dataclasses import replace
+
+    from carbon.scoring import testnet_fixture_admission as fixture
+
+    physics = getattr(policies, "physics", None)
+    optimizer = policies.optimizer
+    confirmation = getattr(policies, "confirmation", None)
+    registered = {
+        "cells_sha256": None if physics is None else physics.cells_sha256,
+        "coverage_plan_sha256": optimizer.coverage_plan_sha256,
+        "coverage_plan_sums_sha256": optimizer.coverage_plan_sums_sha256,
+        "confirmation_sets_sha256": (
+            None if confirmation is None else confirmation["sets_sha256"]
+        ),
+        "in_range_cases_sha256": (
+            None if physics is None else physics.in_range_cases_sha256
+        ),
+    }
+    try:
+        bound = fixture.bound_pins(challenge_id, version, registered)
+    except fixture.FixtureAdmissionRefused as refused:
+        raise PoolConstantsNotRegistered(str(refused)) from None
+    if bound == registered:
+        return policies
+    changes = {
+        "optimizer": replace(
+            optimizer,
+            coverage_plan_sha256=bound["coverage_plan_sha256"],
+            coverage_plan_sums_sha256=bound["coverage_plan_sums_sha256"],
+        )
+    }
+    if physics is not None:
+        changes["physics"] = replace(
+            physics,
+            cells_sha256=bound["cells_sha256"],
+            in_range_cases_sha256=bound["in_range_cases_sha256"],
+        )
+    if confirmation is not None:
+        changes["confirmation"] = {
+            **confirmation,
+            "sets_sha256": bound["confirmation_sets_sha256"],
+        }
+    if getattr(policies, "decision", None) is not None:
+        # a testnet pack is public rows only: it never carries the SEALED decision sets (owner DECISION-SET-SEALED;
+        # never scored, never shown), so on an explicitly testnet door the testnet-pinned version has no decision
+        changes["decision"] = None
+    return replace(policies, **changes)
 
 
 class PoolVariant(physical.Variant):
@@ -598,14 +845,44 @@ class PoolVariant(physical.Variant):
             **applied,
             "hard_gates": [
                 *applied["hard_gates"],
+                # an accuracy-only version with its own row check: `measure_pool` adds its gate after the version's own
+                *self._row_gate(),
                 pool_exam.PHYSICS_GATE,
                 pool_exam.SPEED_GATE,
+                # a version registering multi-row law gates: `measure_pool` adds its one gate right after speed
+                *self._relation_gate(),
                 # a version registering a physics rule: `measure_pool` adds the in-range accuracy gate LAST, so the
                 # pack's mandatory gates (the score pack's hard gates and the registration's) must name it, in order
                 # (canary 4, 13 Nov: dual_native_gate_contract). A version without one is unchanged.
                 *self._accuracy_gate(),
             ],
         }
+
+    def _row_gate(self):
+        try:
+            policies = registered_policies(self._challenge_id, self.VERSION)
+        except PoolConstantsNotRegistered:
+            return ()  # a version with no registered constants grades nothing (`measure` refuses first)
+        return (
+            (pool_exam.ROW_GATE,)
+            if getattr(policies, "row_check", None) is not None
+            else ()
+        )
+
+    def _relation_gate(self):
+        from carbon.scoring import relation_gate_grade
+
+        key = (self._challenge_id, self.VERSION)
+        # a testnet override row registers no gates and its stand-in grade is gate-free (`registered` returns None
+        # there, so `measure_pool` makes no relation gate): the pack must not name one either (review-c 18651)
+        if key not in relation_gate_grade.REGISTERED or (
+            relation_gate_grade._override_without_gates(*key)
+        ):
+            return ()
+        return (pool_exam.RELATION_GATE,)
+
+    def _relation_arguments(self, material):
+        return _relation_arguments_of(self._challenge_id, self.VERSION, material)
 
     def _accuracy_gate(self):
         try:
@@ -640,10 +917,7 @@ class PoolVariant(physical.Variant):
             raise pool_exam.ExamRefused("pool_material_missing_from_the_sealed_pack")
         # The owner's constants first: a version without them grades nothing.
         policies = registered_policies(self._challenge_id, self.VERSION)
-        sets = tuple(
-            tuple(pool_grader.load_pool(document) for document in group)
-            for group in material["sets"]
-        )
+        sets = pool_sets(material)
         # A NEW version's sealed class map and SUMS, checked and attached by `pool_exam.attach_coverage_plan` against the
         # registered digests; a registered version's material carries neither, so its call is unchanged. Likewise a NEW
         # version's per-target variant starts (`pool_exam.attach_variant_starts`, against its registered variant rule).
@@ -655,6 +929,7 @@ class PoolVariant(physical.Variant):
                 VARIANT_STARTS,
                 SCORING_CELLS,
                 IN_RANGE_CASES,
+                LAW_PROBES,
             )
             if key in material
         }
@@ -675,11 +950,19 @@ class PoolVariant(physical.Variant):
                 ),
                 "menu_rowcheck_key": rowcheck_key,
             }
+        elif getattr(policies, "row_check", None) is not None:
+            from carbon.scoring import pool_menu
+
+            rowcheck_key = pool_menu.rowcheck_key()
+            menu_arguments = {
+                "menu_rowcheck": pool_menu.take_rowcheck(
+                    bank_rows, policies.row_check, rowcheck_key, names=names
+                ),
+                "menu_rowcheck_key": rowcheck_key,
+            }
         return pool_exam.measure_pool(
             # a version registering a signed region derives inside it (B5); every other version: the binding as before
-            binding=official_binding(
-                self._kind, self.VERSION, region=sealed_region(policies, material)
-            ),
+            binding=grade_binding(self._kind, self.VERSION, policies, material),
             sets=sets,
             policies=policies,
             bank_rows=bank_rows,
@@ -706,16 +989,78 @@ class PoolVariant(physical.Variant):
                 self._challenge_id, self.VERSION
             ),
             input_dtype=check_material(material)["input_dtype"],
-            a_multiplier=registered_a_multiplier(self._challenge_id, self.VERSION),
+            # an accuracy-only version registers no A multiplier (its A is the physics value, never a tightened leg)
+            a_multiplier=(
+                None
+                if getattr(policies, "row_check", None) is not None
+                else registered_a_multiplier(self._challenge_id, self.VERSION)
+            ),
             speed_outputs_match=speed_outputs_match,
             capture=capture,
             # a NEW version's sealed confirmation sets (None, and the call unchanged, for every other version)
             confirmation_sets=confirmation_sets(
                 material, getattr(policies, "confirmation", None)
             ),
+            # a NEW version's sealed decision sets (None, and the call unchanged, for every other version)
+            decision_sets=decision_sets(material, getattr(policies, "decision", None)),
+            **self._relation_arguments(material),
             **plan_material,
             **menu_arguments,
         )
+
+
+def pool_sets(material):
+    """The grade's target sets: `pool_grader.load_pool` of every document of every group of ``material["sets"]``."""
+    return tuple(
+        tuple(pool_grader.load_pool(document) for document in group)
+        for group in material["sets"]
+    )
+
+
+def grade_binding(kind, version, policies, material):
+    """The binding a pool grade measures with: `official_binding` in the grade's sealed region (`sealed_region`)."""
+    return official_binding(kind, version, region=sealed_region(policies, material))
+
+
+def relation_scored_rows_of(challenge_id, version, definition):
+    """``(scored rows, input dtype, input names)`` the version's measure grades its multi-row law gates on, from the
+    grade's accuracy ``definition`` (the document `PoolVariant.measure` is given, its pool material under `POOL_KEY`):
+    the same sets (`pool_sets`), binding (`grade_binding` with the registered policies) and input dtype
+    (`check_material`), through `pool_exam.relation_scored_rows`. The input names are the binding's (the rows' column
+    order). Every refusal is `pool_exam.ExamRefused` (Carbon's)."""
+    material = definition.get(POOL_KEY) if type(definition) is dict else None
+    if type(material) is not dict or type(material.get("sets")) is not list:
+        raise pool_exam.ExamRefused("pool_material_missing_from_the_sealed_pack")
+    if challenge_id not in KINDS:
+        raise pool_exam.ExamRefused("pool_challenge_unknown")
+    policies = registered_policies(challenge_id, version)
+    sets = pool_sets(material)
+    binding = grade_binding(KINDS[challenge_id], version, policies, material)
+    input_dtype = check_material(material)["input_dtype"]
+    return (
+        pool_exam.relation_scored_rows(binding, sets, input_dtype),
+        input_dtype,
+        tuple(binding.input_names),
+    )
+
+
+def _relation_arguments_of(challenge_id, version, material=None):
+    """A version's registered multi-row law gates (built from the grade's sealed ``material``: its gate facts and
+    sampler, `relation_gate_grade.registered`) and this grade's staged evidence (`relation_gate_grade.staged`), or
+    nothing: every version that registers none calls `measure_pool` unchanged. A registered set with nothing staged is
+    passed as such, and the measure refuses (Carbon's gap)."""
+    from carbon.scoring import relation_gate_grade
+
+    try:
+        gate_set = relation_gate_grade.registered(challenge_id, version, material)
+    except relation_gate_grade.RelationGateRefused as refused:
+        raise pool_exam.ExamRefused(refused.code) from None
+    if gate_set is None:
+        return {}
+    return {
+        "relation_gates": gate_set,
+        "relation_evidence": relation_gate_grade.take(),
+    }
 
 
 def _canonical(value) -> str:
@@ -762,12 +1107,95 @@ def _coverage_plan_ok(material):
     return True
 
 
+def gate_document_sha256(document):
+    """The fingerprint of one sealed gate document (``gates.facts_sha256`` / ``gates.sampler_sha256``): the sha256 of
+    its canonical JSON (sorted keys, compact, no NaN). A document JSON cannot hold raises ValueError or TypeError.
+    """
+    return hashlib.sha256(_canonical(document).encode()).hexdigest()
+
+
+def gate_facts_ok(document):
+    """A gate facts document: any JSON object canonical JSON can hold (its builder reads its keys)."""
+    if type(document) is not dict:
+        return False
+    try:
+        gate_document_sha256(document)
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
+def gate_sampler_ok(document):
+    """A gate sampler document: ``{"schema": GATE_SAMPLER_SCHEMA, "rows": [[share, ...], ...]}``, at least one row, every
+    row the same length (at least 1), every share a finite non-negative number, every row summing to 1 within 1e-9.
+    """
+    if (
+        type(document) is not dict
+        or set(document) != {"schema", "rows"}
+        or document["schema"] != GATE_SAMPLER_SCHEMA
+        or type(document["rows"]) is not list
+        or not document["rows"]
+        or type(document["rows"][0]) is not list
+    ):
+        return False
+    width = len(document["rows"][0])
+    if width < 1:
+        return False
+    for row in document["rows"]:
+        if type(row) is not list or len(row) != width:
+            return False
+        if any(
+            type(share) not in (int, float) or not math.isfinite(share) or share < 0
+            for share in row
+        ):
+            return False
+        if abs(math.fsum(row) - 1.0) > 1e-9:
+            return False
+    return True
+
+
+def _gate_documents_ok(material):
+    """Both gate documents or neither, each well formed (their digests are checked against the registration at grade
+    time, `relation_gate_grade.registered`)."""
+    present = [key in material for key in (GATE_FACTS, GATE_SAMPLER)]
+    if not any(present):
+        return True
+    return (
+        all(present)
+        and gate_facts_ok(material[GATE_FACTS])
+        and gate_sampler_ok(material[GATE_SAMPLER])
+    )
+
+
+def registered_gates(challenge_id, version, *, path=None):
+    """The version's RAW registered ``gates`` block ``{"facts_sha256": hex, "sampler_sha256": hex}`` (read like
+    `checked_region`, so other HUMAN_INPUT constants do not block it), or None when its row has none or it has no row.
+    A block with other keys, a missing leaf or a value that is not a sha256 refuses; a HUMAN_INPUT leaf refuses
+    (not registered yet). The path is read at call time (``CONSTANTS`` unless given)."""
+    try:
+        raw = standin_rows.constants_document(CONSTANTS if path is None else path)
+        entry = raw["versions"].get(f"{challenge_id} {version}")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        raise PoolConstantsNotRegistered("pool_constants_unreadable") from None
+    gates = entry.get("gates") if type(entry) is dict else None
+    if gates is None:
+        return None
+    if type(gates) is not dict or set(gates) != set(GATE_LEAVES):
+        raise PoolConstantsNotRegistered("pool_constants_malformed")
+    for leaf in GATE_LEAVES:
+        value = _picked(gates[leaf])
+        if type(value) is not str or not re.fullmatch(r"[0-9a-f]{64}", value):
+            raise PoolConstantsNotRegistered("pool_constants_malformed")
+    return dict(gates)
+
+
 def check_material(material):
     if (
         type(material) is not dict
         or set(material) - _OPTIONAL_MATERIAL_KEYS != _MATERIAL_KEYS
         or not _reference_ok(material.get(RESPONSE_REFERENCE))
         or not _coverage_plan_ok(material)
+        or not _gate_documents_ok(material)
         or material["schema"] != MATERIAL_SCHEMA
         or type(material["input_names"]) is not list
         or type(material["design_names"]) is not list
@@ -777,16 +1205,14 @@ def check_material(material):
         or type(material["sets"]) is not list
         or not material["sets"]
         or any(type(group) is not list or not group for group in material["sets"])
-        or (
-            CONFIRMATION_SETS in material
+        or any(
+            key in material
             and (
-                type(material[CONFIRMATION_SETS]) is not list
-                or not material[CONFIRMATION_SETS]
-                or any(
-                    type(group) is not list or not group
-                    for group in material[CONFIRMATION_SETS]
-                )
+                type(material[key]) is not list
+                or not material[key]
+                or any(type(group) is not list or not group for group in material[key])
             )
+            for key in (CONFIRMATION_SETS, DECISION_SETS)
         )
     ):
         raise pool_exam.ExamRefused("pool_material_malformed")
@@ -807,6 +1233,25 @@ def confirmation_sets(material, rule):
     groups = material[CONFIRMATION_SETS]
     if confirmation_sets_sha256(groups) != rule["sets_sha256"]:
         raise pool_exam.ExamRefused("confirmation_sets_sha256_mismatch")
+    return tuple(
+        tuple(pool_grader.load_pool(document) for document in group) for group in groups
+    )
+
+
+def decision_sets(material, rule):
+    """The sealed decision sets (`pool_grader.load_pool` per document) of a version whose registered decision is ``rule``,
+    or None when it has none. Material without a registration, a registration without material, or material whose
+    fingerprint is not the registered one, refuses (Carbon's material, never a candidate's).
+    """
+    if rule is None:
+        if DECISION_SETS in material:
+            raise pool_exam.ExamRefused("decision_sets_without_a_registration")
+        return None
+    if DECISION_SETS not in material:
+        raise pool_exam.ExamRefused("decision_sets_missing_from_the_sealed_pack")
+    groups = material[DECISION_SETS]
+    if decision_sets_sha256(groups) != rule["sets_sha256"]:
+        raise pool_exam.ExamRefused("decision_sets_sha256_mismatch")
     return tuple(
         tuple(pool_grader.load_pool(document) for document in group) for group in groups
     )
@@ -875,6 +1320,20 @@ def _in_range_rows(material):
     return [case["inputs"] for case in cases]
 
 
+def _law_probe_rows(material):
+    """The model input rows of a pool-only version's private law probes (none without a ``law_probes`` field): plain pool
+    rows, like the in-range case set's, so nothing in the query says which they are."""
+    from carbon.scoring import pool_law_probes
+
+    document = material.get(LAW_PROBES)
+    if document is None:
+        return []
+    try:
+        return pool_law_probes.rows(document, material["input_names"])
+    except pool_law_probes.LawProbesRefused as refused:
+        raise pool_exam.ExamRefused(refused.code) from None
+
+
 def rows_from_material(material, *, dtype, challenge):
     """``[(case_id, record, input row)]`` of a pool-graded exam's design-search rows, in the canonical order
     (the order `copy_derivation.canonicalize` gives derived rows: by content, or by id for a Challenge whose ids
@@ -889,8 +1348,13 @@ def rows_from_material(material, *, dtype, challenge):
     names, design_names = material["input_names"], material["design_names"]
     kind = np.dtype(dtype)
     seen = {}
-    # the confirmation sets' designs are plain pool rows too (nothing marks them), in the same canonical content order
-    for group in (*material["sets"], *material.get(CONFIRMATION_SETS, ())):
+    # the confirmation and decision sets' designs are plain pool rows too (nothing marks them), in the same canonical
+    # content order
+    for group in (
+        *material["sets"],
+        *material.get(CONFIRMATION_SETS, ()),
+        *material.get(DECISION_SETS, ()),
+    ):
         for document in group:
             spec = pool_grader.load_pool(
                 document
@@ -914,6 +1378,9 @@ def rows_from_material(material, *, dtype, challenge):
             raise pool_exam.ExamRefused(
                 "in_range_case_inputs_do_not_complete_the_model_row"
             )
+        values = tuple(float(kind.type(row[name])) for name in names)
+        seen.setdefault(values, None)
+    for row in _law_probe_rows(material):
         values = tuple(float(kind.type(row[name])) for name in names)
         seen.setdefault(values, None)
     by_kind = {kind: challenge_id for challenge_id, kind in KINDS.items()}
@@ -997,6 +1464,10 @@ def row_accounting(material, *, dtype, challenge=None):
             # one more target, like the menu's tasks: its rows are pool rows (`rows_from_material`)
             counts["in_range_cases"] = len(in_range)
             yield in_range
+        probes = _law_probe_rows(material)
+        if probes:
+            counts["law_probes"] = len(probes)
+            yield probes
 
     for rows in targets():
         target = counts["targets"]
@@ -1130,7 +1601,7 @@ def checked_region(challenge_id, version, document, *, path=CONSTANTS):
     registration's ``physics.region_sha256`` (read like `menu_registered`, so other HUMAN_INPUT constants do not block
     it). A registered HUMAN_INPUT or null refuses (not registered yet)."""
     try:
-        raw = json.loads(Path(path).read_bytes())
+        raw = standin_rows.constants_document(path)
         entry = raw["versions"].get(f"{challenge_id} {version}")
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         raise PoolConstantsNotRegistered("pool_constants_unreadable") from None
@@ -1238,3 +1709,8 @@ __all__ = [
     "strip_pool",
     "variant",
 ]
+
+# A family registered by data joins `KINDS` here (add-only; `family_registry._extend`). Imported LAST, after every name
+# above exists: installing a family's rows imports the version registry, whose overlay applies dispatches that call back
+# into this module (e.g. `register_binding`); imported mid-file, they met a half-defined module (release 12799).
+from carbon.challenge_kit import family_registry  # noqa: F401

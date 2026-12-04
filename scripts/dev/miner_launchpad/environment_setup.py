@@ -325,6 +325,13 @@ RECEIVER_ONE_STEP = (
 )
 
 
+#: What `intake_versions` must be (`EnvironmentSetup._intake_versions`).
+INTAKE_VERSION_STEP = (
+    "intake_versions maps a Challenge id you name in intakes to the version "
+    "that intake serves, for example the version picked beside the address"
+)
+
+
 #: What a miner does when Review cannot read an intake's public facts
 #: (LAUNCHPAD-ACCEPT-04). A loopback address is usually the near end of a
 #: tunnel to a validator that binds its own loopback.
@@ -342,8 +349,8 @@ INTAKE_UNREACHABLE_STEP = (
 #: Challenge than the one it is named for.
 INTAKE_MISMATCH_STEP = (
     "this intake serves another network, subnet or Challenge: name the "
-    "intake of a validator on Carbon's testnet (netuid 567) for this "
-    "Challenge, then review again"
+    "intake of a validator on the network and subnet your setup uses, for "
+    "this Challenge, then review again"
 )
 
 
@@ -355,6 +362,43 @@ def _loopback(url) -> bool:
         return urlsplit(url).hostname in ("127.0.0.1", "localhost")
     except ValueError:
         return False
+
+
+#: Said after a refusal about one saved grading address: how to stop using it (review-c 14366).
+REMOVE_DOOR_STEP = (
+    "If you no longer use it, remove it under 'Details for each Challenge' on the "
+    "setup page, then save again."
+)
+
+
+def _door_address(url) -> str:
+    """The address as the miner gave it, without any user, password, query or fragment."""
+    from urllib.parse import urlsplit
+
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname or ""
+        port = f":{parts.port}" if parts.port else ""
+    except ValueError:
+        return "an address that cannot be read"
+    return f"{parts.scheme}://{host}{port}{parts.path}"
+
+
+def _for_door(refused, challenge_id, url):
+    """`refused`, about one of the miner's own intakes, naming which: its Challenge id and its address (nothing
+    else), so an address that no longer answers can be found and removed."""
+    step = (refused.next_step or "").strip()
+    if step and not step.endswith((".", "!", "?")):
+        step += "."
+    return SetupRefused(
+        refused.field,
+        refused.code,
+        refused.status,
+        next_step=(
+            f"Your grading address for {challenge_id} ({_door_address(url)}) failed "
+            "this check. " + (step + " " if step else "") + REMOVE_DOOR_STEP
+        ),
+    )
 
 
 def _named_receivers(value, intakes, unpinned=frozenset()) -> dict:
@@ -717,9 +761,16 @@ def _closed(value, required, optional=frozenset()):
 def signer_command() -> str:
     """How the miner starts their signer, from this controller's environment
     when it holds the signer, otherwise by name."""
+    from carbon.chain.models import CARBON_NETWORK
+
     binary = Path(sys.executable).with_name("carbon-miner-signer")
     name = shlex.quote(str(binary)) if binary.is_file() else "carbon-miner-signer"
-    return name + " --wallet <your wallet> --hotkey <your hotkey>"
+    burn_flag = (
+        f" --enable-fee-burns {CARBON_NETWORK}"
+        if CARBON_NETWORK in ("testnet", "finney")
+        else ""
+    )
+    return name + burn_flag + " --wallet <your wallet> --hotkey <your hotkey>"
 
 
 def guide_commands(guide_id, transport, gpu_manifest=None, released=None) -> list[dict]:
@@ -2037,8 +2088,11 @@ def published_endpoints(path=None) -> dict:
     (an ss58 address). Distinct validators may serve one Challenge version;
     URL/receiver conflicts, and so the same entry twice, are refused.
     Entries for another network or subnet are not this deployment's and are
-    skipped. A list that breaks any of this is read as publishing nothing,
-    with `problem` saying so: a malformed entry never reaches a profile.
+    skipped, and so is a well-formed entry for a Challenge version this client
+    does not serve through an intake (a version published before this client
+    carries its files): it never takes the other versions' endpoints with it.
+    A list that breaks any of the rest is read as publishing nothing, with
+    `problem` saying so: a malformed entry never reaches a profile.
 
     A v1 list (entries without `version`) is read as before, with one rule,
     since a receiver serves exactly one version: its entry applies to the
@@ -2084,11 +2138,15 @@ def published_endpoints(path=None) -> dict:
                 or not _ADDRESS.fullmatch(entry["receiver_hotkey"])
             ):
                 raise ValueError("published endpoint malformed")
-            if versioned and (
-                type(entry["version"]) is not str
-                or entry["version"] not in versions.get(entry["challenge"], ())
+            if versioned and type(entry["version"]) is not str:
+                raise ValueError("published endpoint malformed")
+            if versioned and entry["version"] not in versions.get(
+                entry["challenge"], ()
             ):
-                raise ValueError("published endpoint names no intake version")
+                # A well-formed entry for a Challenge version this client does not serve through an intake (published
+                # before this client carries its files) is skipped, never the whole list (RB launch sheet M2, X2).
+                # A typo in Carbon's own list is caught where it is published: test_published_endpoints_finney.
+                continue
             key = (
                 entry["network"],
                 entry["netuid"],
@@ -2296,9 +2354,10 @@ def profile_staleness(profile, cfg) -> tuple[list[str], str | None]:
     return setup.profile_staleness(cfg)
 
 
-#: The networks `scripts/install_miner.sh --network` may name for a miner install: ``testnet`` (a process with no
-#: ``CARBON_CHAIN_NETWORK``, the default, byte for byte as before) and ``finney`` (mainnet subnet 116). The process binds its
-#: network once at import from that environment variable (`carbon.chain.models`), so the unit and the installer set it.
+#: The networks `scripts/install_miner.sh --network` may name for a miner install: ``testnet`` (subnet 567) and ``finney``
+#: (mainnet subnet 116). The process binds its network once at import from ``CARBON_CHAIN_NETWORK`` (`carbon.chain.models`),
+#: so the unit and the installer set it for a NAMED network: a testnet stand-in version (`standin_rows`) is registered only
+#: where it is exactly ``testnet`` (release 18230, door-code). No network named writes no line, byte for byte as before.
 MINER_NETWORKS = ("testnet", "finney")
 
 
@@ -2323,8 +2382,8 @@ def service_unit(state_dir, port, repo=REPO, network=None) -> str:
         raise ValueError("service_port_must_be_unprivileged")
     if network is not None and network not in MINER_NETWORKS:
         raise ValueError("service_network_unknown")
-    # Mainnet: the Control Center (and every process it starts) binds finney 116; testnet adds nothing (the default).
-    chain = "Environment=CARBON_CHAIN_NETWORK=finney\n" if network == "finney" else ""
+    # The named network binds the Control Center (and every process it starts); none named adds nothing (the default).
+    chain = f"Environment=CARBON_CHAIN_NETWORK={network}\n" if network else ""
     return (
         "# Written by scripts/install_miner.sh (LP-PROD-E); it rewrites this\n"
         "# file on every install. Loopback only: nothing here is public.\n"
@@ -3940,7 +3999,7 @@ class EnvironmentSetup:
         one (an update's Review, `after_install`): kept working, with a
         warning, rather than stranded."""
         from carbon.challenge_registry import ResolutionError
-        from carbon.challenge_registry.campaigns import campaign_for_id
+        from carbon.challenge_registry.campaigns import campaign_for, campaign_for_id
         from scripts.dev.miner_launchpad.runner import (
             LEGACY_INTAKE,
             PRACTICE_AUTO_RETRY,
@@ -3953,6 +4012,7 @@ class EnvironmentSetup:
             {"confirm"},
             {
                 "intakes",
+                "intake_versions",
                 "intake_targets",
                 "direct_intake_target",
                 LEGACY_INTAKE,
@@ -4012,12 +4072,18 @@ class EnvironmentSetup:
             intakes[challenge_id] = targets[0]["intake_url"]
         if LEGACY_INTAKE in value:
             intakes.setdefault(_legacy_challenge(), value[LEGACY_INTAKE])
+        versions = self._intake_versions(value, intakes)
         campaigns = {}
         for challenge_id, url in intakes.items():
             if not _intake_url(url):
                 raise SetupRefused("intakes", "intake_url_invalid")
+            version = versions.get(challenge_id)
             try:
-                campaigns[challenge_id] = campaign_for_id(challenge_id)
+                campaigns[challenge_id] = (
+                    campaign_for_id(challenge_id)
+                    if version is None
+                    else campaign_for({"id": challenge_id, "version": version})
+                )
             except (ResolutionError, TypeError):
                 raise SetupRefused("intakes", "challenge_not_implemented") from None
             if campaigns[challenge_id].intake_check is None:
@@ -4053,15 +4119,25 @@ class EnvironmentSetup:
                 )
             paired_value = value
         receivers = _named_receivers(paired_value, intakes, unpinned)
+        with self.lock:
+            # The miner's own addresses saved before this Review, by Challenge.
+            saved = self._own_intakes(self._record())
         for challenge_id, url in intakes.items():
-            facts = self.checks.intake(url, campaign=campaigns[challenge_id])
-            pinned = receivers.get(challenge_id)
-            if pinned is not None and facts.get("receiver") != pinned:
-                raise SetupRefused(
-                    "receiver_hotkey",
-                    "intake_receiver_mismatch",
-                    next_step=RECEIVER_MISMATCH_STEP,
-                )
+            try:
+                facts = self.checks.intake(url, campaign=campaigns[challenge_id])
+                pinned = receivers.get(challenge_id)
+                if pinned is not None and facts.get("receiver") != pinned:
+                    raise SetupRefused(
+                        "receiver_hotkey",
+                        "intake_receiver_mismatch",
+                        next_step=RECEIVER_MISMATCH_STEP,
+                    )
+            except SetupRefused as refused:
+                # Review checks every saved address again: say which saved one failed (review-c 14366). A newly
+                # typed address keeps its refusal as it was: there is nothing saved to remove.
+                if saved.get(challenge_id) == url:
+                    raise _for_door(refused, challenge_id, url) from None
+                raise
             for target in target_lists.get(challenge_id, [])[1:]:
                 target_facts = self.checks.intake(
                     target["intake_url"], campaign=campaigns[challenge_id]
@@ -4221,6 +4297,17 @@ class EnvironmentSetup:
             }
             if preferences:
                 record["preferences"] = preferences
+            # The version named beside each own intake, with the address it was named for: an update's Review sends
+            # the addresses alone, and reads the version back from here (`_intake_versions`).
+            named_versions = {
+                challenge_id: {"url": url, "version": versions[challenge_id]}
+                for challenge_id, url in intakes.items()
+                if challenge_id in versions
+            }
+            if named_versions:
+                record["intake_versions"] = named_versions
+            else:
+                record.pop("intake_versions", None)
             if direct_target is None:
                 record.pop("direct_intake_target", None)
             else:
@@ -4256,6 +4343,31 @@ class EnvironmentSetup:
             return read(target["intake_url"])["challenge"]
         except (OSError, ValueError, KeyError, TypeError):
             return None
+
+    def _intake_versions(self, value, intakes) -> dict:
+        """The Challenge version each of the miner's own `intakes` is for: the one the request names in
+        `intake_versions`, or else the one named before for that same address (an update's Review sends addresses
+        alone). An intake with neither is checked as before, by its Challenge id."""
+        named = value.get("intake_versions", {})
+        if type(named) is not dict or any(
+            challenge_id not in intakes or type(version) is not str or not version
+            for challenge_id, version in named.items()
+        ):
+            raise SetupRefused(
+                "intakes",
+                "intakes_map_challenge_ids_to_urls",
+                next_step=INTAKE_VERSION_STEP,
+            )
+        with self.lock:
+            kept = self._record().get("intake_versions") or {}
+        found = {}
+        for challenge_id, url in intakes.items():
+            before = kept.get(challenge_id) or {}
+            if challenge_id in named:
+                found[challenge_id] = named[challenge_id]
+            elif before.get("url") == url:
+                found[challenge_id] = before["version"]
+        return found
 
     def _own_intakes(self, record) -> dict:
         """The intakes the miner named in their last Review, which an update

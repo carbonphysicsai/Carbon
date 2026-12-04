@@ -29,15 +29,7 @@ from carbon.development_session import direct_graph_construction_worker as worke
 from carbon.reconstruction.worker.model import WorkerCode, WorkerFailure
 
 MOTOR = "electric-motor-magnetics"
-#: A stand-in version under the rule: the public tree serves none in code (owner G-LEAD-122), so each test puts it there.
 KEY = (MOTOR, "1.9")
-
-
-@pytest.fixture(autouse=True)
-def _under_the_rule(monkeypatch):
-    monkeypatch.setattr(nonfinite_infer, "CODE_SERVED", frozenset({KEY}))
-
-
 HOTKEY, OTHER = "5" + "1" * 47, "5" + "2" * 47
 EXAM = "sha256:" + "e" * 64
 DAY = exam_cap.DAY_EPOCHS
@@ -61,6 +53,8 @@ def _failure(text=nonfinite_infer.RAISE):
 
 def test_only_a_version_under_the_rule_runs_the_split_program():
     assert nonfinite_infer.applies(*KEY)
+    # RB 2.0 by its build row (owner RB-OPEN-FAIRNESS-4 L5)
+    assert nonfinite_infer.applies("f08-ribbed-bracket", "2.0")
     for key in (
         (MOTOR, "1.8"),
         ("f02", "1.0"),

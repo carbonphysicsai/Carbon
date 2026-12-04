@@ -20,6 +20,19 @@ from carbon.challenge_kit import version_registry
 HUMAN_INPUT = "HUMAN_INPUT"
 
 
+def _code_served_direct(challenge_id):
+    """The family's direct versions its CODE serves: a version registered by rows (RB 2.0, whose overlay entry names
+    the direct campaign kind) has its own registered spec (`registered.spec_for`, its build module), never this
+    family's public module (owner G-LEAD-61; as `campaigns._code_campaigns`)."""
+    from carbon.challenge_registry.code_served import code_serves
+
+    return tuple(
+        version
+        for version in version_registry.versions(challenge_id, campaign="direct")
+        if code_serves(challenge_id, version)
+    )
+
+
 @dataclass(frozen=True)
 class Spec:
     challenge_id: str
@@ -52,7 +65,7 @@ F08 = Spec(
     "f08-ribbed-bracket",
     "f08",
     "Ribbed Bracket",
-    version_registry.versions("f08-ribbed-bracket", campaign="direct"),
+    _code_served_direct("f08-ribbed-bracket"),
     "carbon.challenge_kit.f08_public",
     "F08_PUBLIC_PRACTICE",
     contextvars.ContextVar("carbon_f08_research_key", default=None),
@@ -61,7 +74,7 @@ F02 = Spec(
     "f02",
     "f02",
     "Burst Thermal",
-    version_registry.versions("f02", campaign="direct"),
+    _code_served_direct("f02"),
     "carbon.challenge_kit.f02_public",
     "F02_PUBLIC_PRACTICE",
     contextvars.ContextVar("carbon_f02_research_key", default=None),

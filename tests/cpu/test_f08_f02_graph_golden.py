@@ -61,9 +61,12 @@ COMMENT_ONLY_MOVED = {"carbon.level4.intake.py"}
 #: Self-trust train_fraction rule (6d667d1f, v2 RULING 22 Nov 00:51:24Z (a)): bind_recipe also refuses a DECLARING
 #: recipe whose train_fraction is not in (0, 1) (`construction_recipe_trust_needs_held_out_rows`); no F08 / F02 Spec
 #: offers trust, so these runs bind exactly as recorded. The pin moves to the new bytes (was 743dc3b6...).
+#: Trust required (owner TRUST-REQUIRED-3EXAMS, 26 Nov 2026): bind_recipe refuses a NON-declaring recipe for a version
+#: whose Spec offers trust (`construction_recipe_trust_required`); no F08 / F02 Spec offers trust, so these runs bind
+#: exactly as recorded. The pin moves to the new bytes (was eef9f591...).
 SELF_TRUST_MOVED = {
     "carbon.development_session.construction_recipe.py": (
-        "eef9f591e03444ac030edf21585dfa0f5cf08ea9d9d5e36e8eaaca9177989dd3"
+        "d63a375e598dd02addc86614e7420db1dd6227f2e6b6b6764f97cd3b68966895"
     ),
 }
 #: The served backbone catalog digest the recorded runs were made under (rc6

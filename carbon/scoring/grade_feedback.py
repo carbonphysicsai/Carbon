@@ -11,10 +11,12 @@ version, the miner sees only a closed document:
   registered hard gates);
 - ``exam_version``, and the document's ``schema``.
 
-The step is max(eta = 0.02, the Challenge's registered rebuild noise). Shown
-values change only when a new total reaches the previous best shown total
-plus the step within the same exam version; otherwise the previous shown
-values repeat. A new exam version starts a fresh ladder. Nothing else from the
+Since SCORE-FEEDBACK-EVERY-GRADE-4-DECIMALS (owner, 3 Dec 2026) every scored
+grade shows its own total, and each part, rounded down to 0.0001
+(`SHOWN_STEP`), whether or not it beats the miner's best; IMPROVED means its
+total shown is above the best shown. (Before: the step max(eta = 0.02, the registered
+rebuild noise), and a total shown only when it improved.) The public pages keep
+the Ladder step (`step`). A new exam version starts a fresh ladder. Nothing else from the
 exam (per-case values, case ids, which cases failed, the picked design,
 references, unrounded legs) can appear: the output is built field by field
 from an allow-list, never by removing fields.
@@ -55,6 +57,11 @@ SCHEMA_V1 = "carbon.private-exam.ladder-feedback.v1"
 #: caller names neither.
 SCHEMA_V3 = "carbon.private-exam.ladder-feedback.v3"
 ETA = 0.02
+#: SCORE-FEEDBACK-EVERY-GRADE-4-DECIMALS (owner, 3 Dec 2026: "Each grade shows its total to 0.0001, whether or not it
+#: beats the miner's best."): the miner's OWN document shows every scored grade's total, and each part, floored to this
+#: grid, on every grade. It replaces max(`ETA`, rebuild noise) and the part step for the miner's own document only;
+#: `step` stays the Ladder step every public page (king page, launch board) and the timing agreement read.
+SHOWN_STEP = 0.0001
 FIELDS = frozenset({"schema", "exam_version", "status", "total", "gate_names"})
 FIELDS_V3 = FIELDS | {"recipe_digest", "epoch"}
 #: A v3 NOT_SCORED document also says why, so a miner can tell a leg below its registered
@@ -250,6 +257,11 @@ def part_step(rebuild_noise=None):
 
 
 def shown_part(value, previous, grid):
+    """What the miner sees for one part under the hysteresis (`_shown_part`)."""
+    return _shown_part(value, previous, grid)
+
+
+def _shown_part(value, previous, grid):
     """What the miner sees for one part (PART_FEEDBACK_GRANULARITY section 2).
 
     ``previous`` is the part's last shown value (None before the first). A new value
@@ -287,9 +299,18 @@ def _registry(parts_registry):
     return {leg: tuple(names) for leg, names in parts_registry.items()}
 
 
-def _parts(graded, registry, state, grid):
+def _parts(graded, registry, state, grid, hold=True):
     """The ``parts`` block of a result that counts, read only from the graded
-    result's registered legs and components, each through the hysteresis."""
+    result's registered legs and components, each through the hysteresis (``hold``),
+    or each floored to ``grid`` on every grade (``hold`` False)."""
+
+    def shown_part(value, previous, grid):
+        if hold:
+            return _shown_part(value, previous, grid)
+        if type(value) not in (int, float) or not math.isfinite(value):
+            raise LadderFeedbackRefused("part_value")
+        return _floor(value, grid)
+
     legs = graded.get("legs")
     if type(legs) is not dict or not {"A", "D"} <= set(legs):
         raise LadderFeedbackRefused("parts_legs")
@@ -549,7 +570,8 @@ def ladder_feedback(
         raise LadderFeedbackRefused("gate_registry")
     if best is not None and (shape(best) is None or best["status"] != "IMPROVED"):
         raise LadderFeedbackRefused("best")
-    grid = step(rebuild_noise)
+    step(rebuild_noise)  # still checked: a malformed registration is refused as before
+    grid = SHOWN_STEP
     # A new exam version starts a fresh ladder.
     if best is not None and best["exam_version"] != exam_version:
         best = None
@@ -609,9 +631,10 @@ def ladder_feedback(
             exam_version, "NOT_SCORED", none, (), about, _reason(graded, leg_minimums)
         )
     total = graded.get("score")
+    # every scored grade shows its own total (owner SCORE-FEEDBACK-EVERY-GRADE-4-DECIMALS), improved or not
     rounded = {"total": _floor(total, grid)}
-    if shown["total"] is not None and not total >= shown["total"] + grid:
-        return _document(exam_version, "NO_IMPROVEMENT", shown, (), about)
+    if shown["total"] is not None and not _floor(total, grid) > shown["total"]:
+        return _document(exam_version, "NO_IMPROVEMENT", rounded, (), about)
     return _document(exam_version, "IMPROVED", rounded, (), about)
 
 
@@ -651,12 +674,14 @@ def _feedback_v4(
     verdicts = _gate_verdicts(graded.get("gates"), gate_registry)
     if any(verdict != "pass" for verdict in verdicts.values()):
         raise LadderFeedbackRefused("scored_with_failed_gate")
-    parts = _parts(graded, registry, parts_state, grid_of_parts(grid))
+    # each part on every grade, floored to the same grid as the total (no part step, no hysteresis: owner
+    # SCORE-FEEDBACK-EVERY-GRADE-4-DECIMALS); ``parts_state`` is still checked, never used to hold a value back
+    parts = _parts(graded, registry, parts_state, grid, hold=False)
     missed = _minimums_missed(graded, leg_minimums)
     total = graded.get("score")
-    if shown["total"] is not None and not total >= shown["total"] + grid:
+    if shown["total"] is not None and not _floor(total, grid) > shown["total"]:
         return _document_v4(
-            exam_version, "NO_IMPROVEMENT", shown["total"], (), about,
+            exam_version, "NO_IMPROVEMENT", _floor(total, grid), (), about,
             parts=parts, gates=verdicts, missed=missed,
         )  # fmt: skip
     return _document_v4(

@@ -422,7 +422,8 @@ def test_an_acceptance_admits_only_its_networks(record, monkeypatch, tmp_path):
             # G-LEAD-58: the launch build classes also on the disposable localnet, for rehearsal doors
             "NVIDIA A100-SXM4-40GB": ("finney", "localnet"),
             "NVIDIA RTX 6000 Ada Generation": ("finney",),
-            "NVIDIA RTX A6000": ("finney", "localnet"),
+            # OWNER-A6000-TESTNET-ADDED (29 Nov 2026): testnet under its own record
+            "NVIDIA RTX A6000": ("finney", "testnet", "localnet"),
         }.get(kind, ("testnet",))
         assert all(e["networks"] == expected for e in profiles.values()), kind
         for entry in profiles.values():

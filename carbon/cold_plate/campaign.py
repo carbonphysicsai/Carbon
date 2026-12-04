@@ -494,6 +494,8 @@ async def evaluate_frozen(prepared, epoch, strategy):
 
     if not _catalog():
         raise OperationRefused("cooling_validator_not_served")
+    from carbon.chain.external_signer import SignerFailure
+    from carbon.chain.models import ChainFailure
     from carbon.development_session.construction_recipe import ConstructionRecipe
     from carbon.development_session.direct_submission import (
         DirectConstructionPending,
@@ -554,6 +556,12 @@ async def evaluate_frozen(prepared, epoch, strategy):
         raise OperationRefused("evaluation_queued") from None
     except DirectIntakeRefusal as refused:
         raise OperationRefused(refused.code) from None
+    except SignerFailure as failure:
+        # signer_refused_<refusal> or the signer code: never a bare refusal name,
+        # whose words are a commitment's (PR 1437, external_signer.closed_code)
+        raise OperationRefused(failure.closed_code) from None
+    except ChainFailure as failure:
+        raise OperationRefused(failure.code.value) from None
     except OSError:
         raise OperationRefused("construction_intake_unavailable") from None
     feedback = {

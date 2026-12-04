@@ -67,6 +67,8 @@ _GRAPH_ROLE_CODECS = {
     "timed_receipt": "json",
     # a regrade graded on a receiver's configured graded inference image (custody binds it)
     "inference_image": "json",
+    # a self-trust candidate's trust columns (custody binds them to the graded receipt's sigma_digest; walk 1, 28 Nov)
+    "sigma": "json",
 }
 _GRAPH_REQUIRED_ROLES = frozenset(_GRAPH_ROLE_CODECS) - {
     "fixture",
@@ -74,6 +76,7 @@ _GRAPH_REQUIRED_ROLES = frozenset(_GRAPH_ROLE_CODECS) - {
     "task_receipt",
     "timed_receipt",
     "inference_image",
+    "sigma",
 }
 _GRAPH_ENTRY_BINDINGS = (
     "source_kind",
@@ -666,6 +669,26 @@ POOL_SPEED_SCOPE = "SINGLE_CALL_MEDIAN_OF_20_ON_THE_GRADING_CLASS"
 _RECEIPT_FIELDS = frozenset(
     {"schema", "recipe_digest", "state_digest", "inputs_digest", "predictions_digest"}
 )
+#: A self-trust candidate's inference receipts (graded and timed alike, `trust_infer`) also name the trust columns'
+#: digest and their count. Walk 1, 28 Nov 2026: without these the door refused every finished trust grade.
+_TRUST_RECEIPT_FIELDS = frozenset({"sigma_digest", "trust_outputs"})
+
+
+def _trust_fields(receipt):
+    """The trust fields ``receipt`` may carry: none, or both well formed (a positive int count and a sha256 digest);
+    None when only one is present or either is malformed, which the caller refuses."""
+    present = _TRUST_RECEIPT_FIELDS & set(receipt)
+    if not present:
+        return frozenset()
+    if (
+        present != _TRUST_RECEIPT_FIELDS
+        or type(receipt["trust_outputs"]) is not int
+        or receipt["trust_outputs"] <= 0
+        or type(receipt["sigma_digest"]) is not str
+        or re.fullmatch(r"sha256:[0-9a-f]{64}", receipt["sigma_digest"]) is None
+    ):
+        return None
+    return _TRUST_RECEIPT_FIELDS
 
 
 def pool_speed_measurement(registration, single_call_raw):
@@ -726,16 +749,10 @@ def timed_query_receipt(entry, registration, timed_query):
     ):
         raise BundleBenchmarkRefused("timed_query_binding")
     input_role = (entry.get("roles") or {}).get("inputs")
+    trust_fields = _trust_fields(receipt) if type(receipt) is dict else None
     if (
-        set(receipt)
-        != {
-            "schema",
-            "recipe_digest",
-            "state_digest",
-            "inputs_digest",
-            "predictions_digest",
-            "measurement",
-        }
+        trust_fields is None
+        or set(receipt) != _RECEIPT_FIELDS | {"measurement"} | trust_fields
         or receipt["schema"] != "carbon.development.bundle-inference.v2"
         or any(receipt[k] != entry.get(k) for k in ("recipe_digest", "state_digest"))
         or type(input_role) is not dict
@@ -860,8 +877,10 @@ def measurement_from_saved_inference(
             and receipt["schema"] == "carbon.development.bundle-inference.v2"
             # An unmeasured per-case graded receipt is valid only beside its
             # pinned timed query, the sole source of timing and shapes.
+            # A self-trust candidate's per-case receipt also names its trust fields (`_trust_fields`).
             or (timed_query is not None or single_call_raw is not None)
-            and set(receipt) == _RECEIPT_FIELDS
+            and _trust_fields(receipt) is not None
+            and set(receipt) == _RECEIPT_FIELDS | _trust_fields(receipt)
             and receipt["schema"] == "carbon.development.bundle-inference.v1"
         )
         or any(
@@ -891,10 +910,14 @@ def measurement_from_saved_inference(
             or graded.get("output_shape") != registration["output"]["shape"]
         ):
             raise BundleBenchmarkRefused("saved_inference_measurement")
-        measured = timed_query_receipt(entry, registration, timed_query)["measurement"]
+        timed = timed_query_receipt(entry, registration, timed_query)
+        measured = timed["measurement"]
         if graded is not None and measured["output_dtype"] != graded.get(
             "output_dtype"
         ):
+            raise BundleBenchmarkRefused("timed_query_binding")
+        # the timed query of a self-trust candidate names the same trust count as its graded one, or neither does
+        if timed.get("trust_outputs") != receipt.get("trust_outputs"):
             raise BundleBenchmarkRefused("timed_query_binding")
     try:
         raw = json.dumps(

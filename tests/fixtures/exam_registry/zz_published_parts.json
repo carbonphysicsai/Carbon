@@ -1,0 +1,31 @@
+{
+  "schema": "carbon.published-exam.file.v1",
+  "version": "zz-synthetic 0.1",
+  "kind": "accuracy_parts",
+  "parts": {
+    "hard": "synthetic designs from the hardest class of the exam",
+    "limit": "synthetic designs from the limit class of the exam",
+    "transfer": "a held-out design family"
+  },
+  "gates": [
+    {
+      "id": "finite_outputs",
+      "passes_when": "every predicted output is a finite number",
+      "value": null
+    }
+  ],
+  "sections": {
+    "minimums": {
+      "rule": "synthetic"
+    },
+    "limits": {
+      "inputs": {
+        "a": [
+          0.0,
+          1.0
+        ]
+      },
+      "source": "synthetic"
+    }
+  }
+}

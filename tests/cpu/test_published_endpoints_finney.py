@@ -38,6 +38,16 @@ def test_the_list_names_motor_1_8_on_finney_116_exactly():
     assert MOTOR not in {e["challenge"] for e in testnet}
 
 
+def test_every_entry_of_carbon_s_list_names_an_intake_version_this_checkout_serves():
+    """A client skips an entry for a version it does not serve (RB launch sheet M2), so a typo in Carbon's own list
+    is caught here, where the list is published, not by a miner whose list stops working.
+    """
+    served = {(c["id"], c["version"]) for c in environment.intake_challenges()}
+    document = json.loads(environment.PUBLISHED_ENDPOINTS.read_bytes())
+    for published in document["endpoints"]:
+        assert (published["challenge"], published["version"]) in served, published
+
+
 @pytest.fixture
 def on(monkeypatch):
     def select(network, netuid):

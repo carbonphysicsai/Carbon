@@ -35,9 +35,24 @@ CLEARED = frozenset({KEYED_OTHER, PURE_ADDITION})
 #: main 3ab2df10a: every other grade-path JSON is keyed otherwise or not at all, so it is GLOBAL).
 KEYED_JSON = {
     "scripts/validator_host_classes/crown_official_score.json": ("versions",),
+    # the pool constants and their testnet override rows, keyed '<challenge> <version>' under "versions" (v2 17652):
+    # an edit of one version's row clears every door that serves another
+    "scripts/validator_host_classes/pool_constants.json": ("versions",),
+    "scripts/validator_host_classes/pool_constants_testnet_overrides.json": (
+        "versions",
+    ),
 }
 #: A ``'<challenge> <version>'`` key (``crown_official.registered`` builds it as ``f"{challenge_id} {version}"``).
 PAIR = re.compile(r"[a-z0-9][a-z0-9-]* [0-9]+(?:\.[0-9]+)*")
+#: Grade-path JSON files whose rows may differ for ANOTHER CHALLENGE only (two-repo door, door-code 9638): the key path
+#: of the keyed dict and the form of its keys. A family row (``family_registry``) is keyed by Challenge id, and a row
+#: is cleared only when its Challenge is none of the served ones. Every other field must stay canonical-equal. (The
+#: version overlay file is not a grading path, `direct_receiver.GRADING_PATHS`, so it never reaches this table.)
+KEYED_BY_CHALLENGE = {
+    "scripts/validator_host_classes/family_registry.json": (("families",), "challenge"),
+}
+#: A Challenge id key (a family row's).
+CHALLENGE = re.compile(r"[a-z0-9][a-z0-9-]*")
 #: Where the grade and the rebuild start (`tests/cpu/test_grading_paths.CORE`); the scope follows their imports.
 CORE = (
     "carbon.challenge_validator.lean_recipe_retention",
@@ -617,7 +632,12 @@ def _canonical(value) -> str:
 
 
 def _keyed_verdict(path, old: Tree, new: Tree, served) -> str:
-    locator = KEYED_JSON.get(path)
+    locator, key_form, served_keys = KEYED_JSON.get(path), PAIR, set(served)
+    other_challenge = path in KEYED_BY_CHALLENGE
+    if other_challenge:
+        locator, form = KEYED_BY_CHALLENGE[path]
+        key_form = CHALLENGE if form == "challenge" else PAIR
+        served_keys = {pair.split(" ", 1)[0] for pair in served}
     if locator is None:
         return "global:not_a_keyed_registry"
     if old.mode(path) != "100644" or new.mode(path) != "100644":
@@ -634,7 +654,7 @@ def _keyed_verdict(path, old: Tree, new: Tree, served) -> str:
         if type(holder) is not dict or type(holder.get(locator[-1])) is not dict:
             return "global:keyed_dict_missing"
         table = holder[locator[-1]]
-        if any(type(key) is not str or not PAIR.fullmatch(key) for key in table):
+        if any(type(key) is not str or not key_form.fullmatch(key) for key in table):
             return "global:entry_keyed_otherwise"
         keyed.append(table)
         # the document with the keyed dict blanked: every other top-level field must be canonical-equal
@@ -642,11 +662,20 @@ def _keyed_verdict(path, old: Tree, new: Tree, served) -> str:
         rest.append(_canonical(doc))
     if rest[0] != rest[1]:
         return "global:other_field_changed"
-    for pair in served:
-        if pair not in keyed[0] or pair not in keyed[1]:
-            return "global:served_entry_absent"
-        if _canonical(keyed[0][pair]) != _canonical(keyed[1][pair]):
-            return "global:served_entry_changed"
+    if other_challenge:
+        # every changed row must belong to a Challenge the door does not serve; its own rows stay as they were
+        for key in set(keyed[0]) | set(keyed[1]):
+            changed = _canonical(keyed[0].get(key, _NONE)) != _canonical(
+                keyed[1].get(key, _NONE)
+            ) or (key in keyed[0]) != (key in keyed[1])
+            if changed and key.split(" ", 1)[0] in served_keys:
+                return "global:served_challenge_row_changed"
+    else:
+        for pair in served:
+            if pair not in keyed[0] or pair not in keyed[1]:
+                return "global:served_entry_absent"
+            if _canonical(keyed[0][pair]) != _canonical(keyed[1][pair]):
+                return "global:served_entry_changed"
     others = set(keyed[0]) | set(keyed[1])
     if not any(
         _canonical(keyed[0].get(key, _NONE)) != _canonical(keyed[1].get(key, _NONE))
@@ -928,7 +957,7 @@ def scope(root, old, new, paths, served, grading, *, early=False) -> dict:
         raise _Doubt("scope_code_differs_from_new")
     verdict, additions = {}, []
     for path in paths:
-        if path in KEYED_JSON:
+        if path in KEYED_JSON or path in KEYED_BY_CHALLENGE:
             verdict[path] = _keyed_verdict(path, old_tree, new_tree, served)
         elif (
             path.endswith(".py")

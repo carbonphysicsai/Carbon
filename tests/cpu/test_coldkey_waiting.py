@@ -4,8 +4,8 @@
 At SUBMIT, before any intent or build, a NEW submission is refused while a hotkey of the same coldkey already has one
 waiting on the door (queued, building, or built and not yet graded). The guard's own rules are tested on stub task views;
 the wiring through the REAL `LeanRecipeAdapter.evaluate` (a real durable task provider and attempt ledger) on the
-synthetic fixture Challenge. Synthetic hotkeys, coldkeys and ids only; the one production value pinned is the committed
-Motor 1.8 limit.
+synthetic fixture Challenge. Synthetic hotkeys, coldkeys and ids only; the production values pinned are the committed
+Motor 1.8 and Ribbed Bracket 2.0 limits.
 """
 
 from __future__ import annotations
@@ -21,24 +21,45 @@ from carbon.challenge_validator import coldkey_waiting as cw
 # --- the committed value ------------------------------------------------------------------------------------------
 
 
-def test_the_committed_registry_sets_one_waiting_submission_per_hotkey_for_motor_1_8_only():
+def test_the_committed_registry_sets_one_waiting_submission_per_hotkey_for_motor_1_8_and_rb_2_0():
     from pathlib import Path
 
     from carbon.development_session.research_campaign import descendant_path_allowed
 
     assert json.loads(cw.REGISTRY.read_text()) == {
-        "rows": {"electric-motor-magnetics 1.8": {"limit": 1, "per": "hotkey"}},
+        "rows": {
+            "electric-motor-magnetics 1.8": {"limit": 1, "per": "hotkey"},
+            "f08-ribbed-bracket 2.0": {"limit": 1, "per": "hotkey"},
+        },
         "schema": cw.SCHEMA,
     }
     assert cw.rule_for("electric-motor-magnetics", "1.8") == (1, "hotkey")
     assert cw.limit_for("electric-motor-magnetics", "1.8") == 1
-    for other in (("electric-motor-magnetics", "1.7"), ("chip-cold-plate", "1.8")):
+    assert cw.rule_for("f08-ribbed-bracket", "2.0") == (1, "hotkey")
+    for other in (
+        ("electric-motor-magnetics", "1.7"),
+        ("chip-cold-plate", "1.8"),
+        ("f08-ribbed-bracket", "1.7"),
+    ):
         assert cw.rule_for(*other) is None and cw.limit_for(*other) is None
     root = Path(cw.REGISTRY).resolve().parents[2]
     record = json.loads(
         (root / "docs/records/2026-11-15-hotkey-waiting-limit.json").read_text()
     )
-    assert record["values"] == json.loads(cw.REGISTRY.read_text())["rows"]
+    rb20 = json.loads(
+        (root / "docs/records/2026-11-29-rb20-hotkey-waiting-limit.json").read_text()
+    )
+    # every committed row is one owner record's, and no row is in two records
+    assert not set(record["values"]) & set(rb20["values"])
+    assert {**record["values"], **rb20["values"]} == json.loads(
+        cw.REGISTRY.read_text()
+    )["rows"]
+    assert [w["verbatim"] for w in rb20["owner_words"]] == [
+        (
+            "approved: RB 2.0 opens with one waiting submission per hotkey "
+            "(coldkey_waiting_limit row as Motor 1.8's)."
+        )
+    ]
     assert [w["verbatim"] for w in record["owner_words"]] == ["those 3 are fine."]
     first = json.loads(
         (root / "docs/records/2026-11-14-coldkey-waiting-limit.json").read_text()

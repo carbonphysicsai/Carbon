@@ -450,6 +450,44 @@ def test_the_grading_core_hands_the_binding_inputs_to_the_promotion(
     )
 
 
+def test_the_regrade_record_reads_under_the_banks_sized_pair_ceiling(
+    tmp_path, monkeypatch
+):
+    """Motor 1.9 REAL (custody-ops, 3 Dec 2026): the regrade record re-binds the worker evidence outside the binding's
+    sized ceiling, read it under the default 4 MiB and refused regrade_record_benchmark_reduction_refused. It reads
+    under the bank's bound, and the ceiling is restored after."""
+    from test_normal_dual_pack_retention import _fixture, _producer
+
+    from carbon.scoring import inference_pair_evidence as reader
+    from carbon.scoring import private_evaluation_source as source
+
+    fixture = _fixture(tmp_path, monkeypatch)
+    monkeypatch.setattr(source, "produce_dual_benchmark_input", _producer(fixture))
+    first = fixture.retain()
+    from carbon.scoring import pair_read_bound
+
+    before = reader._MAX_BYTES
+    # the real Motor 1.9 full bank: 1059 rows x 246 outputs
+    big = pair_read_bound.pair_bytes(1059, 246)
+    assert big > retention.PAIR_READ_BYTES > before
+    monkeypatch.setattr(retention, "_pair_read_limit", lambda adapter, artifacts: big)
+    seen = []
+
+    class Promotion:
+        def retain_private(self, submission_id, **inputs):
+            seen.append(reader._MAX_BYTES)
+            return {"recorded": submission_id}
+
+    regrade = retention._Regrade(
+        "fixture-owner", object(), "origin-task", "origin-entry", Promotion()
+    )
+    retention._retain_selected_pack_evaluation(
+        fixture.adapter, fixture.task_id, first, fixture.artifacts, None, regrade
+    )
+    assert seen == [big]
+    assert reader._MAX_BYTES == before
+
+
 def test_the_bank_inference_carries_the_versions_registered_rebuild_wall(
     tmp_path, monkeypatch
 ):

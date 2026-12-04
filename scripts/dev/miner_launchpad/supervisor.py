@@ -293,6 +293,15 @@ NEXT_ACTIONS = {
         "and output from the toolbox's catalog recipe for this campaign's "
         "exact version."
     ),
+    # Owner TRUST-REQUIRED-3EXAMS (door-code a760010c): a version whose Spec offers trust refuses a recipe that does not
+    # declare it, at intake, build and regrade. No charge sentence: the code path does not decide one here.
+    "construction_recipe_trust_required": (
+        "This version requires one confidence value for each scored output, and this recipe does "
+        "not declare them (its output binds the version's base interface, not its trust interface), "
+        "so it was refused before anything was built or graded. Make your model give the confidence "
+        "outputs and bind the recipe's output to the trust interface the version describes, then "
+        "submit again. Your frozen candidate is kept."
+    ),
     # A submit, or a result read, that met the miner's own withdrawal of its queued submission (owner GO 15 Nov 2026):
     # never the round's verdict; the same words as the kit's (`direct_submission.WITHDRAW_WORDS`).
     "withdrawn_by_miner": (
@@ -482,7 +491,9 @@ NEXT_ACTIONS = {
         "queued until then, and stopping the signer first loses it."
     ),
     "construction_recipe_graph_workspace_missing": (
-        "Your graph is not staged at the receiver yet. Stage it first (the Control "
+        "Your recipe's graph files were not found: its manifest, or a document the "
+        "manifest names, is missing. For practice, put them in your local workspace "
+        "first. For a submit, stage the graph at the receiver first (the Control "
         "Center's stage button, or the stage_construction_graph action), then submit "
         "again. Nothing was submitted."
     ),
@@ -1178,6 +1189,280 @@ NEXT_ACTIONS = {
         "this commitment is not one; nothing was signed or sent. Restart the "
         "signer without --auto-confirm-commitments and confirm in its "
         "terminal, then commit again (carbon_commit)."
+    ),
+    # Submission fee burn & retry-credit messages (`OWNER-SUBMISSION-FEE-01`, `H16`).
+    "fee_required": (
+        "This Challenge version requires an on-chain submission burn or an "
+        "unspent retry credit. Update Carbon and ensure carbon-miner-signer "
+        "is started with --enable-fee-burns, then submit again; the frozen "
+        "candidate is kept."
+    ),
+    "fee_fields_invalid": (
+        "The submission request sent invalid or conflicting fee fields; "
+        "nothing was admitted or spent. Update Carbon to the current release "
+        "and submit again; the frozen candidate is kept."
+    ),
+    "fee_extrinsic_malformed": (
+        "The submission burn extrinsic identifier was malformed, so nothing "
+        "was admitted or spent. Submit again so Carbon resolves a valid "
+        "receipt; the frozen candidate is kept."
+    ),
+    "fee_not_finalized": (
+        "Your submission burn transaction is not yet finalized on the "
+        "validator's chain view. Wait about 24 seconds (two blocks) and "
+        "submit again; your unspent burn receipt is reused automatically at "
+        "no extra TAO, and the frozen candidate is kept."
+    ),
+    "fee_already_spent": (
+        "That burn transaction was already spent on an earlier admitted "
+        "submission. Submit again so Carbon prepares a fresh preflight check; "
+        "the frozen candidate is kept."
+    ),
+    "fee_extrinsic_expired": (
+        "That earlier unspent burn transaction is older than the validator's "
+        "lookback window. Submit again to broadcast a fresh burn; the frozen "
+        "candidate is kept."
+    ),
+    "fee_before_policy_min_block": (
+        "That burn transaction finalized before the validator's active fee "
+        "policy minimum block. Submit again to prepare a fresh burn under the "
+        "current policy; the frozen candidate is kept."
+    ),
+    "fee_burn_not_found": (
+        "The validator did not find a matching AddStakeBurn event in that "
+        "finalized block; your local burn record in ~/.carbon/fee-burns is "
+        "preserved so Carbon does not burn twice. Wait a minute and submit "
+        "again, or inspect your local burn state before retrying."
+    ),
+    "fee_hotkey_mismatch": (
+        "That burn transaction was credited to a different hotkey than the "
+        "signing hotkey, so nothing was admitted. Submit with the matching "
+        "hotkey; the frozen candidate is kept."
+    ),
+    "fee_challenge_mismatch": (
+        "That burn transaction's remark bound a different Challenge or a "
+        "different validator receiver hotkey, so this door refused it. Submit "
+        "to the matching validator door or prepare a burn for this Challenge; "
+        "the frozen candidate is kept."
+    ),
+    "fee_amount_insufficient": (
+        "The burn amount on that transaction is below the validator's current "
+        "published submission fee. Submit again so Carbon reads the live "
+        "preflight fee; the frozen candidate is kept."
+    ),
+    "fee_credit_invalid": (
+        "The submission retry-credit identifier was malformed, so nothing was "
+        "admitted or spent. Submit again so preflight selects your active "
+        "credit; the frozen candidate is kept."
+    ),
+    "fee_credit_not_found": (
+        "That submission retry credit was not found for your hotkey and "
+        "Challenge on this validator. Submit again so preflight checks your "
+        "available credits; the frozen candidate is kept."
+    ),
+    "fee_credit_already_spent": (
+        "That submission retry credit was already redeemed on an earlier "
+        "admission. Submit again so preflight checks your remaining credits "
+        "or prepares a new burn; the frozen candidate is kept."
+    ),
+    "fee_policy_unavailable": (
+        "The validator's submission fee configuration is temporarily "
+        "unavailable on its side; nothing was spent and nothing counts "
+        "against you. Submit again in a few minutes; the frozen candidate is "
+        "kept."
+    ),
+    "fee_verifier_unavailable": (
+        "The validator could not read finalized burn events from the chain "
+        "just now; nothing was lost and your unspent burn stays valid. Submit "
+        "again in a minute; the frozen candidate is kept."
+    ),
+    "fee_facts_invalid": (
+        "The validator's published fee metadata did not pass client checks, "
+        "so nothing was signed or spent. Update Carbon and submit again in a "
+        "minute; the frozen candidate is kept."
+    ),
+    "fee_not_required_by_door": (
+        "This validator door does not require a submission fee right now, so "
+        "nothing was spent. Submit again without an explicit fee receipt; the "
+        "frozen candidate is kept."
+    ),
+    "fee_preflight_unavailable": (
+        "The validator's zero-cost preflight check was temporarily "
+        "unavailable, so no burn was signed or broadcast. Wait a minute and "
+        "submit again; the frozen candidate is kept."
+    ),
+    "fee_preflight_reply_invalid": (
+        "The validator's preflight reply had an unexpected format, so Carbon "
+        "refused before signing any burn. Update Carbon and submit again; the "
+        "frozen candidate is kept."
+    ),
+    "fee_poster_required": (
+        "Submitting to a paid validator door requires carbon-miner-signer "
+        "started with --enable-fee-burns; nothing was spent. Start the signer "
+        "with --enable-fee-burns and submit again."
+    ),
+    "fee_burn_in_flight": (
+        "Another submission burn for this hotkey and Challenge is already in "
+        "progress in ~/.carbon/fee-burns. Wait about 15 to 30 seconds for it "
+        "to finalize, then submit again; Carbon never broadcasts two burns at "
+        "once."
+    ),
+    "fee_burn_ambiguous": (
+        "A submission burn was broadcast and its finalization is not confirmed "
+        "yet. Carbon keeps looking for it and never signs a second burn on its "
+        "own, so you will not be charged twice; wait a minute and submit again."
+    ),
+    "fee_burn_not_observed": (
+        "Carbon has not seen the broadcast burn on chain, or cannot read its "
+        "record, so ~/.carbon/fee-burns is locked against signing a second "
+        "burn. Submit again in a minute. If it still answers this after about "
+        "26 minutes, check your on-chain history; only if no burn is there, run "
+        "the burn-record clear command with --force (docs/MINING.md) and submit again."
+    ),
+    "door_probe_refuses_paid_door": (
+        "This validator charges a submission fee, and the door probe never "
+        "spends, so the probe did not run. Nothing was sent or spent."
+    ),
+    "fee_burn_chain_unavailable": (
+        "Carbon could not reach the Bittensor RPC endpoint to prepare or "
+        "verify the submission burn; nothing was signed or spent. Check your "
+        "network connection and submit again in a minute."
+    ),
+    "fee_burn_failed": (
+        "Subtensor rejected the submission burn transaction on-chain (for "
+        "example, insufficient free TAO balance on your hotkey or limit price "
+        "exceeded), so no TAO was burned. Fund your hotkey with enough TAO "
+        "for the submission fee plus network fee, then submit again."
+    ),
+    "fee_burn_bad_request": (
+        "The submission burn parameters were invalid before signing, so "
+        "nothing was signed or spent. Update Carbon and submit again."
+    ),
+    "fee_burn_tx_fee_unknown": (
+        "The Bittensor RPC node did not return a network fee estimate, so "
+        "Carbon refused to sign the submission burn. Submit again in a minute."
+    ),
+    "fee_burn_tx_fee_over_ceiling": (
+        "The estimated Subtensor network fee exceeded the signer's 0.005 TAO "
+        "network-fee ceiling, so nothing was signed or spent. Submit again "
+        "once network congestion subsides."
+    ),
+    "fee_burn_call_mismatch": (
+        "The call bytes reconstructed by carbon-miner-signer did not match the "
+        "prepared extrinsic, so nothing was broadcast. Update Carbon and "
+        "carbon-miner-signer to matching versions, then submit again."
+    ),
+    "fee_burn_signature_invalid": (
+        "The signature returned by carbon-miner-signer did not verify against "
+        "your hotkey, so nothing was broadcast. Check that carbon-miner-signer "
+        "holds the expected hotkey, then submit again."
+    ),
+    # A signer's submission-burn refusal reaches the miner as one closed code:
+    # signer_refused_ + the refusal in lower case (PR 1437; the poster and the
+    # campaigns build it, names agreed with registry-a). The bare names are the
+    # commitment refusals' own and keep their commitment words.
+    "signer_refused_malformed_request": (
+        "Your signer refused a submission burn request it could not read, so "
+        "nothing was signed or spent. Update Carbon and carbon-miner-signer to "
+        "the same release, then submit again."
+    ),
+    "signer_refused_fee_burn_disabled": (
+        "Your signer has submission burns turned off, so nothing was signed or "
+        "spent. Restart carbon-miner-signer with --enable-fee-burns finney (on "
+        "testnet: --enable-fee-burns testnet), then submit again."
+    ),
+    "signer_refused_not_a_fee_burn": (
+        "Your signer refused the request because it was not the submission "
+        "burn transaction it signs, so nothing was signed or spent. Update "
+        "Carbon and carbon-miner-signer to the same release, then submit again."
+    ),
+    "signer_refused_bad_challenge": (
+        "Your signer refused the submission burn because the Challenge it "
+        "names was malformed, so nothing was signed or spent. Update Carbon, "
+        "then submit again."
+    ),
+    "signer_refused_bad_receiver": (
+        "Your signer refused a submission burn addressed to a validator that "
+        "is invalid or not on its --receiver list, so nothing was signed or "
+        "spent. Check that you submit to the validator you meant; to allow this "
+        "one, restart the signer with its hotkey added as another --receiver."
+    ),
+    "signer_refused_bad_amount": (
+        "Your signer refused the submission burn because its amount or limit "
+        "price was outside what the chain accepts, so nothing was signed or "
+        "spent. Update Carbon, then submit again."
+    ),
+    "signer_refused_amount_over_max": (
+        "The requested submission burn is above your signer's per-submission "
+        "cap (--max-single-fee-tao, default 0.025 TAO, which is also the most "
+        "it can be set to), so nothing was signed or spent. Check the fee the "
+        "validator asks for before you submit again."
+    ),
+    "signer_refused_wrong_netuid": (
+        "Your signer refused a submission burn for another subnet than the one "
+        "it serves, so nothing was signed or spent. Check that Carbon and the "
+        "signer use the same subnet, then submit again."
+    ),
+    "signer_refused_wrong_network": (
+        "Your signer refused a submission burn for another network than the "
+        "one named by --enable-fee-burns, so nothing was signed or spent. "
+        "Restart the signer for the network you submit on, then submit again."
+    ),
+    "signer_refused_nonzero_tip": (
+        "Your signer refused a submission burn that carried a tip, so nothing "
+        "was signed or spent. Update Carbon and carbon-miner-signer to the "
+        "same release, then submit again."
+    ),
+    "signer_refused_immortal_era": (
+        "Your signer refused a submission burn with no validity window, so "
+        "nothing was signed or spent. Update Carbon and carbon-miner-signer to "
+        "the same release, then submit again."
+    ),
+    "signer_refused_era_too_long": (
+        "Your signer refused a submission burn whose validity window is longer "
+        "than it allows, so nothing was signed or spent. Update Carbon and "
+        "carbon-miner-signer to the same release, then submit again."
+    ),
+    "signer_refused_payload_mismatch": (
+        "The burn transaction your signer was asked to sign does not match "
+        "what its version accepts, so nothing was signed or spent. Update "
+        "Carbon and carbon-miner-signer to the same release, then submit again."
+    ),
+    "signer_refused_fee_unknown": (
+        "Your signer could not check the network fee of the submission burn, "
+        "so nothing was signed or spent. Submit again in a minute."
+    ),
+    "signer_refused_fee_over_ceiling": (
+        "The network fee of the submission burn is above the ceiling your "
+        "signer allows, so nothing was signed or spent. Submit again later, "
+        "when the network fee is lower."
+    ),
+    "signer_refused_daily_budget_exceeded": (
+        "Signing this submission burn would go over the 24-hour budget you set "
+        "on carbon-miner-signer (--max-daily-fee-tao), so nothing was signed or "
+        "spent. Wait until earlier burns are more than 24 hours old, or restart "
+        "the signer with a higher --max-daily-fee-tao, then submit again."
+    ),
+    "signer_refused_stale_chain_context": (
+        "Your signer's record shows a later chain position than this request, "
+        "so the chain view used for it looks out of date and nothing was signed "
+        "or spent. Submit again in a minute; if it repeats, check that Carbon "
+        "and the signer use the same network."
+    ),
+    "signer_refused_fee_burn_in_flight": (
+        "Your signer is already waiting on another submission burn request. "
+        "Confirm or refuse it in the signer's terminal, then submit again."
+    ),
+    "signer_refused_not_confirmed": (
+        "The submission burn was not confirmed in your signer's terminal, so "
+        "nothing was signed or spent. Submit again and type the 8-character "
+        "code the signer shows (or start the signer with --max-daily-fee-tao "
+        "for unattended runs)."
+    ),
+    "signer_refused_ledger_unavailable": (
+        "Your signer could not read or write its record of submission burns "
+        "(in ~/.carbon/signer), so it signed nothing and nothing was spent. "
+        "Check that folder's disk space and permissions, then submit again."
     ),
     "backend_not_served": (
         "This validator has no worker image for your recipe's backend. That "

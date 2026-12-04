@@ -291,6 +291,8 @@ class DirectToolDoor:
         The local research tools remain a separate workspace. In particular,
         graph source staged locally is not claimed to be present remotely.
         """
+        from carbon.chain.external_signer import SignerFailure
+        from carbon.chain.models import ChainFailure
         from carbon.development_session.construction_recipe import (
             ConstructionRecipe,
             RecipeRefused,
@@ -356,6 +358,12 @@ class DirectToolDoor:
             }
         except RecipeRefused as refused:
             return {"ok": False, "error": refused.code}
+        except SignerFailure as failure:
+            return {"ok": False, "error": failure.closed_code}
+        except ChainFailure as failure:
+            return {"ok": False, "error": failure.code.value}
+        # Typed only (PR 1437 N5): any other exception is a bug and stays one, never
+        # construction_intake_unavailable.
         except (OSError, ValueError, LookupError):
             return {"ok": False, "error": "construction_intake_unavailable"}
 
@@ -363,6 +371,8 @@ class DirectToolDoor:
         """This miner's own private-exam Ladder documents for the recipe's
         Challenge, read signed from the pinned receiver: ``{"best", "latest"}``,
         each None until there is one (OWNER-GRADE-FEEDBACK-LADDER-01)."""
+        from carbon.chain.external_signer import SignerFailure
+        from carbon.chain.models import ChainFailure
         from carbon.development_session.construction_recipe import (
             ConstructionRecipe,
             RecipeRefused,
@@ -396,6 +406,11 @@ class DirectToolDoor:
             return {"ok": False, "error": refused.code}
         except RecipeRefused as refused:
             return {"ok": False, "error": refused.code}
+        except SignerFailure as failure:
+            return {"ok": False, "error": failure.closed_code}
+        except ChainFailure as failure:
+            return {"ok": False, "error": failure.code.value}
+        # Typed only (PR 1437 N5): any other exception is a bug and stays one.
         except (OSError, ValueError, LookupError):
             return {"ok": False, "error": "construction_intake_unavailable"}
 

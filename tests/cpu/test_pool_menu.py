@@ -1056,3 +1056,23 @@ def test_the_one_op_recheck_reader_binds_the_run_to_its_identity_state_and_input
         lrr.RetentionUnavailable, match="menu_rowcheck_evidence_unreadable"
     ):
         read(evidence())
+
+
+def test_one_huge_answer_on_another_row_never_widens_the_row_check_at_the_real_motor_1_9_shape():
+    """review-c 3 Dec 2026: |a - b| > abs_tol + rel_tol max(|a|, |b|) per value, never scaled by another answer, so a
+    1e12 answer elsewhere in the 1059 x 246 graded query cannot let a 1e-3 relative move pass the row check.
+    """
+    import random
+
+    rows, width = 1059, 246
+    rng = random.Random(19)
+    graded = [[rng.uniform(1.0, 50.0) for _ in range(width)] for _ in range(rows)]
+    graded[900][7] = 1e12
+    positions = [5, 400, 1058]
+    rule = pool_menu.RowCheckRule(rowcheck=(1e-6, 0.0, 3), epoch="E1")
+    recheck = [list(graded[p]) for p in positions]
+    assert not pool_menu.rowcheck_differs(graded, recheck, positions, rule)
+    recheck[0][7] = graded[5][7] * (1 + 5e-7)
+    assert not pool_menu.rowcheck_differs(graded, recheck, positions, rule)
+    recheck[0][7] = graded[5][7] * (1 + 1e-3)
+    assert pool_menu.rowcheck_differs(graded, recheck, positions, rule)

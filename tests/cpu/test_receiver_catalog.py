@@ -746,6 +746,38 @@ def test_the_commands_exit_non_zero_until_ready(
     assert receiver_setup.main(["catalog-status", "--receiver-state", str(state)]) == 0
 
 
+def test_a_version_carbon_lists_no_entry_for_is_not_applicable_and_ready(
+    receiver, monkeypatch, tmp_path, capsys
+):
+    """case-procs 17252 (RB 2.0 C1b): RB 2.0 lists no catalog entry (catalog_entries_from [], miners bring their
+    own graph), so served was 0 and `ready` (bool(rows) and ...) could never be True: every RB 2.0 door read
+    RECEIVER_NOT_HEALTHY, which would hide a real failure at launch. Nothing to hold is not applicable and ready; a
+    version WITH entries still needs every bundle installed (test above)."""
+    config, _root = receiver
+    monkeypatch.setattr(listing, "entries", lambda *args: [])
+    found = receiver_catalog.verify(config)
+    assert found["served"] == 0 and found["missing"] == []
+    assert found["applicable"] is False and found["ready"] is True
+    shown = receiver_setup.catalog_state(config)
+    assert shown["status"] == "NOT_APPLICABLE"
+    assert shown["ready"] is True and shown["next"] is None
+    state = tmp_path / "receiver-state"
+    (state / "receiver").mkdir(parents=True)
+    monkeypatch.setattr(
+        "carbon.challenge_validator.direct_receiver.load_config", lambda path: config
+    )
+    assert receiver_setup.main(["catalog-status", "--receiver-state", str(state)]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["applicable"] is False and out["ready"] is True
+
+
+def test_a_version_with_entries_is_applicable_and_not_ready_until_installed(receiver):
+    config, _root = receiver
+    found = receiver_catalog.verify(config)
+    assert found["applicable"] is True and found["ready"] is False
+    assert receiver_setup.catalog_state(config)["status"] == "INCOMPLETE"
+
+
 # --- the on-box official receipt store decides which twins the receiver must hold ---------------------------------
 
 

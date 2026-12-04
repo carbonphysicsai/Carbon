@@ -1,0 +1,16 @@
+{
+  "challenge": "ai-chip-cooling 1.0",
+  "field": "rebuild_gpu_lane_hours",
+  "label": "MEASURED",
+  "value": 0.0658,
+  "rule": "owner JOINT-LANE-HOURS-MEASURE-BY-GRADES and JOINT-DOOR-JAX-ONLY: the mean GPU-lane time from lane start to lane release (receiver ledger build operation created to finished) over 3 graded joint submissions on the testnet e2d door, built on the A6000 JAX graph lane; value = mean seconds / 3600, 4 decimals",
+  "host_class": "NVIDIA RTX A6000 48 GB, box a6000-standing-1 slot 0, build_device GPU, JAX graph image 613b4e6a (owner OWNER-A6000-48GB-BUILD-CLASS-01; live-ops BOARD A2)",
+  "grades": [
+    {"task": "rtsk_9330c5bd2c09e6be458fbbc8408ee7f79adb775e41bd7771d3eb7a5bdd9e9bdc", "lane_start": "2026-12-03T00:05:11.837Z", "lane_release": "2026-12-03T00:09:14.942Z", "seconds": 243.105, "build_receipt_sha16": "680762ec65553630", "worker_evidence_sha16": "731f00fdb0a9ada7"},
+    {"task": "rtsk_652ab3ad55e8da492f57c4f70b629f725c170e1b9690e926e29068c88f6f4178", "lane_start": "2026-12-03T00:43:12.517Z", "lane_release": "2026-12-03T00:47:09.639Z", "seconds": 237.122},
+    {"task": "rtsk_a97dd2131f5151849396419e6381ed27eb74fec75823a7036310964e2bc37fb9", "lane_start": "2026-12-03T02:13:55.704Z", "lane_release": "2026-12-03T02:17:46.088Z", "seconds": 230.384, "build_receipt_sha16": "8d611a4b92bc8ba8", "worker_evidence_sha16": "dbe90a8888e064da"}
+  ],
+  "mean_seconds": 236.870,
+  "source": "live-ops BOARD A3 rows (grade 1 lane-hours, grade 2 lane-hours, grade 3 lane-hours with the mean of 3), 3 Dec 2026",
+  "replaces": "the TESTNET STAND-IN NOT MEASURED 0.18 label (docs/development/evidence/joint-lane-hours-testnet-standin-20261202), retired"
+}

@@ -1294,7 +1294,7 @@ def _run(ledger, **kwargs):
             # settled in the ledger as the candidate's (a resource stop is retyped BEFORE it is settled): never retyped
             raise
         except Exception as error:
-            # A GPU shared by more than one build: a device memory exhaustion beside a neighbour is Carbon's.
+            # A GPU another build runs on NOW (the live slot count, review v2 B): an exhaustion beside it is Carbon's.
             if remote_build is not None and remote_gpu_build.shared_memory_exhausted(
                 error, _MEMORY_EXHAUSTED_MARKERS
             ):
@@ -2116,6 +2116,8 @@ CANDIDATE_WALL_LIMIT = "WORKER_WALL_LIMIT_REACHED"
 #: Slow staging or container start is the host's, not the candidate's: the wall
 #: counts as the candidate's only when the program stage started this soon.
 _PROGRAM_SETUP_BUDGET_SECONDS = 60
+#: XLA's device memory exhaustion, as the worker's own error prints it (a GPU run).
+_DEVICE_MEMORY_EXHAUSTED = b"RESOURCE_EXHAUSTED"
 #: What a worker that ran out of memory inside its own limit prints last.
 _MEMORY_EXHAUSTED_MARKERS = (
     b"MemoryError",
@@ -2235,8 +2237,22 @@ def _candidate_resource_stop(
     ):
         # A request larger than memory.max can never be served, whatever the
         # host is doing: the candidate's own allocation (a GPU run's device
-        # memory is another limit and is not judged here).
+        # memory is another limit, judged below).
         return WorkerCode.RUNTIME, CANDIDATE_MEMORY_LIMIT, memory_limit
+    shared = accelerated and exhausted and remote_gpu_build.shared_now()
+    if exhausted and accelerated and (_DEVICE_MEMORY_EXHAUSTED in diagnostic or shared):
+        # owner GPU-FAILURE-EVIDENCE-RERUN (30 Nov 2026): a device out-of-memory from
+        # the worker's own error is the candidate's memory limit. On a GPU another
+        # build shares NOW, it is so only after the evidence re-run repeats it
+        # (`research_tasks._gpu_build_failure_is_carbons`): ``shared`` says which.
+        # External fee review v2 B (door-code 17579): any memory text of a GPU run
+        # beside a live neighbour takes that ONE solo re-run too, never Carbon's
+        # evidence at once (`RemoteLaneDown`).
+        return (
+            WorkerCode.RUNTIME,
+            CANDIDATE_MEMORY_LIMIT,
+            {"kind": "device_memory", "shared": bool(shared)},
+        )
     if observation["status"] == "OBSERVED":
         if observation["state"]["oom_killed"] is True:
             return WorkerCode.RUNTIME, CANDIDATE_MEMORY_LIMIT, memory_limit
@@ -2279,6 +2295,8 @@ def _candidate_resource_stop(
         # nor on a lane shared by more than one slot (a neighbour's load is not the candidate's); a one-slot local lane's
         # wall is read as a local GPU build's always was
         and remote_gpu_build.wall_counts()
+        # a build whose wall is never the candidate's (`WALL_NEVER_COUNTS`: no GPU box up, or the version's own rule)
+        and not WALL_NEVER_COUNTS.get()
     ):
         return (
             WorkerCode.DEADLINE,
@@ -2490,6 +2508,12 @@ _GRADE_SESSION: ContextVar = ContextVar("carbon_grade_session", default=None)
 #: worker container, no foreign GPU compute). A wall stop is the candidate's only on a quiet host, else Carbon's
 #: (FAILED_INFRA, retried), as for grades (`host_quiet`). None: no guard (today's single build loop), unchanged.
 BUILD_WALL_GUARD: ContextVar = ContextVar("carbon_build_wall_guard", default=None)
+#: True while a build runs whose wall stop is never the candidate's, whatever any guard above says (a remote box's own
+#: guard included): Carbon's (FAILED_INFRA, retried, credited). Set by the build round (`research_tasks`) for (a) a graph
+#: build that runs on the CPU because the door's GPU build lane has no box up (Lead NO-BOX-CPU-WALL-NEVER-COUNTS,
+#: 29 Nov 2026, review-b L7) and (b) a version whose owner rule makes every build wall Carbon's
+#: (`task_wall_overrides.build_wall_never_counts`; Motor 1.9, MOTOR19-BUILD-WALL, review-b L11). False: unchanged.
+WALL_NEVER_COUNTS: ContextVar = ContextVar("carbon_wall_never_counts", default=False)
 
 
 def _build_wall_quiet():

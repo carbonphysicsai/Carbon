@@ -59,8 +59,24 @@ def solver_seconds(challenge_id: str, version: str | None = None) -> float:
         raise SpeedGateUnregistered(challenge_id) from None
 
 
+#: Ceilings the owner registered DIRECTLY for one version, ahead of the solver / RATIO rule. Here, not in the version's
+#: exam registry row, so the row (and its digest, the version's registered identity) stays as it is.
+#: ai-chip-cooling 1.0: owner JOINT-SPEED-CAP-3S3 (4 Dec 2026, chosen in the Lead seat): 3.3 s per design (was the
+#: solver rule's 184.32 s); model-eval measured the template and the owner joint v4 floor far under it.
+CEILING_SECONDS_BY_VERSION = {("ai-chip-cooling", "1.0"): 3.3}
+
+
+def registered_ceiling(challenge_id: str, version: str | None) -> float | None:
+    """The version's directly registered ceiling (`CEILING_SECONDS_BY_VERSION`), or None when it has none."""
+    return CEILING_SECONDS_BY_VERSION.get((challenge_id, version))
+
+
 def ceiling_seconds(challenge_id: str, version: str | None = None) -> float:
-    """The most seconds per design the speed gate allows for ``challenge_id`` (at ``version``, when it has its own value)."""
+    """The most seconds per design the speed gate allows for ``challenge_id`` (at ``version``): the version's directly
+    registered ceiling when it has one, else its solver seconds / RATIO."""
+    direct = registered_ceiling(challenge_id, version)
+    if direct is not None:
+        return direct
     return round(solver_seconds(challenge_id, version) / RATIO, 2)
 
 

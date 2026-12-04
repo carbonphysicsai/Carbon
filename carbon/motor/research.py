@@ -78,6 +78,8 @@ def na(label):
 
 
 def objective():
+    if research_key().version == "1.9":
+        return _objective_1p9()
     interface = interface_document()
     return {
         "schema": "carbon.motor.research-objective.v1",
@@ -117,6 +119,58 @@ def objective():
             "not scientifically, security or production qualified",
             "no reward, frontier, settlement or chain authority",
             "public practice is adaptive research evidence, not confirmation",
+        ],
+    }
+
+
+def _objective_1p9():
+    """Motor 1.9's research objective: its own public interface (the public TRAIN's numeric interface: 20 inputs, the
+    246-wide row) and its practice measurement (`practice19`), never 1.x's eight inputs and torque-only score (miner-x
+    11657). Names and units only, as the public TRAIN states them."""
+    from carbon.challenge_kit import physical_public_train
+
+    from . import practice19
+
+    interface = physical_public_train.motor19_p2_interface_document()
+    return {
+        "schema": "carbon.motor.research-objective.v1",
+        "challenge": {
+            "id": research_key().challenge_id,
+            "version": research_key().version,
+        },
+        "identity": IDENTITY,
+        "task": (
+            "Learn a fast surrogate for the registered two-dimensional motor "
+            "cross-section from its twenty scalar inputs to the 246-value row: "
+            "the 60-angle torque curve, the three phase flux linkages and six "
+            "scalars."
+        ),
+        "intended_use": (
+            "Public DEVELOPMENT construction and practice only; no qualification "
+            "or customer-acceptance claim."
+        ),
+        "inputs": dict(
+            zip(interface["input_names"], interface["input_units"], strict=True)
+        ),
+        "outputs": {
+            name: {"slice": interface["target_slices"][name], "unit": unit}
+            for name, unit in interface["target_units"].items()
+        },
+        "gates": [],
+        "gates_in_practice": practice19.GATES_NOT_EVALUATED,
+        "score": {
+            "components": list(practice19.SCORED) + [practice19.LIMIT_J],
+            "report_only": list(practice19.REPORT_ONLY),
+            "scale": "each output over its own spread on the public TRAIN rows",
+            "direction": "lower is better",
+            "comparability": "bound to this Challenge version only",
+            "mandatory_failure": "never compensated by score",
+        },
+        "practice_feedback_schema": FEEDBACK_SCHEMA,
+        "non_claims": [
+            "not scientifically, security or production qualified",
+            "no reward, frontier, settlement or chain authority",
+            "public practice is in-sample on public TRAIN rows, not confirmation",
         ],
     }
 

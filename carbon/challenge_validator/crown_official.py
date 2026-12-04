@@ -79,12 +79,13 @@ UNSET_DIGEST = (
 )
 
 
-#: CROWN-CONFIRMATION-SET (owner, filed 2026-11-25T20:10:34Z): new crowns on the versions it names must also hold on a
-#: small confirmation set, fingerprinted at open and published at close; shown scores stay on the open set. A version under it carries a ``confirmation`` block in its registry row (per pair, so no other door's
+#: CROWN-CONFIRMATION-SET (owner, filed 2026-11-25T20:10:34Z, verbatim: "approved: new crowns on Motor 1.9, RB 2.0 and
+#: joint must also hold on a small confirmation set, fingerprinted at open and published at close; shown scores stay on
+#: the open set."). A version under it carries a ``confirmation`` block in its registry row (per pair, so no other door's
 #: grading changes, `grading_scope`), ``{"number": "A", "first_crown": "open_rule_only", "tie": ...}`` when ruled; each
 #: value is model-eval's ruling (door-code 8314 points (a) and (b), bank 8442), and an absent one makes the crowns it
 #: decides wait (fail closed, never the open rule alone): an empty block ``{}`` is the owner's line with nothing ruled
-#: yet. ``number`` "A": the
+#: yet. The joint exam's row carries one when its Challenge id and version are registered. ``number`` "A": the
 #: confirmation number is the version's physics family value on the confirmation rows (`pool_exam`
 #: ``capture["confirmation"]``), the only number those rows give. ``first_crown`` "open_rule_only": a first
 #: crown (no king, so no king confirmation number) is decided on the open rule alone, the contender's own confirmation
@@ -109,12 +110,32 @@ CONFIRMATION_STATUSES = ("MEASURED", "INVALID", "UNAVAILABLE")
 #: `PoolStore.record_confirmation_decision`): S3 of bank 8319.
 DECISION_SCHEMA = "carbon.crown-confirmation-decision.v1"
 
-#: RETAINED RECORDS (owner, 25 Nov 2026): every new exam version it names keeps ALL solver outputs of every solve, scored
-#: or unscored, in its retained records (bank 8319 to 8321, door-code 8330 S3 and S4). A version under it carries ``"records": "all"`` in its row
+#: RETAINED RECORDS (owner, 25 Nov 2026, verbatim: "approved: every new exam (Motor 1.9, RB 2.0, joint) keeps ALL solver
+#: outputs of every solve, scored or unscored, in its retained records, as bank 8319 to 8321 and door-code 8330 S3 and S4
+#: specify; build S3 and S4 now with the confirmation head."). A version under it carries ``"records": "all"`` in its row
 #: (per pair, so no other door's grading changes, `grading_scope`); its door then keeps, beside every grade, S3 the
 #: coldkey and the signed receipt block on each graded ledger row (`exam_cap`) and S4 every gate verdict with the gate-set
 #: version (`exam_rotation.GATE_VERDICTS_SIDECAR`). Custody only, never served, never a grade input. Absent: as before.
 RECORDS = ("all",)
+
+#: SYNTHETIC TESTNET STAND-IN FLOOR (Lead 15399, 29 Nov 2026, for the owner gate N-EXAM-WEIGHTS-PROOF-GATES-2ND-EXAM: the
+#: weights dry run must show winners on the synthetic testnet doors). A row may carry ``"testnet_standin_floor"``: Carbon's
+#: baseline total for a first crown where none is registered. It is NOT a measurement. It is used only when the receiver
+#: installs the rule with ``testnet_synthetic=True``, which it does only for a synthetic_test version that the testnet
+#: switch (`registry.testnet_synthetic_versions`, testnet 567 only) names; anywhere else it is dropped at install, so no
+#: mainnet row can read it. A registered or pack floor always wins over it.
+STANDIN_FLOOR = "testnet_standin_floor"
+#: REGISTERED FIRST-CROWN BASELINE FLOOR (model-eval on RB sheet R9, 1 Dec 2026): a row ranked by its total may carry
+#: ``"baseline_floor"``, Carbon's baseline total for a first crown when the comparator has none. For the headroom exams
+#: it is 0.0: the headroom skill rule gives the best classical panel exactly 0 (E = A_c), so the starting king scores
+#: 0 and the noise is the row's own margin (a first crown needs total > floor + margin). A finite number in [0, 1]; a
+#: pack or comparator floor still wins over it, and it wins over the synthetic `STANDIN_FLOOR`.
+BASELINE_FLOOR = "baseline_floor"
+#: A rule read from a STAND-IN TESTNET crown row (path C, `standin_rows.crown_versions`; only on an explicitly testnet
+#: door). On such a row the testnet crown-proof floor of plan S2 (`STANDIN_FLOOR`: the exam's public physics baseline)
+#: is kept at install and wins over `BASELINE_FLOOR` (model-eval 17414: the testnet path proof needs a winner, and the
+#: shipped starters may not beat the classical panel). `BASELINE_FLOOR` wins on every real row.
+STANDIN_ROW = "testnet_standin_row"
 
 
 def _confirmation_block(block):
@@ -157,10 +178,20 @@ def registered(challenge_id, version, *, path=None):
         or type(document.get("versions")) is not dict
     ):
         raise CrownOfficialInvalid("crown_official_registry_malformed")
+    from carbon.challenge_kit import standin_rows
+
+    try:
+        # a testnet stand-in crown row: absent off an explicitly testnet door, read without its mark on one (Lead 16966)
+        rows = standin_rows.crown_versions(document["versions"])
+    except standin_rows.StandinRowRefused as exc:
+        raise CrownOfficialInvalid("crown_official_entry_malformed") from exc
     key = f"{challenge_id} {version}"
-    entry = document["versions"].get(key)
+    entry = rows.get(key)
     if entry is None:
         return None
+    raw = document["versions"].get(key)
+    # a STAND-IN TESTNET row (read here only on an explicitly testnet door): its S2 stand-in floor wins (`comparator`)
+    standin_row = type(raw) is dict and standin_rows.STANDIN_MARK in raw
     margin = entry.get("margin") if type(entry) is dict else None
     score = entry.get("score", TOTAL) if type(entry) is dict else None
     confirmation = (
@@ -170,9 +201,11 @@ def registered(challenge_id, version, *, path=None):
     )
     if (
         type(entry) is not dict
-        or set(entry) - {"confirmation", "records"}
+        or set(entry) - {"confirmation", "records", STANDIN_FLOOR, BASELINE_FLOOR}
         not in ({"margin"}, {"margin", "score"})
         or ("records" in entry and entry["records"] not in RECORDS)
+        or (STANDIN_FLOOR in entry and not _standin_ok(entry))
+        or (BASELINE_FLOOR in entry and not _floor_ok(entry, BASELINE_FLOOR))
         # the total is the absent key, never spelled
         or (("score" in entry) and score != ACCURACY)
         or type(margin) not in (int, float)
@@ -189,7 +222,38 @@ def registered(challenge_id, version, *, path=None):
         **({} if confirmation is None else {"confirmation": confirmation}),
         # a version under the owner's retained-records line (S3 and S4 kept beside every grade)
         **({"records": entry["records"]} if "records" in entry else {}),
+        # a synthetic testnet stand-in floor (`STANDIN_FLOOR`): kept by `install` only on the testnet switch
+        **(
+            {STANDIN_FLOOR: float(entry[STANDIN_FLOOR])}
+            if STANDIN_FLOOR in entry
+            else {}
+        ),
+        # the registered first-crown baseline floor (`BASELINE_FLOOR`): read on every network
+        **(
+            {BASELINE_FLOOR: float(entry[BASELINE_FLOOR])}
+            if BASELINE_FLOOR in entry
+            else {}
+        ),
+        # a STAND-IN TESTNET row (`STANDIN_ROW`): its S2 stand-in floor is kept and wins over `BASELINE_FLOOR`
+        **({STANDIN_ROW: True} if standin_row else {}),
     }
+
+
+def _standin_ok(entry):
+    """A stand-in floor is a finite number in [0, 1] on a version ranked by its total (the floor is a total)."""
+    return _floor_ok(entry, STANDIN_FLOOR)
+
+
+def _floor_ok(entry, name):
+    """A floor (``name``) is a finite number in [0, 1] on a version ranked by its total (the floor is a total)."""
+    floor = entry[name]
+    return (
+        type(floor) in (int, float)
+        and not isinstance(floor, bool)
+        and math.isfinite(floor)
+        and 0 <= floor <= 1
+        and "score" not in entry
+    )
 
 
 def score_of(challenge_id, version):
@@ -271,10 +335,11 @@ def decided_by(evidence):
     return ACTIVE.get("score", TOTAL)
 
 
-def install(challenge_id, version, *, path=None, log=None):
+def install(challenge_id, version, *, path=None, log=None, testnet_synthetic=False):
     """At receiver start, for the version it ACTUALLY serves: turn the official-score rule ON (and the crown average OFF),
     for every version: with its registered margin, or, with no row yet, margin None (`margin_unset`: its crowns wait).
-    Logs ``crown_official_score=true margin=<value|unset>``.
+    Logs ``crown_official_score=true margin=<value|unset>``. ``testnet_synthetic`` is the receiver's answer to whether
+    this is a synthetic_test version the testnet switch names: only then is a row's `STANDIN_FLOOR` kept.
     """
     global ACTIVE
     from carbon.challenge_validator import crown_average
@@ -283,6 +348,8 @@ def install(challenge_id, version, *, path=None, log=None):
         "margin": None,
         "digest": None,
     }
+    if testnet_synthetic is not True and rule.get(STANDIN_ROW) is not True:
+        rule.pop(STANDIN_FLOOR, None)
     ACTIVE = {"challenge": challenge_id, "version": version, **rule}
     # no crown rebuild of any kind: no screening vs a rebuild mean, no N-rebuild decision, no re-measure
     crown_average.ACTIVE = None
@@ -297,6 +364,16 @@ def install(challenge_id, version, *, path=None, log=None):
             else ""
         )
         + (f" records={ACTIVE['records']}" if "records" in ACTIVE else "")
+        + (
+            f" {STANDIN_FLOOR}={ACTIVE[STANDIN_FLOOR]}"
+            if STANDIN_FLOOR in ACTIVE
+            else ""
+        )
+        + (
+            f" {BASELINE_FLOOR}={ACTIVE[BASELINE_FLOOR]}"
+            if BASELINE_FLOOR in ACTIVE
+            else ""
+        )
     )
     return ACTIVE
 
@@ -462,12 +539,26 @@ def comparator(registered_comparator):
     if ACTIVE.get("score", TOTAL) != TOTAL:
         # Carbon's baseline is a total: never compared with another number, so a first crown waits (no floor registered)
         ranked["baseline_total"] = None
+    elif (
+        ranked.get("baseline_total") is None
+        and ACTIVE.get(STANDIN_ROW) is True
+        and STANDIN_FLOOR in ACTIVE
+    ):
+        # PRECEDENCE (model-eval 17414): on a STAND-IN TESTNET row the S2 stand-in floor wins over `BASELINE_FLOOR`
+        ranked["baseline_total"] = ACTIVE[STANDIN_FLOOR]
+    elif ranked.get("baseline_total") is None and BASELINE_FLOOR in ACTIVE:
+        # the row's registered first-crown floor (`BASELINE_FLOOR`): a pack or comparator floor still wins over it
+        ranked["baseline_total"] = ACTIVE[BASELINE_FLOOR]
+    elif ranked.get("baseline_total") is None and STANDIN_FLOOR in ACTIVE:
+        # synthetic testnet stand-in only (`STANDIN_FLOOR`): never on a mainnet row, never over a registered floor
+        ranked["baseline_total"] = ACTIVE[STANDIN_FLOOR]
     return ranked
 
 
 __all__ = [
     "ACCURACY",
     "ACTIVE",
+    "BASELINE_FLOOR",
     "CONFIRMATION_FIRST_CROWN",
     "CONFIRMATION_NUMBERS",
     "CONFIRMATION_SCHEMA",

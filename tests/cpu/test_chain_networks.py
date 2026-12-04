@@ -608,6 +608,73 @@ print(json.dumps(out))
         }
 
 
+def test_prepare_staging_marks_only_a_localnet_development_root(tmp_path):
+    """G2 D4 (case-procs 9248): `prepare --staging` marks a rehearsal root, then the localnet guard allows it; a
+    live binding or a non-development install is refused by name and leaves the root unmarked.
+    """
+    from pathlib import Path
+
+    probe = """
+import json, sys
+from pathlib import Path
+from carbon.challenge_validator import receiver_setup
+out = {}
+for name, development in (("dev", True), ("plain", False)):
+    root = Path(sys.argv[1]) / name
+    try:
+        receiver_setup._mark_staging_root(root, development=development)
+        receiver_setup._require_live_chain_or_staging(root)
+        out[name] = "allowed"
+    except receiver_setup.SetupRefused as refused:
+        out[name] = refused.code
+    out[name + "_marked"] = (root / "receiver" / receiver_setup.STAGING_MARKER).exists()
+print(json.dumps(out, sort_keys=True))
+"""
+    import subprocess
+    import sys
+
+    def run(changes, where):
+        import os
+
+        names = (
+            "CARBON_CHAIN_NETWORK",
+            "CARBON_LOCALNET_GENESIS",
+            "CARBON_LOCALNET_ENDPOINT",
+        )
+        env = {k: v for k, v in os.environ.items() if k not in names}
+        env.update(changes)
+        root = Path(__file__).resolve().parents[2]
+        env["PYTHONPATH"] = str(root)
+        where.mkdir()
+        done = subprocess.run(
+            [sys.executable, "-c", probe, str(where)],
+            capture_output=True, check=False, text=True, env=env, cwd=root, timeout=120,
+        )  # fmt: skip
+        assert done.returncode == 0, done.stderr[-400:]
+        return json.loads(done.stdout)
+
+    bound = {
+        "CARBON_CHAIN_NETWORK": "localnet",
+        "CARBON_LOCALNET_GENESIS": LOCAL_GENESIS,
+        "CARBON_LOCALNET_ENDPOINT": LOCAL_ENDPOINT,
+    }
+    assert run(bound, tmp_path / "local") == {
+        "dev": "allowed",
+        "dev_marked": True,
+        "plain": "staging_needs_development_candidate",
+        "plain_marked": False,
+    }
+    for i, live in enumerate(
+        ({}, {"CARBON_CHAIN_NETWORK": "testnet"}, {"CARBON_CHAIN_NETWORK": "finney"})
+    ):
+        assert run(live, tmp_path / f"live{i}") == {
+            "dev": "staging_needs_localnet",
+            "dev_marked": False,
+            "plain": "staging_needs_localnet",
+            "plain_marked": False,
+        }
+
+
 def test_no_miner_facing_surface_names_the_localnet():
     """The staging row never reaches a miner: the feed, board, KOTH view, dashboard, kit and MCP sources never name it
     (a source check: in a live process the row does not exist at all)."""

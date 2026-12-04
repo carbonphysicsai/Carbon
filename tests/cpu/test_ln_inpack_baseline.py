@@ -308,6 +308,32 @@ PUBLIC_FILES = (
     "scripts/validator_host_classes/version_overlay.json",
     "scripts/validator_host_classes/family_registry.json",
 )
+
+
+def _public_files():
+    """`PUBLIC_FILES` and, once a version is published from its exam registry row, what that publication reads at
+    import: each committed published file, the pool constants its text is written from and the crown rows its
+    king-of-the-hill rule is written from.
+    """
+    import registry_rows
+
+    published = tuple(
+        row["published"]["path"]
+        for row in registry_rows.committed_exams().values()
+        if "published" in row
+    )
+    if not published:
+        return PUBLIC_FILES
+    return (
+        *PUBLIC_FILES,
+        *published,
+        "scripts/validator_host_classes/pool_constants.json",
+        "scripts/validator_host_classes/crown_official_score.json",
+        # on an explicitly testnet door the pool constants reader applies its override rows (standin_rows)
+        "scripts/validator_host_classes/pool_constants_testnet_overrides.json",
+    )
+
+
 _RUN = """
 import json, sys
 sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[2])
@@ -363,7 +389,7 @@ def test_the_adapter_imports_nothing_sealed_and_a_run_reads_only_public_reposito
             ), path
             continue
         relative = resolved.relative_to(ROOT).as_posix()
-        assert relative.startswith(PUBLIC_DIRS) or relative in PUBLIC_FILES, relative
+        assert relative.startswith(PUBLIC_DIRS) or relative in _public_files(), relative
         assert not any(
             part in relative for part in ("custody", "sealed", "private", "store")
         ), relative

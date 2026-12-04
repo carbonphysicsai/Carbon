@@ -152,4 +152,9 @@ def input_names(kind, version):
         return dev.input_names(version)
     if kind == "f02":
         return dev.input_names()
+    if kind == "motor" and version == "1.9":
+        # Motor 1.9's 20 inputs (P2; `carbon.motor.motor19_inputs`): every other Motor version reads the family's 8
+        from carbon.motor import domain, motor19_inputs
+
+        return list(motor19_inputs.all_names(domain.INPUTS))
     return physical.input_names(dev)

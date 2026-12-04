@@ -493,17 +493,32 @@ def test_the_registration_reads_every_field_with_no_default_when_present(tmp_pat
             _policies(tmp_path, _entry(**fields))
 
 
-#: The registered NEW versions in the 5 Nov fit-breaker form (mc-exam-B slice 3a, 10 Nov): listed by name, never derived.
-_FIVE_NOV_FORM = frozenset({"electric-motor-magnetics 1.8", "chip-cold-plate 1.8"})
+#: The CODE-SERVED versions in the 5 Nov fit-breaker form (mc-exam-B slice 3a, 10 Nov): listed by name, never derived.
+#: Every row-registered version with a physics block is in the form too (it is a new version by construction).
+_FIVE_NOV_FORM = frozenset(
+    {
+        "electric-motor-magnetics 1.8",
+        "electric-motor-magnetics 1.9",
+        "chip-cold-plate 1.8",
+    }
+)
 
 
 def test_every_registered_version_registers_no_plan_and_no_a_gen_aggregate():
     assert (
         OptimizerPolicy(budget=5, sigma0=0.3, population=None).a_gen_aggregate is None
     )
+    import registry_rows
+
     document = json.loads(pool_version.CONSTANTS.read_bytes())
+    new_form = _FIVE_NOV_FORM | {
+        name
+        for name in registry_rows.committed_row_versions()
+        if "physics" in document["versions"].get(name, {})
+    }
+    assert "f08-ribbed-bracket 2.0" in new_form
     for name, entry in document["versions"].items():
-        if name in _FIVE_NOV_FORM:
+        if name in new_form:
             # a NEW version in the 5 Nov fit-breaker form (test_fit_breaker_conformance): its coverage plan is
             # REQUIRED, its A is the physics block, and it has no A_gen aggregate
             assert "physics" in entry, name
@@ -678,6 +693,11 @@ def _measure_kwargs(monkeypatch, material):
         VERSION="9.9",
         _module=SimpleNamespace(measure=None),
         _without_pool=pool_version.PoolVariant._without_pool,
+        # the grade half's multi-row law gates (`PoolVariant._relation_arguments`): the real read for this version, which
+        # registers none, so `measure_pool` is called unchanged
+        _relation_arguments=lambda material: pool_version._relation_arguments_of(
+            "f02", "9.9", material
+        ),
     )
     pool_version.PoolVariant.measure(
         adapter,

@@ -11,7 +11,8 @@ both walls end a never-ending loop as a typed candidate failure, never FAILED_IN
 * The official grade's inference pair (Validator ruling, TEAM_BOARD 2026-11-01 22:10): a
   candidate wall hit is retried once; a second is the typed candidate failure
   WORKER_WALL_LIMIT_REACHED: not scored, the exam slot COUNTED, never FAILED_INFRA. A host
-  or infrastructure fault stays `inference_pair_incomplete`, FAILED_INFRA, released.
+  or infrastructure fault is `inference_pair_incomplete_infra`: FAILED_INFRA,
+  released.
 
 No allowlist is changed here: the admitted allowlist exists only inside the test.
 """
@@ -315,19 +316,29 @@ def _memory_stop():
 
 
 @pytest.mark.parametrize(
-    "plays",
+    "plays, code",
     [
-        # A host or infrastructure fault is Carbon's, exactly as before.
-        lambda: [_pair_failure(WorkerFailure(WorkerCode.UNAVAILABLE))],
-        lambda: [_pair_failure(RuntimeError("daemon"))],
+        # A host or infrastructure fault is Carbon's: `inference_pair_incomplete_infra` (owner
+        # FIX-CARBON-SIDE-HARD-STOPS: no candidate program failure in the cause chain).
+        (
+            lambda: [_pair_failure(WorkerFailure(WorkerCode.UNAVAILABLE))],
+            "inference_pair_incomplete_infra",
+        ),
+        (
+            lambda: [_pair_failure(RuntimeError("daemon"))],
+            "inference_pair_incomplete_infra",
+        ),
         # A wall hit, then a host fault on the retry, is still Carbon's.
-        lambda: [_pair_failure(_wall()), _pair_failure(RuntimeError("daemon"))],
-        # Only the wall changes: a memory stop keeps its meaning.
-        lambda: [_pair_failure(_memory_stop())],
+        (
+            lambda: [_pair_failure(_wall()), _pair_failure(RuntimeError("daemon"))],
+            "inference_pair_incomplete_infra",
+        ),
+        # Only the wall changes: a memory stop keeps its meaning (the candidate's own observed failure).
+        (lambda: [_pair_failure(_memory_stop())], "inference_pair_incomplete"),
     ],
 )
 def test_a_host_fault_in_the_pair_stays_inference_pair_incomplete(
-    tmp_path, monkeypatch, plays
+    tmp_path, monkeypatch, plays, code
 ):
     from carbon.challenge_validator import lean_recipe_retention as retention
 
@@ -335,7 +346,7 @@ def test_a_host_fault_in_the_pair_stays_inference_pair_incomplete(
     with pytest.raises(retention.RetentionUnavailable) as caught:
         run()
     assert not isinstance(caught.value, retention.CandidateWallLimitReached)
-    assert str(caught.value) == "inference_pair_incomplete"
+    assert str(caught.value) == code
 
 
 def test_a_candidate_wall_failure_counts_the_slot_and_is_never_given_back(tmp_path):

@@ -61,6 +61,12 @@ AGEN_VALIDITY_GATE = "agen_prediction_validity"
 #: The in-range accuracy gate of a version with physics scoring (`pool_physics_score`); absent for every other version.
 ACCURACY_GATE = pool_physics_score.ACCURACY_GATE
 SPEED_GATE = "speed"
+#: The row-independence gate of an accuracy-only version that registers its own row check (`pool_menu.RowCheckRule`): a model
+#: whose fresh re-check answers differ from its graded ones has no per-row answer to score, so nothing else compensates it.
+#: Absent for every other version (a menu version's re-check sets its D to 0).
+ROW_GATE = "row_independence"
+#: A version's multi-row law gates (`relation_gate_grade`): one mandatory gate, after the speed gate.
+RELATION_GATE = "relation_laws"
 SPEED_SAMPLE = 20
 #: S4 (bank 8319; owner retained-records line, 25 Nov 2026): every gate verdict of one grade with its gate-set version
 #: (`gate_verdicts`), kept in ``capture["gate_verdicts"]`` and written beside the case errors by a version that keeps every
@@ -205,11 +211,15 @@ def measure_pool(
     variant_starts=None,
     scoring_cells=None,
     in_range_cases=None,
+    law_probes=None,
     menu_tasks=None,
     menu_key=None,
     menu_rowcheck=None,
     menu_rowcheck_key=None,
     confirmation_sets=None,
+    relation_gates=None,
+    relation_evidence=None,
+    decision_sets=None,
 ):
     """The adapter-shaped `measure` of a pool-graded version for one model.
 
@@ -230,6 +240,8 @@ def measure_pool(
     ``scoring_cells`` is a NEW version's sealed scoring-cell document (`attach_physics`), required exactly when its
     policies carry a physics rule (`pool_physics_score`); None for every registered version, whose result is unchanged.
     ``in_range_cases`` is its sealed in-range case set, required exactly when the rule registers one.
+    ``law_probes`` is a pool-only version's private probe document (`pool_law_probes`), required exactly when its binding
+    carries a ``law_gate``: the gate reads the model's own answers on those rows, which have no truth and no score.
     ``menu_tasks`` / ``menu_key`` are a NEW version's sealed menu tasks (`pool_menu.load_tasks`) and the validator host's
     menu draw key, required exactly when its policies carry a ``menu`` rule: D is then the menu D (`pool_menu.score`)
     and the custody record lands under ``["pool"]["menu"]`` (and ``capture["menu"]``). None for every other version.
@@ -249,6 +261,19 @@ def measure_pool(
     inference, nothing marks them), but they enter NO part of the grade: not A, D, the total, a gate, the record or the
     returned dict. Their number (the version's physics family value on those rows, mean over the confirmation sets) is
     kept in ``capture["confirmation"]`` only, for the crown (`crown_official.confirm`); a gate-failed grade keeps none.
+
+    ``relation_gates`` is a version's registered multi-row law set (`relation_gate_grade.GateSet`) and
+    ``relation_evidence`` this grade's staged gate rows evidence (``{"seed", "answers"}``, `relation_gate_grade.staged`),
+    both None for every version that registers none, whose grade is unchanged. With them the grade adds the mandatory gate
+    `RELATION_GATE` after the speed gate: any law FAIL fails it (GATE_FAILED). The per-gate counts go
+    to ``capture["relation_gates"]`` only (custody); a registered set with no evidence, or any gate refusal, refuses the
+    grade as Carbon's (``relation_gate_*``).
+
+    ``decision_sets`` (owner DECISION-SET-SEALED, 25 Nov 2026) are a NEW version's sealed decision sets for the trust test
+    (`pool_version.decision_sets`), required exactly when its policies register a ``decision``; None for every other
+    version, whose grade is unchanged. Their designs are bank pool rows answered in the same single inference, and they
+    enter NO part of the grade either: their cases are kept only in the per-case error file as source 3
+    (`case_errors.SOURCE_DECISION`), apart from the hidden cases, never scored, gated or shown.
     """
     staged = capture is None and _STAGED_CAPTURE.get() == {}
     if staged:
@@ -258,8 +283,17 @@ def measure_pool(
         (confirming is None) == (confirmation_sets is None),
         "confirmation_sets_do_not_match_the_registration",
     )
+    deciding = getattr(policies, "decision", None)
+    _require(
+        (deciding is None) == (decision_sets is None),
+        "decision_sets_do_not_match_the_registration",
+    )
     registered_physics = policies.physics
     policies = attach_coverage_plan(policies, coverage_plan, coverage_plan_sums, sets)
+    if decision_sets is not None:
+        _check_decision_sets(
+            policies, registered_physics, sets, confirmation_sets, decision_sets
+        )
     if confirmation_sets is not None:
         # the confirmation sets' structure is the EXAM's, checked once like the open sets' (a fault is Carbon's)
         _check_confirmation_sets(
@@ -269,22 +303,30 @@ def measure_pool(
             confirmation_sets,
             scoring_cells,
             in_range_cases,
+            confirming.get("classes"),
         )
     policies = attach_physics(
         policies, scoring_cells, sets, a_multiplier, in_range_cases
     )
     sets = attach_variant_starts(sets, policies.optimizer.variant_rule, variant_starts)
     menu = getattr(policies, "menu", None)
+    row_check = getattr(policies, "row_check", None)
     _require(
         (menu is None and menu_tasks is None and menu_key is None)
         or (menu is not None and menu_tasks and menu_key is not None),
         "menu_material_does_not_match_the_registration",
     )
     _require(
-        menu is not None or (menu_rowcheck is None and menu_rowcheck_key is None),
+        menu is None or row_check is None,
         "menu_material_does_not_match_the_registration",
     )
-    if menu is not None:
+    _require(
+        menu is not None
+        or row_check is not None
+        or (menu_rowcheck is None and menu_rowcheck_key is None),
+        "menu_material_does_not_match_the_registration",
+    )
+    if menu is not None or row_check is not None:
         # Carbon's gap (the receiver did not run the re-check), never a candidate failure
         _require(
             type(menu_rowcheck) is dict
@@ -304,12 +346,64 @@ def measure_pool(
     # gates are the pool's own (physics, speed, in-range accuracy) and the C cap is each set's physics A (below)
     pool_only = getattr(policies, "pool_only", False) is True
     sealed, pool = split_rows(bank_rows, pool_only=pool_only)
+    law_gate = getattr(binding, "law_gate", None)
+    _require(
+        (law_gate is None) == (law_probes is None) and (law_gate is None or pool_only),
+        "law_probes_do_not_match_the_version",
+    )
+    probe_inputs = []
+    if law_gate is not None:
+        from carbon.scoring import pool_law_probes
+
+        try:
+            probe_inputs = pool_law_probes.rows(law_probes, binding.input_names)
+        except pool_law_probes.LawProbesRefused as refused:
+            raise ExamRefused(refused.code) from None
+    a_only = policies.physics is not None and policies.physics.total_rule == "a_only"
+    # an accuracy-only version's own row check, in place of the menu's (never beside it)
+    _require(
+        row_check is None or (pool_only and a_only),
+        "row_check_needs_a_pool_only_accuracy_total",
+    )
     if pool_only:
         _require(
-            policies.physics is not None and menu is not None,
+            policies.physics is not None
+            and (menu is not None or row_check is not None),
             "pool_only_needs_a_physics_rule_and_a_menu",
         )
         base = {}
+        # The run-to-run check a sealed grid's native gates carry, for a pool-only version that registers it (v2
+        # 24 Nov 2026 (3)): its own gate, on every pool row, from the two repeats that already ran.
+        repeat_gate = getattr(binding, "repeat_gate", None)
+        if repeat_gate is not None:
+            base = {
+                "gates": {
+                    repeat_gate.name: not any(
+                        repeat_gate.failed(
+                            row["inputs"], outputs[i], [r[i] for r in repeats]
+                        )
+                        for i, row in enumerate(bank_rows)
+                    )
+                }
+            }
+        if law_gate is not None:
+            where = {
+                tuple(bank_rows[i]["inputs"][n] for n in binding.input_names): i
+                for i in pool
+            }
+            asked = [
+                tuple(quantize(row)[n] for n in binding.input_names)
+                for row in probe_inputs
+            ]
+            _require(all(key in where for key in asked), "law_probe_not_an_exam_row")
+            base = {
+                "gates": {
+                    **(base.get("gates") or {}),
+                    law_gate.name: not law_gate.failed(
+                        law_probes, [outputs[where[key]] for key in asked]
+                    ),
+                }
+            }
     else:
         sealed_rows = [bank_rows[i] for i in sealed]
         base = base_measure(
@@ -323,6 +417,8 @@ def measure_pool(
     _require(
         PHYSICS_GATE not in base_gates
         and SPEED_GATE not in base_gates
+        and ROW_GATE not in base_gates
+        and RELATION_GATE not in base_gates
         and (policies.physics is None or ACCURACY_GATE not in base_gates),
         "native_gate_names_collide_with_the_pool_gates",
     )
@@ -336,7 +432,11 @@ def measure_pool(
     )
     accuracy_only = accuracy_only == {True}
     _require(
-        not accuracy_only or (menu is not None and policies.physics is not None),
+        not accuracy_only
+        or (
+            policies.physics is not None
+            and (menu is not None or (row_check is not None and a_only))
+        ),
         "accuracy_only_targets_need_a_menu_and_a_physics_rule",
     )
     # The REGISTRATION decides the kind, never the pack material (Validator-2B M-1): both must agree, both ways.
@@ -363,7 +463,11 @@ def measure_pool(
         ]
         _require(len(set(cases)) == len(cases), "accuracy_case_in_two_targets")
     # The owner's C rule is `min` (D = min(D, C)); the dual pack's own total then equals each set's TOP.
-    _require(policies.c_rule.get("kind") == "min", "official_c_rule_must_be_min")
+    # An accuracy-only version has no D and registers no C rule.
+    _require(
+        row_check is not None or policies.c_rule.get("kind") == "min",
+        "official_c_rule_must_be_min",
+    )
     # The model's one table over EVERY exam row; every lookup below is a read of it.
     table = table_server([r["inputs"] for r in bank_rows], outputs, binding.input_names)
 
@@ -382,6 +486,13 @@ def measure_pool(
         answered = answered | {
             tuple(quantize(r["inputs"])[n] for n in binding.input_names)
             for r in pool_gates.pool_rows(submitted, confirmation_specs)
+        }
+    decision_specs = [spec for group in decision_sets or () for spec in group]
+    if decision_specs:
+        # the decision rows are bank pool rows the model answered with every other row (`rows_from_material`)
+        answered = answered | {
+            tuple(quantize(r["inputs"])[n] for n in binding.input_names)
+            for r in pool_gates.pool_rows(submitted, decision_specs)
         }
     held = {tuple(bank_rows[i]["inputs"][n] for n in binding.input_names) for i in pool}
     if menu is not None:
@@ -407,6 +518,10 @@ def measure_pool(
             )
             if row in held
         }
+    # the private law probes are pool rows with no target (`pool_version.rows_from_material`)
+    answered = answered | {
+        tuple(quantize(row)[n] for n in binding.input_names) for row in probe_inputs
+    }
     _require(answered == held, "exam_pool_rows_differ_from_the_targets_pools")
     case_predict = None
     if policies.physics is not None and policies.physics.in_range is not None:
@@ -447,11 +562,56 @@ def measure_pool(
             "code": pool_gates.SPEED_CODE,
             "outputs_differ": True,
         }
+    row_gate = {}
+    if row_check is not None:
+        from carbon.scoring import pool_menu
+
+        positions = pool_menu.rowcheck_plan(
+            len(bank_rows),
+            row_check.rowcheck[2],
+            menu_rowcheck_key,
+            epoch=row_check.epoch,
+        )
+        _require(
+            list(menu_rowcheck["positions"]) == positions,
+            "menu_rowcheck_positions_not_the_keyed_plan",
+        )
+        row_gate = {
+            ROW_GATE: not pool_menu.rowcheck_differs(
+                outputs, menu_rowcheck["outputs"], positions, row_check
+            )
+        }
     gates = {
         **base_gates,
+        **row_gate,
         PHYSICS_GATE: not physics_failed,
         SPEED_GATE: speed["passed"],
     }
+    if relation_gates is not None:
+        from carbon.scoring import relation_gate_grade
+
+        # The multi-row laws (door-code 10070 piece 3): G3 bases are the scored designs as the model was asked them
+        # (`relation_scored_rows`, the same rows the receiver's separate gate pass plans from)
+        scored = relation_scored_rows(binding, sets, input_dtype)
+        # a scored gate's row 0 is the graded answer itself, read from the model's one table (never re-asked)
+        graded_answers = table(
+            [dict(zip(binding.input_names, map(float, row))) for row in scored]
+        )
+        try:
+            # a separate pass's batch was padded to the graded query's row count: one answer per exam row
+            passed, relation_record = relation_gate_grade.grade(
+                relation_gates,
+                relation_evidence,
+                scored,
+                graded_answers,
+                input_dtype,
+                graded_count=len(bank_rows),
+            )
+        except relation_gate_grade.RelationGateRefused as refused:
+            raise ExamRefused(refused.code) from None
+        gates[RELATION_GATE] = passed
+        if capture is not None:
+            capture["relation_gates"] = relation_record
     accuracy = None
     if policies.physics is not None:
         # The in-range accuracy gate and the full record (custody), every grade. An answer the validity gate already
@@ -509,6 +669,23 @@ def measure_pool(
                         served,
                         capture,
                     )
+                if decision_specs:
+                    # bank 10156 GAP 2: the decision-set cases join the same file as source 3, through their own
+                    # recorder, merged only whole (the trust test reads them apart from the hidden cases)
+                    _confirmation_cases(
+                        decision_specs,
+                        submitted,
+                        serve,
+                        lambda row: tuple(
+                            quantize(row)[n] for n in binding.input_names
+                        ),
+                        policies,
+                        sink,
+                        served,
+                        capture,
+                        source=case_errors.SOURCE_DECISION,
+                        unavailable="decision_case_errors_unavailable",
+                    )
                 try:
                     bank_keys = [
                         tuple(quantize(r["inputs"])[n] for n in binding.input_names)
@@ -550,7 +727,11 @@ def measure_pool(
             }
             if gated
             else confirmation_value(
-                confirmation_sets, submitted, serve, policies, confirming
+                confirmation_sets,
+                submitted,
+                serve,
+                _confirmation_policies(policies, confirming),
+                confirming,
             )
         )
     if gated:
@@ -594,10 +775,14 @@ def measure_pool(
     )
     # The owner's A-leg tightening (the sheet's A multiplier; 1 = the sealed grader's registered scale): each A leg
     # 1 / (1 + x) becomes 1 / (1 + m x) before the legs are averaged, exactly as the proof grid scored the row.
+    # An accuracy-only version has no A leg to tighten and registers none.
     _require(
-        type(a_multiplier) in (int, float)
-        and math.isfinite(a_multiplier)
-        and a_multiplier > 0,
+        (row_check is not None and a_multiplier is None)
+        or (
+            type(a_multiplier) in (int, float)
+            and math.isfinite(a_multiplier)
+            and a_multiplier > 0
+        ),
         "a_multiplier_must_be_positive",
     )
     from carbon.scoring.pool_proof_grid import tighten
@@ -679,7 +864,6 @@ def measure_pool(
         d_values = [min(menu_graded["D"], cap(i)) for i in range(len(per_set))]
         if capture is not None:
             capture["menu"] = menu_graded["record"]
-    a_only = policies.physics is not None and policies.physics.total_rule == "a_only"
     if a_only:
         # The owner's "physics score alone" for this version: D := A per set, so the dual pack's 0.5 A + 0.5 D is A.
         d_values = list(a_values)
@@ -729,6 +913,27 @@ def measure_pool(
                 + 0.5 * statistics.fmean(d_values),
             }
             _basis_regions(basis, policies.optimizer, plugin.sets)
+            if row_check is not None:
+                # the score is a mean over parts: a resample that lost a class would drop a cell or a whole part and
+                # reweight the rest, so the resample is drawn inside each class (`_stratified_draw`); and it draws
+                # DESIGNS, not targets (model-eval 24 Nov 2026): a part held in one target has many designs, and a
+                # design asked at several conditions answers as one
+                plan = policies.optimizer.coverage_plan
+                basis["classes"] = list(pool_grader.class_order(plan))
+                basis["designs"] = True
+                basis["sets"] = [
+                    [
+                        {"d": None, "cells": cells, "region": name}
+                        for name, cells in pool_physics_score.design_cells(
+                            specs,
+                            predict,
+                            policies.agen_scales,
+                            plan,
+                            policies.physics,
+                        )
+                    ]
+                    for specs in plugin.sets
+                ]
         else:
             predict = suite.pool_predictor(plugin, descriptor, all_specs)
             basis = {
@@ -762,6 +967,12 @@ def measure_pool(
         capture["se_basis_of"] = se_basis
     elif capture is not None:
         capture["se_basis"] = se_basis()
+    if policies.physics is not None:
+        _offer_parts(
+            [spec for group in plugin.sets for spec in group],
+            pool_plugin.pool_predictor(submitted, serve),
+            policies,
+        )
     _offer_kept(speed, speed_call_seconds, accuracy, a_values, d_values, plugin.sets)
     return {
         **base,
@@ -777,7 +988,7 @@ def measure_pool(
             # a menu version's set totals are recomposed with the menu D (the pick's totals no longer apply)
             "set_totals": (
                 [t for t, _g, _a, _l in per_set]
-                if menu_graded is None
+                if menu_graded is None and not accuracy_only
                 else [0.5 * a + 0.5 * d for a, d in zip(a_values, d_values)]
             ),
             **({} if menu_graded is None else {"menu": menu_graded["record"]}),
@@ -788,37 +999,93 @@ def measure_pool(
 
 
 def _check_confirmation_sets(
-    policies, registered_physics, sets, groups, scoring_cells, in_range_cases
+    policies,
+    registered_physics,
+    sets,
+    groups,
+    scoring_cells,
+    in_range_cases,
+    registered_classes=None,
 ):
     """A NEW version's confirmation sets are a sound exam part, or `ExamRefused` (Carbon's, before any grade): the
-    version has a physics rule and a coverage plan; every confirmation set holds every registered class, exactly as an
-    open set must (so its family value is defined the same way); the scoring cells check out on them as on the open sets;
-    and no confirmation target is an open target (its number would then not be on rows the open grade never shows)."""
+    version has a physics rule and a coverage plan; every confirmation set holds exactly its confirmation classes (the
+    registered ``classes`` list of `pool_version._confirmation`, else every class of the plan, as an open set must), so
+    its family value is defined the same way in every set; the scoring cells of those classes check out on them; and no
+    confirmation target is an open target (its number would then not be on rows the open grade never shows).
+
+    Only a REGISTERED classes list makes the sets a sealed part (`pool_physics_score.attach_cells` with ``sealed_part``:
+    the open exam's part minimums, gate cases and admission counts are not the sealed sets'). Without a list they are
+    held to every open check, so a sealed set never passes a structure check by default (model-eval, 27 Nov 2026
+    14:10Z, on v2 11483: fail closed).
+    """
     _require(registered_physics is not None, "confirmation_sets_need_a_physics_rule")
     plan = policies.optimizer.coverage_plan
     _require(plan is not None, "confirmation_sets_need_a_registered_coverage_plan")
     _require(
         type(groups) is tuple and groups and all(groups), "confirmation_sets_empty"
     )
+    wanted = set(plan.classes if registered_classes is None else registered_classes)
+    _require(wanted <= set(plan.classes), "confirmation_class_not_in_the_coverage_plan")
     open_ids = {spec.target_id for group in sets for spec in group}
     for group in groups:
         try:
             classes = {pool_grader.region_class(spec, plan) for spec in group}
         except pool_grader.PoolRefused:
             raise ExamRefused("confirmation_target_not_in_the_coverage_plan") from None
-        _require(
-            classes == set(plan.classes), "confirmation_set_missing_a_registered_class"
-        )
+        _require(classes == wanted, "confirmation_set_missing_a_registered_class")
         _require(
             not any(spec.target_id in open_ids for spec in group),
             "confirmation_target_is_an_open_target",
         )
     try:
         pool_physics_score.attach_cells(
-            registered_physics, scoring_cells, plan, groups, in_range_cases
+            registered_physics,
+            scoring_cells,
+            plan,
+            groups,
+            in_range_cases,
+            sealed_part=None if registered_classes is None else frozenset(wanted),
         )
     except pool_grader.PoolRefused as refused:
         raise ExamRefused(f"confirmation_structure_refused:{refused}") from None
+
+
+def _confirmation_policies(policies, confirming):
+    """The policies a grade's confirmation number is computed under: unchanged, or, with a registered ``classes`` list
+    (model-eval 11249), the attached physics rule restricted to those classes (`pool_physics_score.sealed_part_rule`),
+    so each confirmation set's value is the equal-weight mean over the parts its classes make, for king and challenger
+    alike."""
+    classes = confirming.get("classes")
+    if classes is None:
+        return policies
+    return replace(
+        policies,
+        physics=pool_physics_score.sealed_part_rule(policies.physics, classes),
+    )
+
+
+def _check_decision_sets(policies, registered_physics, sets, confirmation_sets, groups):
+    """A NEW version's decision sets are a sound exam part, or `ExamRefused` (Carbon's, before any grade): the version has
+    a physics rule and a coverage plan, every decision target is a class of that plan (its errors are measured in its
+    class's units), and no decision target is an open or a confirmation target (the trust test reads them apart). Unlike
+    an open set, a decision set need not hold every class: it scores nothing, so no family value is formed on it.
+    """
+    _require(registered_physics is not None, "decision_sets_need_a_physics_rule")
+    plan = policies.optimizer.coverage_plan
+    _require(plan is not None, "decision_sets_need_a_registered_coverage_plan")
+    _require(type(groups) is tuple and groups and all(groups), "decision_sets_empty")
+    other = {
+        spec.target_id
+        for group in (*sets, *(confirmation_sets or ()))
+        for spec in group
+    }
+    for group in groups:
+        for spec in group:
+            try:
+                pool_grader.region_class(spec, plan)
+            except pool_grader.PoolRefused:
+                raise ExamRefused("decision_target_not_in_the_coverage_plan") from None
+            _require(spec.target_id not in other, "decision_target_is_an_exam_target")
 
 
 def gate_verdicts(binding, gates, physics_failed, accuracy_registered):
@@ -891,11 +1158,21 @@ def confirmation_value(groups, submitted, serve, policies, rule):
 
 
 def _confirmation_cases(
-    specs, submitted, serve, key_of, policies, sink, served, capture
+    specs,
+    submitted,
+    serve,
+    key_of,
+    policies,
+    sink,
+    served,
+    capture,
+    source=case_errors.SOURCE_CONFIRMATION,
+    unavailable="confirmation_case_errors_unavailable",
 ):
-    """The confirmation cases' per-case errors (`case_errors` source 2) into ``sink``, their served keys into ``served``:
-    collected in their own recorder first and merged only when whole, so the open cases stay aligned whatever happens.
-    A failure is noted in ``capture["confirmation_case_errors_unavailable"]``; never the grade."""
+    """The confirmation (or, with ``source`` 3, the decision-set) cases' per-case errors (`case_errors` source 2 or 3)
+    into ``sink``, their served keys into ``served``: collected in their own recorder first and merged only when whole,
+    so the open cases stay aligned whatever happens. A failure is noted in ``capture[unavailable]``; never the grade.
+    """
     try:
         own = case_errors.Sink()
         keys = case_errors.ServedKeys(serve, key_of)
@@ -905,17 +1182,45 @@ def _confirmation_cases(
             pool_plugin.pool_predictor(submitted, keys),
             pool_physics_score.class_ranges(specs, plan),
             policies.physics,
-            case_errors.Relabelled(own, case_errors.SOURCE_CONFIRMATION),
+            case_errors.Relabelled(own, source),
         )
         if len(keys.keys) != len(own.cases):
             raise ExamRefused("case_errors_served_rows_misaligned")
     except Exception as failure:  # noqa: BLE001 - custody evidence, never the grade
-        capture["confirmation_case_errors_unavailable"] = getattr(
-            failure, "code", type(failure).__name__
-        )
+        capture[unavailable] = getattr(failure, "code", type(failure).__name__)
         return
     sink.cases.extend(own.cases)
     served.keys.extend(keys.keys)
+
+
+def _offer_parts(specs, predict, policies):
+    """Offer this grade's accuracy per registered part and overall (learning gain, model-eval 10222) to a staged keep:
+    each part the family mean over the OPEN sets' cases of that part (`pool_physics_score.family_means` of every open
+    target's cells, the confirmation sets never among them), overall the equal-weight mean of the part values, as the
+    score composes them. Custody only; never changes, stops or refuses the grade (nothing staged: nothing built).
+    """
+    from carbon.scoring import grade_breakdown, pool_physics_score
+
+    def parts():
+        means = pool_physics_score.family_means(
+            [
+                pool_physics_score.target_cells(
+                    spec,
+                    predict,
+                    policies.agen_scales,
+                    policies.optimizer.coverage_plan,
+                    policies.physics,
+                )
+                for spec in specs
+            ],
+            policies.physics,
+        )
+        return {
+            "parts": {name: float(value) for name, value in means.items()},
+            "overall": (float(statistics.fmean(means.values())) if means else None),
+        }
+
+    grade_breakdown.offer("accuracy_parts", parts)
 
 
 def _offer_kept(speed, call_seconds, accuracy, a_values=None, d_values=None, sets=None):
@@ -1038,6 +1343,8 @@ def total_of_targets(basis, sets):
             a_values.append(
                 pool_grader.combine_a(basis["a_bank"], a_gen, basis["a_rule"])
             )
+        if basis.get("a_only") is True:
+            continue  # the total is A alone, and an accuracy-only target of a version with no menu has no d at all
         if basis.get("menu_d") is not None:
             # a menu version: the resample holds the epoch's menu D fixed (an accuracy-only target has no pick d)
             d = basis["menu_d"]
@@ -1062,7 +1369,11 @@ def target_bootstrap_se(basis, exam_key, *, resamples=200):
     travelling with it), the final total is recomputed exactly as the exam computes it, and the SE is the standard
     deviation of the resampled totals times sqrt(n / (n - 1)), n = the smallest set's targets. The seed is the
     first 8 bytes of the exam key. Raises `ExamRefused` with "gated" (a gate failed, so there is no total) or
-    "too_few_targets" (fewer than SE_MIN_TARGETS in a set)."""
+    "too_few_targets" (fewer than SE_MIN_TARGETS in a set).
+
+    An accuracy-only version's basis holds DESIGNS in the targets' place (`se_basis`), drawn inside each class: n is then
+    the smallest class's designs, and a class with fewer than SE_MIN_TARGETS of them refuses by name
+    ("too_few_designs:<class>"), because a class of one design adds no spread at all."""
     import numpy as np
 
     _require(type(basis) is dict and basis.get("gated") is False, "gated")
@@ -1077,6 +1388,10 @@ def target_bootstrap_se(basis, exam_key, *, resamples=200):
         seed = int.from_bytes(bytes.fromhex(exam_key[7:])[:8], "big")
     except ValueError:
         raise ExamRefused("bootstrap_exam_key_invalid") from None
+    if basis.get("designs") is True:
+        for targets in sets:
+            for name, count in _class_sizes(targets):
+                _require(count >= SE_MIN_TARGETS, f"too_few_designs:{name}")
     generator = np.random.Generator(np.random.PCG64(seed))
     totals = []
     stratified = basis.get("classes") is not None
@@ -1090,8 +1405,37 @@ def target_bootstrap_se(basis, exam_key, *, resamples=200):
             drawn.append([targets[int(i)] for i in order])
         totals.append(total_of_targets(basis, drawn))
     n = min(sizes)
+    if basis.get("designs") is True:
+        n = min(count for targets in sets for _name, count in _class_sizes(targets))
     spread = float(np.std(np.asarray(totals), ddof=1)) * math.sqrt(n / (n - 1))
     return spread, sizes
+
+
+def _class_sizes(targets):
+    """``[(class, units), ...]`` of one set's SE basis, in name order."""
+    sizes = {}
+    for target in targets:
+        sizes[target["region"]] = sizes.get(target["region"], 0) + 1
+    return sorted(sizes.items())
+
+
+def check_class_designs(policies, sets):
+    """An accuracy-only version's sealed sets, or `ExamRefused` ``too_few_designs:<class>``: every scored class of every
+    set holds at least SE_MIN_TARGETS designs, so no grade of it meets an SE that refuses (`target_bootstrap_se`).
+    Nothing for any other version. Checked when the pack is built, so a grade never finds it first.
+    """
+    if policies.row_check is None or policies.physics is None:
+        return
+    plan, cells = policies.optimizer.coverage_plan, policies.physics.cells
+    scored = {name for _family, name, _output in cells.scored}
+    for specs in sets:
+        held = {name: set() for name in scored}
+        for spec in specs:
+            name = plan.class_of(spec.target_id)
+            if name in held:
+                held[name].update(tuple(spec.designs[i]) for i in spec.agen or ())
+        for name in sorted(held):
+            _require(len(held[name]) >= SE_MIN_TARGETS, f"too_few_designs:{name}")
 
 
 def _stratified_draw(generator, targets, classes):
@@ -1228,6 +1572,29 @@ def _quantizer(input_dtype):
 
     kind = np.dtype(input_dtype)
     return lambda row: {name: float(kind.type(value)) for name, value in row.items()}
+
+
+def relation_scored_rows(binding, sets, input_dtype=None):
+    """The scored designs the multi-row law gates base on, as the model was asked them: every pool row of every target
+    of every set (`pool_gates.pool_rows`, the measure's own rows), rounded to ``input_dtype`` (`_quantizer`), in
+    ``binding.input_names`` order, de-duplicated and sorted (``np.unique`` over axis 0). Pure: the measure grades on
+    these rows and the receiver's separate gate pass plans from the same ones (`relation_gate_grade.ask_separate`).
+    Only the targets' conditions and designs are read, so a set with its variants attached gives the same rows.
+    """
+    import numpy as np
+
+    quantize = _quantizer(input_dtype)
+    all_specs = [spec for group in sets for spec in group]
+    return np.unique(
+        np.asarray(
+            [
+                [float(quantize(r["inputs"])[n]) for n in binding.input_names]
+                for r in pool_gates.pool_rows(binding, all_specs)
+            ],
+            dtype=float,
+        ),
+        axis=0,
+    )
 
 
 def _refused(name):

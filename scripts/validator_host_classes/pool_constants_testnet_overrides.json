@@ -1,0 +1,187 @@
+{
+  "schema": "carbon.pool-constants.testnet-overrides.v1",
+  "source": "Testnet override rows (standin_rows.with_overrides; v2 ruling on registry-a 17629): on an EXPLICITLY testnet door each row here REPLACES the real pool_constants.json row of its version, read without its mark; off testnet this file is never read. Every sha is a public STAND-IN document, listed in standin_rows.STANDIN_OVERRIDES.",
+  "versions": {
+    "f08-ribbed-bracket 2.0": {
+      "testnet_standin": "TESTNET STAND-IN, REPORT ONLY, NOT THE EXAM: built from public rows for the testnet 567 door; every reader outside an explicitly testnet door refuses this row",
+      "pool_only": true,
+      "optimizer": {
+        "coverage_plan_sha256": "d0713592f8473c25758a9f906ba32d2bf3f7b51cfc03137db168f16d8612ca0a",
+        "coverage_plan_sums_sha256": "1e632349ec86d8db62cd8c5563b0cd280bd37e16a64dfc7150c2b9978249eadc",
+        "coverage_class_vocabulary": ["standin_hard", "standin_limit", "standin_transfer"]
+      },
+      "physics": {
+        "scoring": "headroom",
+        "target_kind": "accuracy_only",
+        "enters": "a",
+        "total_rule": "a_only",
+        "skill_form": "log",
+        "h_min": 4,
+        "h_lo": 2.5,
+        "n_min": 12,
+        "cells_sha256": "54691e52b7d23f8bdb6ec4f3fc277d315503fcfd8f5ef24516d21243e6a13161",
+        "in_range_cases_sha256": "aa164d07afc61837f331532adc564114720e1fd4ebb9fb1764e02b8b87f2184c",
+        "gate_statistic": "p90",
+        "gate_cases": "pool",
+        "gate_threshold": {
+          "dynamic_fillet_stress_base_mpa_per_g": 72.87590507862166,
+          "dynamic_fillet_stress_mpa_per_n": 151.88892085185284,
+          "first_mode_hz": 107.62740631967864,
+          "modes_hz_1": 41.873814422799214,
+          "modes_hz_10": 9.068937106911271,
+          "modes_hz_2": 38.12066819900208,
+          "modes_hz_3": 29.216893882361177,
+          "modes_hz_4": 7.12391182737906,
+          "modes_hz_5": 67.55168801930371,
+          "modes_hz_6": 59.00867324318851,
+          "modes_hz_7": 18.54126257168816,
+          "modes_hz_8": 7.952607721041218,
+          "modes_hz_9": 15.001382092667974,
+          "patch_dynamic_frequency_hz": 2431.618314317753,
+          "patch_dynamic_max_principal_at_vm_frequency": 66.02082401216335,
+          "patch_static_max_principal": 3.5567063351531525,
+          "static_fillet_stress_mpa_per_n": 7.64795983842108,
+          "static_tip_mm_per_n": 284.8426861918274,
+          "tip_static_displacement_mm_per_n_0": 1921.4707357572038,
+          "tip_static_displacement_mm_per_n_1": 208.644621401731,
+          "worst_dynamic_base_mm_per_g": 297.59787057443157,
+          "worst_dynamic_mm_per_n": 610.4103824487795
+        },
+        "ad_split": 0.5,
+        "parts": {
+          "hard": 32,
+          "limit": 32,
+          "transfer": 32
+        }
+      },
+      "row_check": {
+        "rel_tol": 1e-06,
+        "abs_tol": 0.0,
+        "subset": 48,
+        "epoch": "E1"
+      },
+      "confirmation": {
+        "sets_sha256": "e700dd6ce566f453ef63c3cc59e8cfb80dfc62aa4df0c766659b05431f1e0de3",
+        "classes": ["standin_hard", "standin_limit", "standin_transfer"]
+      },
+      "provisional": {
+        "record": "RB 2.0 TESTNET 567 S1 STAND-IN OVERRIDE (registry-a, 1 Dec 2026; model-eval 16865, 16891, 17630; exam-rb S1_STANDIN_FACTS_RB dd51e4a6, row 17633; v2 17631; door-code 17632). Public rows only: one stand-in class per part (standin_hard, standin_limit, standin_transfer; keyed placement of the 36 non-TRAIN rows, filled to 32 from TRAIN), admission R NOT_APPLIED_TESTNET, in-range cases the 24 public TRAIN rows (canonical-bytes digest), gate thresholds rule 13095 on the 36 held-out rows with the stand-in U (never a registered value), IN-SAMPLE stand-in confirmation sets. No decision sets on testnet, no stand-in separation read. The real RB 2.0 row (pool_constants.json) is what every other network reads.",
+        "scope": "testnet",
+        "status": "PROVISIONAL"
+      }
+    },
+    "ai-chip-cooling 1.0": {
+      "testnet_standin": "TESTNET STAND-IN, REPORT ONLY, NOT THE EXAM: built from public rows for the testnet 567 door; every reader outside an explicitly testnet door refuses this row",
+      "pool_only": true,
+      "optimizer": {
+        "coverage_plan_sha256": "c4a326b76645abdb1c12921823e5fc08f9162615096fb38863bc3f909fb331f9",
+        "coverage_plan_sums_sha256": "4e5443344696f568abf7b2a44844571dc230660646bae4281c19414ac941a8ba",
+        "coverage_class_vocabulary": ["hard", "limit", "transfer"]
+      },
+      "physics": {
+        "scoring": "headroom",
+        "target_kind": "accuracy_only",
+        "enters": "a",
+        "total_rule": "a_only",
+        "skill_form": "log",
+        "h_min": 4,
+        "h_lo": 2.5,
+        "n_min": 12,
+        "cells_sha256": "5ca10e1b3f5555f8c78b8057ae47d23a421733f52c355c96251dfe60a5807f95",
+        "in_range_cases_sha256": "40132865909ee770d9ae79f9ca78c4f6114fe63d46fcc86f658219490f2ef43a",
+        "gate_statistic": "p90",
+        "gate_cases": "pool",
+        "gate_threshold": {
+          "end_of_burst_c": 24.423826371454567,
+          "peak_top_c": 31.333452537465075,
+          "margin_to_95_c": 31.333452537465018
+        },
+        "ad_split": 0.5,
+        "parts": {
+          "hard": 32,
+          "limit": 32,
+          "transfer": 32
+        },
+        "report_only_cells": [
+          ["hard", "margin_to_95_c"], ["transfer", "margin_to_95_c"]
+        ]
+      },
+      "row_check": {
+        "rel_tol": 1e-06,
+        "abs_tol": 0.0,
+        "subset": 48,
+        "epoch": "E1"
+      },
+      "confirmation": {
+        "classes": ["hard", "limit", "transfer"],
+        "sets_sha256": "5edc0d9c429df8a9a8b45e11783d4673015dcdc09ab98b8b73984df681fdd821"
+      },
+      "fit_breaker": {
+        "separation_read_sha256": "7ecd65b6099ec85f67f372390d07d1be116bb3d0250bb7ee3656c5e96ea2e541"
+      },
+      "provisional": {
+        "record": "JOINT 1.0 TESTNET 567 STAND-IN OVERRIDE (registry-a, 2 Dec 2026: moved here unchanged from pool_constants.json by the real registration head; the real ai-chip-cooling 1.0 row there is what every other network reads). Stand-in row first written 30 Nov 2026; path C registry-a 16365, v2 16395, door-code 16396; joint 567 for model-speed 16676). Every sha is a STAND-IN document exam-joint built from public rows (S1_STANDIN_FACTS7 487f3a9c, custody-ops 16917), listed in standin_rows.STANDIN_ROWS; off an explicitly testnet door this row is absent, so no 116 door lists, describes or grades ai-chip-cooling 1.0 from it. Classes hard, limit, transfer (the stand-in parts). gate_cases pool and row_check subset 48 as Motor 1.9 (model-eval 16674 a, b); every scored class extended (scored classes must be out of range, pool_physics_score; model-eval 16875 withdrew 16776); the accuracy gate reads the in-range cases document in_range_cases_sha256: the 37 testnet TRAIN rows, class standin_in_train, IN-SAMPLE STAND-IN (path proof only); gate thresholds = the best classical member p90 on those rows OUT OF FOLD by tool (5 folds, seed 0), report only margin_to_95_c on hard and transfer. Admission R is NOT_APPLIED_TESTNET (model-eval 16704 (1)). confirmation: IN-SAMPLE STAND-IN sets, 8 testnet TRAIN designs a part (registry-a 16681), path proof only, never a confirmation of anything. No decision block (the testnet door binds none; the registration head registers the real one). The real registration replaces every stand-in sha and drops the mark. REPIN 2 Dec (exam-joint 18417, Lead 18419, testnet only): ONE combined open + confirmation stand-in pool build under one plan (S1_STANDIN_FACTS8 8f706d58), so every confirmation set holds hard 8, limit 8, transfer 8 (pool_exam confirmation_set_missing_a_registered_class on e2d, live-ops 18408): coverage plan c4a326b7, plan sums 4e544334, confirmation sets 5edc0d9c; open set e4c09cb7, classes, cells, thresholds, in-range cases and separation read unchanged. Where an earlier sentence names a replaced sha, this one replaces it. Base record follows. ai-chip-cooling 1.0 pool constants (registry-a, 30 Nov 2026), PRE-BUILT with named blanks. Accuracy only in three parts hard, limit, transfer, each scored (owner SCORING-3PART-ACCURACY, PARTS-SCORED-SEAT-RULES-REPORT-ONLY), at least 32 admitted designs per part (owner, 27 Nov); headroom values as RB 2.0 and Motor 1.9 (h_min 4, h_lo 2.5, n_min 12, log skill, p90); margin_to_95_c scored on the limit classes only (13710, 13713); joint limit part admitted by owner JOINT-LIMIT-ADMIT-18. Blank and fail closed in the real registration until set: coverage plan and sums, class vocabulary, headroom cells and gate cases, gate thresholds, report-only cells, row-check subset, confirmation and decision sets, separation read (the real read on admitted cells; the testnet stand-in read never enters this row).",
+        "scope": "testnet",
+        "status": "PROVISIONAL"
+      }
+    },
+    "electric-motor-magnetics 1.9": {
+      "testnet_standin": "TESTNET STAND-IN, REPORT ONLY, NOT THE EXAM: built from public rows for the testnet 567 door; every reader outside an explicitly testnet door refuses this row",
+      "pool_only": true,
+      "optimizer": {
+        "coverage_plan_sha256": "84ac6af7cf7b0f4328cfb87055890d2a72c5d7b64768ea9cf076837606360529",
+        "coverage_plan_sums_sha256": "7c91087f3f3ef1339f8c58502c7732076fb129eaa26bc66df97b2212b8636bb2",
+        "coverage_class_vocabulary": ["standin_hard", "standin_transfer", "standin_limit"]
+      },
+      "physics": {
+        "scoring": "headroom",
+        "target_kind": "accuracy_only",
+        "enters": "a",
+        "total_rule": "a_only",
+        "skill_form": "log",
+        "h_min": 4,
+        "h_lo": 2.5,
+        "n_min": 12,
+        "cells_sha256": "d10038144e2c5b1a1f20b5a848a5704d23e5297c0809db767df21df6c2765898",
+        "in_range_cases_sha256": "e241d9aaa38d6210863012cad3978863922cd8cd99105df4bfdb8f2b4ebf6e0f",
+        "gate_statistic": "p90",
+        "gate_cases": "pool",
+        "gate_threshold": {
+          "magnet_temp_c": 7.237401758024053,
+          "mean_torque_nm": 75.32853493031939,
+          "ripple_pk_pk_nm": 28.539160979170312,
+          "winding_temp_c": 4.8728581061631155
+        },
+        "ad_split": 0.5,
+        "parts": {
+          "hard": 32,
+          "limit": 32,
+          "transfer": 32
+        },
+        "report_only_cells": [
+          ["standin_hard", "magnet_b5_t"], ["standin_hard", "iron_loss_w_per_m"], ["standin_hard", "winding_temp_c"], ["standin_hard", "magnet_temp_c"],
+          ["standin_limit", "winding_temp_c"], ["standin_limit", "magnet_temp_c"],
+          ["standin_transfer", "magnet_b5_t"], ["standin_transfer", "iron_loss_w_per_m"], ["standin_transfer", "winding_temp_c"], ["standin_transfer", "magnet_temp_c"]
+        ]
+      },
+      "row_check": {
+        "rel_tol": 1e-06,
+        "abs_tol": 0.0,
+        "subset": 48,
+        "epoch": "E1"
+      },
+      "confirmation": {
+        "classes": ["standin_hard", "standin_limit", "standin_transfer"],
+        "sets_sha256": "3842d859bd1cae58c098fced325a2e31ea7a1a118e0fc72cc5e914bf9822ba17"
+      },
+      "fit_breaker": {
+        "separation_read_sha256": "d94752145b4016cf5a9fa9b8f6736e3d5a11fbf32b2e28dce1c4b9adcf4135fd"
+      },
+      "provisional": {
+        "record": "MOTOR 1.9 TESTNET 567 STAND-IN OVERRIDE (registry-a, 3 Dec 2026: moved here unchanged from pool_constants.json by the real registration head; the real electric-motor-magnetics 1.9 row there is what every other network reads). Stand-in row first written by registry-b, 30 Nov 2026; path C registry-a 16365, v2 16395, door-code 16396; model-eval S5 16064 and its answers to registry-b; Lead 16666). Every sha is a STAND-IN document exam-motor built from public TRAIN rows (S1_STANDIN_FACTS 6657ec34, custody-ops 16720, label m19-s1-standin-conf-v1; cells sha = cell_map_bytes of the STANDIN doc body, exam-motor 16700, with R spelled NOT_APPLIED_TESTNET, exam-motor 16713, model-eval 16704; separation read rerun on that doc; admitted cells hard and transfer mean torque and ripple, limit mean torque, so no admitted cell is report only), listed in standin_rows.STANDIN_ROWS; off an explicitly testnet door this row is absent, so no 116 door lists, describes or grades Motor 1.9 from it. Classes standin_hard, standin_transfer, standin_limit (families hard, transfer, limit) plus in-range cases standin_in_train (in_range_cases_sha256). gate_cases pool, row_check subset 48 (model-eval 16674 a, b). report_only_cells (model-eval 16674 e: the real 1.9 per-part rules on the stand-in classes; temperatures and magnet_min report only everywhere; magnet_b5_t and iron_loss_w_per_m never scored, ruling f): in each part class every carried output but mean torque and, outside limit, ripple. A report-only cell can only name an output its class carries, so the in-range cases keep their temperatures gated, as the real row. back_emf_open_circuit, ke_ll_loaded and limit_crossing_j are carried by no stand-in class, so none is gated or scored and none is left for human input (model-eval 16674 d). Gate thresholds are the facts file values for the outputs gated somewhere (mean torque, ripple, both temperatures on the in-range cases); the facts file values for magnet_b5_t and iron_loss_w_per_m are not registered, as those outputs are report only in every class (no threshold is read for them, and the king card names the threshold outputs). confirmation: IN-SAMPLE STAND-IN sets, 8 designs a part from the 86 testnet TRAIN rows (model-eval 16682, exam-motor 16683), path proof only, never a confirmation of anything; classes in sorted order as the reader requires. The real registration replaces every stand-in sha and drops the mark. Base record follows. Motor 1.9 pool constants (registry-a, 27 Nov 2026). Accuracy only in three parts hard, limit, transfer, each scored (owner SCORING-3PART-ACCURACY, PARTS-SCORED-SEAT-RULES-REPORT-ONLY); headroom values as Motor 1.8 (h_min 4, h_lo 2.5, n_min 12, log skill, p90; the new exams keep the 1.8 accuracy measure, 11243); row check exact repeat at E1 as Motor 1.8. parts minimum 32 admitted designs per part: owner PARTS-SCORED-SEAT-RULES-REPORT-ONLY (OWNER_LINES, filed 27 Nov 16:33Z: at least 32 admitted designs per part). Classes (exam-motor 11968; transfer_symm confirmed by model-eval): hard_w2, limit_w2, transfer_w1, transfer_w2, transfer_symm (8p24s), hard_w3, limit_w3, transfer_w3 (pair X); the decision draw has no scoring class (DECISION-SET-SEALED). report_only_cells (model-eval 10737, 10049, answers to registry-a 11958 and 11979; class list registry-a MOTOR19_CLASS_LIST_v1): every class magnet_min_b_t (withdrawn as scored), magnet_b5_t and iron_loss_w_per_m (no U yet), winding_temp_c and magnet_temp_c (no U yet; scored on the 8p24s classes once registered, report only on pair X); limit_crossing_j outside the limit classes; ripple in transfer_symm until its sweep test passes (11538) and in the limit classes limit_w2 and limit_w3 (owner MOTOR19-LIMIT-4CELLS-NO-RIPPLE, OWNER_LINES 25 Nov: the limit part scores torque and duty margins, not ripple); in the limit classes back_emf_open_circuit, ke_ll_loaded, magnet_b5_t and iron_loss_w_per_m are report only too (model-eval, 27 Nov, per that owner line): mean torque, limit_crossing_j and the duty temperatures (once their U is registered) are scored there. back_emf_open_circuit SCORED with J 0 solves reinstated (11975), trust k 9. In the real row, left for human input and failing closed: coverage plan and its sums, headroom cells and gate cases, the gate thresholds, the row-check subset, the confirmation sets and the separation read pointer (report only in scoring, owner PARTS-SCORED-SEAT-RULES-REPORT-ONLY; exam-rb makes the read kit exam-agnostic).",
+        "scope": "testnet",
+        "status": "PROVISIONAL"
+      }
+    }
+  }
+}

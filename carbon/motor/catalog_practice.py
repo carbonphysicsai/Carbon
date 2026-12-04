@@ -33,6 +33,8 @@ from .challenge import CHALLENGE
 
 VERSION = "1.2"
 PROVENANCE = "MOTOR_PUBLIC_PRACTICE"
+#: Why Motor 1.9's practice has no dual block: its practice bank is the public TRAIN alone, with no practice grid.
+PRACTICE_1P9_NO_DUAL = "Motor 1.9 practice is the public TRAIN rows only: no practice grid, so no dual measurement"
 #: v2 adds the `safety` block (Validator, 2026-10-21); v1 had none.
 #: v3 adds the shared `practice_dual` block (C13); v2 added `safety`.
 FEEDBACK_SCHEMA = "carbon.motor.catalog-practice-feedback.v3"
@@ -365,9 +367,24 @@ class MotorCatalogPractice:
         rows, grid_rows = all_rows[:n_bank], all_rows[n_bank:]
         practice = PracticeSet.load(self.root)
         verify_block = None
+        # Motor 1.9: the practice bank is its 194 public TRAIN rows (model-eval 11482) and the practice measurement is
+        # `practice19` (model-eval, answer to registry-a 11610); the 1.x torque PracticeSet is never scored on it
+        practice_1p9 = verify_src is None and self.version == "1.9"
         if verify_src is not None:
             predictions, summary, verify_block = verify_practice.score_motor(
                 verify_src, rows, PublicMaterial.load(self.root).train
+            )
+        elif practice_1p9:
+            from . import practice19
+
+            references = dev_grid.bank(motor_dev_grid.CHALLENGE, self.version)[
+                "references"
+            ]
+            predictions = {}
+            summary = practice19.summary(
+                [list(map(float, row)) for row in rows],
+                [list(row) for row in references],
+                [list(row) for row in references],
             )
         else:
             by_case = dict(zip(material["practice_case_ids"], rows))
@@ -407,7 +424,7 @@ class MotorCatalogPractice:
             # PRACTICE-SAFETY-01: feedback only, on the same public cases.
             "safety": (
                 safety_feedback(predictions, practice)
-                if verify_src is None
+                if verify_src is None and not practice_1p9
                 else {"status": verify_practice.NOT_EVALUATED}
             ),
             "recipe": strategy,
@@ -425,14 +442,18 @@ class MotorCatalogPractice:
                         version=self.version,
                     ),
                 )
-                if v2
+                if v2 and not practice_1p9
                 else practice_dual.unavailable_v2(
                     "motor",
                     self.version,
                     (
-                        practice_dual.V1_RETIRED
-                        if verify_src is None
-                        else "kit verify set: design value and minimums are not evaluated locally"
+                        PRACTICE_1P9_NO_DUAL
+                        if practice_1p9
+                        else (
+                            practice_dual.V1_RETIRED
+                            if verify_src is None
+                            else "kit verify set: design value and minimums are not evaluated locally"
+                        )
                     ),
                 )
             ),

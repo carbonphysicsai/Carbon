@@ -8,8 +8,11 @@ build module also states its PRACTICE MEASUREMENT, which no code here chooses:
   the aggregate practice result on that scale, with exactly the ``PRACTICE_COMPONENTS``. A miner is served those four
   (counts and finite numbers) and what the spec states; any other key, per-case or not, refuses the whole summary;
 - ``PRACTICE_COMPONENTS``: ``((name, label), ...)``, the aggregate's components in order;
+- optional ``practice_gates(challenge_id, version, rows, material)``: ``{gate: failing answers}`` of the version's
+  PUBLISHED physics gates over the public practice answers; the summary then adds ``gate_failures`` (failing gates only, as Battery) and ``eligible``;
 - ``train_facts(challenge_id, version)``: public TRAIN's registered facts, as `contracts.train_facts` serves them;
-- optional ``UNIT_LABELS`` (units `contracts.UNIT_LABELS` does not name) and ``FACTS`` / ``LABELS`` (the owner-approved
+- optional ``UNIT_LABELS`` (units `contracts.UNIT_LABELS` does not name; a module serving many versions gives
+  ``unit_labels(challenge_id, version)`` instead, `module_unit_labels`) and ``FACTS`` / ``LABELS`` (the owner-approved
   facts and clause labels, as `facts` keeps them; each one absent is HUMAN_INPUT and fails closed where it is read).
 
 The module is pinned by sha256 in its row, so these values are the row's. A version without a complete, well-formed set has
@@ -85,7 +88,7 @@ class RegisteredSpec(Spec):
         return tuple(tuple(item) for item in self.public().PRACTICE_COMPONENTS)
 
     def unit_labels(self):
-        return dict(getattr(self.public(), "UNIT_LABELS", {}))
+        return dict(module_unit_labels(self.public(), self._key))
 
     def fact(self, name):
         return getattr(self.public(), "FACTS", {}).get(name, HUMAN_INPUT)
@@ -118,6 +121,7 @@ class RegisteredSpec(Spec):
             # a nonfinite, per-case or unnamed value never reaches a miner's feedback
             raise ValueError("registered_practice_summary_invalid")
         return {
+            **self._practice_gates(version, rows, material),
             "cases": value["cases"],
             "outputs": list(material["interface_document"]["output"]["names"]),
             "dtype": self.output_dtype(),
@@ -131,12 +135,50 @@ class RegisteredSpec(Spec):
             "status": "aggregate_on_registered_scale",
         }
 
+    def _practice_gates(self, version, rows, material):
+        """``{gate_failures, eligible}`` when the module states its PUBLISHED physics gates (optional
+        ``practice_gates(challenge_id, version, rows, material)``: ``{gate: failing answers}``), else nothing (as
+        before). The grade fails a whole submission on any failing answer, so ``eligible`` is False when any count is
+        not 0 (walk 1, 28 Nov 2026: the RB starter failed g3 in its paid grade, practice had not said). Gate names and
+        counts over the public practice answers only; any other shape refuses the whole summary.
+        """
+        gates = getattr(self.public(), "practice_gates", None)
+        if gates is None:
+            return {}
+        counts = gates(self.challenge_id, version, rows, material)
+        if (
+            type(counts) is not dict
+            or not counts
+            or any(type(name) is not str or not name for name in counts)
+            or any(
+                type(n) is not int or not 0 <= n <= len(rows) for n in counts.values()
+            )
+        ):
+            raise ValueError("registered_practice_gates_invalid")
+        return {
+            # the shared practice name (Battery, Cooling, Motor; the page reads it): failing gates only
+            "gate_failures": {name: n for name, n in counts.items() if n},
+            "eligible": not any(counts.values()),
+        }
+
     def dual_feedback(self, version):
         from carbon.scoring import practice_dual
 
         return practice_dual.unavailable_v2(
             self.challenge_id, version, "practice_version_not_registered"
         )
+
+
+def module_unit_labels(module, key) -> dict:
+    """The units a version's module labels beyond `contracts.UNIT_LABELS`: its per-version ``unit_labels(challenge,
+    version)`` when it has one (one shared module serving every data family: `data_family_build`, whose facts name
+    them), else its static ``UNIT_LABELS`` (``{}`` when it has none), as before for every module without the function.
+    """
+    per_version = getattr(module, "unit_labels", None)
+    if callable(per_version):
+        return per_version(*key)
+    # as written (never coerced): `_check` refuses a table that is not a dict of strings
+    return getattr(module, "UNIT_LABELS", {})
 
 
 def _check(key) -> None:
@@ -159,9 +201,8 @@ def _check(key) -> None:
         for item in components
     ) or len({name for name, _label in components}) != len(components):
         raise CampaignRefused("campaign_components_malformed")
-    units, facts, labels = (
-        getattr(module, name, {}) for name in ("UNIT_LABELS", "FACTS", "LABELS")
-    )
+    units = module_unit_labels(module, key)
+    facts, labels = (getattr(module, name, {}) for name in ("FACTS", "LABELS"))
     if not all(
         type(table) is dict
         and all(type(text) is str and text for item in table.items() for text in item)

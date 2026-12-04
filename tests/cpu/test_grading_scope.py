@@ -25,6 +25,8 @@ from tests.cpu.test_owner_manifest_migration import Ledger, _manifest
 
 ROOT = Path(dr.__file__).resolve().parents[2]
 CROWN = "scripts/validator_host_classes/crown_official_score.json"
+POOL = "scripts/validator_host_classes/pool_constants.json"
+OVERRIDES = "scripts/validator_host_classes/pool_constants_testnet_overrides.json"
 SERVED = "electric-motor-magnetics 1.8"
 CHALLENGE = {"id": "electric-motor-magnetics", "version": "1.8"}
 PACK = "a" * 64
@@ -131,11 +133,40 @@ def _scope(repo, files, served=(SERVED,)):
 
 
 def test_the_keyed_allow_list_is_the_crown_registry_and_it_is_keyed_by_pair():
-    assert gs.KEYED_JSON == {CROWN: ("versions",)}
+    assert gs.KEYED_JSON == {
+        CROWN: ("versions",),
+        POOL: ("versions",),
+        OVERRIDES: ("versions",),
+    }
     assert dr.grading_path(CROWN)
     versions = json.loads((ROOT / CROWN).read_bytes())["versions"]
     assert versions and all(gs.PAIR.fullmatch(key) for key in versions)
     assert SERVED in versions
+
+
+def _pool(row_key, change):
+    doc = json.loads((ROOT / POOL).read_bytes())
+    doc["versions"][row_key] = {**doc["versions"][row_key], **change}
+    return (json.dumps(doc, indent=2) + "\n").encode()
+
+
+def test_a_pool_constants_row_edit_is_a_grading_change_for_its_version_only(repo):
+    """v2 17652 on door-code 17637: the pool constants (gate thresholds, admission cells, confirmation shas) and the
+    testnet override rows and their reader are grading paths, keyed by version: a re-pin of version X's row is a
+    grading change for a door serving X, and cleared for a door serving any other
+    version."""
+    for path in (POOL, OVERRIDES, "carbon/challenge_kit/standin_rows.py"):
+        assert dr.grading_path(path)
+    versions = json.loads((ROOT / POOL).read_bytes())["versions"]
+    assert SERVED in versions and all(gs.PAIR.fullmatch(key) for key in versions)
+    other = min(key for key in versions if key != SERVED)
+    edited = {POOL: _pool(other, {"door_code_probe": 1})}
+    assert _scope(repo, edited) == {POOL: gs.KEYED_OTHER}
+    assert _scope(repo, edited, served=(other,)) == {
+        POOL: "global:served_entry_changed"
+    }
+    own = {POOL: _pool(SERVED, {"door_code_probe": 1})}
+    assert _scope(repo, own) == {POOL: "global:served_entry_changed"}
 
 
 def test_another_pairs_entry_is_not_served(repo):

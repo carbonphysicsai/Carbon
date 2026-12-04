@@ -208,3 +208,58 @@ def test_a_built_analysis_image_still_names_its_manifest():
     )
     assert done.returncode == 0, done.stderr
     assert "ANALYSIS=/m/analysis-image.json" in done.stdout
+
+
+#: What apt prints when the apt snapshot proxy gave up on a file after its own retries (scripts/dev/apt_snapshot_proxy.py
+#: UNAVAILABLE_REASON in the reason phrase).
+SNAPSHOT_DOWN = (
+    'echo "E: Failed to fetch http://archive.ubuntu.com/ubuntu/pool/main/b/brotli/libbrotli1_1.1.0-2build2_amd64.deb'
+    '  503  snapshot.ubuntu.com unavailable [IP: 127.0.0.1 41235]" >&2;'
+    ' echo "E: Unable to fetch some archives" >&2; exit 100'
+)
+
+
+def test_a_snapshot_outage_is_named_as_ubuntus_not_the_miners_network(tmp_path):
+    """4 Dec 2026: snapshot.ubuntu.com answered 500/502/503 for hours and the installer told miners their network
+    dropped. The retry stays; the words name Ubuntu's outage and say official grades use Carbon's own image.
+    """
+    done, attempts = _run(tmp_path, SNAPSHOT_DOWN)
+    assert done.returncode == 2 and attempts == 2
+    assert "AFTER" not in done.stdout
+    assert "network dropped" not in done.stderr
+    assert (
+        "Ubuntu's snapshot service (snapshot.ubuntu.com) did not answer while downloading"
+        " (step 4/6, building the worker image). Trying this step once more"
+        in done.stderr
+    )
+    assert (
+        "Carbon install paused (step 4/6, building the worker image): Ubuntu's snapshot service"
+        " (snapshot.ubuntu.com) is having an outage. Wait and run the same install command again."
+        " Nothing on your side is wrong, and official grades always use Carbon's own image."
+        in done.stderr
+    )
+
+
+def test_a_snapshot_outage_that_clears_goes_on(tmp_path):
+    done, attempts = _run(
+        tmp_path, f'if [ "$n" = 1 ]; then {SNAPSHOT_DOWN}; fi; echo built'
+    )
+    assert done.returncode == 0 and attempts == 2 and "AFTER rc=0" in done.stdout
+    assert "paused" not in done.stderr
+
+
+def test_a_snapshot_that_was_never_reached_keeps_the_network_words(tmp_path):
+    """review-c (4 Dec 2026): no answer from the snapshot service may be the miner's own network, so it is never
+    called Ubuntu's outage (`apt_snapshot_proxy.UNREACHABLE_REASON`)."""
+    body = (
+        'echo "E: Failed to fetch http://archive.ubuntu.com/ubuntu/pool/main/b/brotli/x.deb'
+        '  502  snapshot.ubuntu.com not reached [IP: 127.0.0.1 41235]" >&2; exit 100'
+    )
+    done, attempts = _run(tmp_path, body)
+    assert done.returncode == 2 and attempts == 2
+    assert "snapshot service" not in done.stderr
+    assert "Nothing on your side" not in done.stderr
+    assert (
+        "Carbon install paused: your network dropped while downloading (step 4/6, building the worker image)."
+        in done.stderr
+    )

@@ -40,6 +40,10 @@ NOT_REGISTERED = "not yet registered"
 #: variant (menu D replaces pick D; owner 11 Nov 19:12, OWNER-VARIANT-RULE-NULL-MENU-D-18-01). An entry without a
 #: ``kind`` is a pick-D version and is published exactly as before.
 MENU_HEADROOM = "menu_d_headroom_a"
+#: A version scored by accuracy ALONE, in registered parts (``physics.total_rule`` "a_only", ``physics.parts``, its own
+#: ``row_check``): no design half, so it publishes no ``design_search`` section, and its score, gates and how-tested lines
+#: are its own. What each part holds, in plain words, is its file's; every number is its pool-constants row's.
+ACCURACY_PARTS = "accuracy_parts"
 #: The weights of the five ranked picks of a menu task (`carbon.scoring.menu_score.WEIGHTS`; a test holds them equal).
 MENU_PICK_WEIGHTS = (0.4, 0.25, 0.15, 0.12, 0.08)
 
@@ -573,8 +577,11 @@ def _is_menu_headroom(own):
 
 def _gate_text(own):
     gate = own["gate"]
-    limits = ", ".join(
-        f"{name} {value:.4g} U" for name, value in gate["threshold_u"].items()
+    limit = gate["threshold_u"]
+    limits = (
+        ", ".join(f"{name} {value:.4g} U" for name, value in limit.items())
+        if type(limit) is dict
+        else f"{limit:.4g} U"
     )
     return (
         f"In-range accuracy is a gate, never points: on Carbon's hidden in-range cases, the {gate['statistic']} of your "
@@ -705,21 +712,32 @@ _CROWN_ROWS = (
     / "validator_host_classes"
     / "crown_official_score.json"
 )
+#: The crown row keys that never change which number ranks: a confirmation block (CROWN-CONFIRMATION-SET), a records
+#: key (owner retained-records line) and the registered first-crown floor (`crown_official.BASELINE_FLOOR`).
+_ROW_EXTRAS = frozenset({"confirmation", "records", "baseline_floor"})
+
+
+def _crown_versions(rows):
+    """The crown rows as this door reads them: a testnet stand-in row only on an explicitly testnet door
+    (`standin_rows.crown_versions`, Lead 16966); a refused one states nothing here.
+    """
+    from carbon.challenge_kit import standin_rows
+
+    return standin_rows.crown_versions(rows)
 
 
 @functools.lru_cache(maxsize=4)
 def _accuracy_ranked(path):
     """The ``"<id> <version>"`` names ranked by accuracy. Read once: a row lands with a restart, as the crown rule itself."""
     try:
-        rows = json.loads(Path(path).read_bytes())["versions"]
+        rows = _crown_versions(json.loads(Path(path).read_bytes())["versions"])
         # exactly the rule's own shape: a row the receiver refuses states nothing new here
         return frozenset(
             name
             for name, row in rows.items()
             # a confirmation block (CROWN-CONFIRMATION-SET) changes which crowns hold, and a records key what custody
             # keeps beside a grade (owner retained-records line), never which number ranks
-            if set(row) - {"confirmation", "records"} == {"margin", "score"}
-            and row["score"] == "A"
+            if set(row) - _ROW_EXTRAS == {"margin", "score"} and row["score"] == "A"
         )
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return frozenset()
@@ -728,15 +746,16 @@ def _accuracy_ranked(path):
 @functools.lru_cache(maxsize=4)
 def _confirmed_rows(path):
     """``{"<id> <version>": margin}`` of the crown rows under the owner's confirmation line (CROWN-CONFIRMATION-SET): a
-    row the receiver itself would refuse states nothing here. Read once, as `_accuracy_ranked`."""
+    row the receiver itself would refuse states nothing here. Read once, as `_accuracy_ranked`.
+    """
     shapes = ({"margin"}, {"margin", "score"})
     try:
-        rows = json.loads(Path(path).read_bytes())["versions"]
+        rows = _crown_versions(json.loads(Path(path).read_bytes())["versions"])
         return {
             name: float(row["margin"])
             for name, row in rows.items()
             if "confirmation" in row
-            and set(row) - {"confirmation", "records"} in shapes
+            and set(row) - _ROW_EXTRAS in shapes
             and type(row["margin"]) in (int, float)
             and not isinstance(row["margin"], bool)
             and 0 <= row["margin"] < 1
@@ -753,7 +772,8 @@ _KOTH_CONFIRMED_NOTE = (
 
 def koth(challenge_id, version):
     """The version's king-of-the-hill section: its registered crown margin and the confirmation rule when its crown row
-    is under the owner's confirmation line (miner-ux 8683 X3), else the shared text, byte for byte."""
+    is under the owner's confirmation line (miner-ux 8683 X3), else the shared text, byte for byte.
+    """
     margin = _confirmed_rows(_CROWN_ROWS).get(f"{challenge_id} {version}")
     if margin is None:
         return _KOTH
@@ -826,6 +846,187 @@ def _menu_headroom_lines(own):
     }
 
 
+_ROW_INDEPENDENCE = (
+    "your model answers each case the same way whatever else is in the batch: part of the answers is asked for again in a "
+    "fresh run, and a difference beyond the registered tolerance fails the whole submission"
+)
+
+
+_IN_RANGE_ACCURACY = (
+    "on Carbon's hidden in-range cases your model's error stays within the registered threshold for every output, class by "
+    "class; it is a gate, never points"
+)
+#: The gates the grader adds for this kind, under its own names: a version's file may not name them.
+_PARTS_GATES = frozenset({"row_independence", "in_range_accuracy"})
+#: The blocks and the physics keys this text describes (the blocks are the only ones the grader's parser takes for such a
+#: version). A row with any other key is refused: a rule that changes the score (unequal weights, say) is never published as
+#: if it were not there. Whoever adds the key adds its sentence.
+#: A row's ``confirmation`` (its hidden confirmation sets) is published only as the crown rule, never itself.
+#: Its ``decision`` (the sealed decision sets, owner DECISION-SET-SEALED) is never scored, shown or published.
+_PARTS_ROW = frozenset(
+    {
+        "optimizer",
+        "physics",
+        "pool_only",
+        "row_check",
+        "provisional",
+        "fit_breaker",
+        "confirmation",
+        "decision",
+        # the sealed multi-row law gate documents' pins (`pool_version.registered_gates`): never published themselves;
+        # the laws they grade are the parts file's ``gates`` entries
+        "gates",
+    }
+)
+_PARTS_PHYSICS = frozenset(
+    {
+        "cells_sha256",
+        "gate_statistic",
+        "gate_threshold",
+        "gate_cases",
+        "enters",
+        "ad_split",
+        "total_rule",
+        "scoring",
+        "skill_form",
+        "h_min",
+        "h_lo",
+        "n_min",
+        "parts",
+        "target_kind",
+    }
+)
+_PARTS_PHYSICS_OPTIONAL = frozenset(
+    {
+        "in_range_cases_sha256",
+        "region_sha256",
+        "report_only_outputs",
+        "report_only_cells",
+        "row_cap_u",
+        "typed_outputs",
+    }
+)
+
+
+def _is_accuracy_parts(own):
+    return own is not None and own.get("kind") == ACCURACY_PARTS
+
+
+def _parts_text(own, words):
+    named = "; ".join(f"{part}: {words[part]}" for part in own["parts"])
+    return (
+        f"Your grade is accuracy alone: TOTAL = A, from 0 to 1, higher is better. A is the mean of {len(own['parts'])} "
+        f"parts with equal weight, each on its own hidden cases, and a case counts in only one part. {named}. A part with "
+        "too few admitted designs is refused by name: the exam does not run without it. There is no design half. Learning "
+        "gain and stated error ranges are never scored."
+    )
+
+
+def _cells_text(own):
+    a = own["a"]
+    text = (
+        "A part is scored only in its admitted cells: (class of hidden cases, output) pairs where Carbon's own classical "
+        "fits are measurably weak: the best classical method's error A_c there is at least "
+        f"{a['h_min']:g} U (and at least {a['h_lo']:g} U at its lower confidence bound), on at least {a['n_min']} cases. U "
+        "is the reference's own uncertainty. In each cell E is the geometric mean of your model's |err| / U, each case "
+        "floored at 1 U"
+        + (" and counted as at most a registered cap" if own["row_cap"] else "")
+        + f". The cell scores {_SKILL_TEXT[a['skill_form']]}, clipped to 0..1: 0 = no better than the best classical fit, "
+        "1 = the reference's own accuracy. A part's score is the mean of its admitted cells."
+    )
+    if own["typed_outputs"]:
+        text += (
+            f" These outputs can be a state instead of a number: {', '.join(own['typed_outputs'])}. Each is scored in two "
+            "ways, whether the state is right and the value where there is one."
+        )
+    if own["report_only_outputs"]:
+        text += f" Recorded, never scored or gated: {', '.join(own['report_only_outputs'])}."
+    summary = own.get(PARTS_SUMMARY, {})
+    for part in own["parts"]:
+        lines = [
+            f"{words}: {', '.join(summary[part][key])}."
+            for key, words in _SUMMARY_WORDS
+            if summary.get(part, {}).get(key)
+        ]
+        if lines:
+            text += f" {part[:1].upper() + part[1:]} part. " + " ".join(lines)
+    return text
+
+
+#: The card lines of the per-part lists (model-eval Q5), worded exactly as v2 12509 allowed them: no count, no share word
+#: (most, few, half) and never which cases.
+_SUMMARY_WORDS = (
+    ("report_only_outputs", "Recorded, never scored in this part"),
+    ("report_only_in_some_cases", "Recorded, not scored in some cases of this part"),
+)
+
+_SKILL_TEXT = {
+    "log": "ln(A_c / E) / ln(A_c)",
+    "linear": "(A_c - E) / (A_c - 1)",
+}
+
+
+def _accuracy_parts_score(own, words):
+    parts = own["parts"]
+    return {
+        "formula": "TOTAL = A",
+        "weights": {"A": 1.0},
+        "rule": {
+            "A": _parts_text(own, words) + " " + _cells_text(own),
+            "gate": _gate_text(own),
+        },
+        "legs": [
+            {"id": part, "weight": f"1/{len(parts)}", "measures": words[part]}
+            for part in parts
+        ],
+        # the grader's own files, by folder: no module that reads the grade's custody record is named outside it
+        "source": "carbon/scoring/; scripts/validator_host_classes/pool_constants.json",
+    }
+
+
+def _accuracy_parts_lines(own, words):
+    """The how-tested lines of an accuracy-parts version in place of the shared ones (None: the line is not its)."""
+    return {
+        "score": ("The grade", _parts_text(own, words)),
+        "inverse_design": None,
+        "optimizer": ("How a part is scored", _cells_text(own)),
+        "variants": None,
+        "out_of_range": (
+            "Hidden cases",
+            (
+                "Where the hidden cases are and how they were chosen is not published. The classes, the cases and your "
+                "answers to them stay private."
+            ),
+        ),
+        "gates": (
+            "Gates",
+            _gate_text(own)
+            + " The physics gates run on every answer your model gives. Row independence: "
+            + _ROW_INDEPENDENCE
+            + ". Failing any gate means no score at all, however good the rest. You are told which gate failed, never which "
+            "case. When the in-range accuracy gate fails, the grade names each failing output and why: over the limit, or an "
+            "invalid answer. It never shows the error values, the class or the cases.",
+        ),
+        "minimums": None,
+        "practice": (
+            "Practice",
+            _PRACTICE_PARTS,
+        ),
+    }
+
+
+_PRACTICE_PARTS = (
+    "Practice runs on the public bank and shows what it can of accuracy and the gates. It never touches the exam's hidden "
+    "cases, and a practice total is not an exam total."
+)
+#: The same words for the practice document itself (`practice_dual.accuracy_alone`).
+PRACTICE_PARTS = _PRACTICE_PARTS
+_POPULATION_PARTS = (
+    "The hidden cases are drawn privately, in the parts named under score, inside the registered validity region of each "
+    "part. Where they are and how they were chosen is not published."
+)
+
+
 def how_you_are_tested(challenge_id, version=None):
     """The "How you are tested" lines of a pool-graded version of
     ``challenge_id``: id, title and text each; the speed line also names this
@@ -833,7 +1034,11 @@ def how_you_are_tested(challenge_id, version=None):
     ceiling = speed_gate.ceiling_seconds(challenge_id, version)
     registered = registered_pool(challenge_id, version)
     menu_lines, ranked = {}, False
-    if _is_menu_headroom(registered):
+    if _is_accuracy_parts(registered):
+        menu_lines = _accuracy_parts_lines(
+            registered, _PART_WORDS[(challenge_id, version)]
+        )
+    elif _is_menu_headroom(registered):
         ranked = ranked_by_accuracy(challenge_id, version)
         menu_lines = (_ranked_lines if ranked else _menu_headroom_lines)(registered)
     lines = []
@@ -844,7 +1049,14 @@ def how_you_are_tested(challenge_id, version=None):
             title, text = menu_lines[line_id]
             lines.append({"id": line_id, "title": title, "text": text})
             continue
-        if line_id == "speed":
+        if line_id == "speed" and speed_gate.registered_ceiling(challenge_id, version):
+            # a ceiling registered directly (owner JOINT-SPEED-CAP-3S3) is not 1/500 of the solver time: say the value
+            text = (
+                f"Your model must answer each design in at most {ceiling} s, "
+                "the ceiling registered for this "
+                "version." + text[text.index(". ") + 1 :]
+            )
+        elif line_id == "speed":
             text = text + f" The ceiling for this Challenge is {ceiling} s per design."
         if registered is not None and line_id == "inverse_design":
             text = text.replace(
@@ -858,7 +1070,7 @@ def how_you_are_tested(challenge_id, version=None):
                 f"{registered['initial_step']:g} and s {registered['honesty_scale']:g}.",
             )
         lines.append({"id": line_id, "title": title, "text": text})
-    if registered is not None:
+    if registered is not None and not _is_accuracy_parts(registered):
         lines.append(
             {
                 "id": "registered_values",
@@ -1467,15 +1679,22 @@ _FILE_SECTIONS = frozenset(
         "exam_shape",
     }
 )
-#: The kinds of registered constants a file may name: the two this module publishes.
+#: The kinds of registered constants a file may name: the three this module publishes.
 PICK_D = "pick_d"
-_KINDS = (PICK_D, MENU_HEADROOM)
+_KINDS = (PICK_D, MENU_HEADROOM, ACCURACY_PARTS)
+#: An accuracy-parts file says what each part holds (``parts``: {part: plain words}) in place of ``a_acc``. It never states
+#: where a part's cases sit: no limit value, class, predicate, duty or band (v2 6953).
+_PARTS_FIELDS = {"schema", "version", "kind", "parts", "gates", "sections"}
+#: Words a part's text may not use (v2 6907 (4)): a held-out family inside the training box is a "held-out design family".
+_WITHHELD_WORDS = ("outside the training", "out of the training", "beyond the training")
 _ROOT = Path(__file__).resolve().parents[2]
 _POOL_CONSTANTS = _ROOT / "scripts" / "validator_host_classes" / "pool_constants.json"
 _CONSTANTS_SOURCE = "scripts/validator_host_classes/pool_constants.json"
 #: The versions whose block came from a registry file, and why a named file was not published.
 FROM_REGISTRY = set()
 REFUSED = {}
+#: What each part of a published accuracy-parts version holds, in its file's words.
+_PART_WORDS = {}
 
 
 class _FileRefused(ValueError):
@@ -1491,6 +1710,73 @@ def _text(value):
     return type(value) is str and bool(value.strip())
 
 
+def _parts_shape(own):
+    """An accuracy-parts file's own fields: plain words per part, and its sections."""
+    words, sections = own["parts"], own["sections"]
+    return (
+        type(words) is dict
+        and bool(words)
+        and all(
+            _text(text) and not any(word in text.lower() for word in _WITHHELD_WORDS)
+            for text in words.values()
+        )
+        and type(sections) is dict
+        and set(sections) <= _PARTS_SECTIONS
+        and ("limits" not in sections or _input_box(sections["limits"]))
+    )
+
+
+#: The sections an accuracy-parts file may state. Not the class layout (``exam_shape``), not design scales, and not
+#: ``physics_laws``, whose shared words are about a law leg such a version does not have (v2 6953, review-b 6995).
+_PARTS_SECTIONS = frozenset({"minimums", "limits"})
+_PARTS_LIMITS = frozenset({"inputs", "fixed_context", "source"})
+#: The optional per-part card facts (model-eval Q5, v2 12509): for each part, the outputs never scored in it and the
+#: outputs not scored in some of its cases. Output names only: no count, class name, share or which cases (v2 refused
+#: per-part cell counts). Fixed at the open (a change is a new version or an announced revision). That the lists equal the
+#: sealed cell document is checked in custody at registration, before launch: this public module never reads it.
+PARTS_SUMMARY = "parts_summary"
+_SUMMARY_LISTS = ("report_only_outputs", "report_only_in_some_cases")
+
+
+def _parts_summary(summary, parts, outputs):
+    """Whether ``summary`` states, for exactly the file's parts, the two lists of distinct names, each one of the exam's
+    own outputs (``outputs``: never a class or case name) and in at most one of the two lists.
+    """
+    if type(summary) is not dict or set(summary) != set(parts):
+        return False
+    for entry in summary.values():
+        if type(entry) is not dict or set(entry) != set(_SUMMARY_LISTS):
+            return False
+        names = []
+        for key in _SUMMARY_LISTS:
+            if type(entry[key]) is not list:
+                return False
+            names.extend(entry[key])
+        if not all(type(n) is str and n in outputs for n in names):
+            return False
+        if len(set(names)) != len(names):
+            return False
+    return True
+
+
+def _input_box(limits):
+    """Whether a ``limits`` section is the public input box alone: each input's two bounds, the fixed context and where it is
+    recorded. A limit on an output is where a limit part's cases sit, which is never published.
+    """
+    return (
+        type(limits) is dict
+        and {"inputs", "source"} <= set(limits) <= _PARTS_LIMITS
+        and _text(limits["source"])
+        and type(limits["inputs"]) is dict
+        and bool(limits["inputs"])
+        and all(
+            type(bounds) is list and len(bounds) == 2 and all(map(_number, bounds))
+            for bounds in limits["inputs"].values()
+        )
+        and type(limits.get("fixed_context", {})) is dict
+    )
+
+
 def _published_file(key, named):
     """The version's published file at its registered digest, shape-checked."""
     try:
@@ -1504,13 +1790,18 @@ def _published_file(key, named):
         raise _FileRefused("file_not_json") from None
     # no NaN or infinity reaches the served JSON
     _need(exam_registry.plain(own), "file_values")
+    parts_file = type(own) is dict and own.get("kind") == ACCURACY_PARTS
     _need(
         type(own) is dict
-        and set(own) == {"schema", "version", "kind", "a_acc", "gates", "sections"}
+        and (
+            _PARTS_FIELDS <= set(own) <= _PARTS_FIELDS | {PARTS_SUMMARY}
+            if parts_file
+            else set(own) == {"schema", "version", "kind", "a_acc", "gates", "sections"}
+        )
         and own["schema"] == PUBLISHED_FILE_SCHEMA
         and own["version"] == " ".join(key)
         and own["kind"] in _KINDS
-        and _text(own["a_acc"])
+        and (_parts_shape(own) if parts_file else _text(own["a_acc"]))
         and type(own["sections"]) is dict
         and set(own["sections"]) <= _FILE_SECTIONS
         and bool(own["sections"].get("minimums"))
@@ -1533,12 +1824,72 @@ def _published_file(key, named):
     return own
 
 
+def _number(value):
+    return type(value) in (int, float)
+
+
+def _threshold(value):
+    return _number(value) or (
+        type(value) is dict and bool(value) and all(map(_number, value.values()))
+    )
+
+
 def registration(kind, row):
     """What a pool-constants row publishes under ``kind``, or None while the row is absent or holds a HUMAN_INPUT. The
     code registrations above are the same reading of their own rows (a test holds them equal).
     """
     if row is None or "HUMAN_INPUT" in json.dumps(row):
         return None
+    if kind == ACCURACY_PARTS:
+        physics = row["physics"]
+        _need(
+            set(row) <= _PARTS_ROW
+            and _PARTS_PHYSICS
+            <= set(physics)
+            <= _PARTS_PHYSICS | _PARTS_PHYSICS_OPTIONAL
+            and physics["total_rule"] == "a_only"
+            and physics["target_kind"] == "accuracy_only"
+            and physics["enters"] == "a"
+            and physics["scoring"] == "headroom"
+            and physics["skill_form"] in _SKILL_TEXT
+            and row["pool_only"] is True
+            and type(row["row_check"]) is dict
+            and (
+                "row_cap_u" not in physics
+                or (
+                    _number(physics["row_cap_u"])
+                    and physics["row_cap_u"] > 1
+                    and "typed_outputs" not in physics
+                )
+            )
+            and type(physics["parts"]) is dict
+            and bool(physics["parts"])
+            and all(type(n) is int and n >= 1 for n in physics["parts"].values())
+            and all(_number(physics[name]) for name in ("h_min", "h_lo", "n_min"))
+            and _threshold(physics["gate_threshold"]),
+            "constants_not_accuracy_parts",
+        )
+        return {
+            "kind": ACCURACY_PARTS,
+            "a": {
+                name: physics[name]
+                for name in ("scoring", "skill_form", "h_min", "h_lo", "n_min")
+            },
+            # the part names alone: a part's least number of designs is Carbon's own check of its exam
+            "parts": sorted(physics["parts"]),
+            "report_only_outputs": list(physics.get("report_only_outputs", ())),
+            # whether the version caps one case's error; its value is not published (v2 6953's list does not name it)
+            "row_cap": "row_cap_u" in physics,
+            "typed_outputs": [
+                one["output"] for one in physics.get("typed_outputs", ())
+            ],
+            "gate": {
+                "statistic": physics["gate_statistic"],
+                "threshold_u": physics["gate_threshold"],
+            },
+            "total": {"rule": physics["total_rule"]},
+            "source": _CONSTANTS_SOURCE,
+        }
     if kind == MENU_HEADROOM:
         menu, physics = row["menu"], row["physics"]
         _need(set(menu) <= _DESCRIBED_MENU, "menu_not_described")
@@ -1588,13 +1939,27 @@ def registration(kind, row):
 
 def _constants_rows():
     try:
-        return json.loads(_POOL_CONSTANTS.read_bytes())["versions"]
+        from carbon.challenge_kit import standin_rows
+
+        return standin_rows.constants_document(_POOL_CONSTANTS)["versions"]
     except FileNotFoundError:
         return {}
 
 
 def _registry_block(key, own):
     """A registry version's block: its file's sections under its own sealed evaluation, the pool score and pool gates."""
+    if own["kind"] == ACCURACY_PARTS:
+        return {
+            **own["sections"],
+            "scope": " ".join(key),
+            "scoring_version": version_registry.entry(*key).sealed_evaluation,
+            "gates": [
+                *(dict(gate) for gate in own["gates"]),
+                _gate("row_independence", _ROW_INDEPENDENCE),
+                *_POOL_GATES,
+                _gate("in_range_accuracy", _IN_RANGE_ACCURACY),
+            ],
+        }
     return _pool_block(
         {
             **own["sections"],
@@ -1606,17 +1971,50 @@ def _registry_block(key, own):
     )
 
 
-def _add_registered_blocks():
+def _add_registered_blocks(only=None):
     """Publish every registry version's file; a version with a block above keeps it. A file that does not hold up is not
     published (`REFUSED`): its version has no block and no registered pool, so it grades nothing.
     """
     for key in exam_registry.keys("published"):
+        if (
+            only is not None and key not in only
+        ):  # `install_constants`: the refused ones only
+            continue
         try:
             _need(key not in _BY_VERSION, "version_published_in_code")
             _need(key in _POOL_VERSIONS, "not_a_pool_version")
             own = _published_file(key, exam_registry.field(*key, "published"))
             speed_gate.solver_seconds(*key)
             constants = registration(own["kind"], _constants_rows().get(" ".join(key)))
+            if own["kind"] == ACCURACY_PARTS:
+                # its score text is its constants': without them nothing true can be said of it, so nothing is published
+                _need(constants is not None, "constants_not_registered")
+                # a confirmation set is stated by the crown rule alone (`koth`): never publish a version whose set the
+                # text would leave unsaid
+                _need(
+                    "confirmation" not in _constants_rows()[" ".join(key)]
+                    or " ".join(key) in _confirmed_rows(_CROWN_ROWS),
+                    "confirmation_not_stated_by_the_crown_row",
+                )
+                _need(
+                    set(own["parts"]) == set(constants["parts"]),
+                    "parts_differ_from_the_constants",
+                )
+                _need(
+                    not _PARTS_GATES & {gate["id"] for gate in own["gates"]},
+                    "file_gates",
+                )
+                if PARTS_SUMMARY in own:
+                    # the exam's outputs: the per-output gate limits and the globally report-only ones
+                    threshold = constants["gate"]["threshold_u"]
+                    outputs = set(constants["report_only_outputs"]) | set(
+                        threshold if type(threshold) is dict else ()
+                    )
+                    _need(
+                        _parts_summary(own[PARTS_SUMMARY], own["parts"], outputs),
+                        "parts_summary",
+                    )
+                    constants = {**constants, PARTS_SUMMARY: own[PARTS_SUMMARY]}
             block = _registry_block(key, own)
         except (_FileRefused, KeyError, TypeError, ValueError, OSError) as refused:
             REFUSED[key] = f"{type(refused).__name__}: {refused}"
@@ -1625,12 +2023,25 @@ def _add_registered_blocks():
             )
             continue
         _BY_VERSION[key] = block
+        if own["kind"] == ACCURACY_PARTS:
+            _PART_WORDS[key] = own["parts"]
         if constants is not None:
             _REGISTERED_POOL[key] = constants
         FROM_REGISTRY.add(key)
+        REFUSED.pop(key, None)
 
 
 _add_registered_blocks()
+
+
+def install_constants(path):
+    """Read the pool constants from ``path`` from now on, as `exam_registry.install` reads its rows from a path: a
+    host-side rehearsal or test registers a version's constants without writing the repository file. Every registry
+    version not yet published is tried again (an accuracy-parts file waits on its row); one already published keeps its
+    block. Add-only, like every registry read here."""
+    global _POOL_CONSTANTS
+    _POOL_CONSTANTS = Path(path)
+    _add_registered_blocks(only=frozenset(REFUSED))
 
 
 def for_version(challenge_id, version):
@@ -1652,7 +2063,15 @@ def for_version(challenge_id, version):
         block["design_search"] = _DESIGN_SEARCH
         block["how_you_are_tested"] = how_you_are_tested(challenge_id, version)
         registered = registered_pool(challenge_id, version)
-        if _is_menu_headroom(registered):
+        if _is_accuracy_parts(registered):
+            # no design half: no design search is published, and the practice and population words are its own
+            del block["design_search"]
+            block["score"] = _accuracy_parts_score(
+                registered, _PART_WORDS[(challenge_id, version)]
+            )
+            block["practice_vs_exam"] = _PRACTICE_PARTS
+            block["population"] = _POPULATION_PARTS
+        elif _is_menu_headroom(registered):
             block["design_search"] = _menu_headroom_design_search(registered)
             block["score"] = _menu_headroom_score(block["score"], registered)
             if ranked_by_accuracy(challenge_id, version):
@@ -1666,8 +2085,12 @@ def for_version(challenge_id, version):
             block["score"] = _with_registered_score(block["score"], registered)
         block["speed_gate"] = {
             "ratio": speed_gate.RATIO,
-            "rule": "seconds per design <= the reference solver's seconds "
-            "per design / ratio",
+            "rule": (
+                "seconds per design <= the ceiling registered for this version"
+                if speed_gate.registered_ceiling(challenge_id, version) is not None
+                else "seconds per design <= the reference solver's seconds "
+                "per design / ratio"
+            ),
             "solver_seconds_per_design": speed_gate.solver_seconds(
                 challenge_id, version
             ),

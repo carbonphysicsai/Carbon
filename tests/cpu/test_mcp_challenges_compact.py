@@ -105,10 +105,17 @@ def test_compact_is_a_small_projection_of_the_full_answer(
     for key in ("backbones", "catalog_ids", "ready_recipe", "source_kinds"):
         assert compact[key] is not None or reasons.get(key), key
 
-    # Interface names are the full answer's own.
-    names = full["interface"]
+    # Interface names are the full answer's own, in either described shape: the catalog one (``inputs`` a list,
+    # ``outputs`` a mapping) or the construction interface document a version registered by rows has (``input``:
+    # ``{"names": [...]}``). Read here without the projection's own helper.
+    described = full["interface"]
     for side in ("inputs", "outputs"):
-        assert compact["interface"][side] == list(names[side])
+        if side in described:
+            expected = list(described[side])
+        else:
+            expected = list(described[side[:-1]]["names"])
+        assert expected, (challenge_id, version, side)
+        assert compact["interface"][side] == expected
 
     # The ready recipe is the full answer's first ready example, byte for
     # byte: an unfilled graph template (graph route v2) is not one.

@@ -210,8 +210,20 @@ def test_the_file_is_deterministic_loads_without_pickles_and_holds_no_ids():
     payload = case_errors.encode(capture["case_errors"], KEY)
     assert payload == case_errors.encode(capture["case_errors"], KEY)
     loaded = np.load(io.BytesIO(payload), allow_pickle=False)
-    assert str(loaded["schema"]) == case_errors.SCHEMA
+    # a grade with no sealed decision-set case keeps writing v2 (v2 ruling: v3 only where a decision set is registered)
+    assert 3 not in capture["case_errors"]["source"]
+    assert (
+        str(loaded["schema"]) == case_errors.SCHEMA_V2 == "carbon.exam.case-errors.v2"
+    )
     assert str(loaded["exam_key"]) == KEY
+    # the same content with a decision-set case (source 3) is the only thing that writes v3, every member unchanged
+    with_decision = {
+        **capture["case_errors"],
+        "source": [*capture["case_errors"]["source"][:-1], case_errors.SOURCE_DECISION],
+    }
+    v3 = np.load(io.BytesIO(case_errors.encode(with_decision, KEY)), allow_pickle=False)
+    assert str(v3["schema"]) == case_errors.SCHEMA == "carbon.exam.case-errors.v3"
+    assert sorted(v3.files) == sorted(loaded.files)
     expected = sorted([*capture["case_errors"], "schema", "exam_key"])
     assert sorted(loaded.files) == expected
     for name in ("abs_error", "u", "ratio", "pct", "typed_ratio"):

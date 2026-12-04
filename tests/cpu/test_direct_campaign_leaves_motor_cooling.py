@@ -81,9 +81,11 @@ def test_motor_and_cooling_research_parts_are_unchanged(module, version, catalog
 
 
 def test_the_provenances_and_backends_are_the_bases_plus_the_new_challenges():
+    # REGISTERED_PUBLIC_PRACTICE: the shared direct campaign of a version registered by rows (RB 2.0's entry row)
     assert campaigns.practice_provenances() == BASE_PROVENANCES | {
         "F08_PUBLIC_PRACTICE",
         "F02_PUBLIC_PRACTICE",
+        "REGISTERED_PUBLIC_PRACTICE",
     }
     assert campaigns.implemented_backends() == BASE_BACKENDS | {"torch_cpu"}
     # The id-level campaigns alone still give exactly the base's sets: Motor's

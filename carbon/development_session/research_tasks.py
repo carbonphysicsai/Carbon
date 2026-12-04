@@ -394,6 +394,12 @@ def _gpu_build_failure_is_carbons(exc) -> bool:
     candidate's: a refused build (`CandidateBuildRefused`: the graph's own validation) and the carrier's OBSERVED
     candidate wall or memory stop (`MinerProgramFailure` with that observation; the remote lane's own wall rules decide
     whether a wall stop counts). Campaign limits, cancellation and graph decisions are decided before this is asked.
+
+    Owner GPU-FAILURE-EVIDENCE-RERUN (30 Nov 2026, replacing the 17 Nov rule for these cases only): any other program
+    failure, and a device out-of-memory on a GPU another build shared, took ONE evidence re-run on a healthy box
+    (`DirectDevelopmentTasksV3._gpu_evidence_rerun`); when that repeated the same failure (``gpu_failure_repeated``)
+    it is the candidate's (REFUSED, fee kept, no credit), otherwise Carbon's as before. A device out-of-memory on an
+    unshared GPU is the candidate's memory limit at once.
     """
     from .bundle_construction_worker import CandidateBuildRefused
     from .research_carrier import (
@@ -405,9 +411,51 @@ def _gpu_build_failure_is_carbons(exc) -> bool:
     if isinstance(exc, CandidateBuildRefused):
         return False
     if isinstance(exc, MinerProgramFailure):
-        observation = getattr(exc, "result", {}).get("observation")
-        return observation not in (CANDIDATE_WALL_LIMIT, CANDIDATE_MEMORY_LIMIT)
+        if getattr(exc, "gpu_failure_repeated", False) is True:
+            return False
+        result = getattr(exc, "result", {})
+        if _shared_device_memory(result):
+            return True
+        return result.get("observation") not in (
+            CANDIDATE_WALL_LIMIT,
+            CANDIDATE_MEMORY_LIMIT,
+        )
     return True
+
+
+def _shared_device_memory(result) -> bool:
+    """Whether a typed failure is a device out-of-memory on a GPU another build shared (`research_carrier`)."""
+    limit = result.get("limit") if type(result) is dict else None
+    return (
+        type(limit) is dict
+        and limit.get("kind") == "device_memory"
+        and limit.get("shared") is not False
+    )
+
+
+def _evidence_rerun_due(exc) -> bool:
+    """Whether a GPU build's typed failure takes the ONE evidence re-run: every program failure but the wall and the
+    memory limit, and a device out-of-memory on a shared GPU (owner GPU-FAILURE-EVIDENCE-RERUN).
+    """
+    from .research_carrier import MinerProgramFailure
+
+    return (
+        isinstance(exc, MinerProgramFailure)
+        and not exc.replayed
+        and _gpu_build_failure_is_carbons(exc)
+    )
+
+
+def _failure_signature(exc):
+    """What 'the same failure' means for the evidence re-run: the typed failure's closed code, its closed observation
+    and the kind of limit it reached (never any text of the candidate's)."""
+    result = getattr(exc, "result", {})
+    limit = result.get("limit") if type(result) is dict else None
+    return (
+        result.get("failure_code"),
+        result.get("observation"),
+        limit.get("kind") if type(limit) is dict else None,
+    )
 
 
 class DirectDevelopmentTasksV3:
@@ -834,6 +882,59 @@ class DirectDevelopmentTasksV3:
             raise RemoteLaneDown(b"remote_gpu_build_shadow_failed") from error
         finally:
             PRECHARGED_TRIAL.reset(token)
+
+    def _gpu_evidence_rerun(
+        self, task_id, request, recipe, binding, source_envelope, device, failure
+    ):
+        """The ONE evidence re-run of a GPU build failure (owner GPU-FAILURE-EVIDENCE-RERUN, 30 Nov 2026): this graph
+        built again, same recipe, seed and TRAIN, as its own isolated child (``<task>~gpu1``) on a healthy box
+        (`remote_gpu_build._healthy_only`). True only when it ends on the SAME typed candidate failure
+        (`_failure_signature`), newly observed: then the failure is the candidate's. Anything else (it builds, another
+        failure, any failure of Carbon's, a replay) is False: the task stays Carbon's as before. It is not a trial of
+        the miner's; the campaign's own limits and controls are never swallowed."""
+        from carbon.reconstruction import remote_gpu_build
+
+        from .direct_graph_construction_worker import reconstruct_public_graph
+        from .gpu_practice import campaign_limits
+        from .research_carrier import PRECHARGED_TRIAL, MinerProgramFailure
+
+        material = self.discovery._material
+        limits = material["construction_limits_document"]
+        token = PRECHARGED_TRIAL.set("graph-gpu-evidence-rerun")
+        try:
+            reconstruct_public_graph(
+                self.ledger,
+                owner=self.owner,
+                identity=task_id.value + remote_gpu_build.EVIDENCE_SUFFIX,
+                image=self.graph_gpu_image,
+                recipe=recipe,
+                challenge_binding=binding,
+                limits_document=limits,
+                source_envelope=source_envelope,
+                train=material["train"],
+                allowlist_bytes=material["allowlist_bytes"],
+                seed=self._seed_for(task_id.value),
+                seconds=limits["reconstruction_resource_policy"][
+                    "build_wall_seconds_max"
+                ],
+                adapter_id=self.discovery.graph_adapter_for(request.challenge_key),
+                accelerator=device,
+            )
+        except campaign_limits():
+            raise
+        except MinerProgramFailure as again:
+            same = _failure_signature(again) == _failure_signature(failure)
+            # a device out-of-memory repeats as the candidate's only when no other build shared the GPU at the re-run's
+            # failure (it holds its box alone, `remote_gpu_build._solo`): a neighbour's twice is never theirs
+            if _shared_device_memory(getattr(again, "result", {})):
+                same = False
+            return same and not again.replayed
+        except Exception:  # noqa: BLE001 - a failure of Carbon's: no evidence
+            self._reconcile_probes(task_id)
+            return False
+        finally:
+            PRECHARGED_TRIAL.reset(token)
+        return False
 
     def _settled_build_on_gpu(self, task_id):
         """For a graph task whose BUILD op the ledger has settled: whether it built with a GPU accelerator (its durable
@@ -2007,6 +2108,30 @@ class DirectDevelopmentTasksV3:
                 is None
             ):
                 raise ValueError("retained direct timed query differs")
+            # A self-trust candidate's timed query runs the same trust split as its graded one (`trust_infer`): its
+            # receipt also names the trust columns' digest and their count. Accepted only when the graded receipt names
+            # the same count; the timed sigma is timing evidence only and is never kept or scored (walk 1, 28 Nov:
+            # every trust candidate failed here as adapter_failure after a finished build).
+            timed_keys = {
+                "schema",
+                "recipe_digest",
+                "state_digest",
+                "inputs_digest",
+                "predictions_digest",
+                "measurement",
+            }
+            if "trust_outputs" in timed or "sigma_digest" in timed:
+                trust_k = timed.get("trust_outputs")
+                if (
+                    type(trust_k) is not int
+                    or trust_k <= 0
+                    or inference.get("trust_outputs") != trust_k
+                    or type(timed.get("sigma_digest")) is not str
+                    or re.fullmatch(r"sha256:[0-9a-f]{64}", timed["sigma_digest"])
+                    is None
+                ):
+                    raise ValueError("retained direct timed query differs")
+                timed_keys |= {"sigma_digest", "trust_outputs"}
             inference = timed
             measurement = inference.get("measurement")
             material = self.discovery._material
@@ -2045,15 +2170,7 @@ class DirectDevelopmentTasksV3:
                 "output_dtype",
             }
             if (
-                set(inference)
-                != {
-                    "schema",
-                    "recipe_digest",
-                    "state_digest",
-                    "inputs_digest",
-                    "predictions_digest",
-                    "measurement",
-                }
+                set(inference) != timed_keys
                 or type(measurement) is not dict
                 or not fields <= set(measurement) <= fields | {"per_call_s"}
                 or not _per_call_ok(measurement.get("per_call_s"), rows)
@@ -2681,6 +2798,14 @@ class DirectDevelopmentTasksV3:
                 else nullcontext()
             ):
                 graph_gpu, graph_note, graph_cpu_ops = None, None, None
+                # the build's wall stop is never the candidate's (`research_carrier.WALL_NEVER_COUNTS`): its version's own
+                # owner rule (Motor 1.9, `task_wall_overrides.build_wall_never_counts`), or, below, a CPU build because
+                # the door's GPU build lane has no box up (Lead NO-BOX-CPU-WALL-NEVER-COUNTS, review-b L7)
+                from carbon.challenge_kit import task_wall_overrides
+
+                wall_never_counts = task_wall_overrides.build_wall_never_counts(
+                    request.challenge_key.challenge_id, request.challenge_key.version
+                )
                 if source_kind == "graph":
                     graph_gpu, graph_lane = self._graph_lane(source_envelope, image)
                     # a build the ledger already settled replays on the device it ran on (its request is that
@@ -2696,8 +2821,10 @@ class DirectDevelopmentTasksV3:
                         and remote_gpu_build.no_machine()
                     ):
                         # a box pool with no box up now (all released, drained or down): this graph builds on the
-                        # CPU, as with no lane, and writes no lane fields (Lead + owner, 17 Nov 2026)
+                        # CPU, as with no lane, and writes no lane fields (Lead + owner, 17 Nov 2026); its wall stop is
+                        # Carbon's, never the candidate's: the CPU ran it only because no box was up (review-b L7)
                         graph_gpu, graph_lane = None, {"image": image}
+                        wall_never_counts = True
                     if graph_gpu is None and self.graph_gpu_image is not None:
                         from .graph_gpu_lane import OPS_NOTE, cpu_forced_ops
 
@@ -2711,6 +2838,9 @@ class DirectDevelopmentTasksV3:
                     # (FAILED_INFRA, `_gpu_build_failure_is_carbons`), never the candidate's.
                     from carbon.reconstruction.remote_lane import RemoteLaneDown
 
+                    from . import research_carrier as carrier
+
+                    wall_token = carrier.WALL_NEVER_COUNTS.set(wall_never_counts)
                     try:
                         result = reconstruct_and_infer_graph_public(
                             self.ledger,
@@ -2741,7 +2871,20 @@ class DirectDevelopmentTasksV3:
                             raise RemoteLaneDown(
                                 b"remote_gpu_build_unproven_box_build_failed"
                             ) from error
+                        if graph_gpu is not None and _evidence_rerun_due(error):
+                            # owner GPU-FAILURE-EVIDENCE-RERUN: ONE re-run on a healthy box decides whose it is
+                            error.gpu_failure_repeated = self._gpu_evidence_rerun(
+                                task_id,
+                                request,
+                                recipe,
+                                binding,
+                                source_envelope,
+                                graph_lane.get("accelerator"),
+                                error,
+                            )
                         raise
+                    finally:
+                        carrier.WALL_NEVER_COUNTS.reset(wall_token)
                     if (
                         graph_gpu is not None
                         and type(result) is not DirectReconstructionResult

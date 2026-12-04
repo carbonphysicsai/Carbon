@@ -77,6 +77,11 @@ _OPTIONAL_FIELDS = {
     # an exact absolute operator path in the validator state, written only by the standing receipt worker. Without
     # it no catalog entry is officially gradable (the official route never falls back to a CPU rebuild).
     "official_gpu_receipts",
+    # The host's official-grading lock directory (N receivers on one host, multi-exam M11): an exact absolute existing
+    # directory every door on the host names, so their build and grade rounds take ONE host lock and its lanes
+    # (`direct_intake._WorkLock`, `grade_lanes`) instead of running at once on the same cores. Without it the lock
+    # sits beside ``official_gpu_receipts`` as before, and a door with neither holds no host lock.
+    "grading_lock_dir",
     # A DECLARED EXAM CHANGE (Validator 5 Nov 06:49, ruled M2 amendment): {from_revision, to_revision, paths, reason,
     # evidence_sha256}. A carried owner's manifest migrates across a grading-path change ONLY when OLD..NEW is exactly
     # this record's revisions and the computed changed grading paths EQUAL its ``paths`` (`_declared_change`).
@@ -112,6 +117,19 @@ _OPTIONAL_FIELDS = {
     # ``version_closed``; status, feedback, withdraw and every public read answer as before; rounds already queued are
     # graded out. Only ``true`` is accepted. Absent: as before.
     "closed_to_new_submissions",
+    # TWO-REPO DOOR (owner G-LEAD-120, SHARED-CODE-PRIVATE-UNTIL-OPEN; v2 9126 rule (a); review-b 9097 C2 C3; door-code
+    # 9638): the public Carbon commit (40 hex) a door running a carbon-internal commit must contain. At start the door
+    # refuses unless it is an ancestor of HEAD, the worker build inputs equal it, and every grading path that differs
+    # from it is one the served version never reads (`grading_scope.not_served`). Absent: as before.
+    "public_floor",
+    # Optional host-state submission fee policy path, shared state directory, and archive RPC endpoints
+    # (`OWNER-SUBMISSION-FEE-01`, `submission_fee.LiveFeePolicySource`); strictly outside the git checkout.
+    "submission_fee_policy",
+    "submission_fee_state_dir",
+    "submission_fee_archive_endpoints",
+    # The operator's keyed archive endpoints, by PATH only: a root-only file on the door host whose URLs may carry a
+    # provider key (fee review finding 7, infra 16615; `fee_burns.archive_endpoints_from_file`), never in this file.
+    "submission_fee_archive_endpoints_file",
 }
 #: The one opt-in per-runtime construction set (OWNER-BACKBONE-CATALOG-01):
 #: a PyTorch CPU worker and the C-03 CPU worker it was built FROM.
@@ -181,6 +199,17 @@ def read_speed_sample_key(name) -> bytes:
     ):
         raise ValueError("exact private speed sample key file required")
     return selected.read_bytes()
+
+
+def grading_lock_dir(cfg):
+    """The directory of the host's official-grading lock this door takes (`direct_intake._WorkLock`), or None (no host
+    lock): the configured ``grading_lock_dir`` (N doors on one host name the same one), else the directory holding the
+    official GPU receipt store, as before. `load_config` refuses the two disagreeing."""
+    if "grading_lock_dir" in cfg:
+        return Path(cfg["grading_lock_dir"])
+    if "official_gpu_receipts" in cfg:
+        return Path(cfg["official_gpu_receipts"]).parent
+    return None
 
 
 def install_official_receipt_store(cfg) -> None:
@@ -315,6 +344,20 @@ def load_config(path: Path) -> dict:
             or Path(store).resolve() != Path(store)
         ):
             raise ValueError("exact official gpu receipts path required")
+    if "grading_lock_dir" in value:
+        lock_dir = value["grading_lock_dir"]
+        if (
+            type(lock_dir) is not str
+            or not Path(lock_dir).is_absolute()
+            or Path(lock_dir).is_symlink()
+            or Path(lock_dir).resolve() != Path(lock_dir)
+        ):
+            raise ValueError("exact grading lock directory required")
+        receipts = value.get("official_gpu_receipts")
+        if receipts is not None and Path(receipts).parent != Path(lock_dir):
+            # the standing receipt worker yields to the lock beside its store: two lock directories would let it run
+            # beside a round
+            raise ValueError("grading lock directory must hold the receipt store")
     if "gpu_construction_images" in value:
         images = value["gpu_construction_images"]
         if (
@@ -398,6 +441,30 @@ def load_config(path: Path) -> dict:
         and value["closed_to_new_submissions"] is not True
     ):
         raise ValueError("closed_to_new_submissions is true or absent")
+    if "public_floor" in value and not (
+        type(value["public_floor"]) is str
+        and re.fullmatch(r"[0-9a-f]{40}", value["public_floor"])
+    ):
+        raise ValueError("public_floor is a 40-hex public Carbon commit or absent")
+    for _fee_key in (
+        "submission_fee_policy",
+        "submission_fee_state_dir",
+        "submission_fee_archive_endpoints_file",
+    ):
+        if _fee_key in value:
+            _sel = value[_fee_key]
+            if type(_sel) is not str or not Path(_sel).is_absolute():
+                raise ValueError(f"exact {_fee_key} absolute path required")
+            from carbon.challenge_validator import submission_fee as _sf_cfg
+
+            if _sf_cfg.is_inside_repo(_sel):
+                raise ValueError(f"{_fee_key} must be outside the git repository")
+    if "submission_fee_archive_endpoints" in value:
+        _eps = value["submission_fee_archive_endpoints"]
+        if type(_eps) is not list or not all(
+            type(ep) is str and ep.startswith(("ws://", "wss://")) for ep in _eps
+        ):
+            raise ValueError("invalid submission_fee_archive_endpoints list")
     if "auto_grade" in value and (
         type(value["auto_grade"]) is not dict
         or set(value["auto_grade"]) - {"pool_store"}
@@ -1126,6 +1193,8 @@ GRADING_PATHS = (
     "carbon/development_session/nonfinite_infer.py",
     # the per-version trust training registration (SELF_TRUST H3d-2c): the derive and the owner's values the trust trainer reads
     "carbon/development_session/physical_graph_trust_registry.py",
+    # Motor 1.9's trust derive, the jax map that registration names (owner MOTOR19-TRUST-REGISTRATION)
+    "carbon/development_session/motor19_trust_derive.py",
     # the fixed name a data-registered version's trust derive is staged under (its own bytes are its pinned module's)
     "carbon/development_session/registered_trust_derive.py",
     "carbon/challenge_validator/strict_json.py",
@@ -1168,6 +1237,12 @@ GRADING_PATHS = (
     # the crown rule (owner 14 Nov, the default for every version since 17 Nov): official totals + the version's margin row
     "carbon/challenge_validator/crown_official.py",
     "scripts/validator_host_classes/crown_official_score.json",
+    # the pool grade's registered values per version (gate thresholds, admission cells, confirmation and plan shas, the
+    # row check) and their testnet override rows, read through standin_rows (v2 17652 on door-code 17637): a re-pin of
+    # a version's row is a grading change for that version (keyed by version, `grading_scope.KEYED_JSON`)
+    "scripts/validator_host_classes/pool_constants.json",
+    "scripts/validator_host_classes/pool_constants_testnet_overrides.json",
+    "carbon/challenge_kit/standin_rows.py",
     # the re-rank of a version whose row ranks another recorded number: it decides a crown once from kept grades
     "carbon/challenge_validator/rerank.py",
     # a vmap-64 version's speed-match tolerance (CV-Motor-B S2, 15 Nov): it decides whether a timed stage matches or is
@@ -1518,6 +1593,103 @@ def _grading_change_not_served(old, new, touched, challenge, root=None):
     return grading_scope.not_served(
         root, old, new, touched, {f"{challenge_id} {version}"}, grading_path
     )
+
+
+def _head_revision(root=None):
+    """The checkout's HEAD commit (40 hex), or None when git cannot tell."""
+    import subprocess
+
+    root = Path(__file__).resolve().parents[2] if root is None else Path(root)
+    try:
+        done = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            capture_output=True,
+            timeout=GIT_READ_SECONDS[-1],
+            check=True,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    head = done.stdout.decode("ascii", "replace").strip()
+    return head if re.fullmatch(r"[0-9a-f]{40}", head) else None
+
+
+#: The host overlay file: not a grading path, yet the served Challenge's rows in it pick its dispatch modules and so its
+#: graders (v2 9858), so the floor check compares those rows itself.
+VERSION_OVERLAY_FILE = "scripts/validator_host_classes/version_overlay.json"
+
+
+def _overlay_rows_differ(floor, head, challenge_id, root=None):
+    """Whether any row of the served Challenge in the host overlay file differs between ``floor`` and ``head`` (a row
+    added, removed or changed, its dispatch included); a file absent at a revision has no rows; any doubt is True. Rows
+    of other Challenges are not compared here."""
+    import subprocess
+
+    root = Path(__file__).resolve().parents[2] if root is None else Path(root)
+    found = []
+    for revision in (floor, head):
+        try:
+            done = subprocess.run(
+                ["git", "-C", str(root), "show", f"{revision}:{VERSION_OVERLAY_FILE}"],
+                capture_output=True,
+                timeout=GIT_READ_SECONDS[-1],
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return True
+        if done.returncode != 0:
+            error = done.stderr.decode("utf-8", "replace")
+            if "does not exist" in error or "exists on disk, but not in" in error:
+                found.append({})
+                continue
+            return True
+        try:
+            rows = json.loads(done.stdout)["versions"]
+        except (ValueError, KeyError, TypeError):
+            return True
+        if type(rows) is not dict:
+            return True
+        found.append(
+            {
+                key: value
+                for key, value in rows.items()
+                if type(key) is str and key.split(" ", 1)[0] == challenge_id
+            }
+        )
+    return json.dumps(found[0], sort_keys=True) != json.dumps(found[1], sort_keys=True)
+
+
+def public_floor_refusal(floor, challenge_id, version, root=None):
+    """Why a door on this checkout may NOT serve ``challenge_id version`` over the public commit ``floor``, or None
+    when it may (two-repo door; v2 9126 rule (a), review-b 9097 C2 and C3): ``floor`` must be an ancestor of HEAD; the
+    worker build inputs must equal it (`BUILD_INPUTS_CHANGED`, C2: the image identity of an open version stays
+    rebuildable from public code); and every grading path that differs from it must be one the served version never
+    reads (`grading_scope.not_served`: another pair's keyed registry entry, another Challenge's family row, or a pure
+    ``.py`` addition). The served version's own dispatch and family modules are grading paths (``carbon/scoring/``, the
+    family registry), so a change to them is never cleared (C3); the served Challenge's rows of the host overlay file,
+    which is no grading path, must equal the floor's (`_overlay_rows_differ`, v2 9858). Any doubt refuses.
+    """
+    head = _head_revision(root)
+    if head is None:
+        return "public_floor_head_unreadable"
+    if head == floor:
+        return None
+    if not _is_ancestor(floor, head, root):
+        return "public_floor_not_an_ancestor"
+    touched = _grading_change(floor, head, root)
+    if touched is None:
+        return "public_floor_diff_unreadable"
+    if BUILD_INPUTS_CHANGED in touched:
+        return "public_floor_build_inputs_differ"
+    if _overlay_rows_differ(floor, head, challenge_id, root):
+        return "public_floor_overlay_row_differs"
+    if not touched:
+        return None
+    cleared = _grading_change_not_served(
+        floor, head, touched, {"id": challenge_id, "version": version}, root
+    )
+    if cleared is None:
+        return f"public_floor_grading_differs:{len(touched)}"
+    return None
 
 
 def _retained_contracts(ledger):
@@ -2131,6 +2303,13 @@ def graph_gpu_lane(cfg, implementation, allowlist_bytes, chain_network, challeng
         raise ReceiverUnavailable("installed_graph_gpu_worker_unavailable")
     raw = canonical(private_json(Path(cfg["graph_gpu_ops"])))
     ops = load_record(raw, allowlist_digest=Allowlist(allowlist_bytes).digest)
+    if not ops:
+        # A lane with an empty ops record rebuilds every graph on the door's CPU worker, where a build that reaches the
+        # wall settles as the miner's (FAILED_MINER) and keeps its fee: a Carbon configuration gap charged to the miner
+        # (review-b D9 G8; Lead 18664). Refused at start, so a configured lane always builds on the GPU class.
+        from carbon.development_session.graph_gpu_lane import GpuOpsRecordInvalid
+
+        raise GpuOpsRecordInvalid("graph_gpu_ops_empty")
     return image, ops, digest(raw), device
 
 
@@ -3447,6 +3626,54 @@ def _log_start_failure(event, failure, **fields):
     print(json.dumps(record, sort_keys=True), file=sys.stderr, flush=True)
 
 
+def _testnet_synthetic(challenge_id, version):
+    """Whether the served version is a synthetic_test entry the testnet switch names (testnet 567 only): the one case a
+    crown row's stand-in floor is kept (`crown_official.STANDIN_FLOOR`). Any doubt, a switch refusal included, is False.
+    """
+    from carbon.challenge_registry import exam_registry, registry
+
+    try:
+        entry = exam_registry.field(challenge_id, version, "entry")
+        return (
+            type(entry) is dict
+            and entry.get("portfolio") == registry.SYNTHETIC_TEST
+            and (challenge_id, version) in registry.testnet_synthetic_versions()
+        )
+    except Exception:  # noqa: BLE001 - no stand-in floor, never a broken start
+        return False
+
+
+def _require_standin_on_testnet(challenge_id, version):
+    """Refuse to serve a testnet stand-in-only version (listed in `standin_rows.STANDIN_ROWS`, path C) off an explicitly
+    testnet door: its only pool row is a stand-in that every non-testnet reader drops (v2 16798, the one predicate
+    `standin_rows.absent`). Every unlisted version, and a listed one on a testnet door, passes unchanged.
+    """
+    from carbon.challenge_kit import standin_rows
+
+    if standin_rows.absent(challenge_id, version):
+        raise ReceiverUnavailable("testnet_standin_version_off_testnet")
+
+
+def _require_crown_key(cfg, challenge_id, version):
+    """Refuse to serve a version whose grade draws with the host's K_crown (a registered menu, row check or multi-row
+    gate set) when receiver.json names no ``menu_draw`` key file: without it no draw key is installed
+    (`crown_average_host.install`) and EVERY grade ends FAILED_INFRA (menu_draw_unavailable, menu_rowcheck_unavailable,
+    relation_gate_key_unavailable), retried every 10 minutes and never graded (RB C1b, custody-ops 17372,
+    door-code 17375). Typed at start instead, before anything is admitted. Every other version, and any door that names
+    the key file (its own checks stay `read_crown_key`'s), passes unchanged."""
+    if cfg.get("menu_draw") is not None:
+        return
+    from carbon.challenge_validator import crown_hold
+    from carbon.scoring import relation_gate_grade
+
+    if (
+        crown_hold.menu_registered(challenge_id, version)
+        or crown_hold.row_check_registered(challenge_id, version)
+        or (challenge_id, version) in relation_gate_grade.REGISTERED
+    ):
+        raise ReceiverUnavailable("menu_draw_key_required_for_served_version")
+
+
 def _require_speed_match(challenge_id, version):
     """Refuse to serve a vmap-64 version whose speed-match tolerance is unset or malformed (`speed_match`)."""
     from carbon.challenge_validator import speed_match
@@ -3646,6 +3873,13 @@ def serve(
         )
     )
     challenge = material["challenge_key"]
+    served = (challenge.challenge_id, challenge.version)
+    # a testnet stand-in-only version (path C) is served on an explicitly testnet door only (v2 16798)
+    _require_standin_on_testnet(*served)
+    # a version graded with K_crown draws is not served without its key file (door-code 17375)
+    _require_crown_key(cfg, *served)
+    # a synthetic testnet version's stand-in crown floor is kept only on the 567 switch (`crown_official.STANDIN_FLOOR`)
+    synthetic = _testnet_synthetic(*served)
     # A menu-D version's coded crown hold, keyed on the version this receiver ACTUALLY serves (Validator-2B 7 Nov)
     from carbon.challenge_validator import crown_hold
 
@@ -3653,7 +3887,7 @@ def serve(
     # OFFICIAL-SCORE CROWNS (owner 14 Nov; `crown_official`): read once for the SERVED version; on, the crown average is off
     from carbon.challenge_validator import crown_official
 
-    crown_official.install(challenge.challenge_id, challenge.version)
+    crown_official.install(*served, testnet_synthetic=synthetic)
     # the registries' version key (noise, control, margin_N): this receiver's own version's entry first, else the Challenge's
     from carbon.challenge_validator import registry_version
 
@@ -3886,14 +4120,36 @@ def serve(
             )
             # Owner decision #9: the earlier versions' closed submissions this door answers ``version_closed`` for.
             intake.version_closed = _version_closed(cfg)
-            # MOTOR18-CLOSE-NOT-REFRESH: closed to new submissions (every read stays open); absent = open, as before
+            # TWO-REPO DOOR (owner G-LEAD-120): a door given a public floor serves only what public code grades alike
+            if cfg.get("public_floor") is not None:
+                refused = public_floor_refusal(
+                    cfg["public_floor"],
+                    intake.challenge.challenge_id,
+                    intake.challenge.version,
+                )
+                if refused is not None:
+                    raise ValueError(refused)
+                from carbon.battery.intake import log
+
+                log("receiver_public_floor", floor=cfg["public_floor"][:12])
+            # MOTOR18-CLOSE-NOT-REFRESH: closed to new submissions (every read stays open); absent = open, as before.
+            # A version whose registry entry is RETIRED is closed the same way, by the row alone (case-procs D1).
+            from carbon.challenge_registry import registry as challenge_registry
+
+            retired = challenge_registry.retired(
+                intake.challenge.challenge_id, intake.challenge.version
+            )
             intake.closed_to_new_submissions = (
-                cfg.get("closed_to_new_submissions") is True
+                cfg.get("closed_to_new_submissions") is True or retired
             )
             if intake.closed_to_new_submissions:
                 from carbon.battery.intake import log
 
-                log("receiver_closed_to_new_submissions", closed=True)
+                log(
+                    "receiver_closed_to_new_submissions",
+                    closed=True,
+                    by="registry_retired" if retired else "config",
+                )
             # Owner G-LEAD-50: a Challenge version that requires submission terms keeps every acceptance beside the
             # door's ledger and refuses every submission until its pinned, published text is served (refuse-without).
             from carbon.battery.intake import log
@@ -3913,6 +4169,94 @@ def serve(
                     version=intake.submission_terms.version,
                     ready=intake.submission_terms.ready,
                 )
+            # Prospective per-Challenge-version submission burn policy (`OWNER-SUBMISSION-FEE-01`):
+            # watched in fixed host-wide validator state outside the git checkout
+            # (`/var/lib/carbon/submission-fee-netuid-<netuid>` or `submission_fee_state_dir`).
+            # Skipped completely in one-shot modes (`retention is not None`, `C5`).
+            if retention is None:
+                from pathlib import Path as _FeePath
+
+                from carbon.chain.fee_burns import (
+                    ChainFeeBurnReader,
+                    FinalizedBurnIndexer,
+                    door_archive_endpoints,
+                    endpoint_host,
+                )
+                from carbon.challenge_validator import submission_fee
+
+                _fee_state_dir = submission_fee.resolve_host_state_dir(
+                    netuid=network.context.netuid,
+                    configured_dir=cfg.get("submission_fee_state_dir"),
+                )
+                _fee_cfg_path = cfg.get("submission_fee_policy")
+                _fee_reg = (
+                    _FeePath(_fee_cfg_path)
+                    if type(_fee_cfg_path) is str and _fee_cfg_path
+                    else (_fee_state_dir / submission_fee.POLICY_FILE_NAME)
+                )
+                # every remedy that is given only this state root (auto retry, rebuild guard, operator requeue) reads
+                # the ledger and armed flag this door charges with, whatever the layout (live-ops 16125)
+                submission_fee.record_ledger_location(
+                    root,
+                    state_dir=_fee_state_dir,
+                    netuid=network.context.netuid,
+                    policy_path=_fee_reg,
+                )
+                _fee_archive_eps = cfg.get("submission_fee_archive_endpoints")
+                if _fee_archive_eps is not None and not isinstance(
+                    _fee_archive_eps, (list, tuple)
+                ):
+                    raise ReceiverUnavailable(
+                        "direct_receiver_fee_archive_endpoints_invalid"
+                    )
+                # the registered (or configured) archives, then the operator's keyed ones from their root-only file;
+                # an empty list on finney refuses (fee review finding 7): never logged but by host
+                try:
+                    _fee_archive_eps = door_archive_endpoints(
+                        network.context.network,
+                        _fee_archive_eps,
+                        cfg.get("submission_fee_archive_endpoints_file"),
+                    )
+                except ValueError as refused:
+                    raise ReceiverUnavailable(
+                        "direct_receiver_" + str(refused)
+                    ) from None
+                intake.fee_policy_source = submission_fee.LiveFeePolicySource(
+                    intake,
+                    challenge_id=intake.challenge.challenge_id,
+                    version=intake.challenge.version,
+                    expected_netuid=network.context.netuid,
+                    expected_genesis_hash=network.context.genesis_hash,
+                    ledger_path=_fee_state_dir
+                    / submission_fee.ledger_file_name(network.context.netuid),
+                    indexer_factory=lambda ldg, lookback: FinalizedBurnIndexer(
+                        ChainFeeBurnReader(
+                            network.context,
+                            archive_endpoints=_fee_archive_eps,
+                        ),
+                        ldg,
+                        max_lookback_blocks=lookback,
+                        log_fn=log,
+                    ).start(),
+                    path=_fee_reg,
+                    log_fn=log,
+                )
+                if intake.submission_fee is not None:
+                    log(
+                        "receiver_submission_fee",
+                        policy=intake.submission_fee.policy_version,
+                        ready=intake.submission_fee.ready,
+                        state_dir=str(_fee_state_dir),
+                        # host names only: a keyed endpoint's path or query may hold a provider key
+                        archive_hosts=[
+                            endpoint_host(endpoint) for endpoint in _fee_archive_eps
+                        ],
+                        host_id=submission_fee.local_host_identity(),
+                        # `L2`: one host per receiver hotkey (a second host serving the same
+                        # receiver keeps its own ledger, so one burn could pay on both); the
+                        # operator checks this pair is unique across hosts.
+                        receiver=getattr(intake, "receiver", None),
+                    )
             # OWNER-PROBING-COUNTERS-01 (a): the exam cap's allowance group, on the SAME in-memory funder map as R89's
             # request bucket (one group(), Validator-2 11:32); None (no block) = per hotkey as before.
             from carbon.challenge_validator import allowance_groups, exam_cap
@@ -3996,7 +4340,7 @@ def serve(
                     root,
                     pool_store=cfg["auto_grade"].get("pool_store"),
                     # each grade then runs under the host's official-grading lock (serve_loopback's _WorkLock)
-                    host_lock="official_gpu_receipts" in cfg,
+                    host_lock=grading_lock_dir(cfg) is not None,
                 )
                 # The caller's own submission's grade state (exam_feedback v2) reads its marker.
                 intake.grade_marker = grader.marker
@@ -4050,12 +4394,8 @@ def serve(
                 grader=grader,
                 ready=listening,
                 closing=providers.cancel,
-                # The standing receipt worker yields to this lock (`receipt_job`): it sits beside the receipt store.
-                grading_lock_dir=(
-                    Path(cfg["official_gpu_receipts"]).parent
-                    if "official_gpu_receipts" in cfg
-                    else None
-                ),
+                # The host lock every door on this host shares; the standing receipt worker yields to it (`receipt_job`).
+                grading_lock_dir=grading_lock_dir(cfg),
                 # The per-door DRAINING flag and in-flight record live in this door's state.
                 state_dir=root,
             )
@@ -4067,6 +4407,10 @@ def serve(
             stop.set()
             if timer is not None:
                 timer.cancel()
+            _fee_src = getattr(locals().get("intake", None), "fee_policy_source", None)
+            if _fee_src is not None and callable(getattr(_fee_src, "close", None)):
+                with contextlib.suppress(Exception):
+                    _fee_src.close()
             # The shared listener waits for its worker, even if cancellation
             # raises. No worker or carrier is reimplemented here.
             _stop_providers(providers, cancel=retention is None)

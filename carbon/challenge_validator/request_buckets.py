@@ -27,6 +27,9 @@ import time
 from collections import OrderedDict
 
 KINDS = ("guard", "group", "chunks")
+#: An optional per-group bucket for verified `construction_preflight` calls, with the owner's own values. Without it a
+#: preflight is charged to the group's request bucket: no preflight value is invented here.
+PREFLIGHT = "preflight"
 #: The hourly counts line (Validator-2B 7 Nov (1), for R30/R31 + Ops Watch): counts only, never a hotkey, group or peer.
 COUNTS = (
     "guard_unattributed",
@@ -89,11 +92,16 @@ def _burst(value):
 
 
 def values(block):
-    """The validated `{kind: (rate_per_s, burst)}` of a configured block, or `RequestBucketsUnset`."""
-    if type(block) is not dict or set(block) != set(KINDS):
-        raise RequestBucketsUnset("request_buckets needs exactly: " + ", ".join(KINDS))
+    """The validated `{kind: (rate_per_s, burst)}` of a configured block, or `RequestBucketsUnset`. The block holds
+    exactly `KINDS`, and may hold the owner's own `PREFLIGHT` bucket."""
+    if type(block) is not dict or set(block) - {PREFLIGHT} != set(KINDS):
+        raise RequestBucketsUnset(
+            "request_buckets needs exactly: "
+            + ", ".join(KINDS)
+            + f" (and may add {PREFLIGHT})"
+        )
     out = {}
-    for kind in KINDS:
+    for kind in (*KINDS, *([PREFLIGHT] if PREFLIGHT in block else [])):
         entry = block[kind]
         if (
             type(entry) is not dict
@@ -145,6 +153,9 @@ class RequestBuckets:
         checked = values(configured)
         self._lock = threading.Lock()
         self._kinds = {kind: _Buckets(*checked[kind], clock) for kind in KINDS}
+        self._preflight = (
+            _Buckets(*checked[PREFLIGHT], clock) if PREFLIGHT in checked else None
+        )
         self._clock = clock
         self._emit = emit
         self._counts = dict.fromkeys(COUNTS, 0)
@@ -178,13 +189,27 @@ class RequestBuckets:
             return allowed
 
     def peek_group(self, group):
-        """Before the body: may a POST of this group still be admitted by either of its buckets? A pure read."""
+        """Before the body: may a POST of this group still be admitted by either of its buckets? A pure read.
+
+        The preflight bucket is not asked (PR 1437 re-audit): before the body the tool is unknown, so a
+        full preflight bucket would let a group whose request and chunk tokens are spent push any body
+        past the pre-body check. A group that cannot submit has nothing to preflight for.
+        """
         with self._lock:
             allowed = self._kinds["group"].peek(group) or self._kinds["chunks"].peek(
                 group
             )
             if not allowed:
                 self._count("peek_429")
+            return allowed
+
+    def charge_preflight(self, group):
+        """After verification: charge a verified `construction_preflight` to the owner's preflight bucket, or, where
+        the owner set none, to the group's request bucket."""
+        with self._lock:
+            allowed = (self._preflight or self._kinds["group"]).take(group)
+            if not allowed:
+                self._count("group_429")
             return allowed
 
     def charge_group(self, group, *, chunk):

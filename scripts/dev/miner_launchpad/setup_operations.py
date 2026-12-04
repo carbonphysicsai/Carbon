@@ -169,6 +169,7 @@ SETUP_OPERATIONS = {
             {"confirm"},
             {
                 "intakes",
+                "intake_versions",
                 "intake_targets",
                 "direct_intake_target",
                 "receiver_hotkey",
@@ -245,6 +246,14 @@ FIELDS = {
         ),
     ),
     "intakes": ("object", "Challenge id to validator intake URL (optional)."),
+    "intake_versions": (
+        "object",
+        (
+            "Challenge id to the version its intake in intakes serves (optional). "
+            "Name it when the intake serves a version that is not the Challenge id's "
+            "default; omitted, the one named before for the same address is kept."
+        ),
+    ),
     "intake_targets": (
         "object",
         (

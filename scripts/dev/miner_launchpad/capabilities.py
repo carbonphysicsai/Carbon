@@ -205,13 +205,14 @@ def _tools(description):
     }
 
 
-def _provisions(challenge_id):
+def _provisions(challenge_id, version=None):
     """The research environment the Challenge declares (OWNER-RESEARCH-
     ENVIRONMENT-01): each provision provided, or a named gap. None when the
-    Challenge declares none yet (a reserved or deferred one)."""
+    Challenge declares none yet (a reserved or deferred one), or none for this
+    version (a declaration stated for named versions only)."""
     from carbon.challenge_kit.standard import public_provisions
 
-    return public_provisions(challenge_id)
+    return public_provisions(challenge_id, version)
 
 
 def _setup_offers(entry):
@@ -334,7 +335,7 @@ def _challenges(profile_state, host, cfg=None):
                 }
                 for p in entry["profiles"]
             ],
-            "provisions": _provisions(entry["challenge_id"]),
+            "provisions": _provisions(entry["challenge_id"], entry["version"]),
             "known_limitations": _known_limitations(entry),
             "catalog_install": _catalog_install(entry, cfg, snapshot=snapshot),
             "setup_offers": _setup_offers(entry),

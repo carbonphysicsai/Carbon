@@ -70,16 +70,26 @@ class Policies:
     #: A NEW version's menu D (`pool_menu.MenuRule`): D from the sealed menus instead of the per-target pick. None for
     #: every registered version: D is then unchanged.
     menu: object = None
-    #: A NEW version graded by its pool exam ALONE (model-eval ruling 22 Nov 2026 04:41:52Z, P1): no sealed grid
+    #: A NEW version graded by its pool exam ALONE (RB 2.0, model-eval ruling 22 Nov 2026 04:41:52Z, P1): no sealed grid
     #: and no base measure; A is the physics family value, D the menu D, and the owner's C rule caps each set's D by that
     #: set's own physics A (C = the version's physics A: the design fidelity of the same model on the same hidden
-    #: designs). Needs a physics rule and a menu. False for every registered version: every path is then unchanged.
+    #: designs). Needs a physics rule and a menu, or a `row_check` when its total is accuracy alone. False for every
+    #: registered version: every path is then unchanged.
     pool_only: bool = False
     #: A NEW version's confirmation set (owner CROWN-CONFIRMATION-SET, 25 Nov 2026): ``{"sets_sha256": ...}``, the
     #: registered fingerprint of its sealed confirmation sets (`pool_version._confirmation`). Its rows are answered in the
     #: same single inference as every exam row and its number is private, for the crown only (`pool_exam.measure_pool`).
     #: None for every registered version: every path is then unchanged.
     confirmation: object = None
+    #: A NEW version's sealed decision set (owner DECISION-SET-SEALED, 25 Nov 2026): ``{"sets_sha256": ...}``, the
+    #: registered fingerprint of its sealed decision sets (`pool_version._decision`). Its rows are answered in the same
+    #: single inference and kept only as per-case errors (`case_errors` source 3) for the trust test: never scored, gated
+    #: or shown. None for every registered version: every path is then unchanged.
+    decision: object = None
+    #: A NEW pool-only version whose total is accuracy ALONE (owner SCORING-3PART-ACCURACY, 24 Nov 2026): no menu, no
+    #: design half, and the row-independence re-check kept by itself (`pool_menu.RowCheckRule`). None for every other
+    #: version: every path is then unchanged.
+    row_check: object = None
 
 
 @dataclass(frozen=True)

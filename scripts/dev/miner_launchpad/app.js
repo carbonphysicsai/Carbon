@@ -443,7 +443,7 @@
   // Carbon holds no key: the miner's own `carbon-miner-signer` signs. Each
   // way reaching it can fail is its own code and its own correction.
   const SIGNER_HELP = {
-    signer_not_running: "your signer is not running. Start `carbon-miner-signer --wallet NAME --hotkey HOTKEY` in a terminal and leave it open",
+    signer_not_running: "your signer is not running. Start `carbon-miner-signer --wallet NAME --hotkey HOTKEY --enable-fee-burns testnet` (or `finney` on subnet 116) in a terminal and leave it open",
     signer_refused: "your signer declined the request; its terminal shows why",
     signer_wrong_hotkey: "the signer running holds a different mining key than this profile's registered miner",
     signer_timeout: "your signer did not answer in time. Check its terminal",
@@ -1116,7 +1116,7 @@
     for (const child of Object.values(value)) { const found = findBudgetNote(child, depth + 1); if (found) return found; }
     return null;
   }
-  function evaluationSection(parent, evaluation, nameAgain) {
+  function evaluationSection(parent, evaluation, nameAgain, removeDoor) {
     const items = Array.isArray(evaluation?.challenges) ? evaluation.challenges : [];
     if (!items.length && !evaluation?.problem) return null;
     const box = el("section", undefined, "setup-evaluation"); box.id = "setup-evaluation";
@@ -1139,6 +1139,12 @@
       head.append(el("strong", plainTitle(item.title || item.id) + " · v" + item.version), " ", pill(tag, kind));
       row.append(head);
       if (item.intake) row.append(el("p", "A frozen candidate is submitted to " + item.intake + ".", "status-line"));
+      // Review checks every saved address again, so one that no longer answers can be removed here (review-c 14366).
+      if (item.intake && item.source === "yours" && removeDoor) {
+        const remove = el("button", "Remove this grading address"); remove.type = "button"; remove.dataset.removeDoor = item.id;
+        remove.addEventListener("click", () => removeDoor(item.id));
+        row.append(remove);
+      }
       else if (recipeReceiver) row.append(el("p", "A frozen recipe is sent to your recipe receiver at " + recipeReceiver.intake_url + ".", "status-line"));
       if (item.receiver_hotkey) {
         row.append(el("p", "Grader's mining key address: " + item.receiver_hotkey, "hint"));
@@ -1156,10 +1162,17 @@
       if (item.set_aside_intake) {
         row.append(el("p", "Your own grading address, set aside by the update: " + item.set_aside_intake, "status-line"));
         const again = el("button", "Name it again"); again.type = "button"; again.dataset.nameAgain = item.id;
-        again.addEventListener("click", () => nameAgain(item.id, item.set_aside_intake, item.set_aside_receiver || ""));
+        again.addEventListener("click", () => nameAgain(item.id, item.set_aside_intake, item.set_aside_receiver || "", item.version));
         row.append(again);
       }
       folded.append(row);
+    }
+    // Two saved addresses that both no longer answer would block removing either one alone: remove them all at once.
+    const ownDoors = new Set(items.filter(item => item.intake && item.source === "yours").map(item => item.id));
+    if (ownDoors.size > 1 && removeDoor) {
+      const clear = el("button", "Remove all my own grading addresses"); clear.type = "button"; clear.id = "setup-remove-all-doors";
+      clear.addEventListener("click", () => removeDoor(null));
+      folded.append(clear);
     }
     if (items.length) box.append(folded);
     if (evaluation.problem) box.append(el("p", "Carbon's list of grading addresses could not be read (" + words(evaluation.problem) + "), so none is offered.", "reason"));
@@ -1517,7 +1530,7 @@
     const signer = stepPanel(body, "signer", j.done.signer ? "Your signer answered for " + (signerHotkey || "your registered mining key") + "." : null);
     signer.append(el("p", "Start it in your own terminal and leave it open:", "step-lede"));
     termsFold(signer);
-    copyRow(signer, null, offered.signer?.command || "carbon-miner-signer --wallet <your wallet> --hotkey <your hotkey>", "setup-signer-copy");
+    copyRow(signer, null, offered.signer?.command || "carbon-miner-signer --wallet <your wallet> --hotkey <your hotkey> --enable-fee-burns testnet", "setup-signer-copy");
     researchNote(signer, "Use your own wallet and mining key names. Carbon never asks for your key or its password.", "hint");
     const signerLabel = el("label", "Your mining-key address"); signerLabel.htmlFor = "setup-signer-address";
     const signerAddress = el("input"); signerAddress.id = "setup-signer-address"; signerAddress.type = "text"; signerAddress.autocomplete = "off"; signerAddress.spellcheck = false; signerAddress.placeholder = "5...";
@@ -2078,11 +2091,23 @@
       directIntake.value = savedDirect.intake_url; directReceiver.value = savedDirect.receiver_hotkey || "";
       researchNote(directMore, "Saved: receiver " + savedDirect.intake_url + (savedDirect.receiver_hotkey ? " · mining key address " + savedDirect.receiver_hotkey.slice(0, 8) + "…" : "") + ". Edit the fields and write your profile to change it.", "hint");
     }
-    evaluationSection(evaluationBox, steps.evaluation, (challengeId, url, hotkey) => {
-      // Review writes only the intakes it is given: this one, again.
-      intakeChallenge.value = [...intakeChallenge.options].map(option => option.value).find(value => value.split("@")[0] === challengeId) || challengeId; intake.value = url; receiver.value = hotkey;
+    evaluationSection(evaluationBox, steps.evaluation, (challengeId, url, hotkey, version) => {
+      // Review writes only the intakes it is given: this one, again, for the version of the row pressed.
+      const offeredValues = [...intakeChallenge.options].map(option => option.value);
+      intakeChallenge.value = offeredValues.find(value => value === challengeId + "@" + version) || offeredValues.find(value => value.split("@")[0] === challengeId) || challengeId; intake.value = url; receiver.value = hotkey;
       reviewMore.parentNode.open = true;
       $("setup-result").replaceChildren(setupLine("Your grading address is filled in again below. Save your settings to keep it."));
+    }, async challengeId => {
+      // Review writes only the intakes it is sent: send the other saved own addresses (none for "remove all"), so
+      // the removed one is no longer written. The others are checked again as on every save.
+      const request = {confirm: true}, others = {}, otherReceivers = {};
+      for (const item of challengeId === null ? [] : steps.evaluation?.challenges || []) {
+        if (item.source === "yours" && item.intake && item.receiver_hotkey && item.id !== challengeId) {
+          others[item.id] = item.intake; otherReceivers[item.id] = item.receiver_hotkey;
+        }
+      }
+      if (Object.keys(others).length) { request.intakes = others; request.receivers = otherReceivers; }
+      await setupCall("review", request);
     });
     // U9: pick where the finished recipe is checked from Carbon's published receivers, instead of typing a URL and a
     // key. A pick fills the same fields the two Advanced folds hold, so writing the profile is unchanged. A Challenge
@@ -2133,9 +2158,24 @@
       // so with the setting off (the default) the request is as before.
       if (retryAgain.checked !== retryWas) request.practice_auto_retry = retryAgain.checked;
       if (intake.value.trim() && intakeChallenge.value) {
-        const intakeId = intakeChallenge.value.split("@")[0];
-        request.intakes = {[intakeId]: intake.value.trim()};
-        if (receiver.value.trim()) request.receiver_hotkey = receiver.value.trim();
+        // The picker's value is "id@version": both are sent, so the address is checked against the version picked.
+        const [intakeId, intakeVersion] = intakeChallenge.value.split("@");
+        // Review writes only the intakes it is sent, so the miner's other saved own addresses (one per Challenge,
+        // each with its pinned receiver) go beside the edited one: two or three exams stay set. Their versions are
+        // the ones Review remembers for those same addresses.
+        const kept = {}, keptReceivers = {};
+        for (const item of steps.evaluation?.challenges || []) {
+          if (item.source === "yours" && item.intake && item.receiver_hotkey && item.id !== intakeId) {
+            kept[item.id] = item.intake; keptReceivers[item.id] = item.receiver_hotkey;
+          }
+        }
+        request.intakes = {...kept, [intakeId]: intake.value.trim()};
+        if (intakeVersion) request.intake_versions = {[intakeId]: intakeVersion};
+        if (!Object.keys(kept).length) {
+          if (receiver.value.trim()) request.receiver_hotkey = receiver.value.trim();
+        } else {
+          request.receivers = {...keptReceivers, ...(receiver.value.trim() ? {[intakeId]: receiver.value.trim()} : {})};
+        }
       }
       if (directIntake.value.trim() || directReceiver.value.trim()) {
         request.direct_intake_target = {
@@ -3546,7 +3586,7 @@
     const bits = [];
     if (latest.parts) {
       const rows = [["accuracy (A)", latest.parts.A], ["design value (D)", latest.parts.D], ...Object.entries(latest.parts.components || {}).map(([name, value]) => [words(name), value])].filter(([, value]) => typeof value === "number");
-      if (rows.length) bits.push("Parts (rounded down to the part step, at least 0.05; each changes only by a full step): " + rows.map(([name, value]) => name + " " + value.toFixed(2)).join(", ") + ".");
+      if (rows.length) bits.push("Parts (rounded down to 0.0001): " + rows.map(([name, value]) => name + " " + value.toFixed(4)).join(", ") + ".");
     }
     if (latest.gates && Object.keys(latest.gates).length) bits.push("Gates: " + Object.entries(latest.gates).map(([name, verdict]) => words(name) + " " + verdict).join(", ") + ".");
     if (Array.isArray(latest.minimums_missed) && latest.minimums_missed.length) bits.push("Below the required minimum: " + latest.minimums_missed.map(words).join(", ") + ".");
@@ -3559,9 +3599,9 @@
       const stage = state === "ADMITTED" ? "received, waiting to be rebuilt" : state === "RECONSTRUCTED" ? "rebuilt, not graded yet" : "not graded yet";
       return "Grade: " + stage + ". It appears here once the validator grades this submission." + examLatestLine(grade) + (best ? " Your best so far is " + best + "." : "");
     }
-    // Validator (Ladder v3): a non-improvement repeats the best total under
-    // this submit's digest, so it is never read as this submit's score.
-    if (latest.status === "NO_IMPROVEMENT") return "Grade: did not improve on your best" + (typeof latest.total === "number" ? " (" + latest.total.toFixed(4) + ")" : "") + ". Compares within this Challenge version only." + partFeedbackText(latest);
+    // owner SCORE-FEEDBACK-EVERY-GRADE-4-DECIMALS: every scored grade shows its own total, improved or not;
+    // the best is named beside it.
+    if (latest.status === "NO_IMPROVEMENT") return "Grade: " + (typeof latest.total === "number" ? latest.total.toFixed(4) + ", " : "") + "did not improve on your best" + (best ? " (" + best + ")" : "") + ". Compares within this Challenge version only." + partFeedbackText(latest);
     if (latest.status === "GATE_FAILED") return "Grade: " + (typeof latest.words === "string" ? latest.words.replace(/^graded: /, "") : "not eligible (a mandatory gate failed" + (Array.isArray(latest.gate_names) && latest.gate_names.length ? ": " + latest.gate_names.map(words).join(", ") : "") + ")") + ". Compares within this Challenge version only." + partFeedbackText(latest);
     // The projection's one mapping of every Ladder status into words (GRADE_WORDS).
     if (typeof latest.total !== "number") return "Grade: " + (typeof latest.words === "string" ? latest.words.replace(/^graded: /, "") : "not scored") + ".";
@@ -3707,7 +3747,7 @@
     researchNote(section, "Recipe: " + (experiment.backbone || experiment.recipe?.backbone || "unavailable") + (experiment.recipe?.parameters ? " · " + JSON.stringify(experiment.recipe.parameters) : ""), "code");
     researchNote(section, "Practice error: " + num(s.score) + " · important region: " + num(s.important_score) + " · lower is better · 0 = exact, 1 = an error as large as the Challenge's registered scale (a spread from the public TRAIN data) · an error, not an exam score · Not an accepted improvement.");
     const failures = s.gate_failures && typeof s.gate_failures === "object" ? Object.entries(s.gate_failures).filter(([, v]) => v).map(([k, v]) => k + " " + v) : [];
-    researchNote(section, "Practice gates: " + (s.eligible === true ? "all passed" : s.eligible === false ? "failed · " + (failures.join(", ") || "gate counts unavailable") : "unavailable") + " · final admissibility is separate.");
+    researchNote(section, "Practice gates: " + (s.eligible === true ? "all passed" : s.eligible === false ? "failed · " + (failures.join(", ") || "gate counts unavailable") + " · change the model so each gate holds by how it is built, then practise again; on the exam a failed mandatory gate makes the whole submission not scored" : "unavailable") + " · final admissibility is separate.");
     researchNote(section, "Cases: " + num(s.n_scored) + " scored of " + num(s.n_cases) + " · " + num(s.n_reference_invalid) + " reference invalid · " + num(s.n_failed_infra) + " infrastructure failed");
     researchNote(section, "Training: final loss " + num(fit.final_loss) + " · " + num(fit.n_params) + " parameters · " + num(fit.train_s) + " s training · backend " + (backend.kind || "unavailable"));
     const budget = budgetLine(experiment.budget_status);

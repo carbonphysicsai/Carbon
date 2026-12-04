@@ -46,10 +46,14 @@ def blob(model):
     )
 
 
-def test_no_served_version_pins_trainer_v3_and_motor_18_limits_do_not_move():
+def test_only_motor_19_pins_trainer_v3_and_motor_18_limits_do_not_move():
     from carbon.challenge_kit import physical_public
 
-    assert [k for k, s in adapter.SPECS.items() if s.trainer == "v3"] == []
+    # Motor 1.9 is a new version (its own TRAIN and limits), so pinning v3 there refuses no 1.8 recipe (A18)
+    assert [k for k, s in adapter.SPECS.items() if s.trainer == "v3"] == [
+        (MOTOR, "1.9")
+    ]
+    assert adapter.SPECS[(MOTOR, "1.9")].layout == adapter.MOTOR_18_LAYOUT
     kit = physical_public.construction_kit(*KEY)
     assert kit["construction_limits_digest"] == MOTOR_18_LIMITS
     assert adapter.adapter_block(*KEY)["trainer"]["sha256"] == (

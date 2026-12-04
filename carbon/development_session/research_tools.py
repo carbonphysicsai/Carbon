@@ -379,6 +379,7 @@ RECIPE_REFUSAL_CODES = frozenset(
         "construction_recipe_procedure_invalid",
         "construction_recipe_source_invalid",
         "construction_recipe_trust_needs_held_out_rows",
+        "construction_recipe_trust_required",
     }
 )
 

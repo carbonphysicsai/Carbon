@@ -13,6 +13,8 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+# its own sorted block: tomllib is standard library to a py311 lint and not to the ratchet's py310 one
+# isort: split
 import tomllib
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -583,15 +585,33 @@ def _research_environment_evidence_modules() -> set[str]:
 
 def test_every_dev_grid_dispatch_target_is_a_live_scoring_dual_pack() -> None:
     """`dev_grid._dispatched` imports only `version_overlay.SEALED_TARGET` values: each a `carbon.scoring.*_dual_pack`
-    module that exists and lies in no retired namespace."""
-    from carbon.challenge_kit import version_overlay
+    module that exists and lies in no retired namespace. A family registered by rows is served by its one family module:
+    exactly the sealed grader its committed row pins by sha256, a `carbon.scoring.*_pool` or `*_dual_pack` module.
+    """
+    import registry_rows
 
+    from carbon.challenge_kit import family_registry, version_overlay
+    from carbon.challenge_registry import pinned_module
+
+    rows = {
+        name: row["modules"]["sealed_grader"]
+        for name, row in registry_rows.served_families().items()
+        if "sealed_grader" in row["modules"]
+    }
+    # a committed family is in SEALED_TARGET once the registry has installed it; ask for that here, so the result
+    # never rests on which test imported it first
+    family_registry.install()
     retired = tuple(_authority()["retired"]["runtime_namespaces"])
     assert version_overlay.SEALED_TARGET
+    assert set(rows) <= set(version_overlay.SEALED_TARGET)
     for challenge_id, module in version_overlay.SEALED_TARGET.items():
-        assert re.fullmatch(
-            r"carbon\.scoring\.[a-z0-9_]+_dual_pack", module
-        ), challenge_id
+        if challenge_id in rows:
+            assert module == rows[challenge_id]["module"], challenge_id
+            assert pinned_module.file_sha256(module) == rows[challenge_id]["sha256"]
+            shape = r"carbon\.scoring\.[a-z0-9_]+_(dual_pack|pool)"
+        else:
+            shape = r"carbon\.scoring\.[a-z0-9_]+_dual_pack"
+        assert re.fullmatch(shape, module), challenge_id
         assert not _matches_namespace(module, retired), challenge_id
         assert importlib.util.find_spec(module) is not None, challenge_id
 

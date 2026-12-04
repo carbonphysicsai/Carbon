@@ -262,3 +262,71 @@ def test_the_task_refuses_a_candidate_resource_failure_not_infrastructure(
         assert view.terminal_receipt.infrastructure_failure_class is None
     finally:
         tasks.close()
+
+
+def _miner_failure(code, observation):
+    return carrier.MinerProgramFailure(
+        {
+            "schema": carrier.MINER_FAILURE_SCHEMA,
+            "failure_code": code.value,
+            "observation": observation,
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "inference_pair_incomplete",
+        "subset_repeat_incomplete",
+        "menu_rowcheck_incomplete",
+    ],
+)
+def test_an_incomplete_run_is_the_candidates_only_for_its_own_observed_failure(code):
+    """Owner FIX-CARBON-SIDE-HARD-STOPS (door-code 20063): an outside kill, a lane drop or a daemon error during the
+    repeat pair, the subset repeat or the row check is Carbon's (FAILED_INFRA, credited, auto-retried); only the
+    candidate's own observed program failure keeps the MIXED code that ends the grade UNAVAILABLE.
+    """
+    from carbon.challenge_validator import lean_recipe_retention as retention
+    from carbon.development_session.paired_inference import InferencePairFailure
+
+    own = InferencePairFailure(
+        "primary", {}, [], _miner_failure(WorkerCode.RUNTIME, "OOM_KILLED")
+    )
+    killed = InferencePairFailure(
+        "primary",
+        {},
+        [],
+        WorkerFailure(WorkerCode.RUNTIME, private_diagnostic=b"exit=137\n"),
+    )
+    kept = retention._incomplete(code, own)
+    infra = retention._incomplete(code, killed)
+    assert kept.code == code
+    assert infra.code == code + retention.INCOMPLETE_INFRA_SUFFIX
+    # the catch-all: the kept code ends UNAVAILABLE, the infra one is Carbon's for a miner's own grade
+    assert retention._carbon_failure(kept, miner_grade=True, filing=False) is None
+    carbons = retention._carbon_failure(infra, miner_grade=True, filing=False)
+    assert carbons == infra.code
+    # a replayed miner failure (an earlier record) is never this run's candidate fault
+    replay = _miner_failure(WorkerCode.RUNTIME, "OOM_KILLED")
+    replay.replayed = True
+    replayed = InferencePairFailure("primary", {}, [], replay)
+    assert retention._incomplete(code, replayed).code == infra.code
+
+
+def test_an_outside_kill_of_a_stopped_container_is_never_the_miners():
+    """The carrier names the miner only on observed evidence: a container killed from outside is no longer running, is
+    not OOM-killed and had time left, so `_observed_miner_failure` returns None (infrastructure).
+    """
+
+    class Cli:
+        def json(self, args, timeout):
+            return {"Running": False, "OOMKilled": False, "ExitCode": 137}
+
+    error = WorkerFailure(WorkerCode.RUNTIME, private_diagnostic=b"exit=137\n")
+    assert (
+        carrier._observed_miner_failure(
+            Cli(), "carbon-d4-x", error, 600, time.monotonic()
+        )
+        is None
+    )

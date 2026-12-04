@@ -272,9 +272,13 @@ def test_hooked_library_entries_take_their_constructors_arguments():
 
 
 def test_the_output_count_is_the_interfaces_for_every_served_catalog_version():
+    import registry_rows
+
     from carbon.challenge_kit import physical_material, served_versions
 
-    versions = sorted(served_versions.CATALOG)
+    versions = sorted(
+        key for key in served_versions.CATALOG if registry_rows.served_version(key)
+    )
     assert versions
     for challenge_id, version in versions:
         shape = physical_material.bundle_material(challenge_id, version)[

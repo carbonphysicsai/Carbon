@@ -1092,10 +1092,14 @@ def test_retained_v2_measurement_is_bound_to_profile_and_shape(tmp_path, monkeyp
         reopened.close()
 
 
-def _measured_success(tmp_path, monkeypatch, *, rows, per_call, corrupt=None):
+def _measured_success(
+    tmp_path, monkeypatch, *, rows, per_call, corrupt=None, graded_trust=None
+):
     """A reopened provider whose retained SUCCESS evidence carries a timed
     receipt for the first `rows` practice rows (None: all of them) and the given
-    `per_call_s`; `corrupt` edits the measurement or the receipt first."""
+    `per_call_s`; `corrupt` edits the measurement or the receipt first;
+    `graded_trust` (an int) makes the graded receipt a self-trust one naming that
+    many trust columns."""
     from carbon.challenge_kit.synthetic_linear_field_2d import bundle_material_v5
 
     material = bundle_material_v5()
@@ -1171,6 +1175,9 @@ def _measured_success(tmp_path, monkeypatch, *, rows, per_call, corrupt=None):
         "timed_operation": "operation-" + "9" * 64,
         "timed_receipt": timed,
     }
+    if graded_trust is not None:
+        private["inference_receipt"]["sigma_digest"] = "sha256:" + "5" * 64
+        private["inference_receipt"]["trust_outputs"] = graded_trust
     with tasks._db() as db:
         db.execute(
             "INSERT INTO direct_evidence VALUES(?,?)",
@@ -1248,6 +1255,59 @@ def test_retained_measurement_still_refuses_what_it_does_not_describe(
         tmp_path, monkeypatch, rows=half, per_call=per_call, corrupt=corrupt
     )
     with pytest.raises(ValueError, match="retained direct measurement differs"):
+        provider()  # restoring verifies the retained evidence
+
+
+def _trust_timed(timed, k=3, sigma="sha256:" + "6" * 64):
+    timed["sigma_digest"] = sigma
+    timed["trust_outputs"] = k
+
+
+def test_retained_measurement_accepts_a_self_trust_timed_receipt(tmp_path, monkeypatch):
+    """Walk 1, 28 Nov 2026: a self-trust candidate's timed query names its trust
+    columns (sigma_digest, trust_outputs) like its graded one; the provider
+    refused the two keys ('retained direct measurement differs') and the door
+    failed the finished build as adapter_failure. The timed sigma may differ
+    from the graded one (other rows); the count must match."""
+    provider, task_id = _measured_success(
+        tmp_path,
+        monkeypatch,
+        rows=None,
+        per_call=None,
+        corrupt=_trust_timed,
+        graded_trust=3,
+    )
+    reopened = provider()  # restoring verifies the retained evidence
+    try:
+        assert reopened.public_result(reopened._views[task_id.value]) is not None
+    finally:
+        reopened.close()
+
+
+@pytest.mark.parametrize(
+    ("graded_trust", "corrupt"),
+    [
+        (None, _trust_timed),  # graded receipt names no trust
+        (4, _trust_timed),  # counts differ
+        (3, lambda timed: _trust_timed(timed, k=0)),
+        (3, lambda timed: _trust_timed(timed, k=True)),
+        (3, lambda timed: _trust_timed(timed, sigma="6" * 64)),
+        (3, lambda timed: timed.update(trust_outputs=3)),  # no sigma digest
+        (3, lambda timed: timed.update(sigma_digest="sha256:" + "6" * 64)),
+    ],
+)
+def test_retained_measurement_refuses_a_trust_timed_receipt_it_cannot_bind(
+    tmp_path, monkeypatch, graded_trust, corrupt
+):
+    provider, _ = _measured_success(
+        tmp_path,
+        monkeypatch,
+        rows=None,
+        per_call=None,
+        corrupt=corrupt,
+        graded_trust=graded_trust,
+    )
+    with pytest.raises(ValueError, match="retained direct timed query differs"):
         provider()  # restoring verifies the retained evidence
 
 

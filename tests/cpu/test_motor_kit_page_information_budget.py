@@ -90,7 +90,6 @@ def test_mining_guide_states_the_registered_motor_18_margin_and_no_open_crown_fo
     )["versions"]["electric-motor-magnetics 1.8"]["margin"]
     text = " ".join(MINING.read_text(encoding="utf-8").split())
     assert f"On Motor 1.8 the margin is {margin:g} and takeovers are live." in text
-    assert f"on Motor 1.8 it is {margin:g};" in text
     assert "The margin is **not yet registered**" not in text
     assert "so takeovers are paused" not in text
     # Cooling 1.6 has no crown rule registered anywhere, so the guide may say no crown is open for it

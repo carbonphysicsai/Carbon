@@ -291,7 +291,11 @@ def verify(config) -> dict:
         "served": len(rows),
         "installed": len(rows) - len(missing),
         "missing": missing,
-        "ready": bool(rows) and not missing and image_inventory == "VERIFIED",
+        # A version Carbon lists no catalog entry for (RB 2.0: catalog_entries_from [], miners bring their own graph)
+        # has nothing to hold: not applicable and ready (case-procs 17252). One with entries is ready only when every
+        # served bundle is installed and the image inventory is verified, as before.
+        "applicable": bool(rows),
+        "ready": (not missing and image_inventory == "VERIFIED") if rows else not items,
         "image_inventory": image_inventory,
         # The GPU twins the official GPU route reads: how many the receiver's official receipts require and how many
         # are staged, beside the GPU runtimes it holds, so a "ready" receiver can never hide zero twins.

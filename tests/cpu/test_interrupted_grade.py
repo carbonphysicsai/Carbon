@@ -29,7 +29,7 @@ OTHER = "rtsk_" + "b" * 64
 
 
 #: when "this" grader process started in these tests: after every directory `_interrupted` writes
-LATER = time.time() + 3600
+LATER = time.time() + 86400
 
 
 def _interrupted(root, task=TASK, binding=b'{"entry_id": "e1"}', *, age=600):

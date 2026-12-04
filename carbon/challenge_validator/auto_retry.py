@@ -45,7 +45,15 @@ NEXT_STEPS = {
 #: Carbon codes an automatic retry cannot fix (review of 15 Nov, finding 3): a vmap-64 grade off its sealed pack
 #: (`VMAP64_NEEDS_SEALED_PACK`). Never retried. (``graded_program_changed`` IS retried since switch 5: its hand-back
 #: leaves a ``.regenerate`` mark, `infra_requeue.REGENERATE_CAUSES`, so the retry's graded pass runs afresh.)
-_NOT_RETRIED = frozenset({"vmap64_grade_needs_sealed_pack"})
+_NOT_RETRIED = frozenset(
+    {
+        "vmap64_grade_needs_sealed_pack",
+        # D19 X2 (Lead, model-eval 19224): a relation-gate law every base of which collapses in the input dtype is a
+        # registration fault of Carbon's; the plan seed is fixed per submission, so a retry repeats it. Given back and
+        # credited (Carbon's code), never retried
+        "relation_gate_refused_rows_collapse_in_dtype",
+    }
+)
 #: The next step a FAILED marker shows for a code that names its own (the operator's plain line), else the usual rule.
 #: ``resubmit_program_changed`` stays a closed code for markers written before switch 5; no code chooses it now.
 OWN_NEXT_STEPS = {}
@@ -108,6 +116,9 @@ _PER_TASK_CODES = frozenset(
         "evaluation_pack_binding_unavailable",
         # one task's pack-source registration, not the version's pack (V2-L2-RETENTION-20261120)
         "evaluation_pack_source_registration_unavailable",
+        # one task's killed or failed menu row-check run, Carbon's (`lean_recipe_retention._incomplete`, owner
+        # FIX-CARBON-SIDE-HARD-STOPS), never a gap of the version's menu (review-c 4 Dec)
+        "menu_rowcheck_incomplete_infra",
     }
 )
 #: Typed Carbon exception names that are version-wide (the grader writes a class name for untyped failures).

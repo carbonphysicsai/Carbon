@@ -128,15 +128,15 @@ def test_a_result_that_counts_shows_total_parts_and_gates():
     assert set(document) == gf.FIELDS_V4
     assert document["schema"] == gf.SCHEMA_V4
     assert document["status"] == "IMPROVED"
-    assert document["total"] == 0.5  # the v3 rule: floored to the 0.02 step
+    assert document["total"] == 0.515  # floored to 0.0001
     assert document["parts"] == {
-        "A": 0.6,
-        "D": 0.4,
+        "A": 0.62,
+        "D": 0.41,
         "components": {
-            "acc_mean": 0.65,
-            "acc_worst": 0.55,
-            "closeness": 0.4,
-            "honesty": 0.35,
+            "acc_mean": 0.66,
+            "acc_worst": 0.58,
+            "closeness": 0.44,
+            "honesty": 0.38,
         },
     }
     assert document["gates"] == {g: "pass" for g in GATES}
@@ -146,20 +146,19 @@ def test_a_result_that_counts_shows_total_parts_and_gates():
         document["parts"]["D"],
         *document["parts"]["components"].values(),
     ):
-        assert _multiple(value, 0.05)
+        assert _multiple(value, gf.SHOWN_STEP)
 
 
-def test_no_improvement_keeps_the_ladder_total_but_the_parts_follow_their_own_rule():
+def test_no_improvement_shows_its_own_total_and_parts():
+    """Owner SCORE-FEEDBACK-EVERY-GRADE-4-DECIMALS: a grade below the best shows its own total and parts to 0.0001."""
     first = _feedback(_graded())
-    again = _feedback(
-        _graded(a=0.625, d=0.41),
-        best=first,
-        parts_state=first["parts"],
-    )
+    lower = _graded(a=0.6012, d=0.41)
+    again = _feedback(lower, best=first, parts_state=first["parts"])
     assert again["status"] == "NO_IMPROVEMENT"
-    assert again["total"] == first["total"]
-    # 0.625 is within one part step of the shown 0.6: it repeats.
-    assert again["parts"]["A"] == 0.6
+    assert again["total"] == gf._floor(lower["score"], gf.SHOWN_STEP)
+    assert again["total"] < first["total"]
+    # no hysteresis: the part shows its own value, not the last shown 0.62
+    assert again["parts"]["A"] == 0.6012
     assert again["gates"] == {g: "pass" for g in GATES}
 
 
@@ -235,7 +234,7 @@ def test_nothing_on_the_never_shown_list_can_appear_even_when_planted():
     text = json.dumps(document)
     for secret in SECRETS + ("unregistered_metric", "0.123456789", "0.987654321"):
         assert secret not in text, secret
-    assert "0.7777777" not in text and "0.66" not in text  # no unrounded value
+    assert "0.7777777" not in text  # an unregistered value is never shown
     # The same on a failed gate and on a result that does not count.
     failed = {**graded, "status": "MANDATORY_GATE_FAILED"}
     failed["gates"] = {g: "FAIL" for g in GATES}
@@ -247,11 +246,11 @@ def test_nothing_on_the_never_shown_list_can_appear_even_when_planted():
 
 def test_a_registered_component_the_result_does_not_carry_is_not_shown():
     document = _feedback(_graded(comps={"acc_mean": 0.66}))
-    assert document["parts"]["components"] == {"acc_mean": 0.65}
+    assert document["parts"]["components"] == {"acc_mean": 0.66}
     # A set-level aggregate carries only the halves: the components are empty.
     document = _feedback({**_graded(), "components": None})
     assert document["parts"]["components"] == {}
-    assert document["parts"]["A"] == 0.6 and document["parts"]["D"] == 0.4
+    assert document["parts"]["A"] == 0.62 and document["parts"]["D"] == 0.41
 
 
 @pytest.mark.parametrize(
@@ -330,23 +329,19 @@ def test_a_v4_document_is_stored_served_and_checked(store):
     assert set(served["latest"]) == gf.FIELDS_V4
 
 
-def test_the_hysteresis_state_is_kept_per_hotkey_and_exam(store):
-    first = _record(store, _graded(a=0.62))  # A shows 0.6
-    second = _record(store, _graded(a=0.64))  # within a step: repeats
-    assert first["parts"]["A"] == second["parts"]["A"] == 0.6
-    third = _record(store, _graded(a=0.66))  # a full step from the shown 0.6
-    assert third["parts"]["A"] == 0.65
-    # A failed gate shows no parts and leaves the state as it was.
+def test_each_grade_shows_its_own_parts_with_no_hysteresis(store):
+    """Owner SCORE-FEEDBACK-EVERY-GRADE-4-DECIMALS: every grade's parts, to 0.0001, whatever was shown before."""
+    first = _record(store, _graded(a=0.62))
+    second = _record(store, _graded(a=0.6201))  # 0.0001 apart: shown apart
+    assert (first["parts"]["A"], second["parts"]["A"]) == (0.62, 0.6201)
+    # A failed gate shows no parts.
     failed = _graded()
     failed.update(status="MANDATORY_GATE_FAILED", gates={g: "FAIL" for g in GATES})
     assert _record(store, failed)["parts"] is None
-    fourth = _record(store, _graded(a=0.67))
-    assert fourth["parts"]["A"] == 0.65
-    # Another hotkey, and another exam, start their own state.
-    other = _record(store, _graded(a=0.67), hotkey="5Other")
-    assert other["parts"]["A"] == 0.65  # its own first value, floored
+    assert _record(store, _graded(a=0.67))["parts"]["A"] == 0.67
+    assert _record(store, _graded(a=0.67), hotkey="5Other")["parts"]["A"] == 0.67
     fresh = _record(store, _graded(a=0.64), exam="sha256:" + "f" * 64)
-    assert fresh["parts"]["A"] == 0.6
+    assert fresh["parts"]["A"] == 0.64
 
 
 def test_a_miner_reads_only_their_own_documents(store):
@@ -477,7 +472,7 @@ def test_the_miner_page_reads_the_allow_listed_parts_only():
 
     document = _feedback(_graded())
     shown = _part_feedback(document)
-    assert shown["parts"]["A"] == 0.6 and shown["parts"]["D"] == 0.4
+    assert shown["parts"]["A"] == 0.62 and shown["parts"]["D"] == 0.41
     assert shown["gates"] == {g: "pass" for g in GATES}
     assert shown["minimums_missed"] == []
     assert _part_feedback({**document, "schema": gf.SCHEMA_V3}) == {}

@@ -215,10 +215,13 @@ NETWORK_FAILURE_PATTERN='i/o timeout|failed to resolve reference|failed to do re
 # A full disk or an exceeded quota is not the network, even when BuildKit words it as a failed copy or pull: no retry,
 # and the original error passes through.
 DISK_FAILURE_PATTERN='no space left on device|disk quota exceeded|quota exceeded|not enough space|insufficient space|No space left'
+# Ubuntu's snapshot service down or refusing (scripts/dev/apt_snapshot_proxy.py names it in the reason apt prints, after
+# its own retries): the outage is Ubuntu's, so the words say so instead of blaming the miner's network (4 Dec 2026).
+SNAPSHOT_FAILURE_PATTERN='snapshot\.ubuntu\.com unavailable'
 network_retry_wait="${CARBON_INSTALL_NETWORK_RETRY_WAIT:-10}"
 network_step() {
   local label="$1"; shift
-  local attempt rc log seen
+  local attempt rc log seen snapshot
   log="$(mktemp)"
   for attempt in 1 2; do
     : > "${log}"
@@ -236,13 +239,25 @@ network_step() {
     if grep -Eiq "${DISK_FAILURE_PATTERN}" <<< "${seen}" || ! grep -Eiq "${NETWORK_FAILURE_PATTERN}" <<< "${seen}"; then
       rm -f "${log}"; return "${rc}"    # not a network failure: unchanged
     fi
+    snapshot=0
+    if grep -Eiq "${SNAPSHOT_FAILURE_PATTERN}" <<< "${seen}"; then snapshot=1; fi
     if [[ "${attempt}" == 1 ]]; then
-      printf 'Your network dropped while downloading (%s). Trying this step once more in %s seconds.\n' \
-        "${label}" "${network_retry_wait}" >&2
+      if [[ "${snapshot}" == 1 ]]; then
+        printf "Ubuntu's snapshot service (snapshot.ubuntu.com) did not answer while downloading (%s). Trying this step once more in %s seconds.\n" \
+          "${label}" "${network_retry_wait}" >&2
+      else
+        printf 'Your network dropped while downloading (%s). Trying this step once more in %s seconds.\n' \
+          "${label}" "${network_retry_wait}" >&2
+      fi
       sleep "${network_retry_wait}"
     fi
   done
   rm -f "${log}"
+  if [[ "${snapshot}" == 1 ]]; then
+    printf "Carbon install paused (%s): Ubuntu's snapshot service (snapshot.ubuntu.com) is having an outage. Wait and run the same install command again. Nothing on your side is wrong, and official grades always use Carbon's own image.\n" \
+      "${label}" >&2
+    exit 2
+  fi
   printf 'Carbon install paused: your network dropped while downloading (%s). Nothing is broken; run the same command again and it continues.\n' \
     "${label}" >&2
   exit 2
@@ -324,14 +339,17 @@ esac
 if [[ -z "${NETWORK}" && "${own_unit}" == 1 && "$(unit_network "${UNIT}")" == finney ]]; then
   NETWORK=finney
   echo "Note: this install's service runs mainnet (finney, subnet 116); it stays on mainnet. Name --network testnet to move it back."
+elif [[ -z "${NETWORK}" && "${own_unit}" == 1 && "$(unit_network "${UNIT}")" == testnet ]]; then
+  NETWORK=testnet  # a unit that names testnet keeps naming it on an update
 fi
 network_env=""
 network_args=()
-if [[ "${NETWORK}" == finney ]]; then
+if [[ -n "${NETWORK}" ]]; then
   # Read once at import by every Carbon process (carbon/chain/models.py): this install's own steps, the Control Center it
-  # starts here, and (below) the unit and the signer command carry it.
-  export CARBON_CHAIN_NETWORK=finney
-  network_env="CARBON_CHAIN_NETWORK=finney "
+  # starts here, and (below) the unit and the signer command carry it. A named testnet is set too: a testnet stand-in
+  # version is registered only where it is exactly testnet (carbon/challenge_kit/standin_rows.py).
+  export CARBON_CHAIN_NETWORK="${NETWORK}"
+  network_env="CARBON_CHAIN_NETWORK=${NETWORK} "
 fi
 [[ -z "${NETWORK}" ]] || network_args=(--network "${NETWORK}")
 
@@ -1198,7 +1216,7 @@ subnet=567
 cat <<EOF
 
 Next, in a terminal of your own (Carbon never holds your key):
-  ${network_env}${repo_root}/.venv/bin/carbon-miner-signer --wallet <your wallet> --hotkey <your hotkey>
+  ${network_env}${repo_root}/.venv/bin/carbon-miner-signer --enable-fee-burns ${NETWORK:-testnet} --wallet <your wallet> --hotkey <your hotkey>
 
 Then, in the Control Center:
   - Wallet & Identity: confirm your hotkey is registered on subnet ${subnet}

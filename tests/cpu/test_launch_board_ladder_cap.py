@@ -122,3 +122,19 @@ def test_the_door_serves_a_worst_case_board_at_the_producer_cap(tmp_path):
     assert path.stat().st_size <= lbf.MAX_BYTES
     served = lbf.read_board(path, tlbf.CHALLENGE.challenge_id)
     assert served is not None and len(served["ladder"]) == lb.MAX_LADDER
+
+
+def test_a_four_decimal_own_total_is_shown_on_the_board_at_the_ladder_step():
+    """Owner SCORE-FEEDBACK-EVERY-GRADE-4-DECIMALS: a miner's OWN document holds its total to 0.0001; the public board
+    floors each best total to the Ladder step it always showed, and a total already on the step is unchanged.
+    """
+    rows = [
+        (_hotkey(0), {"total": 0.6437}, {"status": "IMPROVED"}),
+        (_hotkey(1), {"total": 0.62}, {"status": "NO_IMPROVEMENT"}),
+        (_hotkey(2), None, {"status": "NOT_SCORED"}),
+    ]
+    stepped = lb._on_board_step(rows, None)
+    assert [best and best["total"] for _, best, _ in stepped] == [0.64, 0.62, None]
+    assert stepped[1][1] == rows[1][1] and stepped[2] == rows[2]
+    out = lb.ladder_rows(stepped)
+    assert [row["total"] for row in out] == [0.64, 0.62, None]

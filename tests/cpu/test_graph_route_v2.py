@@ -33,6 +33,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+import registry_rows
 
 from carbon.challenge_kit import (
     physical_material,
@@ -55,7 +56,13 @@ from carbon.level4 import allowlist as allowlist_module
 posix = pytest.mark.skipif(os.name != "posix", reason="isolated build programs")
 F08, F02 = "f08-ribbed-bracket", "f02"
 MOTOR, COOLING = "electric-motor-magnetics", "chip-cold-plate"
-NEW = sorted(version_registry.keys(graph_adapter="v2"))
+#: The served v2 versions: a row-served path C stand-in-only version is not served off an explicitly testnet door (v2
+#: 16798; `registry_rows.served_version`); a code-served one (Motor 1.9) is, with its own describe branch below.
+NEW = sorted(
+    k
+    for k in version_registry.keys(graph_adapter="v2")
+    if registry_rows.served_version(k)
+)
 #: The pool-graded versions (M2/M3, new, pre-publish): the predecessor's exam plus a pool of pre-solved designs,
 #: each under its own sealed evaluation version.
 POOL = {
@@ -66,11 +73,15 @@ POOL = {
     (COOLING, "1.5"): "cooling-pool-sealed-v1",
     (COOLING, "1.6"): "cooling-pool-sealed-v2",
 }
+#: An F08 version that is never registered: below its first version (1.0), so no new row can register it.
+UNREGISTERED_F08 = "0.9"
 #: Versions whose construction is their predecessor's unchanged (only the scoring and the minimums differ).
 SCORING_ONLY = frozenset({(MOTOR, "1.6")})
 #: The versions registered through the host overlay (`version_overlay`), not pinned here one by one: each is checked by
-#: the property below, so a new overlay version (F02 3.0, Motor 1.6) needs no edit to this file.
-OVERLAY = frozenset(version_overlay.install())
+#: the property below, so a new overlay version (F02 3.0, F08 2.0, Motor 1.6) needs no edit to this file.
+OVERLAY = frozenset(
+    k for k in version_overlay.install() if registry_rows.served_version(k)
+)
 for _key in sorted(OVERLAY):
     # an overlay version graded by the pool grader names its sealed evaluation ("...-pool-sealed-vN")
     _sealed = version_registry.entry(*_key).sealed_evaluation or ""
@@ -78,12 +89,22 @@ for _key in sorted(OVERLAY):
         POOL[_key] = _sealed
 #: The overlay versions that serve their OWN frozen TRAIN (Motor 1.8 / Cooling 1.8: the predecessor's rows plus added
 #: rows, `physical_public_train.EXTENDED` / `FRESH_LAMBDA`), not their predecessor's: their material is checked against
-#: that frozen TRAIN and their spec, never against the predecessor's bytes.
+#: that frozen TRAIN and their spec, never against the predecessor's bytes. A family's FIRST version (no predecessor,
+#: a family registered by rows) is one too: its TRAIN is its own, checked against it (below).
+
+
+def _serves_own_train(key, lookup):
+    """Whether ``key``'s TRAIN is its own: a first version always; a version naming a predecessor when its TRAIN differs
+    from that predecessor's, which must be found (a named predecessor that is missing refuses, never "own TRAIN").
+    """
+    declared = lookup(*key)
+    if declared.predecessor is None:
+        return True
+    return declared.train != lookup(key[0], declared.predecessor).train
+
+
 OWN_TRAIN = frozenset(
-    key
-    for key in OVERLAY
-    if version_registry.entry(*key).train
-    != version_registry.entry(key[0], version_registry.entry(*key).predecessor).train
+    key for key in OVERLAY if _serves_own_train(key, version_registry.entry)
 )
 
 #: Every existing version's construction limits digest, as served at
@@ -229,6 +250,29 @@ def test_v1_worker_programs_and_staged_modules_keep_their_bytes():
     assert not any(name.endswith("_v2") for name in staged)
 
 
+def test_only_a_first_version_is_own_train_without_its_predecessor():
+    """A first version is own-TRAIN with no lookup; a version that names a predecessor must find it: a missing one
+    raises, so it is never taken as own-TRAIN (which would skip the predecessor material check).
+    """
+    table = {
+        ("zz", "0.1"): SimpleNamespace(predecessor=None, train="a"),
+        ("zz", "0.2"): SimpleNamespace(predecessor="0.1", train="a"),
+        ("zz", "0.3"): SimpleNamespace(predecessor="0.2", train="b"),
+        ("zz", "0.5"): SimpleNamespace(predecessor="0.4", train="a"),
+    }
+
+    def lookup(cid, version):
+        if (cid, version) not in table:
+            raise version_registry.UnregisteredVersion((cid, version))
+        return table[(cid, version)]
+
+    assert _serves_own_train(("zz", "0.1"), lookup)
+    assert not _serves_own_train(("zz", "0.2"), lookup)
+    assert _serves_own_train(("zz", "0.3"), lookup)
+    with pytest.raises(version_registry.UnregisteredVersion):
+        _serves_own_train(("zz", "0.5"), lookup)
+
+
 @pytest.mark.parametrize("key", [key for key in NEW if key not in OWN_TRAIN])
 def test_a_new_version_is_its_predecessor_s_material(key):
     """Validator (a)(2): the new version's TRAIN and interface equal its
@@ -312,7 +356,11 @@ def test_an_own_train_version_serves_its_frozen_train_and_its_spec(key):
     (bytes, rows and interface widths), and its physics, adapter and sealed evaluation are its own.
     """
     from carbon.challenge_kit import physical_public_train as ppt
+    from carbon.scoring import family_graders
 
+    # a family registered by data has its adapter once its family module is served (add-only, idempotent), as at
+    # every door start; a code family is unaffected
+    family_graders.install()
     cid, version = key
     entry = version_registry.entry(cid, version)
     spec = adapter.SPECS[key]
@@ -356,6 +404,18 @@ def test_the_registry_declares_each_new_version_in_full():
     for cid, version in OVERLAY & set(NEW):
         # an overlay version's lineage is a property: it names a registered, lower version of its own Challenge
         predecessor = version_registry.entry(cid, version).predecessor
+        if predecessor is None:
+            # a family's first version: no other registered version of its Challenge is below it
+            # `version_registry.keys` is that module's function (every registered key), not a dict method
+            registered = version_registry.keys()
+            assert not [
+                other
+                for other_cid, other in registered
+                if other_cid == cid
+                and tuple(map(int, other.split(".")))
+                < tuple(map(int, version.split(".")))
+            ], (cid, version)
+            continue
         assert version_registry.find(cid, predecessor) is not None, (cid, version)
         assert tuple(map(int, predecessor.split("."))) < tuple(
             map(int, version.split("."))
@@ -376,6 +436,14 @@ def test_the_registry_declares_each_new_version_in_full():
 
     for cid, version in NEW:
         new = version_registry.entry(cid, version)
+        if new.predecessor is None:
+            # a first version has nothing to equal; it keeps the graph route's own requirements
+            assert (cid, version) in OVERLAY, (cid, version)
+            assert new.graph_adapter == "v2" and new.allowlist == "v8"
+            assert served_versions.serves_catalog(cid, version)
+            assert served_versions.serves_v8(cid, version)
+            assert physical_material.is_registered(cid, version)
+            continue
         old = version_registry.entry(cid, new.predecessor)
         # Dev-pack v2: a dev-grid version names its own development evaluation
         # (new version, pre-publish; Validator 2026-10-23).
@@ -392,6 +460,9 @@ def test_the_registry_declares_each_new_version_in_full():
         if (cid, version) in OWN_TRAIN:
             # its own frozen TRAIN (tested against its spec above)
             own_here = own_here | {"train"}
+        if (cid, version) in OVERLAY and new.development_evaluation is None:
+            # a POOL-ONLY overlay version (RB 2.0, door-code 10793) has no development dual grid at all
+            own_here = own_here | {"development_evaluation"}
         for field in new.__dataclass_fields__:
             if field not in own_here:
                 assert getattr(new, field) == getattr(old, field), (cid, field)
@@ -420,9 +491,12 @@ def test_the_registry_declares_each_new_version_in_full():
         assert new.allowlist == "v8"
         assert old.allowlist == ("v8" if (cid, version) in POOL else "v7")
         assert physical_material.is_registered(cid, version)
+    # a version below every registered one is never registered (a lineage only climbs), so a new F08 row cannot turn
+    # this probe into a registered version (multi-exam M4; it was F08 1.8)
+    assert UNREGISTERED_F08 not in version_registry.versions(F08)
     with pytest.raises(version_registry.UnregisteredVersion):
-        version_registry.entry(F08, "1.8")
-    assert version_registry.find(F08, "1.8") is None
+        version_registry.entry(F08, UNREGISTERED_F08)
+    assert version_registry.find(F08, UNREGISTERED_F08) is None
 
 
 def _scorer_tables():
@@ -475,6 +549,13 @@ def _scorer_tables():
         variant = cooling_encoded_dual_pack.sealed_adapter(version)
         if variant is not None:
             sealed[(cooling_dual_pack.CHALLENGE, version)] = variant.EVALUATION_VERSION
+    # A family registered by data is graded by the grader its family module serves (`family_graders`): its own table.
+    from carbon.scoring import family_graders
+
+    for challenge in family_graders.install():
+        module = family_graders.grader(challenge)
+        for version, entry in module.VERSIONS.items():
+            sealed[(module.CHALLENGE, version)] = entry[0]
     return development, sealed
 
 
@@ -495,13 +576,25 @@ def test_every_served_version_resolves_through_the_registry():
     )
     assert served == set(version_registry.VERSIONS)
     for key, entry in version_registry.VERSIONS.items():
+        if not registry_rows.served_version(key):
+            continue  # a path C stand-in-only row off testnet: its scorer is not served here
         assert _known(*key) == key
         assert development.get(key) == entry.development_evaluation, key
         assert sealed.get(key) == entry.sealed_evaluation, key
         assert physical_pack.PACK_VERSIONS[key] == entry.pack_version
         if key[0] != version_registry.BATTERY:
             adapter_ = physical_adapters.adapter(*key)
-            assert (adapter_ is not None) == (entry.development_evaluation is not None)
+            # A POOL-ONLY overlay version (RB 2.0: no development evaluation, a pool sealed evaluation) is graded by the
+            # pool grader its dispatch installs (`dev_grid.pool_only_adapter`); every other version has an adapter
+            # exactly when it has a development evaluation.
+            pool_only = (
+                entry.development_evaluation is None
+                and "-pool-sealed-" in (entry.sealed_evaluation or "")
+                and version_overlay.is_overlay(*key)
+            )
+            assert (adapter_ is not None) == (
+                entry.development_evaluation is not None or pool_only
+            ), key
             # The cooling encoded scorer exactly where rows are encoded.
             if key[0] == COOLING:
                 from carbon.scoring import (
@@ -531,6 +624,8 @@ def test_versions_naming_the_same_train_serve_the_same_bytes():
     for (cid, version), entry in version_registry.VERSIONS.items():
         if cid == version_registry.BATTERY:
             continue
+        if not registry_rows.served_version((cid, version)):
+            continue
         digest = physical_material.construction_kit(cid, version)["train_digest"]
         seen.setdefault(entry.train, set()).add(digest)
     assert all(len(digests) == 1 for digests in seen.values()), seen
@@ -541,8 +636,12 @@ def test_versions_naming_the_same_train_serve_the_same_bytes():
 
 def test_f08_train_is_an_explicit_table_that_refuses_unknown_versions():
     from carbon.challenge_kit import f08_train
+    from carbon.challenge_registry import exam_build
 
-    assert set(f08_train.TRAIN_FOR_VERSION) == set(f08_train.CHALLENGE_VERSIONS)
+    # every F08 version but one a build row serves (RB 2.0: f08_v2_public, registry-a rows) has its TRAIN here
+    assert set(f08_train.TRAIN_FOR_VERSION) == {
+        v for v in f08_train.CHALLENGE_VERSIONS if exam_build.module(F08, v) is None
+    }
     assert f08_train.CHALLENGE_VERSIONS == version_registry.versions(F08)
     for version, train in f08_train.TRAIN_FOR_VERSION.items():
         loaded = f08_train.load_public_train(version)
@@ -551,7 +650,7 @@ def test_f08_train_is_an_explicit_table_that_refuses_unknown_versions():
         )
         assert loaded["provenance"]["train_sha256"] == "sha256:" + expected, version
     with pytest.raises(ValueError):
-        f08_train.load_public_train("1.8")
+        f08_train.load_public_train(UNREGISTERED_F08)
 
 
 #: The catalog's entry counts per graph route v2 version, exact: moved only by
@@ -1141,11 +1240,30 @@ def test_every_new_version_passes_each_registration_point(key):
     assert (cid, version) in physical_pack.PACK_VERSIONS
     assert physical_pack.development_bank(cid, version)["inputs"].size
     assert (cid, version) in campaigns._versioned_campaigns()
-    status = {(e.challenge_id, e.version): e.status for e in registry.entries()}[key]
-    if status == registry.RESERVED:
+    entry = {(e.challenge_id, e.version): e for e in registry.entries()}[key]
+    status = entry.status
+    if entry.portfolio == registry.SYNTHETIC_TEST:
+        # a synthetic test family: the miner-facing describe refuses it as an unregistered id (Lead 14054, v2
+        # 14069); its registrations are still checked, through the entry's own description
+        with pytest.raises(registry.UnknownChallenge):
+            registry.describe(cid, version)
+        described = entry.describe()
+        example = described["graph_route"]["example"]["recipe"]
+        assert example["source"]["kind"] == "graph"
+        assert example["procedure"]["configuration"]["ensemble"]["members"]
+        assert {"recipe": example} in described["examples"]
+    elif status == registry.RESERVED:
         # A pool version whose owner constants are not registered is not offered (Validator 06:55Z): described
-        # as reserved, never selectable; the rest of its registrations are checked below.
-        with pytest.raises(registry.ChallengeNotImplemented):
+        # as reserved, never selectable; the rest of its registrations are checked below. A testnet stand-in-only
+        # version (path C, Motor 1.9) off an explicitly testnet door reads as unregistered (v2 16874).
+        from carbon.challenge_kit import standin_rows
+
+        refused = (
+            registry.UnsupportedVersion
+            if standin_rows.absent(cid, version)
+            else registry.ChallengeNotImplemented
+        )
+        with pytest.raises(refused):
             registry.describe(cid, version)
     else:
         described = registry.describe(cid, version)
@@ -1369,7 +1487,7 @@ def test_an_ensemble_state_with_a_bad_combination_is_refused():
 def test_each_adapter_s_specs_are_exactly_the_versions_declaring_it():
     from carbon.development_session import physical_graph_adapter as v1
 
-    assert set(adapter.SPECS) == version_registry.keys(graph_adapter="v2")
+    assert set(adapter.SPECS) == set(NEW)
     assert set(v1.SPECS) == version_registry.keys(graph_adapter="v1")
     for key, spec in adapter.SPECS.items():
         assert spec.predecessor == version_registry.entry(*key).predecessor

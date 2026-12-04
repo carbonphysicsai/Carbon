@@ -586,25 +586,37 @@ def test_the_target_kind_registers_with_no_default():
             pool_version._physics({**block, "target_kind": bad})
 
 
-def test_both_1_8_rows_register_the_accuracy_only_kind_and_no_other_row_does():
+def test_the_1_8_rows_and_the_row_exams_register_the_accuracy_only_kind_and_no_other_row_does():
+    import registry_rows
+
     from carbon.scoring import pool_version
 
     rows = json.loads(pool_version.CONSTANTS.read_bytes())["versions"]
+    # Motor 1.9 is the one code-served version in parts: named, never derived
+    motor_19 = "electric-motor-magnetics 1.9"
+    in_parts = {motor_19} | registry_rows.committed_row_versions() & {
+        key for key, row in rows.items() if "physics" in row
+    }
     kinds = {
         key: row["physics"].get("target_kind")
         for key, row in rows.items()
         if "physics" in row
     }
+    # the code-served accuracy-only rows are 1.8's two and Motor 1.9; every row-registered exam with physics is too
+    assert "f08-ribbed-bracket 2.0" in in_parts
     assert kinds == {
         "chip-cold-plate 1.8": "accuracy_only",
         "electric-motor-magnetics 1.8": "accuracy_only",
+        **dict.fromkeys(in_parts, "accuracy_only"),
     }
     assert all(
         "target_kind" not in json.dumps(row)
         for key, row in rows.items()
         if key not in kinds
     )
-    for key in kinds:
+    # a row exam and Motor 1.9 are accuracy only in parts (a_only, their own row check): no menu; the 1.8 rows keep theirs
+    assert not any("menu" in rows[key] for key in in_parts)
+    for key in set(kinds) - in_parts:
         # each row's physics block parses with its kind once its HUMAN_INPUT leaves are filled (synthetic here)
         block = {
             k: ("c" * 64 if v == pool_version.HUMAN_INPUT else v)
@@ -633,3 +645,33 @@ def test_an_accuracy_only_target_is_never_public():
         pool_grader.PoolRefused, match="accuracy_only_target_is_never_public"
     ):
         pool_plugin.spec_from_source(_source(base, public=True), toy_binding())
+
+
+def test_the_filled_rb_2_0_row_parses_as_the_accuracy_only_form(monkeypatch):
+    """review-c 12086: once RB 2.0's values are filled, its registered row reads through `registered_policies` as the
+    accuracy-only form: a_only headroom accuracy, its three parts at the owner's 32, its row check and confirmation set,
+    pool only, and no policy its grade never reads."""
+    from carbon.challenge_kit import standin_rows
+    from carbon.scoring import pool_version
+
+    # the REAL row: on an explicitly testnet door the S1 stand-in override replaces it (test_rb567_testnet_override)
+    monkeypatch.delenv(standin_rows.NETWORK_ENVIRONMENT, raising=False)
+
+    policies = pool_version.registered_policies("f08-ribbed-bracket", "2.0")
+    rule = policies.physics
+    assert (rule.total_rule, rule.scoring, rule.target_kind) == (
+        "a_only",
+        "headroom",
+        "accuracy_only",
+    )
+    assert dict(rule.parts) == {"hard": 32, "limit": 32, "transfer": 32}
+    assert len(rule.gate_threshold) == 22
+    assert policies.pool_only is True
+    assert policies.row_check is not None
+    assert policies.confirmation["classes"] == (
+        "hard_w1",
+        "hard_w3",
+        "transfer_w1",
+        "transfer_w3",
+    )
+    assert policies.honesty is None and policies.a_rule is None

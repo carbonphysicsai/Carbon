@@ -537,7 +537,7 @@ def _versioned_campaigns():
 
 def _code_campaigns():
     """The campaigns the code's own tables declare, for the versions the code serves only (`code_served`): a version
-    registered by rows (an overlay version outside `CODE_SERVED_OVERLAY`) is never claimed by a code
+    registered by rows (an overlay version outside `CODE_SERVED_OVERLAY`, RB 2.0 among them) is never claimed by a code
     table, even when its overlay entry names a campaign kind, so its registered campaign is the one used (miner-ux 8683
     R1). A version the code serves keeps its code campaign: code owns every version it serves.
     """
@@ -666,6 +666,11 @@ def campaign_for(challenge):
         raise ChallengeRequired("a campaign must name its Challenge")
     if type(challenge) is not dict:
         raise TypeError("a challenge {id, version} mapping is required")
+    from .registry import _public_find
+
+    # every miner launch path (launchpad launch, setup review, capabilities, levels) comes here: a synthetic test entry
+    # is refused exactly as an unregistered id (miner-ux 14085); every other id meets `resolve`'s own refusals as before
+    _public_find(challenge.get("id"), challenge.get("version"))
     entry, _ = resolve(challenge.get("id"), challenge.get("version"), CPU_RESEARCH)
     campaign = _composed_for(entry)
     if campaign is None:
@@ -749,12 +754,17 @@ def campaign_for_id(challenge_id):
 
 
 def implemented_campaigns():
-    """`(entry, campaign)` for every IMPLEMENTED Challenge with a campaign."""
-    from .registry import IMPLEMENTED, entries
+    """`(entry, campaign)` for every IMPLEMENTED Challenge with a campaign; never a synthetic test family the testnet
+    switch does not name
+    (`registry.hidden_from_miners`): the miner launchpad lists these. Its campaign stays reachable by exact key
+    (`_versioned_campaigns`) for Carbon's own conformance tests."""
+    from .registry import IMPLEMENTED, entries, hidden_from_miners
 
     found = []
     for entry in entries():
-        if entry.status == IMPLEMENTED:
+        if entry.status == IMPLEMENTED and not hidden_from_miners(
+            entry.challenge_id, entry.version, entry.portfolio
+        ):
             campaign = _composed_for(entry)
             if campaign is not None:
                 found.append((entry, campaign))

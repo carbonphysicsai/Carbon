@@ -153,6 +153,13 @@ def _run(tmp_path, row):
     return out
 
 
+def _committed_published():
+    """What the committed rows publish from the registry; the child holds them too (`exam_registry.install` is add-only),
+    beside its own temporary row.
+    """
+    return sorted(list(key) for key in pe.FROM_REGISTRY)
+
+
 @pytest.mark.parametrize("key", sorted(BLOCKS))
 def test_every_published_block_is_mains_byte_for_byte(key):
     digest, registered = BLOCKS[key]
@@ -187,7 +194,8 @@ def test_a_rows_file_is_published_under_its_own_sealed_evaluation(tmp_path):
     }
     out = _run(tmp_path, row)
     block = out["block"]
-    assert out["pool"] and out["from_registry"] == [list(KEY)] and out["refused"] == {}
+    assert out["from_registry"] == sorted([*_committed_published(), list(KEY)])
+    assert out["pool"] and out["refused"] == {}
     assert block["schema"] == pe.SCHEMA_POOL
     assert set(block) <= pe.ALLOWED_FIELDS
     assert block["scope"] == "zz-synthetic 0.1"
@@ -226,7 +234,8 @@ def test_a_file_that_does_not_hold_up_is_refused_and_its_version_has_no_block(
         }
     out = _run(tmp_path, row)
     assert out["block"] is None and out["registered"] is None
-    assert list(out["refused"]) == ["zz-synthetic 0.1"] and out["from_registry"] == []
+    assert list(out["refused"]) == ["zz-synthetic 0.1"]
+    assert out["from_registry"] == _committed_published()
     # still pool-graded: an unpublished pool version is never read as another kind
     assert out["pool"]
 

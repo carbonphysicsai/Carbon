@@ -872,8 +872,171 @@ def test_a_pool_version_refuses_a_timed_query_and_missing_or_bad_evidence():
         )
 
 
+SIGMA = "sha256:" + "5" * 64
+
+
+def _with_trust(receipt, k=3, sigma=SIGMA):
+    return {**receipt, "sigma_digest": sigma, "trust_outputs": k}
+
+
+def _trust_graded(entry, **trust):
+    graded = _v1_graded(entry)
+    return {**graded, "receipt": _with_trust(graded["receipt"], **trust)}
+
+
+def test_a_self_trust_candidates_receipts_are_accepted_per_case_pool_and_timed():
+    """Walk 1, 28 Nov 2026: a self-trust candidate's graded and timed receipts also name
+    sigma_digest and trust_outputs (`trust_infer`); the exact key sets refused every finished
+    trust grade. Both fields are accepted together, well formed, the timed count equal to the
+    graded one; the trust columns never feed speed or outputs."""
+    entry, *_rest = fixture()
+    registration = _v2_registration(_rest[2])
+    pooled = core_bundle.measurement_from_saved_inference(
+        entry,
+        registration,
+        _trust_graded(entry),
+        gates={"toy_gate": True},
+        single_call_raw=_pool_side_file(),
+    )
+    assert pooled["cases"][0]["outputs"] == [1.1] * 128
+    _, timed_receipt = _v2_query(entry, TIMED)
+    timed = core_bundle.measurement_from_saved_inference(
+        entry,
+        registration,
+        _trust_graded(entry),
+        gates={"toy_gate": True},
+        timed_query=_pinned(_with_trust(timed_receipt, sigma="sha256:" + "6" * 64)),
+    )
+    assert timed["cases"][0]["timing_s"] == TIMED
+    assert (
+        core_bundle.timed_query_receipt(
+            entry, registration, _pinned(_with_trust(timed_receipt))
+        )["trust_outputs"]
+        == 3
+    )
+
+
+@pytest.mark.parametrize(
+    "graded_trust",
+    [
+        {"k": 0},
+        {"k": True},
+        {"sigma": "5" * 64},
+        {"sigma": None},
+    ],
+)
+def test_a_malformed_trust_graded_receipt_still_refuses(graded_trust):
+    entry, *_rest = fixture()
+    registration = _v2_registration(_rest[2])
+    with pytest.raises(bundle.BundleBenchmarkRefused, match="saved_inference_binding"):
+        core_bundle.measurement_from_saved_inference(
+            entry,
+            registration,
+            _trust_graded(entry, **graded_trust),
+            gates={"toy_gate": True},
+            single_call_raw=_pool_side_file(),
+        )
+    graded = _v1_graded(entry)
+    only_one = {**graded, "receipt": {**graded["receipt"], "trust_outputs": 3}}
+    with pytest.raises(bundle.BundleBenchmarkRefused, match="saved_inference_binding"):
+        core_bundle.measurement_from_saved_inference(
+            entry,
+            registration,
+            only_one,
+            gates={"toy_gate": True},
+            single_call_raw=_pool_side_file(),
+        )
+
+
+def test_a_trust_timed_query_must_match_the_graded_trust_count():
+    entry, *_rest = fixture()
+    registration = _v2_registration(_rest[2])
+    _, timed_receipt = _v2_query(entry, TIMED)
+    for graded, timed in (
+        (_trust_graded(entry), timed_receipt),  # timed names no trust
+        (_v1_graded(entry), _with_trust(timed_receipt)),  # graded names none
+        (_trust_graded(entry), _with_trust(timed_receipt, k=4)),  # counts differ
+        (_trust_graded(entry), _with_trust(timed_receipt, sigma="x")),
+        (_trust_graded(entry), {**timed_receipt, "trust_outputs": 3}),
+    ):
+        with pytest.raises(bundle.BundleBenchmarkRefused, match="timed_query_binding"):
+            core_bundle.measurement_from_saved_inference(
+                entry,
+                registration,
+                graded,
+                gates={"toy_gate": True},
+                timed_query=_pinned(timed),
+            )
+
+
 def test_the_binding_pins_the_pool_speed_gate_name_to_the_graders():
     from carbon.scoring import pool_exam
     from carbon.scoring.private_evaluation_evidence import POOL_SPEED_GATE
 
     assert POOL_SPEED_GATE == pool_exam.SPEED_GATE
+
+
+def _graph_entry(*, sigma):
+    """A synthetic graph role-v5 entry and custody receipt for `_graph_custody_binding` only."""
+    from carbon.development_session.graph_state_contract import (
+        GRAPH_SOURCE_STATE_SCHEMAS,
+    )
+
+    roles = {}
+    names = sorted(core_bundle._GRAPH_REQUIRED_ROLES | ({"sigma"} if sigma else set()))
+    for n, role in enumerate(names):
+        roles[role] = {
+            "file": role + ".bin",
+            "codec": core_bundle._GRAPH_ROLE_CODECS[role],
+            "sha256": "sha256:" + format(n, "064x"),
+        }
+    shared = {
+        **dict.fromkeys(core_bundle._GRAPH_ENTRY_BINDINGS),
+        "source_schema": GRAPH_SOURCE_STATE_SCHEMAS[0],
+        "source_kind": "graph",
+        "role_schema": "carbon.scorelab.public-model-artifact-roles.v5",
+        "submission_digest": SIGMA,
+        "bundle_digest": None,
+    }
+    entry = {
+        **shared,
+        "roles": roles,
+        "original_files": {
+            record["file"]: {"sha256": record["sha256"], "bytes": 1}
+            for record in roles.values()
+        },
+        "train_digest": roles["train"]["sha256"],
+        "recipe_digest": roles["recipe"]["sha256"],
+        "state_digest": roles["state"]["sha256"],
+        "source_digest": roles["source"]["sha256"],
+        "image_digest": roles["image"]["sha256"],
+        "prediction_digest": roles["predictions"]["sha256"],
+        "fixture_digest": None,
+        "seed_digest": None,
+    }
+    receipt = {
+        key: entry[key]
+        for key in (
+            "source_schema",
+            "role_schema",
+            "bundle_digest",
+            *core_bundle._GRAPH_ENTRY_BINDINGS,
+        )
+    }
+    return entry, receipt
+
+
+def test_a_trust_entry_binds_its_sigma_role_and_a_plain_entry_still_needs_none():
+    """Walk 1, 28 Nov 2026 (review-c): custody keeps a self-trust candidate's `sigma` role, so the graph binding
+    accepts it (json codec) without requiring it of any other graph entry."""
+    for sigma in (False, True):
+        entry, receipt = _graph_entry(sigma=sigma)
+        core_bundle._graph_custody_binding(entry, receipt)
+    entry, receipt = _graph_entry(sigma=True)
+    entry["roles"]["sigma"]["codec"] = "raw_bytes"
+    with pytest.raises(core_bundle.BundleBenchmarkRefused, match="graph_role_binding"):
+        core_bundle._graph_custody_binding(entry, receipt)
+    entry, receipt = _graph_entry(sigma=False)
+    entry["roles"]["other"] = dict(entry["roles"]["predictions"], file="other.bin")
+    with pytest.raises(core_bundle.BundleBenchmarkRefused, match="graph_role_binding"):
+        core_bundle._graph_custody_binding(entry, receipt)

@@ -9,6 +9,8 @@ Claims:
 3. READS STAY OPEN: the caller's own status, feedback and withdraw answer exactly as on an open door.
 4. OPEN DOOR: without the key, a source stage reaches staging as before.
 5. INFO: the public intake facts say ``closed_to_new_submissions: true`` only on a closed door.
+6. RETIRED ROW (case-procs 8438 FINDING 1, D1): a version whose EXACT registry entry is RETIRED is closed at start
+   by the row alone, with no config key; any other status, or another version's retired entry, leaves it open.
 
 Every value is a SYNTHETIC fixture.
 """
@@ -66,8 +68,9 @@ def test_the_receiver_sets_the_state_on_its_intake_at_start():
     source = (ROOT / "carbon/challenge_validator/direct_receiver.py").read_text(
         encoding="utf-8"
     )
-    at = source.index("intake.version_closed = _version_closed(cfg)")
-    assert 'cfg.get("closed_to_new_submissions") is True' in source[at : at + 600]
+    at = source.index("# MOTOR18-CLOSE-NOT-REFRESH: closed to new submissions")
+    window = source[at : at + 1400]
+    assert 'cfg.get("closed_to_new_submissions") is True' in window
 
 
 # ---------------------------------------------------------------- 2 to 4. the POST path
@@ -207,3 +210,37 @@ def test_the_public_facts_say_closed_only_on_a_closed_door():
     public = source[start : source.index("\n    def ", start + 1)]
     assert '{"closed_to_new_submissions": True}' in public
     assert 'getattr(self, "closed_to_new_submissions", False)' in public
+
+
+# ---------------------------------------------------------------- 6. a retired registry row
+
+
+def _entry(challenge_id, version, status):
+    return SimpleNamespace(challenge_id=challenge_id, version=version, status=status)
+
+
+def test_only_an_exact_retired_entry_reads_as_retired(monkeypatch):
+    from carbon.challenge_registry import registry
+
+    rows = [
+        _entry("synthetic-family", "1.0", registry.RETIRED),
+        _entry("synthetic-family", "2.0", registry.IMPLEMENTED),
+        _entry("other-family", "1.0", registry.RESERVED),
+    ]
+    monkeypatch.setattr(registry, "_entries", lambda: rows)
+    assert registry.retired("synthetic-family", "1.0") is True
+    assert registry.retired("synthetic-family", "2.0") is False
+    assert registry.retired("other-family", "1.0") is False
+    assert registry.retired("synthetic-family", "3.0") is False
+    assert registry.retired("no-such-family", "1.0") is False
+
+
+def test_the_receiver_closes_a_retired_version_at_start_by_the_row():
+    source = (ROOT / "carbon/challenge_validator/direct_receiver.py").read_text(
+        encoding="utf-8"
+    )
+    at = source.index("# MOTOR18-CLOSE-NOT-REFRESH: closed to new submissions")
+    block = source[at : at + 1400]
+    assert "challenge_registry.retired(" in block
+    assert 'cfg.get("closed_to_new_submissions") is True or retired' in block
+    assert 'by="registry_retired" if retired else "config"' in block

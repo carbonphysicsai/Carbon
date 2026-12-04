@@ -3,6 +3,10 @@
     "electric-motor-magnetics 1.8": {
       "limit": 1,
       "per": "hotkey"
+    },
+    "f08-ribbed-bracket 2.0": {
+      "limit": 1,
+      "per": "hotkey"
     }
   },
   "schema": "carbon.exam.coldkey-waiting-limit.v1"

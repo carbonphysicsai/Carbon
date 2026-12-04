@@ -727,6 +727,44 @@ def counts(ladder):
     }
 
 
+def _on_board_step(rows, rebuild_noise, king_document=None):
+    """``rows`` (`ladder_store.board_rows`) with each best total floored to the Ladder step the board shows: since
+    SCORE-FEEDBACK-EVERY-GRADE-4-DECIMALS (owner, 3 Dec 2026) a miner's OWN document holds its total to 0.0001, which
+    the public board never shows. A total already on the step (every document before that line) is unchanged; a row that
+    is not a ladder row is passed on as it is, for `ladder_rows` to judge. The grid is the board's own registered noise
+    (None: the Ladder's eta); a v1 board built with no noise argument takes the receiver's registration for the king
+    document's Challenge and version (`koth_registry.rebuild_noise`, the grid the served-file check reads), eta when
+    none is registered or it cannot be read (never finer than the step: at worst the reader refuses the board).
+    """
+    if rebuild_noise is _REQUIRED:
+        rebuild_noise = _registered_noise(king_document)
+    noise = None if rebuild_noise is None else _noise_value(rebuild_noise)
+    out = []
+    for row in rows:
+        try:
+            hotkey, best, latest = row
+        except (TypeError, ValueError):
+            out.append(row)
+            continue
+        total = best.get("total") if type(best) is dict else None
+        if type(total) is float and math.isfinite(total) and 0.0 <= total <= 1.0:
+            best = {**best, "total": floor9(gf.floor_to_step(total, noise))}
+        out.append((hotkey, best, latest))
+    return out
+
+
+def _registered_noise(king_document):
+    """The receiver's registered rebuild noise for the king document's Challenge and version, or None."""
+    try:
+        from carbon.challenge_validator import koth_registry
+
+        return koth_registry.rebuild_noise(
+            king_document["challenge_id"], version=king_document["challenge_version"]
+        )
+    except Exception:  # noqa: BLE001 - eta, never a finer grid
+        return None
+
+
 def build(
     *,
     king_document,
@@ -807,7 +845,7 @@ def build(
             raise BoardRefused("board_v6_king_exact")
         order_total = floor9(gf.floor_to_step(own, _noise_value(rebuild_noise)))
     ladder = ladder_rows(
-        rows,
+        _on_board_step(rows, rebuild_noise, king_document),
         exact=exact_totals if v2 else None,
         king_hotkey=None if shown_king is None else shown_king["hotkey"],
         king_total=order_total,

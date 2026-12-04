@@ -38,19 +38,25 @@ def install(cfg):
 
     The ``menu_draw`` section (the host's K_crown file) installs the menu D draw key (`pool_menu.install_key`, purpose
     label ``d-menu-sample``); absent: off, and a menu version refuses to grade (``menu_draw_unavailable``, Carbon's gap).
-    Its key-file checks stay (`read_crown_key`: hidden values, K_crown draws the menu rows).
+    Its key-file checks stay (`read_crown_key`: hidden values, K_crown draws the menu rows). The same K_crown installs
+    the multi-row law gates' host key (`relation_gate_grade.install_key`, purpose label ``relation-gates``); absent: a
+    version with registered gates refuses to grade (``relation_gate_key_unavailable``, Carbon's gap).
 
     The ``crown_average`` section is no longer read (over-broad rules audit S7 C2 301): every receiver decides crowns on
     the official grades (`crown_official`, the default for every version since 14 Nov, installed by `serve`, which sets
     `crown_average.ACTIVE` to None anyway), so a malformed or unreadable section refused a start for a rule that is
     never on. A present section is ignored."""
-    from carbon.scoring import pool_menu
+    from carbon.scoring import pool_menu, relation_gate_grade
 
     menu = cfg.get("menu_draw")
     if menu is None:
         pool_menu.install_key(None)
+        relation_gate_grade.install_key(None)
     else:
         if type(menu) is not dict or set(menu) != {"key_file"}:
             raise crown_common.CrownAverageInvalid("menu_draw_selection_invalid")
-        pool_menu.install_key(read_crown_key(menu["key_file"]))
+        k_crown = read_crown_key(menu["key_file"])
+        pool_menu.install_key(k_crown)
+        # the multi-row law gates' host key, a purpose key of the same K_crown (`relation_gate_grade.install_key`)
+        relation_gate_grade.install_key(k_crown)
     crown_average.ACTIVE = None

@@ -2698,6 +2698,14 @@ def _prepare_graph_custody_v5(root, manifest_raw, manifest):
     full_shape = None if input_arrays is None else input_arrays["inputs"]["shape"]
     prefix_rows = _timed_prefix_rows(per_case, measured, full_shape)
     is_prefix = prefix_rows is not None and prefix_rows < full_shape[0]
+    # A self-trust candidate's timed query runs its trust split too (`trust_infer`): its receipt names a trust count
+    # equal to the graded receipt's and a sigma digest (timing evidence only: that sigma is not retained). Walk 1,
+    # 28 Nov 2026: without these keys every finished trust grade was refused.
+    timed_trust = (
+        ("sigma_digest", "trust_outputs")
+        if trust and per_case and measured_receipt is not None
+        else ()
+    )
     if measured_receipt is not None and (
         set(measured_receipt)
         != {
@@ -2707,7 +2715,20 @@ def _prepare_graph_custody_v5(root, manifest_raw, manifest):
             "inputs_digest",
             "predictions_digest",
             "measurement",
+            *timed_trust,
         }
+        or (
+            timed_trust
+            and (
+                type(measured_receipt["trust_outputs"]) is not int
+                or measured_receipt["trust_outputs"] != inference["trust_outputs"]
+                or type(measured_receipt["sigma_digest"]) is not str
+                or re.fullmatch(
+                    r"sha256:[0-9a-f]{64}", measured_receipt["sigma_digest"]
+                )
+                is None
+            )
+        )
         or measured_receipt["schema"] != "carbon.development.bundle-inference.v2"
         or measured_receipt["recipe_digest"] != recipe_digest
         or measured_receipt["state_digest"] != _sha(by_role["state"])

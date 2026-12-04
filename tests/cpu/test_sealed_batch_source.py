@@ -4,17 +4,16 @@ development bank (Validator ruling, carriage (a))."""
 from __future__ import annotations
 
 import hashlib
+import random
 from types import SimpleNamespace
 
 import pytest
-import random
-
 from test_motor_sealed_family import records_for
 
 from carbon.challenge_kit import motor_sealed_pack as pack
+from carbon.challenge_kit import physical_pack
 from carbon.challenge_validator import motor_sealed_grid as grid
 from carbon.motor_grid_exam import population
-from carbon.challenge_kit import physical_pack
 from carbon.scoring import motor_dual_pack as dev
 from carbon.scoring import sealed_batch_source as source
 

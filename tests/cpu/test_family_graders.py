@@ -23,23 +23,23 @@ import carbon
 # `_extend`): the sealed graders come first, so neither is ever half loaded (release 7788).
 import carbon.scoring.cooling_encoded_dual_pack
 import carbon.scoring.motor_sealed_dual_pack
-from carbon.challenge_kit import family_registry, version_overlay
+from carbon.challenge_kit import family_registry
 from carbon.scoring import (
     battery_sealed_dual_pack,
     cooling_dual_pack,
     cooling_pool_baseline_dual_pack,
-    copy_derivation,
     f02_dual_pack,
     f02_sealed_dual_pack,
+    f08_20_dual_pack,
     f08_dual_pack,
     f08_sealed_dual_pack,
     family_graders,
     motor18_dual_pack,
+    motor19_dual_pack,
     motor_pool_baseline_dual_pack,
     motor_sealed_dual_pack,
     physical_adapters,
     physical_dual_pack,
-    pool_version,
     sealed_batch_source,
 )
 
@@ -54,9 +54,11 @@ PRODUCERS = (
     cooling_pool_baseline_dual_pack,
     f02_dual_pack,
     f02_sealed_dual_pack,
+    f08_20_dual_pack,
     f08_dual_pack,
     f08_sealed_dual_pack,
     motor18_dual_pack,
+    motor19_dual_pack,
     # (before the version its overlay dispatch adds to it)
     motor_sealed_dual_pack,
     motor_pool_baseline_dual_pack,
@@ -65,19 +67,11 @@ PRODUCERS = (
 
 @pytest.fixture
 def clean(monkeypatch):
-    """Each test starts from the code's own tables and functions, and leaves them."""
-    for module, name in (
-        (pool_version, "KINDS"),
-        (copy_derivation, "OPAQUE_BY_CHALLENGE"),
-        (version_overlay, "SEALED_TARGET"),
-        (physical_adapters, "_REGISTERED"),
-    ):
-        monkeypatch.setattr(module, name, dict(getattr(module, name)))
-    for module in (family_registry, family_graders):
-        monkeypatch.setattr(module, "_REFUSED", {})
-    monkeypatch.setattr(family_registry, "_INSTALLED", {})
-    monkeypatch.setattr(family_graders, "_SERVED", {})
-    monkeypatch.setattr(family_graders, "_ORIGINAL", {})
+    """Each test starts from the code's own tables and functions (every committed family removed), and leaves them."""
+    import registry_rows
+
+    registry_rows.without_committed_families(monkeypatch)
+    monkeypatch.setattr(family_graders, "_REFUSED", {})
     for name in NAMES:
         monkeypatch.setattr(
             sealed_batch_source, name, getattr(sealed_batch_source, name)
@@ -141,10 +135,9 @@ def _install(tmp_path, families):
     return family_graders.install()
 
 
-def test_with_no_row_nothing_is_wrapped(clean):
+def test_with_no_row_nothing_is_wrapped(clean, tmp_path):
     before = [getattr(sealed_batch_source, name) for name in NAMES]
-    assert family_registry.load() == {}
-    assert family_graders.install() == ()
+    assert _install(tmp_path, {}) == ()
     assert [getattr(sealed_batch_source, name) for name in NAMES] == before
     assert family_graders._ORIGINAL == {}
 

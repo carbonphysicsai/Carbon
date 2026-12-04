@@ -46,6 +46,9 @@ class RetentionUnavailable(ValueError):
 #: grade's inference pair: a typed candidate failure, not scored, the slot kept
 #: (`exam_cap.COUNTED`), never FAILED_INFRA.
 CANDIDATE_WALL_LIMIT_REACHED = "WORKER_WALL_LIMIT_REACHED"
+#: D19 X1 (Lead, review-b audit): a wall stop in the relation-gate pass (`_relation_gate_raw`) is Carbon's, not the
+#: candidate's: the grade fails under this Carbon code, its slot is given back and its fee credited.
+RELATION_GATE_WALL_STOP = "relation_gate_wall_stop"
 #: The Ladder's graded statuses of the two counted wall outcomes (`grade_feedback`: reasons TIMED_OUT / STOPPED_EARLY).
 WALL_STOP_STATUS = CANDIDATE_WALL_LIMIT_REACHED
 EARLY_STOP_STATUS = "EARLY_WALL_STOP"
@@ -237,6 +240,22 @@ def _is_candidate_wall_hit(error) -> bool:
         and error.code is WorkerCode.DEADLINE
         and error.result.get("observation") == carrier.CANDIDATE_WALL_LIMIT
     )
+
+
+#: The suffix of a repeat-pair, subset-repeat or row-check run that stopped for a reason that is NOT the candidate's
+#: observed program failure (owner FIX-CARBON-SIDE-HARD-STOPS, door-code 20063: an outside kill, a lane drop, a daemon
+#: error). The code is then outside `_KEPT_UNAVAILABLE`, so the grade is Carbon's FAILED_INFRA: credited, auto-retried.
+INCOMPLETE_INFRA_SUFFIX = "_infra"
+
+
+def _incomplete(code, failure) -> RetentionUnavailable:
+    """The refusal for an incomplete measurement run ``code`` (inference_pair, subset_repeat, menu_rowcheck): the kept
+    MIXED code only when its cause chain holds the candidate's own observed program failure (`_candidate_outcome`: the
+    carrier names the miner only on observed evidence, never for an outside kill, `research_carrier
+    ._observed_miner_failure`), else ``code + INCOMPLETE_INFRA_SUFFIX``, Carbon's."""
+    if _candidate_outcome(getattr(failure, "cause", None)):
+        return RetentionUnavailable(code)
+    return RetentionUnavailable(code + INCOMPLETE_INFRA_SUFFIX)
 
 
 def _custody_limit(allowlist_bytes) -> int:
@@ -1178,6 +1197,14 @@ def _retain_graph_artifacts(
     }
 
 
+def _learning_reference(adapter):
+    """The version's registered learning-gain reference record (`grade_breakdown.REFERENCE_SCHEMA`: one per exam,
+    written by custody from the reference model's own grade at open), or None: none is registered yet, and the
+    breakdown then records learning gain UNAVAILABLE (learning_reference_unregistered), never a stand-in. The registry
+    field that pins it (registry-a, model-eval 10222) is read here once it exists."""
+    return
+
+
 def _keep_grade_breakdown(
     keep, directory, adapter, submission_id, snapshot, benchmark, measurement_sha256
 ):
@@ -1196,6 +1223,15 @@ def _keep_grade_breakdown(
             return
         model = benchmark["models"][0]
         legs = model["measurements"]
+        # learning gain (model-eval 10222): only a grade whose pool grade offered its part accuracies writes v2
+        parts = values.get("accuracy_parts")
+        gain = (
+            None
+            if parts is None
+            else grade_breakdown.learning_gain(
+                parts, _learning_reference(adapter), snapshot.manifest_digest
+            )
+        )
         document = grade_breakdown.breakdown(
             challenge_id=adapter.challenge_id,
             challenge_version=adapter.challenge_version,
@@ -1221,6 +1257,8 @@ def _keep_grade_breakdown(
                 if values.get("speed") is None
                 else {**values["speed"], "lane": _speed_lane()}
             ),
+            accuracy_parts=parts,
+            learning_gain_value=gain,
         )
         grade_breakdown.write(directory, document)
     # a breakdown never changes or stops a grade
@@ -1682,7 +1720,8 @@ def _inference_pair_raw(adapter, submission_id, result, artifacts, entry, regrad
 
     # Validator ruling (TEAM_BOARD 2026-11-01 22:10): a candidate wall hit in the pair is
     # retried once, under fresh identities; a second is the candidate's typed failure.
-    # Any other fault stays Carbon's (`inference_pair_incomplete`).
+    # Any other fault: the candidate's own observed program failure keeps `inference_pair_incomplete`, anything else is
+    # Carbon's `inference_pair_incomplete_infra` (`_incomplete`, owner FIX-CARBON-SIDE-HARD-STOPS).
     walls = 0
     while True:
         try:
@@ -1690,7 +1729,7 @@ def _inference_pair_raw(adapter, submission_id, result, artifacts, entry, regrad
             break
         except InferencePairFailure as failure:
             if not _is_candidate_wall_hit(failure.cause):
-                raise RetentionUnavailable("inference_pair_incomplete") from failure
+                raise _incomplete("inference_pair_incomplete", failure) from failure
             walls += 1
             if walls == 2:
                 stopped = CandidateWallLimitReached(CANDIDATE_WALL_LIMIT_REACHED)
@@ -1966,7 +2005,7 @@ def _subset_repeat_raw(adapter, submission_id, result, artifacts, entry, regrade
             break
         except InferencePairFailure as failure:
             if not _is_candidate_wall_hit(failure.cause):
-                raise RetentionUnavailable("subset_repeat_incomplete") from failure
+                raise _incomplete("subset_repeat_incomplete", failure) from failure
             walls += 1
             if walls == 2:
                 stopped = CandidateWallLimitReached(CANDIDATE_WALL_LIMIT_REACHED)
@@ -2201,19 +2240,21 @@ def _menu_rowcheck_raw(adapter, submission_id, result, artifacts, entry, regrade
     # in serve(), from its material's challenge key): every other version, and every grade outside a menu receiver,
     # is untouched (gate422: reading the kit first broke adapters with no construction kit). A menu grade with no
     # re-check refuses in the measure (menu_rowcheck_unavailable), fail closed.
-    if not crown_hold.ACTIVE:
+    # A version with no menu that registers its own row check (`pool_menu.RowCheckRule`) runs the same re-check.
+    if not (crown_hold.ACTIVE or crown_hold.ROW_CHECK):
         return None
-    menu_registered = crown_hold.menu_registered
     try:
         material = adapter.discovery._material
         kit = material["construction_kit"]
         served = (kit["id"], kit["version"])
     except (AttributeError, KeyError, TypeError) as exc:
         raise RetentionUnavailable("menu_rowcheck_unavailable") from exc
-    if not menu_registered(*served):
+    if not (
+        crown_hold.menu_registered(*served) or crown_hold.row_check_registered(*served)
+    ):
         return None
     try:
-        rule = pool_version.registered_menu(kit["id"], kit["version"])
+        rule = pool_version.registered_row_rule(kit["id"], kit["version"])
     except (pool_version.PoolConstantsNotRegistered, pool_exam.ExamRefused) as exc:
         raise RetentionUnavailable("menu_rowcheck_unavailable") from exc
     if rule is None:
@@ -2325,7 +2366,7 @@ def _menu_rowcheck_raw(adapter, submission_id, result, artifacts, entry, regrade
             break
         except InferencePairFailure as failure:
             if not _is_candidate_wall_hit(failure.cause):
-                raise RetentionUnavailable("menu_rowcheck_incomplete") from failure
+                raise _incomplete("menu_rowcheck_incomplete", failure) from failure
             walls += 1
             if walls == 2:
                 stopped = CandidateWallLimitReached(CANDIDATE_WALL_LIMIT_REACHED)
@@ -2347,6 +2388,293 @@ def _menu_rowcheck_raw(adapter, submission_id, result, artifacts, entry, regrade
     side = pool_menu.rowcheck_side_file(positions, rows)
     _write_side(path, side)
     return side
+
+
+#: The custody side file of one grade's SEPARATE relation-gate pass (owner RB20-L1L3-SEPARATE-GATE-PASS): the padded
+#: batch asked (gate rows and keyed decoys, review-c 15485), the fresh instance's answers in batch order, the plan's
+#: digest, the gate and decoy batch positions, the decoys' scored-design indices and the graded query's row count. The
+#: seed is never written (re-derived from the host key and the grade id). v1 files (no decoys) are refused.
+RELATION_GATE_PASS_SCHEMA = "carbon.exam.relation-gate-pass.v2"
+_RELATION_GATE_PASS_KEYS = frozenset(
+    {
+        "schema",
+        "rows",
+        "answers",
+        "plan_digest",
+        "gate_positions",
+        "decoy_positions",
+        "decoy_indices",
+        "graded_count",
+    }
+)
+
+
+def _relation_gate_side_file(rows, answers, asked):
+    return json.dumps(
+        {
+            "schema": RELATION_GATE_PASS_SCHEMA,
+            "rows": [[float(v) for v in row] for row in rows],
+            "answers": [[float(v) for v in row] for row in answers],
+            "plan_digest": asked.plan_digest,
+            "gate_positions": [int(p) for p in asked.gate_positions],
+            "decoy_positions": [int(p) for p in asked.decoy_positions],
+            "decoy_indices": [int(i) for i in asked.decoy_indices],
+            "graded_count": int(asked.graded_count),
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode()
+
+
+def _read_relation_gate_side_file(raw):
+    """The body of a kept gate-pass side file (`_RELATION_GATE_PASS_KEYS`), or `RetentionUnavailable` (Carbon's)."""
+    try:
+        body = json.loads(raw)
+        ok = (
+            type(body) is dict
+            and set(body) == _RELATION_GATE_PASS_KEYS
+            and body["schema"] == RELATION_GATE_PASS_SCHEMA
+            and type(body["plan_digest"]) is str
+            and type(body["rows"]) is list
+            and type(body["answers"]) is list
+            and len(body["rows"]) == len(body["answers"])
+            and all(type(row) is list for row in (*body["rows"], *body["answers"]))
+            and type(body["graded_count"]) is int
+            and all(
+                type(body[key]) is list and all(type(v) is int for v in body[key])
+                for key in ("gate_positions", "decoy_positions", "decoy_indices")
+            )
+        )
+    except (TypeError, ValueError):
+        ok = False
+    if not ok:
+        raise RetentionUnavailable("relation_gate_evidence_unreadable")
+    return body
+
+
+def _relation_gate_raw(adapter, submission_id, result, artifacts, entry, regrade=None):
+    """A version's SEPARATE multi-row law gate pass (owner RB20-L1L3-SEPARATE-GATE-PASS): the staged evidence
+    ``{"seed", "answers", "plan_digest", "decoys", "graded_count"}`` for `relation_gate_grade.staged`, or None for every
+    version that registers no GateSet (nothing is run or staged for it). The plan's rows are padded with keyed decoys
+    (scored designs) to exactly the graded query's row count, every row at a keyed batch position (review-c 15485).
+
+    The graded query is untouched. The plan is made from the per-grade custody seed (host key, grade id = the pack's
+    manifest digest and the submission id) and the scored designs the measure grades on, read from the same accuracy
+    definition the producer measures with (the public role plus the carried bank's pool material,
+    `pool_version.relation_scored_rows_of`). ONE fresh instance of the retained model answers the padded batch
+    (`infer_frozen_once`, as the menu re-check: same carrier, checks, budget and wall caps, a new identity); A is the
+    graded answers of the scored designs (`relation_gate_grade.grade`), and each decoy answer must equal its graded
+    answer. The rows, answers, plan digest and layout are kept write-once beside the dual measurement (custody only).
+    Any fault of Carbon's is `RetentionUnavailable` (FAILED_INFRA, the slot given back); a candidate wall hit is retried
+    once and a second is the candidate's typed failure, exactly as the re-check.
+    """
+    import numpy as np
+
+    from carbon.development_session.construction_recipe import ConstructionRecipe
+    from carbon.development_session.paired_inference import (
+        InferencePairFailure,
+        infer_frozen_once,
+    )
+    from carbon.scoring import (
+        pool_exam,
+        pool_version,
+        relation_gate_grade,
+        sealed_batch_source,
+    )
+
+    # Nothing of the adapter is read unless some version registers a GateSet, and nothing runs unless the served kit
+    # is one (a gated version with nothing staged refuses in the measure: relation_gate_evidence_unavailable).
+    if not relation_gate_grade.REGISTERED:
+        return None
+    try:
+        material = adapter.discovery._material
+        kit = material["construction_kit"]
+        served = (kit["id"], kit["version"])
+    except (AttributeError, KeyError, TypeError):
+        return None
+    if served not in relation_gate_grade.REGISTERED:
+        return None
+    snapshot = adapter.discovery.evaluation_pack_snapshot
+    try:
+        sealed = sealed_batch_source.resolve(
+            challenge=adapter.challenge_id,
+            version=adapter.challenge_version,
+            selected_pack=snapshot,
+            private_root=adapter.discovery.evaluation_pack_private_root,
+            development_adapter=None,
+            copy_hotkey=getattr(adapter, "copy_hotkey", None),
+        )
+    except (sealed_batch_source.SealedBankRefused, ValueError, KeyError) as exc:
+        raise RetentionUnavailable("relation_gate_bank_unavailable") from exc
+    if sealed is None or not getattr(sealed[1], "POOL_GRADED", False):
+        raise RetentionUnavailable("relation_gate_pack_is_not_pool_graded")
+    pool = sealed[0].get("pool") if type(sealed[0]) is dict else None
+    if type(pool) is not dict:
+        raise RetentionUnavailable("relation_gate_bank_unavailable")
+    try:
+        # the producer's own read of the role (`physical_dual_pack`), its pool material from the carried bank
+        accuracy = snapshot.read_json_role(
+            adapter.discovery.evaluation_pack_public_root,
+            "public",
+            "accuracy_definition",
+            max_bytes=1024 * 1024,
+        )
+    except ValueError as exc:
+        raise RetentionUnavailable("relation_gate_definition_unreadable") from exc
+    if type(accuracy) is not dict:
+        raise RetentionUnavailable("relation_gate_definition_unreadable")
+    definition = {**accuracy, pool_version.POOL_KEY: pool}
+    try:
+        scored, input_dtype, names = pool_version.relation_scored_rows_of(
+            kit["id"], kit["version"], definition
+        )
+    except pool_exam.ExamRefused as exc:
+        raise RetentionUnavailable(exc.code) from exc
+    grade_id = snapshot.manifest_digest + "-" + submission_id
+    # the gate batch is padded with keyed decoys to exactly the graded query's row count (review-c 15485)
+    inputs, output_shape = _graded_query(material, artifacts)
+    try:
+        asked = relation_gate_grade.separate_for(
+            kit["id"], kit["version"], pool, grade_id, scored, len(inputs), input_dtype
+        )
+    except relation_gate_grade.RelationGateRefused as exc:
+        raise RetentionUnavailable(exc.code) from exc
+    if asked is None:
+        return None
+    # the gate rows are model input rows in the delivered query's own column order and dtype
+    if (
+        list(names) != list(pool.get("input_names") or ())
+        or asked.rows.ndim != 2
+        or asked.rows.shape[1] != inputs.shape[1]
+        or inputs.dtype != np.dtype(input_dtype)
+    ):
+        raise RetentionUnavailable("relation_gate_query_contract_changed")
+
+    def evidence(answers):
+        try:
+            return relation_gate_grade.evidence_of(asked, answers)
+        except relation_gate_grade.RelationGateRefused as exc:
+            raise RetentionUnavailable(exc.code) from exc
+
+    # One write-once file per pack: a retry or regrade of this grade re-makes the same plan and re-uses its answers; a
+    # cached file of another plan is Carbon's fault, never re-used.
+    tag = hashlib.sha256(snapshot.manifest_digest.encode()).hexdigest()[:16]
+    path = _private_evaluation_directory(result, submission_id) / (
+        f"relation-gates-{tag}.json"
+    )
+    if _side_exists(path):
+        cached = _read_relation_gate_side_file(
+            _side_bytes(path, _pair_read_limit(adapter, artifacts))
+        )
+        try:
+            kept = np.asarray(cached["rows"], dtype=float).reshape(
+                -1, asked.rows.shape[1]
+            )
+        except (TypeError, ValueError) as exc:
+            raise RetentionUnavailable("relation_gate_evidence_unreadable") from exc
+        layout = all(
+            cached[key] == [int(v) for v in getattr(asked, key)]
+            for key in ("gate_positions", "decoy_positions", "decoy_indices")
+        )
+        if (
+            cached["plan_digest"] != asked.plan_digest
+            or cached["graded_count"] != asked.graded_count
+            or not layout
+            or not np.array_equal(kept, asked.rows.astype(float))
+        ):
+            raise RetentionUnavailable("relation_gate_cache_not_this_plan")
+        return evidence(cached["answers"])
+    if not len(asked.rows):
+        _write_side(path, _relation_gate_side_file([], [], asked))
+        return evidence([])
+    recipe = (
+        ConstructionRecipe.from_dict(_served_recipe(adapter, submission_id))
+        if regrade is None
+        else regrade.recipe
+    )
+    subset = np.ascontiguousarray(asked.rows)
+    owner = adapter.owner(submission_id) if regrade is None else regrade.owner
+    provider = adapter._provider(owner)
+    limits = material["construction_limits_document"]
+    policy = limits["reconstruction_resource_policy"]
+    interface = material["interface_document"]
+    procedure = accuracy.get("paired_repeat_procedure", "batched_measured")
+    image = _inference_image_of(provider, regrade, submission_id)
+
+    # a NEW identity form (one operation, never an earlier pass's): each batch's run and its one wall retry. The pass is
+    # `asked.batches` batches of exactly the graded query's row count, each asked of its own fresh instance (B12, Lead
+    # 19082); one batch keeps the identities it always had.
+    root = "relation-gate-once-" + snapshot.manifest_digest + "-" + submission_id
+
+    def batch_base(index):
+        return root if asked.batches == 1 else f"{root}-b{index}"
+
+    def attempt(base, rows, rows_shape, suffix):
+        return infer_frozen_once(
+            provider.ledger,
+            owner=owner,
+            identity=base + suffix,
+            inference_image=image,
+            recipe=recipe,
+            challenge_binding={
+                "challenge_id": kit["id"],
+                "challenge_version": kit["version"],
+                "train_digest": kit["train_digest"],
+                "interface_digest": kit["interface_digest"],
+                "construction_limits_digest": kit["construction_limits_digest"],
+            },
+            limits_document=limits,
+            state_bytes=artifacts["state.npz"],
+            expected_state_digest=entry["state_digest"],
+            inputs=rows,
+            expected_output_shape=rows_shape,
+            expected_output_dtype=output_dtype(interface),
+            allowlist_bytes=material["allowlist_bytes"],
+            seconds=policy["inference_wall_seconds_max"],
+            total_seconds=policy["total_reconstruction_wall_seconds_max"],
+            accelerator=getattr(provider, "inference_accelerator", None),
+            procedure=procedure,
+        )
+
+    answers = []
+    for index in range(asked.batches):
+        rows = np.ascontiguousarray(asked.batch(index))
+        rows_shape = (len(rows), *tuple(output_shape)[1:])
+        base = batch_base(index)
+        walls = 0
+        while True:
+            try:
+                once = attempt(
+                    base, rows, rows_shape, "" if walls == 0 else "-wall-retry"
+                )
+                break
+            except InferencePairFailure as failure:
+                if not _is_candidate_wall_hit(failure.cause):
+                    raise RetentionUnavailable("relation_gate_incomplete") from failure
+                walls += 1
+                if walls == 2:
+                    # D19 X1 (Lead, review-b audit, model-eval 19224): the separate pass is Carbon's own extra
+                    # inference (about 12 batches on RB), so a wall stop in it is Carbon's: never the candidate's, the
+                    # grade FAILED under this Carbon code, its slot given back and its fee credited
+                    raise RetentionUnavailable(RELATION_GATE_WALL_STOP) from failure
+        try:
+            flat = _menu_rowcheck_outputs(
+                once.evidence,
+                entry,
+                rows,
+                rows_shape,
+                output_dtype(interface),
+                procedure,
+                (base, base + "-wall-retry"),
+            )
+        except RetentionUnavailable as exc:
+            raise RetentionUnavailable("relation_gate_evidence_unreadable") from exc
+        width = len(flat) // len(rows)
+        if not width or width * len(rows) != len(flat):
+            raise RetentionUnavailable("relation_gate_evidence_unreadable")
+        answers.extend(flat[i * width : (i + 1) * width] for i in range(len(rows)))
+    _write_side(path, _relation_gate_side_file(subset, answers, asked))
+    return evidence(answers)
 
 
 def _single_call_raw(
@@ -2745,8 +3073,8 @@ def _propagated_carbon_failures():
 #: the retention catch-all meets them; every other reason there is Carbon's (`_carbon_failure`). V2-L2-RETENTION-20261120:
 #: (a) the candidate's own: a timed query that scores differently from its graded run; (b) the miner's quota (with its
 #: plain message, `_limit_message`); (c) MIXED codes that also wrap the miner's own program failure (OOM, exit, refused
-#: output), until a follow-up splits them with `_candidate_outcome`; (d) bytes a bundle's Python can write in the same
-#: container (the single-call receipt, the producer's authentication of retained receipts), until a read shows they are
+#: output); the three incomplete-run codes are now kept ONLY for that cause (`_incomplete`); (d) bytes a bundle's
+#: Python can write in the same container (the single-call receipt, the producer's authentication of retained receipts), until a read shows they are
 #: out of the miner's reach; plus the early wall stop, the candidate's typed outcome.
 _KEPT_UNAVAILABLE = frozenset(
     {
@@ -2984,7 +3312,11 @@ def _retain_selected_pack_evaluation(
         menu_rowcheck = _menu_rowcheck_raw(
             adapter, submission_id, result, artifacts, registered["entry"], regrade
         )
-        from carbon.scoring import pool_menu
+        # A version registering multi-row law gates: its separate gate pass (None, and nothing run, for every other)
+        relation_gates = _relation_gate_raw(
+            adapter, submission_id, result, artifacts, registered["entry"], regrade
+        )
+        from carbon.scoring import pool_menu, relation_gate_grade
 
         # (a menu-D version's re-check is staged for the measure, never passed through a producer file: None stages
         # nothing for every other version)
@@ -3002,6 +3334,7 @@ def _retain_selected_pack_evaluation(
         # and nothing is remeasured
         with (
             pool_menu.staged_rowcheck(menu_rowcheck),
+            relation_gate_grade.staged(relation_gates),
             pool_exam.staged_capture() as captured,
             grade_breakdown.staged() as keep,
         ):
@@ -3123,7 +3456,11 @@ def _retain_selected_pack_evaluation(
             captured, snapshot.manifest_digest, pin["dual_measurement_sha256"]
         )
         if uncounted and regrade.promotion is not None:
-            regraded = _record_regraded_evidence(regrade, bind_inputs, source_pin)
+            # The regrade record re-binds the same evidence (`retain_private`), so it reads under the bank's bound too:
+            # outside it, Motor 1.9's worker evidence (about 1000 x 246 as base64) passed the default 4 MiB and every
+            # real 1.9 regrade refused regrade_record_benchmark_reduction_refused (custody-ops, 3 Dec 2026).
+            with _sized_pair_ceiling(adapter, artifacts):
+                regraded = _record_regraded_evidence(regrade, bind_inputs, source_pin)
             _file_confirmation(
                 regrade.promotion,
                 regrade.file_as or regrade.origin_task_id,
@@ -3152,20 +3489,23 @@ def _retain_selected_pack_evaluation(
                     error=type(failure).__name__,
                 )
             # R3 (owner TRUST-AMPLIFIER): a trust version's T over the admitted cells, custody only (None and nothing
-            # read for every version `pool_trust.POOL_TRUST` does not name)
+            # read for every version that registers no trust, `pool_trust.registered`)
             _write_trust_record(
                 adapter, submission_id, snapshot, directory, artifacts, captured
             )
         elif (regrade is not None and regrade.exam_se) or _pool_graded(adapter):
-            accuracy_record = _write_exam_se(
-                adapter,
-                snapshot,
-                directory,
-                registered,
-                source,
-                originals,
-                scoring,
-            )
+            # The SE bootstrap re-validates the retained originals (`physical_dual_pack._inputs`), so it reads under the
+            # bank's bound too: outside it a pool grade's SE and accuracy sidecars went UNAVAILABLE on the 4 MiB default.
+            with _sized_pair_ceiling(adapter, artifacts):
+                accuracy_record = _write_exam_se(
+                    adapter,
+                    snapshot,
+                    directory,
+                    registered,
+                    source,
+                    originals,
+                    scoring,
+                )
         koth = None
         if pool_store is not None and not uncounted:
             # The pool filing re-binds the same evidence (`PoolStore.record_private_evaluation` -> the binding), so it
@@ -3434,6 +3774,19 @@ def _write_captured_exam_se(
         verdicts = _gate_verdict_sidecar(exam_key, captured.get("gate_verdicts"))
         if verdicts is not None:
             sidecars.append((exam_rotation.GATE_VERDICTS_SIDECAR, verdicts))
+        relation = captured.get("relation_gates")
+        if relation is not None:
+            # custody only (B12): counts, ids and digests of the relation-gate grade, never a row or an answer
+            sidecars.append(
+                (
+                    exam_rotation.RELATION_SIDECAR,
+                    {
+                        "schema": exam_rotation.RELATION_SIDECAR_SCHEMA,
+                        "exam_key": exam_key,
+                        "record": relation,
+                    },
+                )
+            )
         for name, body in sidecars:
             try:
                 write_once(directory / name, _json(body))
@@ -3656,7 +4009,7 @@ def _write_trust_record(
         from carbon.scoring import pool_trust
 
         key = (adapter.challenge_id, adapter.challenge_version)
-        if key not in pool_trust.POOL_TRUST:
+        if pool_trust.registered(*key) is None:
             return
         content, accuracy = captured.get("case_errors"), captured.get("accuracy")
         if content is None or accuracy is None:
@@ -3785,7 +4138,8 @@ def _file_confirmation(target, submission_id, filed, record):
     """CROWN-CONFIRMATION-SET: file one grade's confirmation record (`crown_official.confirmation_record`) under the
     evaluation key its evaluation was just filed with (``filed``), in ``target``'s store (a BankPromotion or a PoolStore).
     None files nothing. Never raises: a record that cannot be filed leaves the crown it would decide waiting
-    (`crown_official.CROWN_CONFIRMATION_UNAVAILABLE`, Carbon's), and is one journal line."""
+    (`crown_official.CROWN_CONFIRMATION_UNAVAILABLE`, Carbon's), and is one journal line.
+    """
     if record is None:
         return
     try:
@@ -4355,14 +4709,13 @@ def _floor_exam(adapter):
     from carbon.scoring import pool_version
 
     try:
-        if not crown_hold.menu_registered(
-            adapter.challenge_id, adapter.challenge_version
+        key = (adapter.challenge_id, adapter.challenge_version)
+        if not (
+            crown_hold.menu_registered(*key) or crown_hold.row_check_registered(*key)
         ):
             return None
         digest = adapter.discovery.evaluation_pack_digest
-        rule = pool_version.registered_menu(
-            adapter.challenge_id, adapter.challenge_version
-        )
+        rule = pool_version.registered_row_rule(*key)
         epoch = None if rule is None else rule.epoch
     except Exception:  # noqa: BLE001 - no registered floor, never a broken grade
         return None
@@ -4937,7 +5290,42 @@ def _pack_is_sealed_bank(adapter) -> bool:
         raise RetentionUnavailable(refused.code) from refused
 
 
-def _grade_selected_pack(
+def _pool_only_version(adapter):
+    """Whether the served version is registered ``pool_only`` (`pool_version`); False for any version without such an
+    entry (every live door's version)."""
+    from carbon.scoring import pool_exam, pool_version
+
+    try:
+        return (
+            pool_version.registered_policies(
+                getattr(adapter, "challenge_id", None),
+                getattr(adapter, "challenge_version", None),
+            ).pool_only
+            is True
+        )
+    except (pool_version.PoolConstantsNotRegistered, pool_exam.ExamRefused):
+        return False
+
+
+def _grade_selected_pack(adapter, submission_id, bound, artifacts, evidence, **kwargs):
+    """`_grade_selected_pack_of`, with a self-trust candidate's repeat-pair receipts read under its graded trust count
+    (`trust_pair_receipt`; walk 1, 28 Nov 2026) and, for a pool-only version, a failed gate as its verdict
+    (`dual_score.gate_verdict_first`; model-eval ruling, 28 Nov 2026). Any other grade runs exactly as before.
+    """
+    from carbon.scoring import dual_score, trust_pair_receipt
+
+    with (
+        trust_pair_receipt.accepting(
+            trust_pair_receipt.graded_trust_outputs(artifacts)
+        ),
+        dual_score.gate_verdict_first(_pool_only_version(adapter)),
+    ):
+        return _grade_selected_pack_of(
+            adapter, submission_id, bound, artifacts, evidence, **kwargs
+        )
+
+
+def _grade_selected_pack_of(
     adapter,
     submission_id,
     bound,
@@ -7282,39 +7670,49 @@ def _regrade_retained_entry(
         "inference_operation": operation,
         "inference_image_id": inference_image.image_id,
     }
-    regraded = _retain_selected_pack_evaluation(
-        adapter,
-        regrade_id,
-        bound,
-        artifacts,
-        evidence,
-        _Regrade(
-            owner,
-            recipe,
-            origin,
-            entry_id,
-            promotion,
-            exam_se,
-            counted,
-            (
-                _repeat_of(
-                    adapter,
-                    origin,
-                    entry_id,
-                    pool_store=pool_store,
-                    artifact_directory=artifact_directory,
-                    entry_directory=entry_directory,
-                    runner=runner,
-                )
-                if counted and pool_store is not None
-                else None
-            ),
-            inference_image,
-            file_as,
-            graded_inference if type(graded_inference) is str else None,
+    from carbon.scoring import dual_score, trust_pair_receipt
+
+    # a self-trust candidate's repeat-pair receipts are read under its graded trust count (walk 1, 28 Nov 2026); a
+    # pool-only version's failed gate is its verdict (model-eval ruling, 28 Nov 2026)
+    with (
+        trust_pair_receipt.accepting(
+            trust_pair_receipt.graded_trust_outputs(artifacts)
         ),
-        **({"pool_store": pool_store} if counted else {}),
-    )
+        dual_score.gate_verdict_first(_pool_only_version(adapter)),
+    ):
+        regraded = _retain_selected_pack_evaluation(
+            adapter,
+            regrade_id,
+            bound,
+            artifacts,
+            evidence,
+            _Regrade(
+                owner,
+                recipe,
+                origin,
+                entry_id,
+                promotion,
+                exam_se,
+                counted,
+                (
+                    _repeat_of(
+                        adapter,
+                        origin,
+                        entry_id,
+                        pool_store=pool_store,
+                        artifact_directory=artifact_directory,
+                        entry_directory=entry_directory,
+                        runner=runner,
+                    )
+                    if counted and pool_store is not None
+                    else None
+                ),
+                inference_image,
+                file_as,
+                graded_inference if type(graded_inference) is str else None,
+            ),
+            **({"pool_store": pool_store} if counted else {}),
+        )
     return {**regraded, "regrade_of": entry_id, "regrade_task_id": regrade_id}
 
 

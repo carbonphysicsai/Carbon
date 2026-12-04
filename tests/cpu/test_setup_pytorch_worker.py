@@ -52,6 +52,8 @@ POOL_TORCH = {
     ("f08-ribbed-bracket", "1.7"),
     ("f02", "2.5"),
     ("electric-motor-magnetics", "1.8"),
+    # offered only on an explicitly testnet door, where its stand-in pool row registers it
+    ("electric-motor-magnetics", "1.9"),
 }
 
 

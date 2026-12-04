@@ -411,7 +411,16 @@ class _Clock:
         self.t += s
 
 
-def _fresh(monkeypatch, tmp_path, *, built=None, raises=None, grades=(), wait_s=600):
+def _fresh(
+    monkeypatch,
+    tmp_path,
+    *,
+    built=None,
+    raises=None,
+    grades=(),
+    wait_s=600,
+    facts=None,
+):
     from carbon.development_session import direct_submission as ds
 
     clock = _Clock()
@@ -444,7 +453,8 @@ def _fresh(monkeypatch, tmp_path, *, built=None, raises=None, grades=(), wait_s=
         receiver="r",
         context=None,
         root=tmp_path / "ledger",
-        read=None,
+        # the probe reads the door's intake facts before it submits (a paid door is refused there)
+        read=lambda door: {} if facts is None else facts,
         send=None,
         wait_s=wait_s,
         poll_s=30,
@@ -545,6 +555,21 @@ def test_fresh_refusals_are_closed(monkeypatch, tmp_path):
     ):
         row, _ = _fresh(monkeypatch, tmp_path, raises=raised)
         assert {k: row.get(k) for k in want} == want
+
+
+def test_fresh_refuses_a_paid_door_before_it_submits(monkeypatch, tmp_path):
+    # PR 1437: the probe never pays a fee; a door whose facts carry one is refused before any submit
+    row, calls = _fresh(
+        monkeypatch,
+        tmp_path,
+        raises=AssertionError("submitted to a paid door"),
+        facts={"fee": {"amount_rao": 1}},
+    )
+    assert {k: row.get(k) for k in ("outcome", "code")} == {
+        "outcome": "refused",
+        "code": "door_probe_refuses_paid_door",
+    }
+    assert calls["go"] == 1
 
 
 def test_fresh_passes_only_when_every_client_is_graded_on_its_own_task():

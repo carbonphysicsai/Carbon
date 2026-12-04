@@ -12,7 +12,7 @@ This guide gets you from a clean machine to your first graded model.
 
 > **You need a machine with 32 GB of memory.** With less, the installer stops at step 1 and says so ("This machine has X GiB of memory. Carbon needs 32 GB to install and practise; with less, the install fails partway. Use a machine with 32 GB or more."). An expert can go on anyway with `--allow-low-memory`; the install may fail partway.
 
-> **Motor is on mainnet; the other Challenges are still on the test network.** Motor runs on mainnet (subnet 116); Cooling, Ribbed Bracket and Burst Thermal run on Carbon's test network (subnet 567) until they launch. Nothing on the test network is paid. Mainnet: see *Moving to mainnet*.
+> **The three launch exams are on mainnet.** Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9 run on mainnet (subnet 116), opening Fri 4 Dec as each is turned on. Older versions and the test network (subnet 567) are not paid. Mainnet: see *Moving to mainnet*.
 
 > **Mainnet starts clean.** Nothing from testnet carries over to mainnet: not registrations, scores, submissions, frontier standing or any other record. Plan to register and submit again.
 
@@ -22,7 +22,7 @@ This guide gets you from a clean machine to your first graded model.
 
 - **A Linux machine** (x86-64; see [Supported setup](#supported-setup): 32 GB of RAM and 4 CPUs), or Windows with WSL2. It needs Docker ([install Docker Engine](https://docs.docker.com/engine/install/), start it, add yourself to the `docker` group and **log out of every session for this user and in again** so the group applies; on a server, a login alone is not enough if your user's service manager is already running: run `sudo systemctl restart user@$(id -u).service` (it may print a failed-job line and still restart) or reboot, then run the installer again) and free disk for Carbon's images; the installer checks the space first and says how much it needs. A GPU is optional; to practise on this machine's GPU, install the [NVIDIA driver](https://www.nvidia.com/en-us/drivers/) and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), then install with `--gpu`.
 - **To practise: nothing to register.** You can run your agent and practise on any Challenge without a wallet, a registration or a signer (see **Just want to practise?** in step 4).
-- **To freeze and submit: a Bittensor wallet with a hotkey registered on the subnet of the Challenge you submit to** (Motor: subnet 116 on mainnet; the Challenges still on the test network: subnet 567). Carbon never asks for your keys or seed phrase. Your hotkey stays in your own wallet.
+- **To freeze and submit: a Bittensor wallet with a hotkey registered on the subnet of the Challenge you submit to** (subnet 116 on mainnet for Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9). Carbon never asks for your keys or seed phrase. Your hotkey stays in your own wallet.
 - **A model key from a provider**, if you want Carbon's agent (Graphite) or Hermes to do the research. Setup lists the providers each agent can use. Save the key in a file only you can read; Carbon reads it from that file. Skip this if you bring your own agent, e.g. Claude Code, which uses its own model.
 
 ---
@@ -39,7 +39,7 @@ Carbon's launch supports **one** setup, and a run on it is guaranteed:
 | CPUs | at least 4 |
 | Disk | about 150 GiB free |
 | GPU | optional; any NVIDIA GPU with driver **580.65.06 or newer** |
-| Validator GPU | Carbon's validator grades on an **RTX 4090**. Speed gates are measured on it; your own GPU does not change the grade |
+| Validator GPU | Carbon rebuilds models for Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9 on an **NVIDIA RTX A6000**. Your own GPU does not change the grade |
 
 **Minimum NVIDIA driver.** Carbon's GPU builds (the PyTorch and JAX runtimes) are built on CUDA 13.0, and NVIDIA's table of the driver each toolkit needs gives CUDA 13.0 on Linux x86-64 as 580.65.06 or newer (later CUDA 13.x runs on any 580 driver). Source: [NVIDIA CUDA Toolkit 13.0 release notes](https://docs.nvidia.com/cuda/archive/13.0.0/cuda-toolkit-release-notes/index.html). An older driver is not blocked; a GPU practice that cannot start on it says "driver too old" and practises on CPU.
 
@@ -104,11 +104,11 @@ Carbon has a small helper that makes a wallet on your own machine. It is its own
    5. Done. The page shows your **hotkey address** (public, safe to share) and your **coldkey address** (public), and the folder to back up.
 3. **Where the passwords go.** Only into the helper's own page, in your own browser. They are never typed into the Control Center, never put in a file, an environment variable or a link, and never logged. Your hotkey has no recovery phrase of its own, so **back up the whole wallet folder** it names. The folder stays locked by your mining password.
 4. **Close the helper's window.** Then copy your **hotkey address** into the Control Center's Setup. Carbon carries nothing across for you.
-5. **Fund the coldkey, then register your hotkey on subnet 567 in your own wallet tool.** Joining is paid in TAO from the coldkey; on the test network it is free test TAO (see **Join Carbon mining** in Setup, below). With `btcli` at the pinned version above:
+5. **Fund the coldkey, then register your hotkey on subnet 116 (mainnet) in your own wallet tool.** Joining is paid in TAO from the coldkey (on the test network, subnet 567, it is free test TAO; see **Join Carbon mining** in Setup, below). With `btcli` at the pinned version above:
 
    <!-- human-step: registration signing -->
    ```bash
-   btcli subnets register --netuid 567 --wallet-name <your wallet> --hotkey <your hotkey> --network test
+   btcli subnets register --netuid 116 --wallet-name <your wallet> --hotkey <your hotkey> --network finney
    ```
 
    `btcli` asks for your money password in its own prompt. Carbon neither charges nor receives this payment.
@@ -122,10 +122,10 @@ Your signer signs your submissions with your hotkey. Keys stay in your wallet. I
 
 <!-- human-step: signer start -->
 ```bash
-~/carbon/.venv/bin/carbon-miner-signer --wallet <your wallet> --hotkey <your hotkey>
+~/carbon/.venv/bin/carbon-miner-signer --wallet <your wallet> --hotkey <your hotkey> --enable-fee-burns finney
 ```
 
-Leave it running.
+Leave it running. On the test network (subnet 567), pass `--enable-fee-burns testnet` instead of `finney`. When a Challenge version requires an official submission burn, each paid submission burns 0.025 TAO. The signer enforces a per-submission cap (`--max-single-fee-tao`, default `0.025` TAO, which is also the most it can be set to) and asks you to confirm each burn in its terminal unless you set a rolling 24-hour budget (`--max-daily-fee-tao <TAO>`) for unattended agent runs. Your own withdrawal of a submission, and a duplicate submission, use up its fee. When a submission fails on Carbon's side, you get a retry credit for it, never also a free re-run. Local burn state and unspent burn receipts are stored in `~/.carbon/fee-burns` (`python -m carbon.chain.fee_poster status` inspects them, and `python -m carbon.chain.fee_poster clear` resets an expired record after you verify on-chain).
 
 ## 3. Open the Control Center
 
@@ -159,7 +159,7 @@ The other steps you checked are kept. Your practice campaigns stay on the page a
 
 1. **Start your signer.** Your signer holds your mining key on this machine; Carbon never sees your key.
 2. **Join Carbon mining.** It confirms your hotkey's registration from the chain. You sign any registration in your own wallet.
-   - **Fund your wallet first.** Joining is paid in TAO from your money key (the coldkey), so put a little TAO there before you join. **On the test network (the one Carbon launches on) it is test TAO: free, with no money value and no price, from the test network's faucet or from the Carbon team, never bought, and no dollar amount is shown.** Paste your money-key address (public) into the **Get some test TAO** box (**Put some TAO in your wallet** on a real-money network): it shows the address to copy and as a QR code, and **Check my balance** reads your balance and the current joining cost from the chain, in TAO, with the block it was read at. It says **Ready to join** when your balance covers the cost, before transaction fees; your wallet shows the exact cost again when you sign, and that figure is the one that counts. The page only reads: it never moves your funds, and it never asks for a key, password or phrase. **How do I get test TAO?** says where to ask for it. On a real-money network **How do I buy TAO?** lists the steps instead, with Coinbase and Kraken as plain links (examples only; Carbon has no link or share in either).
+   - **Fund your wallet first.** Joining is paid in TAO from your money key (the coldkey), so put a little TAO there before you join. **On mainnet (subnet 116) joining costs real TAO. On the test network (subnet 567) it is test TAO: free, with no money value and no price, from the test network's faucet or from the Carbon team, never bought, and no dollar amount is shown.** Paste your money-key address (public) into the **Get some test TAO** box (**Put some TAO in your wallet** on a real-money network): it shows the address to copy and as a QR code, and **Check my balance** reads your balance and the current joining cost from the chain, in TAO, with the block it was read at. It says **Ready to join** when your balance covers the cost, before transaction fees; your wallet shows the exact cost again when you sign, and that figure is the one that counts. The page only reads: it never moves your funds, and it never asks for a key, password or phrase. **How do I get test TAO?** says where to ask for it. On a real-money network **How do I buy TAO?** lists the steps instead, with Coinbase and Kraken as plain links (examples only; Carbon has no link or share in either).
 3. **Who researches.** Choose one of three:
    - **Graphite**, Carbon's research agent, running on your model key.
    - **Your own agent**, e.g. Claude Code or Codex, connected over MCP (see below). **No agent and no model key?** Choose this too, finish Setup, and pick **Manual** when you launch: you run each practice from the page and no model is called.
@@ -195,28 +195,29 @@ With Graphite you set your limits up front: how many model calls, how many dolla
 
 ## 6. Practise, freeze, submit
 
-**What the practice number is.** The number a practice shows (it may be labelled `score` in a result file) is a **practice total from 0 to 1, higher is better**: `0.5 * A + 0.5 * D`, the same formula as the exam (see *What the exam tests*), computed on public practice cases. On Motor 1.8 the exam's score is accuracy alone, so there the practice total is not the exam's score. Beside it you see the error details: for each output, its error divided by its spread in the public TRAIN data, where 0 means the model matches the reference exactly and 1 means an error as large as that spread. A first example recipe can score low or show an error above 1; improve it. A practice total is never an exam score or grade: the exam is graded on hidden cases and shows nothing of them.
+**What the practice number is.** The number a practice shows (it may be labelled `score` in a result file) is a **practice total from 0 to 1, higher is better**: `0.5 * A + 0.5 * D`, the same formula as the exam (see *What the exam tests*), computed on public practice cases. On Motor 1.8 the exam's score is accuracy alone, so there the practice total is not the exam's score. On a version whose score is accuracy alone in separate parts, practice shows the accuracy and the checks, with no design value and no total. Beside it you see the error details: for each output, its error divided by its spread in the public TRAIN data, where 0 means the model matches the reference exactly and 1 means an error as large as that spread. A first example recipe can score low or show an error above 1; improve it. A practice total is never an exam score or grade: the exam is graded on hidden cases and shows nothing of them.
 
 - **Practise.** Pick a tested model type under **Backbone** and, if you like, **Training steps** and **Learning rate** (leave them empty for its tested default); the whole recipe is under **Advanced: the recipe as JSON** if you want to edit it by hand. Each practice trains a model from your recipe and scores it on public practice cases: one graded total from 0 to 1, higher is better, with its error details beside it. A practice that breaks a physics rule is marked **not eligible**, however good its error. Practice applies the exam's published score-part minimums and names a part below its minimum; until a version's minimums are set it says "minimums not yet set". A practice result is never an exam grade. Practice costs no exam and has no limit on how often you run it. It runs on your own compute, and if an AI agent researches for you, its model calls are billed to your model key.
 - **Your own model.** A tested backbone is a ready-made starting point and a baseline: run it first, then compare it with a graph recipe of your own (see *Build a neural operator*) on the same practice, one change at a time. The exam grades every model the same way, whatever it is built from; a practice number tells you which of your own recipes to freeze, never how the exam will grade.
 - **Freeze.** When you have a good, eligible practice, freeze it. That fixes the exact recipe you'll send.
 - **Submit.** The validator rebuilds your model from the recipe, then grades it on a hidden exam.
-- **Rebuild resources.** On the newer versions (Motor 1.3 to 1.5, Motor 1.8, Cooling 1.2 to 1.4, Cooling 1.6, Ribbed Bracket 1.4 to 1.5, Ribbed Bracket 1.7, Burst Thermal 2.3 to 2.5), your model is built and run with 4 CPUs, 16 GiB of memory, 4 GiB of scratch space and up to 2 GiB of output; earlier versions keep 2 CPUs and 4 GiB of memory. There is no limit on model size: only these resources and the time limit bind.
-- **Build time limit.** On Motor 1.4 and 1.5, Motor 1.8, Cooling 1.4 and 1.6, Ribbed Bracket 1.5 and 1.7, and Burst Thermal 2.4 and 2.5, your model's build and its inference may each take up to 648 seconds (a little under 11 minutes); earlier versions keep 10 minutes each. The whole rebuild has 947 seconds (about 15 and a half minutes) in total, except on Motor 1.8, where it has 1,590 seconds (26 and a half minutes): its exam bank is larger, and the build and the inference are still limited to 648 seconds each.
+- Uploads run at about 4 KiB per second: a 1 MiB graph document takes about 4 minutes, so keep documents small or stage early.
+- **Rebuild resources.** On the newer versions (Motor 1.3 to 1.5, Motor 1.8, Motor 1.9, Cooling 1.2 to 1.4, Cooling 1.6, Ribbed Bracket 1.4 to 1.5, Ribbed Bracket 1.7, Ribbed Bracket 2.0, AI chip cooling 1.0, Burst Thermal 2.3 to 2.5), your model is built and run with 4 CPUs, 16 GiB of memory, 4 GiB of scratch space and up to 2 GiB of output; earlier versions keep 2 CPUs and 4 GiB of memory. There is no limit on model size: only these resources and the time limit bind.
+- **Build time limit.** On Motor 1.4 and 1.5, Motor 1.8, Motor 1.9, Cooling 1.4 and 1.6, Ribbed Bracket 1.5 and 1.7, Ribbed Bracket 2.0, AI chip cooling 1.0, and Burst Thermal 2.4 and 2.5, your model's build and its inference may each take up to 648 seconds (a little under 11 minutes); earlier versions keep 10 minutes each. The whole rebuild has 947 seconds (about 15 and a half minutes) in total, except on Motor 1.8 and 1.9, where it has 1,590 seconds (26 and a half minutes): their exam banks are larger, and the build and the inference are still limited to 648 seconds each.
 
-Your **grade** runs from 0 to 1, and **higher is better**. On Motor 1.8 it is accuracy alone. On the other versions half of it is accuracy and half is design value: how well the model supports real design decisions. You can make at most one graded submission per Challenge per round (one epoch, about 72 minutes; the page says round), up to a daily allowance per Challenge that depends on validator capacity (at least one a day). Resubmitting the same recipe returns its earlier grade; a failed build or an infrastructure failure doesn't use your allowance. A graded submission reads one of four ways: a new best, did not improve on your best, **not eligible** (it names the mandatory gate that failed), or **does not count**, which shows no total and says why: **not admitted** (an invalid result, an ineligible design decision, or a named score part below its required minimum) or **not graded** (an infrastructure problem or indeterminate evidence, which doesn't use your allowance). When a mandatory gate fails, the result reads *graded: not admitted: failed the mandatory gate(s) <names>*, with the names the Ladder itself reports; a leg below its minimum names the leg only. **Not admitted** covers a leg minimum, an invalid candidate and an ineligible decision, and **not graded** covers an infrastructure problem and indeterminate evidence: these reasons are a closed list.
+Your **grade** runs from 0 to 1, and **higher is better**. Some versions are scored on accuracy alone, Motor 1.8 among them; such a version's *How you're tested* page says so. On a version scored 0.5 x A + 0.5 x D, half of the grade is accuracy and half is design value: how well the model supports real design decisions. You can make at most one graded submission per Challenge per round (one epoch, about 72 minutes; the page says round), up to a daily allowance per Challenge that depends on validator capacity (at least one a day). Resubmitting the same recipe returns its earlier grade; a failed build or an infrastructure failure doesn't use your allowance. A graded submission reads one of four ways: a new best, did not improve on your best, **not eligible** (it names the mandatory gate that failed), or **does not count**, which shows no total and says why: **not admitted** (an invalid result, an ineligible design decision, or a named score part below its required minimum) or **not graded** (an infrastructure problem or indeterminate evidence, which doesn't use your allowance). When a mandatory gate fails, the result reads *graded: not admitted: failed the mandatory gate(s) <names>*, with the names the Ladder itself reports; a leg below its minimum names the leg only. **Not admitted** covers a leg minimum, an invalid candidate and an ineligible decision, and **not graded** covers an infrastructure problem and indeterminate evidence: these reasons are a closed list.
 
 ## What the exam tests
 
 The exam is not a surprise: you can read what it measures and what passes. What stays private is the hidden material it is graded on. The same text is served as structured fields by the describe tool (`published_exam`); each value below is Carbon's registered value for that version at the time of writing, and where a value is not registered yet this page says **not yet registered**. The four launch versions are Motor 1.5, Cooling 1.6, Ribbed Bracket 1.7 and Burst Thermal 2.5.
 
-**The score** is `TOTAL = 0.5 * A + 0.5 * D`. (Motor 1.8 is different: its score is accuracy alone, and its rules are in `kits/motor/HOW_YOURE_TESTED.md`.)
+**The score** on those four versions is `TOTAL = 0.5 * A + 0.5 * D`. A version scored on accuracy alone has its own *How you're tested* page, and that page replaces the score lines here (Motor 1.8: `kits/motor/HOW_YOURE_TESTED.md`).
 
 - **A** (accuracy and physics) is the mean of four legs, each tightened as 1 / (1 + 3 x) of its normalised error x: *A_acc* (accuracy), *A_robust* (the same accuracy on the worse of two groups of cases: nearer the main limit and further from it), *A_law* (how far your model's outputs break the measured physics laws, as an equivalent normalised output error) and *A_response* (how far your model's sensitivity to each input departs from the slope fitted on public TRAIN, in the same units). The final **A** is the mean of that value and *A_gen*, the same accuracy on a held-back slice of cases with its own scale, which the design search never sees.
 - **D** (design value) is the mean of one value per design target, kept at or below *C*. For each target Carbon runs its fixed optimizer (CMA-ES): it asks your model for **60** designs' outputs per target, from a first step of 0.25 of the normalised design box, takes the best design your model predicts to be feasible, and looks that design's true outputs up; nothing is solved at grading time. The target's value is 0 if the pick is not feasible. Otherwise it is *q* times *h*: *q* (closeness) is how near the pick's objective is to the best known, measured from the median feasible design, so a typical design scores 0 and only near-optimal ones score well; *h* (honesty) is exp(-*e* / *s_h*) with *s_h* = 1, which falls as your model's own error *e* at the pick grows. *C* is how well your model predicts the decision margins of every candidate design, and it caps D. The same model and the same seed give an identical score. You can copy this search for practice; it never enters the grade.
 - **Minimums.** Each score part has a minimum set from Carbon's baseline; a result below a minimum is *not eligible* (equal passes). Until a version's minimums are set, the page says so.
 - **Gates come before the score.** A failed gate is never made up for by a good score. Physics laws marked *gated* below fail a model; laws marked *measured* count in *A_law* but are **not yet registered as gate margins**. A gate that fails is named; which design failed is not. A failed in-range accuracy gate also names each failing output and why (over the limit, or an invalid answer): the gate is checked per hidden in-range class and per output, and one invalid answer fails that class.
-- **Two gates on every launch version.** The Challenge's physics gates must hold on every design your model answers in the exam, inside and outside the training range. And your model must answer each design in at most 1/500 of the time the reference solver needs for one design, measured on the validator's machine as the median time of single-design calls, each a separate call with the model's loading included; a slower model fails the gate and gets no score. Ceilings per design: Burst Thermal 0.38 s, Ribbed Bracket 2.08 s, Cooling 2.84 s, Motor 3.3 s.
+- **Two gates on every launch version.** The Challenge's physics gates must hold on every design your model answers in the exam, inside and outside the training range. And your model must answer each design in at most the ceiling per design for its version, measured on the validator's machine as the median time of single-design calls, each a separate call with the model's loading included; a slower model fails the gate and gets no score. Ceilings per design: Ribbed Bracket 2.0 2.08 s and Motor 1.9 3.3 s (1/500 of the reference solver time), AI chip cooling 1.0 3.3 s (a ceiling registered for that version) (older versions: Burst Thermal 0.38 s, Cooling 2.84 s).
 - **Practice and exam.** Practice uses the public bank; its totals are not exam totals.
 - **King of the hill.** The best total wins. A challenger must beat the king by the registered margin, a tie keeps the king, and the first king must beat Carbon's baseline by the margin. Each version registers its own margin; a version whose margin is not registered yet pauses takeovers until it is. On Motor 1.8 the margin is 0.0129 and takeovers are live. How a king is paid: see *How rewards work*.
 
@@ -252,7 +253,7 @@ Official submissions for this version go to https://burst-thermal-door.carbonphy
 
 ### Motor 1.5
 
-Motor 1.5 is no longer graded: Motor is version 1.8 (its rules: `kits/motor/HOW_YOURE_TESTED.md`), and its grader is on mainnet only; the test network has no Motor door. The gates and laws below are Motor 1.5's, kept for reference.
+Motor 1.5 and Motor 1.8 are no longer graded: the Motor exam is version 1.9 (start with `kits/motor-template-1.9/EXAM_EXPLAINED.md`). The gates and laws below are Motor 1.5's, kept for reference.
 
 - **Hard gates:** `native_motor_valid`, `complete_fixed_coverage`, `physics_laws`, `schema_finite` (the torque curve has 60 finite values), `motoring_mean_nonnegative` (mean(torque) is at least -(1e-3 x max|torque| + 1e-3 N.m)), `paired_repeat` (within 32 float32 ulp), and the two gates above
 - **Physics laws (gated):** `mean_torque_positive`: the mean torque of the predicted curve is positive wherever the current density exceeds 1 A/mm^2
@@ -280,6 +281,16 @@ Crowns are not open for this version: no crown rule is registered for it, so no 
 - **Input ranges:** channel_width_mm 0.2–0.5, fin_width_mm 0.2–0.5, channel_depth_mm 1.0–3.0, flow_lpm_per_kw 1.25–2.0, inlet_c 30.0–45.0, heat_load_w 500.0–1500.0, hotspot_ratio 1.0–3.0, hotspot_center_mm 3.0–27.0, hotspot_width_mm 1.5–3.5
 - **Registered measurement uncertainty U:** die_peak_c = 0.037, hydraulic_w = 3 % of the value
 
+### AI chip cooling 1.0
+
+- **What the model answers:** `end_of_burst_c`, `peak_top_c` and `margin_to_95_c` (degC) for one chip design and burst schedule, from 50 named inputs. The public training set has 37 rows.
+- **Hard gates (every answer, inside and outside the training range):** `finite_outputs` (the answer is exactly the 3 outputs, all finite); `peak_not_below_end_of_burst` (the peak is at least the end-of-burst temperature); `die_not_below_coolant` (neither temperature is below the coolant inlet temperature `inlet_c`). A failed gate is no score. There is no repeat-agreement gate and no physics-law gate on this version; the shared gates (row independence, in-range accuracy and speed) apply as on every launch version.
+- **Number type: float64.** Every input and output of your graph must be 64-bit floating point (float64), exactly; a graph with 32-bit inputs or outputs is refused (`interface_dtype`). Turn on JAX 64-bit mode (jax_enable_x64) before you build or export your own graph; a graph exported in JAX default float32 is refused. (Motor 1.9 is also float64; Ribbed Bracket 2.0 is float32.)
+- **Batch size: at most 36.** Every launch version keeps some training rows back for the confidence values, so at most 36 of the 37 rows train; a batch size larger than the rows used for training is refused (`graph_route_batch_exceeds_train`). The starter trains on 36 of the 37 rows with batch size 8.
+- **Training options.** This version trains with trainer v2. These trainer v3 options are not served: ema_decay, microbatches, polish_steps, h1_weight, h2_weight, spectral_weight, time_weighting, relative_loss, inference_weights, tail_averaging, weight_decay_mask (and backend, curriculum, hard_example_weight, important_region_weight, pde_weight, physics_warmup_steps). A recipe that names one is refused before the build with `graph_route_surface_unserved`: you are not charged and the submission slot is given back.
+- **GPU builds: JAX only.** A bundle that asks for the PyTorch GPU runtime is refused (`backend_not_served`); a PyTorch CPU bundle builds on CPU. No catalog backbone is listed for this version.
+- **Starter:** `kits/ai-chip-cooling-template-1.0` (the hybrid starter and its README); an example to beat, not a floor.
+
 **Current kings** (Overview): for each Challenge whose grader you use, who holds it now (their mining key address and score on this exam version), and the **score to beat**. Where the grader serves the newer king document (`/v2`), the card shows the conservative bar: *score above this to be sure to take the crown*; the exact bar may be up to one Ladder step lower, because the shown king score is rounded down to the step and the bar adds one step and the margin on top of it (rounded up to three places). An older grader still shows the king's score plus the registered margin. With no king yet, you need to beat Carbon's baseline. Until the margin has been measured, the card says **Takeovers paused** and shows no score to beat. The card never shows anyone's recipe.
 
 ---
@@ -288,14 +299,16 @@ Crowns are not open for this version: no crown rule is registered for it, so no 
 
 Motor 1.8's own lines are in `kits/motor/HOW_YOURE_TESTED.md`: its score is accuracy alone. This is how a version graded by the new exam is tested; `describe` serves the same lines as `published_exam.how_you_are_tested`, and the Launchpad page shows them under the Challenge's **How you're tested**. Nothing hidden is listed here: not the targets, where the extended range ends, how far the limits move, or the optimizer's starting points.
 
+**A version scored on accuracy alone** has its own page, and where that page differs from the lines below, that page is the rule for it. It has no design value, so what the lines below say about design value does not apply to it.
+
 - **The grade.** Your grade is 0.5 x A + 0.5 x D, from 0 to 1, higher is better. A is accuracy and physics. D is design value.
 - **Inverse design.** Design value is inverse design. Carbon's own fixed optimizer (CMA-ES) uses your model to search for designs that meet each hidden target's limits, within a fixed number of model queries, and picks one design from a set Carbon has already solved. A pick that does not meet the limits scores 0 for that target; otherwise it scores how close it is to the best known design, times how honest your model's prediction was at that pick. You cannot change the search. The query budget is not yet registered.
 - **The search, to copy.** You may copy this search for your own practice; it never enters the grade. In each target, CMA-ES proposes points in the normalised design box and each proposal snaps to the nearest solved design not yet queried; your model predicts that design's outputs; designs are ranked first by whether they are predicted to meet the limits and then by the predicted objective. After the fixed number of queries the pick is the best predicted-feasible design among those queried, and its true outputs are looked up. A pick that is not feasible scores 0. Otherwise the target scores closeness times honesty, where closeness = (objective of the pick - median feasible objective) / (best known objective - median feasible objective), clipped to 0..1, and honesty = exp(-e / s), with e your model's uncertainty-normalised error at the pick. D is the mean over the targets, limited by C. The query budget, the step size and s are not yet registered.
 - **Tighter and looser limits.** Some targets are tighter or looser versions of the base problem: the same design question with its limits moved. A model that only works for the base limits loses there. How far the limits move is not published.
 - **Outside the training range.** Some exam questions lie just outside the range your training data covers. They count: accuracy there, inverse-design picks there, and the physics gates there. How far that range extends, and where its questions are, is not published.
 - **Physics gates.** The physics gates that check a single answer run on every answer your model gives, inside and outside the range. Failing any gate means no score at all, however good the rest. You are told which gate failed, never which design. The in-range accuracy gate is checked per hidden in-range class and per output, and one invalid answer fails that class. When it fails, the grade names each failing output and why: over the limit, or an invalid answer. It never shows the error values, the class or the cases.
-- **Speed.** Your model must answer each design in at most 1/500 of the time the reference solver needs for one design. The time is measured on the validator's machine as the median time of single-design calls, each a separate call with the model's loading included. Failing it is a failed gate (speed), and no score. The ceilings per design are: Burst Thermal 0.38 s, Ribbed Bracket 2.08 s, Cooling 2.84 s, Motor 3.3 s.
-- **Repeat tolerance.** The tolerance a repeated run must match within is published per Challenge **after the production validator's registered recalibration**. No values are published yet.
+- **Speed.** Your model must answer each design in at most 1/500 of the time the reference solver needs for one design. The time is measured on the validator's machine as the median time of single-design calls, each a separate call with the model's loading included. Failing it is a failed gate (speed), and no score. One version has its own registered ceiling instead of the 1/500 rule: AI chip cooling 1.0, 3.3 s. The ceilings per design are: Ribbed Bracket 2.0 2.08 s, AI chip cooling 1.0 3.3 s, Motor 1.9 3.3 s (older versions: Burst Thermal 0.38 s, Cooling 2.84 s).
+- **Repeat tolerance.** On Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9 a repeated run must give each answer within 1e-6 of the larger of the two values (a graded 0 needs an exact 0). A difference beyond that fails the row check.
 
   | Challenge | Repeat tolerance |
   |---|---|
@@ -313,7 +326,7 @@ Your agent can read these rules as data: `carbon_challenges_v1__scoring_rules` w
 
 ## Writing a graph
 
-A graph recipe is a JAX program. Carbon lowers it on your machine, checks every operation, rebuilds it on its own side and trains it itself; your Python never runs there. The launch versions (Motor 1.5, Cooling 1.6, Ribbed Bracket 1.7, Burst Thermal 2.5) take graphs on the open operation set (allowlist v8).
+A graph recipe is a JAX program. Carbon lowers it on your machine, checks every operation, rebuilds it on its own side and trains it itself; your Python never runs there. The launch versions (Motor 1.5, Motor 1.9, Cooling 1.6, Ribbed Bracket 1.7, Ribbed Bracket 2.0, Burst Thermal 2.5, AI chip cooling 1.0) take graphs on the open operation set (allowlist v8).
 
 - **Operations.** Every pure, deterministic array operation JAX has is allowed: elementwise math (inverse trigonometric and hyperbolic functions, special functions, rounding), comparisons and bit operations, reductions and cumulative operations, sorting and `top_k`, pooling windows, gathers and scatters (`.at[].add` and the rest), FFTs, convolutions, dense linear algebra (`cholesky`, triangular solves, LU, QR, `eigh`, `eig`, `svd`, and through `jnp.linalg` also `solve`, `inv`, `det`), `scan` with a static length, `cond` and `switch`, `jax.checkpoint`, the matmul `precision` argument, and your own `custom_jvp` and `custom_vjp` rules, which Carbon carries and runs as you wrote them. Debug prints and sharding hints are dropped. Randomness comes only from Carbon's init key, in the init graph, and an init graph may build any structured table (identity, DFT, orthogonal bases).
 - **Still refused**, with the operation named in the refusal: host callbacks (`pure_callback`, `io_callback`), `custom_call` and foreign-function calls, infeed and outfeed, collectives and device placement, hardware or unkeyed random numbers, and uninitialised memory. `while` loops are not served yet; use `scan` with a fixed length.
@@ -441,6 +454,9 @@ The words in the middle column are the ones the Launchpad and the command line s
 | `snapshot_unavailable` | The validator cannot read the chain right now; that is on its side. Submit again in a few minutes; the frozen candidate is kept. | Ours | Not stated |
 | `direct_provider_registration_unavailable` | The validator could not confirm your hotkey's registration on this subnet from a fresh chain read. Check that your hotkey is registered (carbon_onboarding_status), then submit again in a few minutes. If it keeps happening, send us the UTC time and the last 4 characters of your hotkey. Your frozen candidate is kept. | Either: your registration or the validator's chain read | Not stated |
 | `terms_facts_invalid` | The validator named its submission terms in a form this client cannot read, so nothing was sent, graded or charged. This is on Carbon's side. Update Carbon and try again; if it persists, send us the UTC time and the last 4 characters of your hotkey. Your frozen candidate is kept. | Ours | No: nothing was sent, graded or charged |
+| `terms_unavailable` | The validator cannot take submissions under its terms just now. This is on Carbon's side: nothing was admitted, graded or charged, and it does not count against you. Try again later. Your frozen candidate is kept. | Ours | No: nothing was admitted, graded or charged |
+| `terms_text_digest_mismatch` | The submission terms the validator served do not match the version it named, so they were not shown or accepted. This is on Carbon's side; nothing was sent, graded or charged. Send us the UTC time and the last 4 characters of your hotkey. Your frozen candidate is kept. | Ours | No: nothing was sent, graded or charged |
+| `terms_text_oversized` | The submission terms the validator served are larger than this client reads, so they were not shown or accepted. This is on Carbon's side; nothing was sent, graded or charged. Send us the UTC time and the last 4 characters of your hotkey. Your frozen candidate is kept. | Ours | No: nothing was sent, graded or charged |
 | `direct_task_cancelled` | The validator stopped before it ran this submission and cancelled it, twice. This is on our side, not a result about your candidate, and nothing was graded or charged. Your frozen candidate is kept. Check for the result later; if it still shows cancelled, send us the UTC time and the last 4 characters of your hotkey. | Ours | No: nothing was graded or charged |
 | `version_closed` | This submission was still queued when its version of the Challenge closed, so it was closed, not graded, and nothing was charged. This is not a result about your model. | Ours | No: nothing was charged |
 | `official_version_without_pool` | The validator knows this version, but its graded exam is not set up yet, so it could not grade this submission. This is on Carbon's side and is not a result about your model. Submit again once the version is announced as open. Your frozen candidate is kept. | Ours | Not stated |
@@ -452,14 +468,24 @@ The words in the middle column are the ones the Launchpad and the command line s
 | `epoch_limit_reached` | One graded exam per Challenge per round, and your graded exam for this round is already used or in progress. Nothing was built or graded for this submission and it used none of your allowance. Your frozen candidate is kept: submit it again when the next round opens (a round is 360 blocks, about 72 minutes; the receiver's answer names the block and the time). | A rule, not a failure | No: it used none of your allowance |
 | `exam_daily_allowance_reached` | You have used your graded exams for the day on this Challenge. Nothing was built or graded for this submission and it used none of your allowance. Your frozen candidate is kept: a slot frees as earlier graded exams age past one day, so submit it again in a later round. | A rule, not a failure | No: it used none of your allowance |
 | `same_recipe_already_submitted` | You already submitted this exact recipe and it was graded on the current exam set, so it was not graded again and this final exam is still unused. Its result is the one shown where you first submitted it (Check for result reads it again). Your frozen candidate is kept. To use this exam, submit a different recipe (a new campaign, since this one keeps its frozen candidate), or wait for a new exam set: then this same recipe is graded again. | A rule, not a failure | No: this final exam is still unused |
+| `terms_not_accepted` | This version of the Challenge needs you to accept the Carbon submission terms before you submit. Read them and accept them in the Launchpad (Submission terms), or run: python -m carbon.development_session.submission_terms --door <the validator's URL>. Nothing was sent, graded or charged. Your frozen candidate is kept. | A rule, not a failure | No: nothing was sent, graded or charged |
+| `terms_mismatch` | The validator's submission terms changed since you accepted them. Read and accept the current version in the Launchpad (Submission terms), or run: python -m carbon.development_session.submission_terms --door <the validator's URL>, then submit again. Nothing was graded or charged. Your frozen candidate is kept. | A rule, not a failure | No: nothing was graded or charged |
 | `ROUND_LIMIT_REACHED` | Grade state: Not graded: your key's graded exams for this round or this day were already used. | A rule, not a failure | Not graded |
 | `SUPERSEDED_BY_OWN_LATER_SUBMIT` | Grade state: Not graded: your own later submission took this round's graded slot. | Yours (your own later submission) | Not graded |
 | `TRANSPORT_RATE` | Too many requests reached the validator from your hotkey at once. Wait a moment, then submit again; the frozen candidate is kept. | Yours (too many requests at once) | Not stated |
 | `rate` | The validator intake is limiting requests from your address. Wait a minute, then submit again; the frozen candidate is kept. | Yours (too many requests) | Not stated |
 | `fitted_info_over_budget` | Your graph is over the 32 KiB size limit. It is counted as the compressed (zlib level 9) size of the whole graph, in bytes, not tokens or characters: the operations, wiring, shapes, constants and every static value in your ops' parameters all count. Nothing was graded. Your frozen candidate is kept; the kit's rules for your graph say what counts, and a graph with repeated layers compresses far below pasted numbers. | Yours | Nothing was graded |
 | `candidate_build_refused` | Carbon's build refused your graph because of something in it (not a feature Carbon is missing): for example a malformed graph, a limit the kit names, or a policy rule. One thing to check first is the 32 KiB size limit: the compressed (zlib level 9) size of the whole graph, in bytes, not tokens. Nothing was graded. Your frozen candidate is kept. | Yours | Nothing was graded |
+| `construction_recipe_trust_required` | This version requires one confidence value for each scored output, and this recipe does not declare them (its output binds the version's base interface, not its trust interface), so it was refused before anything was built or graded. Make your model give the confidence outputs and bind the recipe's output to the trust interface the version describes, then submit again. Your frozen candidate is kept. | Yours | Nothing was graded |
 | `RECONSTRUCTION_FAILED` | Grade state: Your recipe's own run failed before it could be graded: nothing was graded. | Yours | Nothing was graded |
 | `CANDIDATE_FAILED` | Grade state: Counted as your try: your model's own run failed while it was being graded. | Yours | Yes: counted as your try |
+| `terms_text_unavailable` | The validator's submission terms could not be read just now, so nothing was accepted, sent, graded or charged. Try again shortly. Your frozen candidate is kept. | Not stated | No: nothing was accepted, sent, graded or charged |
+| `construction_contract_not_registered` | This Carbon does not register this Challenge version's recipe contract, so nothing was sent. The frozen candidate is kept. Update Carbon (scripts/install_miner.sh --update), then start a campaign on the version offered. | Not stated | Nothing was sent |
+| `construction_contract_binding_mismatch` | The recipe's Challenge binding differs from the contract this Carbon registers for that version, so nothing was sent. The frozen candidate is kept. Update Carbon, then start a campaign on the version offered. | Not stated | Nothing was sent |
+| `construction_contract_not_served` | The intake serves this Challenge but not this campaign's construction contract, so nothing was signed or sent; the frozen candidate is kept. The intake may run another Carbon version: check it, or use an intake that serves this version, then submit again. | Not stated | Nothing was sent |
+| `construction_intake_challenge_mismatch` | The intake this campaign submits to serves another Challenge: each validator intake serves exactly one Challenge version, so nothing was signed or sent, and the frozen candidate is kept. Read your setup (carbon_setup_status, which changes nothing): it shows which Challenge each intake serves. If none serves this Challenge and version, no receiver serves it for you yet: practise it now, and add one when it is published (setup review, which rewrites the profile), then submit again. | Not stated | Nothing was sent |
+| `construction_intake_chain_mismatch` | The intake this campaign submits to serves another chain or subnet, so nothing was signed or sent; the frozen candidate is kept. Check the intake address under Set up your environment, then submit again. | Not stated | Nothing was sent |
+| `intake_receiver_mismatch` | The validator intake reports another receiver hotkey than the one your profile pins for this Challenge, so nothing was signed or sent; the frozen candidate is kept. Read your setup (carbon_setup_status, which changes nothing) to see the intake address and the receiver hotkey your profile pins; to change either, the miner reviews setup again, which rewrites the profile. Then submit again. | Not stated | Nothing was sent |
 | `construction_intake_unavailable` | Your construction receiver is configured but could not be reached, or did not answer. The frozen candidate is kept. If the receiver did get your submission, submitting again returns that submission's result; it is never graded twice. For a receiver on this machine's loopback (a tunnel), start the tunnel; otherwise the receiver may be down, so ask its operator or wait. Then submit again. | Either: your connection or the validator | Not stated; if it got your submission, submitting again returns that result and it is never graded twice |
 | `construction_request_deadline` | Your construction receiver did not answer before the submit's deadline. The frozen candidate is kept. If the receiver did get your submission, submitting again returns that submission's result; it is never graded twice. Submit again later. | Either: your connection or the validator | Not stated; if it got your submission, submitting again returns that result and it is never graded twice |
 
@@ -493,67 +519,11 @@ The words in the middle column are the ones the Launchpad and the command line s
 
 ## How rewards work
 
-These are Carbon's registered rules for paying miners. We publish the rules,
-not an income forecast: what you earn on mainnet depends on the emissions
-available, the improvements you prove and the market price of alpha.
-
-**Shares.** The mainnet policy gives each of the four Challenges (Motor,
-Cooling, Burst Thermal and Ribbed Bracket) **one quarter** of the miner
-emissions. A Challenge's quarter is paid to its king once that Challenge is
-open on mainnet; until then it is **burned**, never handed to miners in
-other Challenges. At the mainnet launch only Motor is open, so three
-quarters of the emissions burn, and each Challenge's quarter starts paying
-when it opens (any change to the policy is published as a new policy version
-before it applies). The test network runs the same rule over the
-Challenges it still serves, paid in test TAO, which has no money value.
-
-**One king per Challenge.** The king is the miner whose model holds the
-crown (see *King of the hill* above).
-
-- **The first king** must beat Carbon's baseline by the registered margin.
-  Being first, or submitting the best of several models below the baseline,
-  earns nothing. Mainnet starts with no king, so nobody is paid until a model
-  clears that bar.
-- **Taking the crown** needs a model that beats the king by the registered
-  margin. A tie keeps the king.
-- **The margin is registered per version:** on Motor 1.8 it is 0.0129; a version without a registered margin changes no crown until it has one.
-
-**What a king is paid.** For the first 24 hours after winning, the king gets
-the Challenge's whole share. Then the rate halves every 24 hours: one half on
-the second day, one quarter on the third, and so on. Whatever is not paid is
-burned, not handed to anyone else. One win with no further improvement pays,
-in total, just under two days of the Challenge's full share; about 99 % of
-that arrives in the first seven days.
-
-**Starting the 24 hours again.**
-
-- **Beat your own score.** If the king's new model beats its own crown score
-  by the registered margin, confirmed by a repeat of the official grade, the
-  rate goes back to the full share for a new 24 hours. Your other hotkeys
-  count as you: a model from the same hotkey or the same coldkey is a
-  self-improvement, not a takeover.
-- **Beat the king.** A different miner (a different hotkey and a different
-  coldkey) who takes the crown starts at the full share. The old king's
-  payment stops.
-
-A revision that does not clear the margin changes nothing. The rule pays for
-verified progress, not for holding the crown.
-
-**When there is no king.** If a Challenge has no king, its whole share is
-burned. It is never given to miners in other Challenges.
-
-**When payment is set.** Weights are set at each weight update, every 360
-blocks (about 72 minutes), and follow whoever holds the crown at that update.
-A crown won and lost between two updates earns nothing. The 24-hour clock
-runs from the moment the crown was won.
-
-**An example.** One king, no further improvement, 30 days: the king receives
-just under 2 of the 30 days of the Challenge's share and about 93 % is burned.
-A miner who improves more often earns more of it.
+Each Challenge is one of four equal slots in the miner reward pool; three are open today: Ribbed Bracket, AI Chip Cooling and Motor. The king of each Challenge, the miner whose model holds the crown on its sealed exam, earns that Challenge's full slot for the first 24 hours after taking the crown, then half, then a quarter, halving every 24 hours; taking the crown again restarts the 24 hours. Only crowns graded on the sealed exam packs this reward policy names count. Motor has one slot: its Motor 1.8 king keeps it until the first Motor 1.9 king takes it. The part of a king's slot that halving releases funds the Miner Hold Bonus: after you hold your mined Alpha for 30 days, each day's crown reward earns up to 50 percent more, paid over the next 60 days; you may sell up to 20 percent of what you mined without losing any bonus, the bonus shrinks between 20 and 50 percent sold, and stops at 50 percent. Unused reward (the fourth slot, a Challenge with no king, what the bonus does not use) goes to the holder loyalty vault.
 
 ## Moving to mainnet
 
-Motor already runs on mainnet; Cooling, Ribbed Bracket and Burst Thermal still run on the test network, and their mainnet dates are not set yet. This section says what changes when a Challenge moves to mainnet, what you
+Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9 run on mainnet (subnet 116), opening Fri 4 Dec as each is turned on; other Challenges have no mainnet date yet. This section says what changes when a Challenge moves to mainnet, what you
 do, and what stays the same.
 
 **What changes**
@@ -565,9 +535,9 @@ do, and what stays the same.
   sign; your wallet shows the exact figure again when you sign, and that is
   the one that counts. Carbon never handles your money, your keys or your
   recovery phrase.
-- **Where submissions go.** Each Challenge has its own mainnet grader
-  address: **HUMAN_INPUT** (per Challenge). Setup writes each address into
-  your profile once it is published and your profile is on mainnet.
+- **Where submissions go.** Each Challenge has its own mainnet grader. Setup
+  writes each grader's address into your profile once it is published and your
+  profile is on mainnet.
 - **Which versions open.** Motor 1.8 is retired and closed to new
   submissions. Each new version opens once it passes its checks and is
   announced here first, with its own *How you're tested* page; its rules and
@@ -575,10 +545,9 @@ do, and what stays the same.
 - **Mainnet starts clean.** Nothing from the test network carries over: no
   registration, crown, score, submission or frontier standing. Test network
   results are rehearsal only.
-- **The validator machine.** The official grade is planned to rebuild your
-  model on the validator's NVIDIA RTX 4090. Each Challenge's rebuild
-  tolerance is published here after it is measured on the mainnet
-  validator: **HUMAN_INPUT**.
+- **The validator machine.** The official grade rebuilds your model on an
+  NVIDIA RTX A6000. A repeated answer must match within 1e-6 of the larger of
+  the two values, per value (a graded 0 needs an exact 0).
 
 **What stays the same**
 
@@ -592,9 +561,7 @@ do, and what stays the same.
 
 1. Update Carbon: `~/carbon/scripts/install_miner.sh --update`, with the
    options you installed with.
-2. Pin `btcli` to the version named here for mainnet: **HUMAN_INPUT**
-   (bittensor-cli 9.23.2 on the test network today).
-3. Put some TAO in your coldkey, then register your hotkey on the mainnet
+2. Put some TAO in your coldkey, then register your hotkey on the mainnet
    subnet in your own wallet tool:
 
    ```bash
@@ -603,7 +570,7 @@ do, and what stays the same.
 
    You can use the same wallet as on the test network; registration is
    separate on each network.
-4. Move your install to mainnet by running the installer again with the
+3. Move your install to mainnet by running the installer again with the
    network named, with the options you installed with:
 
    ```bash
@@ -620,24 +587,22 @@ do, and what stays the same.
    `CARBON_CHAIN_NETWORK=finney` in that server's environment as well. A
    process started without the network is on the test network and cannot
    reach the mainnet grader.
-5. Open **Setup**: **Join Carbon mining** confirms your registration from the
+4. Open **Setup**: **Join Carbon mining** confirms your registration from the
    chain.
-6. Submit again. Nothing from the test network counts on mainnet.
+5. Submit again. Nothing from the test network counts on mainnet.
 
 **Notices and changes**
 
 - We list changes that affect miners under *Changes* below, newest first,
   with the date, what changed and what you need to do; the dashboard's
   Updates page carries the same changes.
-- Mainnet launch notice and outage notices: **HUMAN_INPUT** (where they are
-  posted).
-- How fast mainnet fixes ship: **HUMAN_INPUT**.
+- Mainnet launch notice and outage notices: posted on Telegram **@RBequette** and the dashboard Updates page.
 
 ### Changes
 
 | Date | What changed | What you do |
 |---|---|---|
-| HUMAN_INPUT | Mainnet opens: subnet 116, versions HUMAN_INPUT | Steps 1–6 above |
+| Fri 4 Dec 2026 | Mainnet opens: subnet 116, Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9, each as it is turned on | Steps 1–5 above |
 
 ## Report a problem
 

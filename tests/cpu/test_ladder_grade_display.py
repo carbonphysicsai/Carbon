@@ -1,4 +1,4 @@
-"""A reported pool total is projected onto the miner's registered Ladder grid.
+"""A reported pool total reaches the miner rounded down to 0.0001 (owner SCORE-FEEDBACK-EVERY-GRADE-4-DECIMALS).
 
 The public handoff's 0.234018 total is used only as a scalar fixture. The
 equal A/D legs below are synthetic and do not reproduce the private model's
@@ -20,7 +20,7 @@ from carbon.scoring import grade_feedback
 
 @pytest.mark.parametrize(
     ("total", "expected"),
-    [(0.234018, 0.22), (0.239999, 0.22), (0.24, 0.24)],
+    [(0.234018, 0.234), (0.239999, 0.2399), (0.24, 0.24)],
 )
 def test_pool_total_reaches_the_miner_on_the_ladder_grid(tmp_path, total, expected):
     root = tmp_path / "synthetic-receiver"

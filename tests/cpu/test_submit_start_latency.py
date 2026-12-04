@@ -61,6 +61,36 @@ def test_any_symlink_in_the_tree_still_refuses(tmp_path, kind):
             walk(root)
 
 
+def test_a_folder_this_user_cannot_list_is_skipped_as_the_rglob_walk_did(
+    tmp_path, monkeypatch
+):
+    """miner-x P2 (4 Dec 2026): a research run leaves the worker uid's mode-700 folders in its scratch; a miner who is
+    not root cannot list them, and every practice stopped with PermissionError. They are skipped, never an error
+    (the walk runs as root in CI, so the refusal is made by the listing call itself)."""
+    from carbon.development_session import research_ledger
+
+    root = _tree(tmp_path / "ledger")
+    locked = root / "a" / "b"
+    real = os.scandir
+
+    def scandir(path):
+        if os.fspath(path) == os.fspath(locked):
+            raise PermissionError(13, "Permission denied", os.fspath(path))
+        return real(path)
+
+    monkeypatch.setattr(research_ledger.os, "scandir", scandir)
+    # a/b holds .dot (0 bytes) and c/deep (4097): both unseen, as before 21 Nov
+    assert _campaign_bytes(root) == 11 + 7 + 1024
+    # any other listing failure still raises
+
+    def broken(path):
+        raise OSError(5, "Input/output error", os.fspath(path))
+
+    monkeypatch.setattr(research_ledger.os, "scandir", broken)
+    with pytest.raises(OSError, match="Input/output error"):
+        _campaign_bytes(root)
+
+
 def _lines(monkeypatch):
     import carbon.battery.intake
 

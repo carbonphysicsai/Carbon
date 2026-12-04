@@ -3,8 +3,9 @@ v2, Validator ruling 2026-10-21).
 
 A receiver serves exactly one (Challenge id, version), and one Challenge may
 have several intake versions (Motor 1.2 and 1.3). These tests hold:
-- the v2 list is closed: each entry names a registered intake version, and a
-  duplicate or conflicting (id, version) publishes nothing;
+- the v2 list is closed: a malformed entry, or a duplicate or conflicting
+  (id, version), publishes nothing; a well-formed entry for a version this
+  client does not serve is skipped and the others are kept (RB launch M2);
 - a v1 list (entries without a version) is still read, for a Challenge with
   exactly one intake version only; one with several is unpublished, and
   Review and setup say so;
@@ -123,11 +124,8 @@ def test_a_v2_list_publishes_each_version_its_own_endpoint(tmp_path, monkeypatch
         # Closed fields: the version is required, and nothing else is added.
         [entry(MOTOR)],
         [entry(MOTOR, version="1.2", extra=True)],
-        # The version is an exact registered intake version of its Challenge.
+        # The version is a string.
         [entry(MOTOR, version=1.2)],
-        [entry(MOTOR, version="1.2.0")],
-        [entry(MOTOR, version="9.9")],
-        [entry("no-such-challenge", version="1.2")],
         # The same (id, version) twice, or a conflicting URL or receiver.
         [entry(MOTOR, version="1.2")] * 2,
         [
@@ -145,6 +143,32 @@ def test_a_v2_list_that_breaks_the_schema_publishes_nothing(
 ):
     path = publish(tmp_path, monkeypatch, entries, schema="v2")
     assert published_endpoints(path) == UNREADABLE
+
+
+@pytest.mark.parametrize(
+    "unknown",
+    [
+        entry(MOTOR, version="1.2.0"),
+        entry(MOTOR, version="9.9"),
+        entry("no-such-challenge", version="1.2"),
+    ],
+)
+def test_a_version_this_client_does_not_serve_is_skipped_not_the_whole_list(
+    tmp_path, monkeypatch, unknown
+):
+    """A list may name a Challenge version a client does not carry yet (RB launch sheet M2): that entry is skipped,
+    and every other version keeps its endpoint."""
+    path = publish(
+        tmp_path,
+        monkeypatch,
+        [entry(MOTOR, version="1.2", intake_url=URL_12), unknown],
+        schema="v2",
+    )
+    found = published_endpoints(path)
+    assert found["problem"] is None
+    assert set(found["endpoints"]) == {MOTOR}
+    assert set(found["endpoints"][MOTOR]) == {"1.2"}
+    assert found["endpoints"][MOTOR]["1.2"]["intake_url"] == URL_12
 
 
 def test_another_schema_publishes_nothing(tmp_path, monkeypatch):

@@ -7,9 +7,32 @@ problem independence or measurement provenance. Legacy scores are unchanged.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import math
+import threading
+
+#: Per thread: a failed mandatory gate is the verdict before a leg it left unmeasured (`gate_verdict_first`).
+_GATE_FIRST = threading.local()
+
+
+@contextlib.contextmanager
+def gate_verdict_first(enabled=True):
+    """Inside the block (this thread only), a model with a failed mandatory gate reads MANDATORY_GATE_FAILED even when a
+    leg is unmeasured; outside it, the order every served version has always had (CANDIDATE_INVALID first).
+
+    model-eval ruling, 28 Nov 2026 (walk submit 3): a POOL-ONLY version's gated grade leaves A None, so it read
+    CANDIDATE_INVALID and the miner was never told a gate failed. Scoped to the pool-only NEW versions (the grade entry
+    enters it from the registered ``pool_only``); a live door's labels are served behaviour and stay as they are.
+    """
+    before = getattr(_GATE_FIRST, "on", False)
+    _GATE_FIRST.on = bool(enabled)
+    try:
+        yield
+    finally:
+        _GATE_FIRST.on = before
+
 
 PACK_SCHEMA = "carbon.scoring.dual-benchmark-pack.v4"
 INPUT_SCHEMA = "carbon.scoring.dual-benchmark-input.v1"
@@ -335,6 +358,11 @@ def score(benchmark, pack):
             status = "FAILED_INFRA"
         elif "NOT_MEASURED" in local:
             status = "INDETERMINATE_EVIDENCE"
+        # Admissibility before ranking (model-eval ruling 28 Nov 2026, walk submit 3), inside `gate_verdict_first` only:
+        # a failed mandatory gate is the verdict even when a leg is left unmeasured by it (a pool-only grade's A is None
+        # once a gate fails). The row keeps its gate ids, its legs stay None and it has no score.
+        elif getattr(_GATE_FIRST, "on", False) and "FAIL" in model["gates"].values():
+            status = "MANDATORY_GATE_FAILED"
         elif "CANDIDATE_INVALID" in local or any(
             v is None for v in normalized.values()
         ):

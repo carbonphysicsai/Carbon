@@ -234,6 +234,36 @@ def test_a_counted_wall_stop_from_the_graded_pass_writes_its_pass_on_the_marker(
     assert grader.marker(task)["pass"] == "graded_pass"
 
 
+def test_a_relation_gate_wall_stop_leaves_no_pass_name_for_the_miner(
+    tmp_path, monkeypatch, ledger
+):
+    """The RB L1/L3 separate gate pass (owner RB20-L1L3-SEPARATE-GATE-PASS; v2 15388): its counted second wall stop
+    carries ``carbon_pass = "relation_gate"``, which is not a closed pass name. The marker may keep it (custody), but
+    the miner's reply names no pass, so the gate pass is never named to a miner, and the client accepts that reply.
+    """
+    from test_while_walls_typed_candidate_failure import _grader
+
+    from carbon.challenge_validator import auto_grade
+    from carbon.challenge_validator import lean_recipe_retention as retention
+
+    assert "relation_gate" not in direct_intake.FAILURE_PASSES
+    assert "relation_gate" not in retention.WALL_STOP_PASSES
+    stop = RuntimeError("the relation gate pass hit the wall twice")
+    stop.carbon_pass = "relation_gate"
+    grader, *_rest, task = _grader(tmp_path, stop)
+    monkeypatch.setattr(auto_grade, "_candidate_wall_stop", lambda error: error is stop)
+    monkeypatch.setattr(grader, "_wall_counted", lambda *args: True)
+    assert grader.run_once() == (task, "CANDIDATE_FAILED")
+    kept = grader.marker(task).get("pass")
+    intake = _intake8(ledger, kept)
+    reply = _reply(intake, **V8)
+    assert reply.status == 200
+    failure = reply.body["submission"]["failure"]
+    assert failure["pass"] is None
+    assert "relation_gate" not in str(reply.body)
+    assert client._failure_v8(failure)
+
+
 def test_a_marker_pass_is_shown_only_for_a_counted_wall_stop(ledger):
     intake = _intake8(ledger)
     intake._grade_state_v4 = lambda hotkey, sid: ("RECONSTRUCTION_FAILED", dict(WALL))

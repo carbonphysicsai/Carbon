@@ -486,7 +486,7 @@ def test_public_projection_is_the_allow_list_only():
 
 def test_nothing_in_carbon_imports_self_trust_yet():
     """Adoption is a version's explicit act: until a next version registers the rule, no carbon module imports it
-    (so no registered version's grade paths, contracts, encodings and digests cannot move).
+    (so Motor 1.9, Cooling 1.8, BT 3.2 and RB 2.0 grade paths, contracts, encodings and digests cannot move).
     """
     importers = []
     for path in sorted((ROOT / "carbon").rglob("*.py")):
@@ -504,7 +504,8 @@ def test_nothing_in_carbon_imports_self_trust_yet():
             if any(n.endswith("self_trust") for n in names):
                 importers.append(path.relative_to(ROOT).as_posix())
     # R3 (model-eval 5685): the pool-route reader is the one importer; it is itself gated by
-    # its EMPTY `POOL_TRUST` (test_pool_trust), so no registered version's grade moves
+    # its registrations (`POOL_TRUST`: Motor 1.9 only, test_pool_trust; collection only, whether T enters a grade stays
+    # `self_trust.amplifier_for`), so no registered version's grade moves
     assert importers == ["carbon/scoring/pool_trust.py"]
 
 

@@ -19,6 +19,7 @@ from carbon.challenge_kit import (
     physical_material,
     physical_pack,
     physical_public_train,
+    standin_rows,
     version_overlay,
     version_registry,
 )
@@ -94,7 +95,7 @@ def row(monkeypatch):
         "entry",
         lambda *key: (
             SimpleNamespace(
-                rebuild_wall_seconds=648,
+                rebuild_wall_seconds=held.get("wall", 648),
                 graph_adapter=held.get("adapter", "v2"),
                 train=held.get("train"),
                 predecessor=None,
@@ -107,17 +108,65 @@ def row(monkeypatch):
     sys.modules.pop(MODULE, None)
 
 
-def test_the_repository_registers_no_build_row():
-    assert exam_build.keys() == ()
-    assert exam_build.graph_specs() == {}
-    assert exam_build.versions_running(*exam_build.PROGRAMS) == frozenset()
+#: Every build row the committed exam registry file states, read from the file itself (not through the code under test);
+#: every other version is code-served. RB 2.0 (the first) is one of them.
+_EVERY = {
+    tuple(key.rsplit(" ", 1)): row["build"]
+    for key, row in json.loads(
+        Path(exam_registry.__file__).with_name("exam_registry.json").read_bytes()
+    )["exams"].items()
+    if "build" in row
+}
+#: The committed build rows this process serves: a path C stand-in-only version's row is absent off an explicitly
+#: testnet door (v2 16798, the one predicate `standin_rows.absent`); `ABSENT` holds those, served by nothing here.
+_COMMITTED = {k: b for k, b in _EVERY.items() if not standin_rows.absent(*k)}
+ROW_SERVED = set(_COMMITTED)
+ABSENT = set(_EVERY) - ROW_SERVED
+
+
+def _running(*programs):
+    return {
+        key
+        for key, build in _COMMITTED.items()
+        if build.get("inference_program") in programs
+    }
+
+
+def test_absent_is_the_listed_rows_off_testnet_and_empty_on_an_explicitly_testnet_run():
+    """v2 (served-row test edits): the served-row files run twice, unset and CARBON_CHAIN_NETWORK=testnet; on the
+    testnet run nothing is absent, so every committed row (the joint's too) is checked as served.
+    """
+    listed = {key for key in _EVERY if key in standin_rows.STANDIN_ROWS}
+    assert ABSENT == (set() if standin_rows.explicit_testnet() else listed)
+
+
+def test_the_repository_registers_exactly_its_row_served_build_rows():
+    assert ("f08-ribbed-bracket", "2.0") in ROW_SERVED
+    # every committed build row is served (none refused), and nothing else is
+    assert set(exam_build.keys()) == ROW_SERVED
+    assert set(exam_build.graph_specs()) == {
+        key for key, build in _COMMITTED.items() if build.get("graph_spec")
+    }
+    assert exam_build.versions_running("compiled") == frozenset(_running("compiled"))
+    assert exam_build.versions_running("eager", "per_case") == frozenset(
+        _running("eager", "per_case")
+    )
 
 
 def test_every_version_the_code_serves_is_code_served():
     for key in version_registry.VERSIONS:
+        if key in ABSENT:
+            # its overlay entry stays (worker-image files); neither a row nor the code serves it here
+            assert not exam_build.code_serves(*key), key
+            assert exam_build.block(*key) is None
+            continue
+        if key in ROW_SERVED:
+            assert not exam_build.code_serves(*key), key
+            assert exam_build.block(*key) is not None
+            continue
         assert exam_build.code_serves(*key), key
         assert exam_build.block(*key) is None
-    assert set(adapter.SPECS) <= {
+    assert set(adapter.CODE_SPECS) <= {
         key for key in version_registry.VERSIONS if exam_build.code_serves(*key)
     }
 
@@ -125,16 +174,19 @@ def test_every_version_the_code_serves_is_code_served():
 def test_the_code_served_overlay_list_is_closed():
     """Every overlay version a code table serves (a Spec, or a TRAIN the code loads) is named; a later version is a row."""
     served = {
-        key for key in version_registry.VERSIONS if version_overlay.is_overlay(*key)
+        key
+        for key in version_registry.VERSIONS
+        if version_overlay.is_overlay(*key) and key not in ROW_SERVED | ABSENT
     }
     assert served <= code_served.CODE_SERVED_OVERLAY
     trains = {
         *physical_public_train.EXTENDED,
         *physical_public_train.FRESH_LAMBDA,
+        *physical_public_train.MAGNET_TRAIN,
     }
     for key in served:
         assert key in adapter.SPECS or version_registry.entry(*key).train in trains
-    assert len(code_served.CODE_SERVED_OVERLAY) == 4
+    assert len(code_served.CODE_SERVED_OVERLAY) == 5
 
 
 def test_a_good_block_serves_its_module(row):
@@ -297,6 +349,34 @@ def test_a_refused_row_of_a_built_in_family_is_never_served_by_the_family(
     assert set(result.values()) == {"refused"}, result
 
 
+@pytest.mark.parametrize("wall", [900, 600, 0, 647])
+def test_a_row_naming_a_rebuild_wall_no_build_runs_refuses_itself(row, wall):
+    """case-procs D2: the worker image runs REBUILD_LIMIT_SECONDS (648) or C-03's 600 s with none; a row naming any
+    other wall would publish a wall no build runs, so its block refuses by name and nothing else moves.
+    """
+    row["block"], row["wall"] = _block(), wall
+    with pytest.raises(
+        exam_build.ExamBuildRefused, match="build_rebuild_wall_not_served"
+    ):
+        exam_build.block(*KEY)
+    assert exam_build.keys() == ()
+    assert KEY in exam_build.refused()
+
+
+@pytest.mark.parametrize("wall", [648, None])
+def test_the_served_wall_or_none_is_accepted(row, wall):
+    row["block"], row["wall"] = _block(), wall
+    assert exam_build.block(*KEY)["module"] == MODULE
+
+
+def test_every_registered_version_runs_the_wall_the_image_serves():
+    for key, entry in version_registry.VERSIONS.items():
+        assert entry.rebuild_wall_seconds in (
+            None,
+            version_registry.REBUILD_LIMIT_SECONDS,
+        ), key
+
+
 def test_the_row_names_its_own_whole_task_wall_and_no_other_moves(row):
     walls = {
         key: total_wall_seconds(*key, 648) for key in sorted(version_registry.VERSIONS)
@@ -310,8 +390,20 @@ def test_the_row_names_its_own_whole_task_wall_and_no_other_moves(row):
 
 
 def test_the_practice_dtype_of_every_code_served_family_is_unchanged():
+    from carbon.challenge_kit.interface_dtype import output_dtype
+
     for challenge_id, version in version_registry.VERSIONS:
         key = SimpleNamespace(challenge_id=challenge_id, version=version)
+        built = exam_build.module(challenge_id, version)
+        if built is not None:
+            # a version a registry build row serves (RB 2.0, a family registered by data): its interface's own dtype,
+            # whatever the flag says
+            own = np.dtype(
+                output_dtype(built.interface_document(challenge_id, version))
+            )
+            assert _practice_dtype(key, float64_family=True) == own
+            assert _practice_dtype(key, float64_family=False) == own
+            continue
         small = challenge_id in ("f08-ribbed-bracket", "f02")
         assert _practice_dtype(key, float64_family=True) == (
             np.float32 if small else np.float64
@@ -395,7 +487,9 @@ def test_every_live_build_document_is_the_one_main_served(name):
 
 
 def test_the_code_declares_every_spec_and_stages_no_extra_file_for_one():
-    assert set(adapter.SPECS) == adapter.CODE_SPECS
+    assert set(adapter.SPECS) == adapter.CODE_SPECS | {
+        key for key, build in _COMMITTED.items() if build.get("graph_spec")
+    }
     key = ("electric-motor-magnetics", "1.8")
     spec = adapter.SPECS[key]
     _, _, files = worker._v2_stage(

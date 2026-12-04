@@ -25,6 +25,7 @@ import ipaddress
 import re
 import shutil
 import sys
+import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -57,7 +58,62 @@ def snapshot_url(url: str, snapshot: str) -> str | None:
     return SNAPSHOT_ROOT + snapshot + "/" + parts.path[len("/ubuntu/") :]
 
 
-def handler(snapshot: str):
+#: Upstream answers that mean the snapshot service is busy or down, not that the file is missing (4 Dec 2026:
+#: snapshot.ubuntu.com answered 500, 502 and 503 for single packages for hours, and one failed file failed the build).
+RETRY_STATUSES = frozenset({500, 502, 503, 504})
+#: Waits before each retry of one file, in seconds. One file is given up `RETRY_WAIT_CAP` seconds after its first try at
+#: the latest (tries and waits together), under apt's own 120 s wait for an answer (Acquire::http::Timeout).
+RETRY_DELAYS = (2, 4, 8, 16, 30)
+RETRY_WAIT_CAP = 100
+#: The socket timeout of one upstream try (each blocking read; a slow download that keeps receiving is not cut).
+TRY_TIMEOUT = 30
+#: The reason apt prints for a file the snapshot service ANSWERED busy or down for (`RETRY_STATUSES`) after the retries:
+#: proof the service itself refused, so `install_miner.sh` reads it to say the outage is Ubuntu's.
+UNAVAILABLE_REASON = "snapshot.ubuntu.com unavailable"
+#: The reason for a file the snapshot service never answered (DNS, a firewall, this machine's own link, a timeout):
+#: nothing proves whose side failed, so the installer keeps its network words (review-c, 4 Dec 2026).
+UNREACHABLE_REASON = "snapshot.ubuntu.com not reached"
+
+
+def failure_answer(error) -> tuple[int, str]:
+    """The status and reason apt gets for a fetch that failed after the retries (`fetch`)."""
+    if isinstance(error, urllib.error.HTTPError):
+        if error.code in RETRY_STATUSES:
+            return error.code, UNAVAILABLE_REASON
+        return error.code, str(error.reason)
+    return 502, UNREACHABLE_REASON
+
+
+def fetch(request, *, opener=None, sleep=None, clock=None):
+    """``request`` from the snapshot service, retried with backoff (`RETRY_DELAYS`) while it answers a busy or down
+    status (`RETRY_STATUSES`) or the connection fails or times out. No retry starts that could end after
+    `RETRY_WAIT_CAP` seconds from the first try (its wait plus a whole `TRY_TIMEOUT`); the last failure is raised.
+    Any other answer (a 404 included) is returned or raised at once. Only the request is retried, never a response
+    already being passed on, so apt never sees a mixed file (it also checks every byte's hash).
+    """
+    opener = urllib.request.urlopen if opener is None else opener
+    sleep = time.sleep if sleep is None else sleep
+    clock = time.monotonic if clock is None else clock
+    started = clock()
+    for delay in (*RETRY_DELAYS, None):
+        try:
+            return opener(request, timeout=TRY_TIMEOUT)
+        except urllib.error.HTTPError as error:
+            if error.code not in RETRY_STATUSES:
+                raise
+            failure = error
+        except (urllib.error.URLError, OSError) as error:
+            failure = error
+        if delay is None or clock() - started + delay + TRY_TIMEOUT > RETRY_WAIT_CAP:
+            raise failure
+        sys.stderr.write(
+            f"apt-snapshot-proxy: retry in {delay} s: {request.full_url}\n"
+        )
+        sleep(delay)
+    raise AssertionError("unreachable")
+
+
+def handler(snapshot: str, *, opener=None, sleep=None, clock=None):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.0"
 
@@ -70,12 +126,9 @@ def handler(snapshot: str):
                 return
             request = urllib.request.Request(target, method="GET" if body else "HEAD")
             try:
-                upstream = urllib.request.urlopen(request, timeout=120)
-            except urllib.error.HTTPError as error:
-                self.send_error(error.code, error.reason)
-                return
+                upstream = fetch(request, opener=opener, sleep=sleep, clock=clock)
             except (urllib.error.URLError, OSError) as error:
-                self.send_error(502, f"snapshot unreachable: {error}")
+                self.send_error(*failure_answer(error))
                 return
             with upstream:
                 self.send_response(upstream.status)

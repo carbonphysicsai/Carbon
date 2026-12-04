@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import pytest
 import rc43_surfaces
+import registry_rows
 from test_graph_route_v2 import BASE_KITS, OVERLAY
 
 from carbon.challenge_kit import physical_material, version_registry
@@ -35,7 +36,12 @@ from carbon.development_session.research_carrier import (
     _worker_profile,
 )
 
-NEW = sorted(version_registry.keys(graph_adapter="v2"))
+#: The served v2 versions: a row-served path C stand-in-only version is not served off an explicitly testnet door.
+NEW = sorted(
+    k
+    for k in version_registry.keys(graph_adapter="v2")
+    if registry_rows.served_version(k)
+)
 WALLS = ("build_wall_seconds_max", "inference_wall_seconds_max")
 
 #: Each new version's limits digest as served at 600 s (rc8 1ea4c49ad), the
@@ -124,7 +130,10 @@ C03_PROFILES = {
 
 
 def _limits(cid, version):
-    return physical_material._public(cid).construction_limits_document(cid, version)
+    # the version's own public module: a version a build row serves (RB 2.0, f08_v2_public) has its own, never its family's
+    return physical_material._public(cid, version).construction_limits_document(
+        cid, version
+    )
 
 
 def _binding(cid, version):
@@ -145,6 +154,9 @@ def test_exactly_the_graph_route_v2_versions_declare_the_wall():
     assert set(OVERLAY) <= set(NEW)
     assert set(AT_600) == set(NEW_KITS) - {("chip-cold-plate", "1.6")}
     for key, entry in version_registry.VERSIONS.items():
+        if not registry_rows.served_version(key):
+            # a stand-in-only version off testnet: its overlay wall is checked on testnet
+            continue
         expected = REBUILD_LIMIT_SECONDS if key in NEW_KITS or key in OVERLAY else None
         assert entry.rebuild_wall_seconds == expected, key
 
@@ -180,12 +192,13 @@ def test_a_new_version_moves_only_by_its_wall_fields(key, monkeypatch):
     }
     key_600 = key
     entry = version_registry.entry(*key)
-    if (
-        key in OVERLAY
-        and entry.train != version_registry.entry(key[0], entry.predecessor).train
+    if key in OVERLAY and (
+        entry.predecessor is None
+        or entry.train != version_registry.entry(key[0], entry.predecessor).train
     ):
-        # its OWN frozen TRAIN (Motor / Cooling 1.8): not "its predecessor's document plus the wall"; the walls are
-        # checked above, and no catalog receipt binds its TRAIN, so it serves no carried entry
+        # its OWN frozen TRAIN (Motor / Cooling 1.8), or a FIRST version with no predecessor (a new family registered
+        # by data): not "its predecessor's document plus the wall"; the walls are checked above, and no catalog receipt
+        # binds its TRAIN, so it serves no carried entry
         from carbon.backbone_catalog import served
 
         assert served.document(*key)["entries"] == {}

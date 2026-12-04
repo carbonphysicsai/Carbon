@@ -1,11 +1,11 @@
-"""The crown confirmation set (owner CROWN-CONFIRMATION-SET, 25 Nov 2026: new crowns on the versions it names must also
-hold on a small confirmation set, fingerprinted at open and published at close; shown scores stay on the open set;
-door-code 8314, Lead GO 8421).
+"""The crown confirmation set (owner CROWN-CONFIRMATION-SET, 25 Nov 2026, verbatim: "approved: new crowns on Motor 1.9,
+RB 2.0 and joint must also hold on a small confirmation set, fingerprinted at open and published at close; shown scores
+stay on the open set."; door-code 8314, Lead GO 8421).
 
 Claims:
 1. REGISTRATION: a crown row may carry a ``confirmation`` block; an empty block is the owner's line with nothing ruled
-   (every crown it decides waits); a block with an unknown key or value refuses. No public repository row carries one
-   (1.8 unchanged).
+   (every crown it decides waits); a block with an unknown key or value refuses. The repository's Motor 1.9 and RB 2.0
+   rows carry one, every other row none (1.8 unchanged).
 2. DECISION: a crown change on such a version is applied only when the contender's confirmation number holds (above
    the king's; an equal one only under a registered tie rule "confirms", bank 8442); a lower number or an invalid
    confirmation answer keeps the king (no winner with no king; a gate-failed
@@ -42,6 +42,7 @@ from test_pool_plugin import SHELL, fake_measure, good_serve
 from test_pool_plugin import toy_target as exam_target
 
 from carbon.battery.pool_store import StateError
+from carbon.challenge_kit import standin_rows
 from carbon.challenge_validator import bank_promotion as bp
 from carbon.challenge_validator import crown_official
 from carbon.scoring import case_errors, pool_exam, pool_version
@@ -124,12 +125,30 @@ def test_a_malformed_confirmation_block_refuses(tmp_path, block):
     assert refused.value.code == "crown_official_confirmation_malformed"
 
 
-def test_no_public_repository_row_carries_a_block_and_the_live_row_is_unchanged():
-    """The versions whose rows carry a confirmation block live on carbon-internal until they open (owner G-LEAD-122)."""
+def test_the_repository_rows_under_the_owner_line_carry_a_block_and_no_other_does():
     rows = json.loads(Path(crown_official.REGISTRY).read_bytes())["versions"]
-    assert {name for name, row in rows.items() if "confirmation" in row} == set()
+    carrying = {name for name, row in rows.items() if "confirmation" in row}
+    # the joint's is its testnet stand-in crown row (Lead 16966), read only on an explicitly testnet door
+    assert carrying == {
+        "electric-motor-magnetics 1.9",
+        "f08-ribbed-bracket 2.0",
+        "ai-chip-cooling 1.0",
+    }
     # the live 1.8 row is exactly as before
     assert rows["electric-motor-magnetics 1.8"] == {"margin": 0.0129, "score": "A"}
+    # every value ruled (model-eval 16704 (2)): no first crown waits on an unset number or first_crown
+    for name in carrying:
+        challenge, version = name.rsplit(" ", 1)
+        # a STAND-IN crown row (the mark, not the pool listing: Motor 1.9 is listed, its crown row is real)
+        stand_in = standin_rows.STANDIN_MARK in rows[name]
+        if stand_in and not standin_rows.explicit_testnet():
+            assert crown_official.registered(challenge, version) is None
+            continue
+        # owner D19-OWNER-CHOICES O6 (3 Dec 2026): a confirmation tie with the king holds on the 3 launch exams
+        assert crown_official.registered(challenge, version)["confirmation"] == {
+            **RULED,
+            "tie": "confirms",
+        }
 
 
 def test_install_logs_whether_the_confirmation_is_ruled(tmp_path):
@@ -659,11 +678,12 @@ def test_a_case_from_an_older_caller_keeps_its_errors_and_no_sign():
     assert content["abs_error"] == [[0.25]] and content["signed_error"] == [[None]]
 
 
-def test_the_file_is_v2_and_v1_stays_readable():
-    assert case_errors.SCHEMA == "carbon.exam.case-errors.v2"
+def test_the_file_is_v3_and_v1_and_v2_stay_readable():
+    assert case_errors.SCHEMA == "carbon.exam.case-errors.v3"
     assert case_errors.READABLE_SCHEMAS == (
         "carbon.exam.case-errors.v1",
         "carbon.exam.case-errors.v2",
+        "carbon.exam.case-errors.v3",
     )
 
 
@@ -679,3 +699,23 @@ def test_pool_physics_score_hands_the_answer_to_the_sink():
     assert "case.output(output, error, u, truth, prediction[output])" in source
     assert "case.output(output, error, u[output], truth, answer[output])" in source
     assert pps  # the module the claims read
+
+
+def test_the_three_launch_exams_let_a_confirmation_tie_hold():
+    """Owner D19-OWNER-CHOICES O6 (3 Dec 2026): "a confirmation tie with the king counts as holding" for RB 2.0, the
+    joint 1.0 and Motor 1.9: their registered tie rule is "confirms" (an equal number confirms).
+    """
+    import json
+    from pathlib import Path
+
+    path = (
+        Path(__file__).resolve().parents[2]
+        / "scripts/validator_host_classes/crown_official_score.json"
+    )
+    rows = json.loads(path.read_bytes())["versions"]
+    for key in (
+        "f08-ribbed-bracket 2.0",
+        "ai-chip-cooling 1.0",
+        "electric-motor-magnetics 1.9",
+    ):
+        assert rows[key]["confirmation"]["tie"] == "confirms", key

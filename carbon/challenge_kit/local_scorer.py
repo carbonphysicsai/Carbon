@@ -97,6 +97,7 @@ CODE_MODULES = (
     "carbon/level4/validate.py",
     "carbon/motor/exam.py",
     "carbon/motor/row18.py",
+    "carbon/motor/row19.py",
     "carbon/scoring/pool_adapters.py",
     "carbon/scoring/pool_plugin.py",
     "carbon/scoring/pool_version.py",
@@ -240,12 +241,12 @@ def _motor_quantities(curve):
 
 
 def motor_torque(row):
-    """The torque curve a Motor check reads from a model's row: the torque slice of a whole 240-wide Motor 1.8 row (its
-    public split, `carbon.motor.row18.split`, which the grade also uses), any other row as it is, which the native gates
-    then judge."""
-    from carbon.motor import row18
+    """The torque curve a Motor check reads from a model's row: the torque slice of a whole 240-wide Motor 1.8 row or a
+    whole 241-wide Motor 1.9 row (their public splits, `carbon.motor.row18.split` / `row19.split`, which the grades also
+    use), any other row as it is, which the native gates then judge."""
+    from carbon.motor import row18, row19
 
-    parts = row18.split(row)
+    parts = row18.split(row) or row19.split(row)
     return list(row) if parts is None else parts["torque_nm"]
 
 
@@ -367,6 +368,8 @@ def _registered_binding(challenge_id, version):
     if kind is None:
         raise ScorerRefused("no local verify check is registered for this Challenge")
     registered = (kind, version) in pool_version._BINDINGS
+    if not registered:
+        registered = _register_family_pool(challenge_id, kind, version)
     if not registered and version_overlay.is_overlay(challenge_id, version):
         raise ScorerRefused(
             "this version's pool binding is not registered in this process"
@@ -378,6 +381,38 @@ def _registered_binding(challenge_id, version):
     if binding.physics_gates is None:
         raise ScorerRefused("the version's pool binding registers no gates")
     return binding
+
+
+def _register_family_pool(challenge_id, kind, version):
+    """Whether a family registered by data now has this version's pool binding in this
+    process. The grader host registers it in `family_graders.install` through the
+    family grader's ``register_pool`` (miner-ux 9662 F2: a kit process never imports
+    that); the kit loads ONLY that grader module, by its row's pin (hashed before it is
+    imported, `family_registry.module`), never the sealed batch source or a pack. A
+    module that serves another Challenge or kind, or registers nothing, is False."""
+    from carbon.challenge_kit import family_registry
+    from carbon.scoring import pool_version
+
+    row = family_registry.family(challenge_id)
+    if row is None or "sealed_grader" not in family_registry.modules(challenge_id):
+        return False
+    try:
+        grader = family_registry.module(challenge_id, "sealed_grader")
+    except family_registry.FamilyRefused:
+        return False
+    register = getattr(grader, "register_pool", None)
+    if (
+        getattr(grader, "CHALLENGE", None) != challenge_id
+        or getattr(grader, "KIND", None) != row["kind"]
+        or row["kind"] != kind
+        or not callable(register)
+    ):
+        return False
+    try:
+        register()
+    except ValueError:  # another binding already holds this version: never replaced
+        return False
+    return (kind, version) in pool_version._BINDINGS
 
 
 def _truth_derived(binding, inputs, raw, names):
@@ -549,6 +584,18 @@ def _refusal(code: str) -> dict:
     }
 
 
+def _interface_and_loss(module, spec, recipe):
+    """``(interface, loss_override)`` exactly as the door's build reads them (`physical_graph_adapter_v2`
+    ``build_validated_graph``): a trust-declaring recipe is validated against the version's TRUST interface
+    (outputs + k) with no miner loss graph; every other recipe against the base interface with the module's override.
+    Before (model-speed 17805), the base interface was used for every recipe, so the kit refused every trust package
+    (``submission_interface``) that the door admits; RB 2.0, Motor 1.9 and the joint all require
+    trust."""
+    if getattr(recipe, "declares_self_trust", False):
+        return module.graph_interface(spec, trust=True), None
+    return module.graph_interface(spec), module.LOSS_OVERRIDE
+
+
 def information_budget(module, spec, recipe, raw_manifest, files, allowlist_bytes):
     """The counted fitted-information measurement and its cap, from the same
     `intake` and `validate_submission` calls `build_validated_graph` makes."""
@@ -556,21 +603,21 @@ def information_budget(module, spec, recipe, raw_manifest, files, allowlist_byte
     from carbon.level4 import graph, intake, validate
 
     allowed = allowlist_module.Allowlist(allowlist_bytes)
-    interface = module.graph_interface(spec)
+    interface, loss_override = _interface_and_loss(module, spec, recipe)
     _, parsed = intake.intake(
         raw_manifest,
         files,
         allowlist=allowed,
         challenge=spec.challenge_id,
         interface=interface.digest(),
-        loss_override=module.LOSS_OVERRIDE,
+        loss_override=loss_override,
     )
     verdict = validate.validate_submission(
         parsed,
         allowed,
         interface=interface,
         batch=module.training_settings(recipe)["batch_size"],
-        loss_override=module.LOSS_OVERRIDE,
+        loss_override=loss_override,
     )
     accounting, measured_as = allowlist_module.accounting_for(allowed)
     cap = allowlist_module.caps_for(allowed).get("constant_bytes")

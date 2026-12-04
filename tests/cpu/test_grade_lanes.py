@@ -102,14 +102,27 @@ def test_the_values_row_allows_two_lanes_and_anything_else_is_one(tmp_path):
     assert grade_lanes.registered_lanes(*key, path=garbage) == 1
 
 
-def test_the_shipped_values_file_enables_two_lanes_for_motor_18_only():
+def test_the_shipped_values_file_enables_two_lanes_for_motor_18_and_the_3_launch_exams(
+    monkeypatch,
+):
     """The owner's row (typed 15 Nov 17:02 CST, Deploy-B): two lanes for Motor 1.8 and no other version. Remote lanes:
-    PROPOSED 8 = two 5950X boxes x 4 lanes (OWNER-5950X-GRADING-CLASS-01; CV-Motor/V2 to confirm).
+    PROPOSED 8 = two 5950X boxes x 4 lanes (OWNER-5950X-GRADING-CLASS-01; CV-Motor/V2 to confirm). And RB 2.0 two
+    lanes on testnet doors (owner N-EXAM-PROOF-CONCURRENT-GPUYARD) and on netuid 116 (owner RB-OPEN-FAIRNESS-4 L3),
+    both 29 Nov 2026. Motor 1.9 and the joint 1.0 the same, on testnet and netuid 116 (Lead A8 decision on live-ops
+    and door-code, 3 Dec 2026: the Fri doors grade two at a time per host, MAX_LANES 2). The 3 launch rows also allow
+    8 remote lanes as Motor 1.8 (Lead E9 prep, 3 Dec): a door uses them only once the operator installs the host's
+    remote-grade-lanes.json record; with none installed it grades exactly as before.
     """
     document = json.loads(grade_lanes.REGISTRY.read_bytes())
+    both = {"lanes": 2, "networks": ["testnet", "finney"], "remote_lanes": 8}
     assert document == {
         "schema": grade_lanes.SCHEMA,
-        "rows": {"electric-motor-magnetics 1.8": {"lanes": 2, "remote_lanes": 8}},
+        "rows": {
+            "ai-chip-cooling 1.0": both,
+            "electric-motor-magnetics 1.8": {"lanes": 2, "remote_lanes": 8},
+            "electric-motor-magnetics 1.9": both,
+            "f08-ribbed-bracket 2.0": both,
+        },
     }
     assert grade_lanes.registered_lanes("electric-motor-magnetics", "1.8") == 2
     assert grade_lanes.registered_lanes("electric-motor-magnetics", "1.7") == 1
@@ -117,6 +130,51 @@ def test_the_shipped_values_file_enables_two_lanes_for_motor_18_only():
     assert grade_lanes.registered_remote_lanes("electric-motor-magnetics", "1.7") == 0
     assert 8 <= grade_lanes.MAX_REMOTE_LANES
     assert grade_lanes.REGISTRY.read_bytes().count(b"\r") == 0
+    launch = (
+        ("f08-ribbed-bracket", "2.0"),
+        ("electric-motor-magnetics", "1.9"),
+        ("ai-chip-cooling", "1.0"),
+    )
+    for key in launch:
+        monkeypatch.setenv("CARBON_CHAIN_NETWORK", "testnet")
+        assert grade_lanes.registered_lanes(*key) == 2
+        assert grade_lanes.registered_remote_lanes(*key) == 8
+        monkeypatch.setenv("CARBON_CHAIN_NETWORK", "finney")
+        # a mainnet door reads it too (L3); a localnet door does not
+        assert grade_lanes.registered_lanes(*key) == 2
+        assert grade_lanes.registered_remote_lanes(*key) == 8
+        monkeypatch.setenv("CARBON_CHAIN_NETWORK", "localnet")
+        assert grade_lanes.registered_lanes(*key) == 1
+        assert grade_lanes.registered_remote_lanes(*key) == 0
+
+
+@pytest.mark.parametrize(
+    "bound, lanes, remote",
+    [(None, 2, 8), ("testnet", 2, 8), ("finney", 1, 0), ("localnet", 1, 0)],
+)
+def test_a_row_naming_networks_applies_only_to_doors_bound_to_them(
+    tmp_path, monkeypatch, bound, lanes, remote
+):
+    key = ("electric-motor-magnetics", "1.8")
+    row = {"lanes": 2, "remote_lanes": 8, "networks": ["testnet"]}
+    path = _registry(tmp_path, {"electric-motor-magnetics 1.8": row})
+    if bound is None:
+        monkeypatch.delenv("CARBON_CHAIN_NETWORK", raising=False)  # unset = testnet
+    else:
+        monkeypatch.setenv("CARBON_CHAIN_NETWORK", bound)
+    assert grade_lanes.registered_lanes(*key, path=path) == lanes
+    assert grade_lanes.registered_remote_lanes(*key, path=path) == remote
+
+
+@pytest.mark.parametrize(
+    "networks", [[], ["mainnet"], "testnet", ["testnet", "testnet"], [116]]
+)
+def test_a_malformed_networks_list_is_one_lane(tmp_path, monkeypatch, networks):
+    monkeypatch.setenv("CARBON_CHAIN_NETWORK", "testnet")
+    key = ("electric-motor-magnetics", "1.8")
+    row = {"lanes": 2, "networks": networks}
+    path = _registry(tmp_path, {"electric-motor-magnetics 1.8": row})
+    assert grade_lanes.registered_lanes(*key, path=path) == 1
 
 
 def test_every_lane_lock_is_one_the_receipt_worker_tests():

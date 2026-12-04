@@ -46,9 +46,14 @@ from carbon.level4 import allowlist as allowlist_module
 posix = pytest.mark.skipif(os.name != "posix", reason="isolated build programs")
 ROOT = Path(__file__).resolve().parents[2]
 MOTOR = "electric-motor-magnetics"
-#: The latest served Motor graph route v2 version (Motor 1.7 once registered).
+#: The latest served Motor graph route v2 version without a trust interface (Motor 1.8): this file's fixtures are its
+#: 240-wide row and its base recipe form; 1.9 requires a trust-declaring graph and has its own tests.
 KEY = max(
-    (key for key in adapter.SPECS if key[0] == MOTOR),
+    (
+        key
+        for key, spec in adapter.SPECS.items()
+        if key[0] == MOTOR and not spec.trust_outputs
+    ),
     key=lambda key: tuple(int(part) for part in key[1].split(".")),
 )
 STEPS = 8
@@ -495,3 +500,45 @@ def test_a_motor_check_reads_the_torque_slice_of_a_1_8_row():
     # a row that is neither is left as it is: Motor's own schema gate fails it
     broken = local_scorer._motor_design(design, row[:-1], None)
     assert broken["gates"]["schema_finite"] == exam.FAIL
+
+
+def test_the_budget_reads_a_trust_package_against_the_trust_interface_as_the_door_does():
+    """model-speed 17805: information_budget validated every recipe against the BASE interface, so the kit refused
+    every trust package (RB 2.0, Motor 1.9 and the joint all require trust) that the door's build admits. It now reads
+    the interface and the loss override exactly as `physical_graph_adapter_v2.build_validated_graph`
+    does."""
+    import inspect
+    from types import SimpleNamespace
+
+    from carbon.challenge_kit import local_scorer
+    from carbon.development_session import physical_graph_adapter_v2 as v2
+
+    calls = []
+
+    class Module:
+        LOSS_OVERRIDE = "module-loss"
+
+        @staticmethod
+        def graph_interface(spec, trust=False):
+            calls.append(trust)
+            return ("interface", spec, trust)
+
+    trust = SimpleNamespace(declares_self_trust=True)
+    plain = SimpleNamespace(declares_self_trust=False)
+    assert local_scorer._interface_and_loss(Module, "S", trust) == (
+        ("interface", "S", True),
+        None,
+    )
+    assert local_scorer._interface_and_loss(Module, "S", plain) == (
+        ("interface", "S", False),
+        "module-loss",
+    )
+    assert calls == [True, False]
+    # the door's own rule, read from its build: trust interface for a trust recipe, no loss override then
+    source = inspect.getsource(v2.build_validated_graph)
+    assert "graph_interface(spec, trust=trust)" in source
+    assert "loss_override = None if trust else LOSS_OVERRIDE" in source
+    # the budget uses this helper, never the base interface alone
+    budget = inspect.getsource(local_scorer.information_budget)
+    assert "_interface_and_loss(module, spec, recipe)" in budget
+    assert "module.graph_interface(spec)" not in budget

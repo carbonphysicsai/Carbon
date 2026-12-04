@@ -26,6 +26,7 @@ import asyncio
 import json
 
 import pytest
+import registry_rows
 from test_agent_door_usability import refused_text, server_for
 from test_lp_prod_research_tools import sdk_for
 from test_research_tool_usability import (
@@ -248,12 +249,23 @@ class Workspace:
 def _catalog_materials():
     from carbon.challenge_kit.served_versions import CATALOG, MOTOR
     from carbon.cold_plate.research import CoolingCatalogMaterial
+    from carbon.direct_campaign import registered
     from carbon.direct_campaign.research import DirectPublicMaterial
     from carbon.direct_campaign.spec import SPECS
     from carbon.motor.research import MotorCatalogMaterial
 
+    rows = set(registered.keys())
     for challenge_id, version in sorted(CATALOG):
-        if challenge_id in SPECS:
+        if not registry_rows.served_version((challenge_id, version)):
+            # a path C stand-in-only version off testnet: served by nothing here (v2 16798)
+            continue
+        if (challenge_id, version) in rows:
+            # a version registered by rows (RB 2.0) is served by its own registered spec, as its campaign builds it
+            # (`registered.campaign`), never its family's code spec
+            yield challenge_id, version, DirectPublicMaterial(
+                registered.spec_for(challenge_id, version), version
+            )
+        elif challenge_id in SPECS:
             yield challenge_id, version, DirectPublicMaterial(
                 SPECS[challenge_id], version
             )

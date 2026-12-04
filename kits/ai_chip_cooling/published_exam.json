@@ -1,0 +1,32 @@
+{
+  "gates": [
+    {
+      "id": "finite_outputs",
+      "passes_when": "every predicted output is a finite number",
+      "value": null
+    },
+    {
+      "id": "peak_not_below_end_of_burst",
+      "passes_when": "in one answer, the highest die temperature is never below the die temperature at the end of the burst",
+      "value": null
+    },
+    {
+      "id": "die_not_below_coolant",
+      "passes_when": "no die temperature in an answer is below the coolant inlet temperature",
+      "value": null
+    }
+  ],
+  "kind": "accuracy_parts",
+  "parts": {
+    "hard": "hard designs inside the public ranges",
+    "limit": "designs near the temperature limit; on these the margin to 95 degrees C is also scored",
+    "transfer": "transfer designs that go beyond what the public rows show, in range or in accuracy"
+  },
+  "schema": "carbon.published-exam.file.v1",
+  "sections": {
+    "minimums": {
+      "rule": "every gate above must pass; failing any gate gives no score, however good the rest of the answer is"
+    }
+  },
+  "version": "ai-chip-cooling 1.0"
+}

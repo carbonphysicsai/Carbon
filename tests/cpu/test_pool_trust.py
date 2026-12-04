@@ -182,8 +182,21 @@ def test_the_record_is_json_safe_and_deterministic():
     json.dumps(a, allow_nan=False)
 
 
+def test_the_code_served_registrations_are_motor_1_9_s_trust_registration():
+    """The one code entry is Motor 1.9's, equal to its trust registration (outputs in pool order, floors)."""
+    from carbon.development_session import motor19_trust_derive
+    from carbon.development_session.physical_graph_trust_registry import REGISTRATIONS
+
+    key = ("electric-motor-magnetics", "1.9")
+    assert set(pt.POOL_TRUST) == {key}
+    entry = pt.POOL_TRUST[key]
+    pt.check(entry)
+    assert entry.outputs == motor19_trust_derive.outputs(True)
+    assert entry.sigma_floor == tuple(REGISTRATIONS[key]["sigma_floor"])
+    assert pt.registered(*key) is entry
+
+
 def test_registration_refusals_and_empty_gate():
-    assert pt.POOL_TRUST == {}
     for bad in (
         pt.PoolTrust(outputs=(), sigma_floor=()),
         pt.PoolTrust(outputs=("a", "a"), sigma_floor=(0.0, 0.0)),

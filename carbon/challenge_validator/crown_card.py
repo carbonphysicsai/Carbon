@@ -36,6 +36,10 @@ from decimal import ROUND_HALF_UP, Decimal
 from carbon.scoring import grade_breakdown as gb
 
 SCHEMA = "carbon.king-card.v1"
+#: The card of a version scored by accuracy alone: halves {A} only (X1). Its own id,
+#: so a client that knows only v1 refuses it by name, never misreads a missing D
+#: (v2 10002, AGENTS 12).
+ALONE_SCHEMA = "carbon.king-card.accuracy-alone.v1"
 CARD_KEYS = frozenset(
     {
         "schema",
@@ -49,6 +53,9 @@ CARD_KEYS = frozenset(
     }
 )
 HALF_KEYS = frozenset({"A", "D"})
+#: A version scored by accuracy alone (pool total_rule a_only) shows its A alone (X1).
+ALONE_KEYS = frozenset({"A"})
+_HALVES_OF = {SCHEMA: HALF_KEYS, ALONE_SCHEMA: ALONE_KEYS}
 OUTPUT_KEYS = frozenset({"output", "class", "metric", "median", "p90"})
 SPEED_KEYS = frozenset({"median_seconds", "ceiling_seconds", "passed", "class"})
 PROVENANCE_KEYS = frozenset({"label", "epoch", "pack_id", "graded_at", "code_sha"})
@@ -116,28 +123,33 @@ def render(
     public_classes,
     lane_classes,
     graded_at=None,
+    accuracy_alone=False,
 ):
     """The public card of the crowned grade, or `KingCardRefused`. ``document`` is the crowning grade's checked
     breakdown; ``source`` is `OFFICIAL` (the grade kept it) or `RECOMPUTED` (the receipted recompute tool wrote it, and
     ``self_check_matched`` must be True); ``public_outputs`` / ``public_classes`` are the public registration's names;
     ``lane_classes`` maps a breakdown's speed lane to its public class label. ``graded_at``: the original grade's time,
     required for `RECOMPUTED` (its file was written at the recompute), refused for `OFFICIAL` (the file's own time).
+    ``accuracy_alone`` (`accuracy_alone`: the version's public pool row says total_rule a_only): the card shows the A
+    half alone, since such a grade stores D equal to A, never design value (X1, display only).
     """
+    # v1 or v2 (a v2 adds the custody learning-gain fields, which the card never shows)
+    fields = (
+        gb.FIELDS_OF.get(document.get("schema")) if type(document) is dict else None
+    )
     _require(
-        type(document) is dict and set(document) == gb.FIELDS,
+        fields is not None and set(document) == fields,
         "crown_card_breakdown_invalid",
     )
+    v2 = {"accuracy_parts": "accuracy_parts", "learning_gain": "learning_gain_value"}
     try:
         checked = gb.breakdown(
-            **{k: document[k] for k in gb.FIELDS - {"schema", "written_at"}},
+            **{v2.get(k, k): document[k] for k in fields - {"schema", "written_at"}},
             clock=gb._parsed_time(document["written_at"]),
         )
     except gb.GradeBreakdownRefused:
         raise KingCardRefused("crown_card_breakdown_invalid") from None
-    _require(
-        checked == document and document["schema"] == gb.SCHEMA,
-        "crown_card_breakdown_invalid",
-    )
+    _require(checked == document, "crown_card_breakdown_invalid")
     _require(
         type(crowned_task) is str and document["submission_id"] == crowned_task,
         "crown_card_not_the_crowned_grade",
@@ -178,7 +190,10 @@ def render(
         flags and all(v is True for v in flags.values()), "crown_card_gate_not_passed"
     )
     halves = document["halves"]
-    _require(all(halves[k] is not None for k in HALF_KEYS), "crown_card_halves_missing")
+    shown_halves = ALONE_KEYS if accuracy_alone else HALF_KEYS
+    _require(
+        all(halves[k] is not None for k in shown_halves), "crown_card_halves_missing"
+    )
     # outputs: public output x public class only; median and p90 only
     shown = []
     for row in document["outputs"] or []:
@@ -200,10 +215,10 @@ def render(
     _require(speed is not None, "crown_card_speed_missing")
     _require(speed["lane"] in lane_classes, "crown_card_speed_class_unnamed")
     card = {
-        "schema": SCHEMA,
+        "schema": ALONE_SCHEMA if accuracy_alone else SCHEMA,
         "challenge": document["challenge_id"],
         "version": document["challenge_version"],
-        "halves": {k: _shown_total(halves[k]) for k in sorted(HALF_KEYS)},
+        "halves": {k: _shown_total(halves[k]) for k in sorted(shown_halves)},
         "outputs": shown,
         "speed": {
             "median_seconds": significant(speed["median_seconds"]),
@@ -229,12 +244,14 @@ def render(
 
 def check_card(card):
     """``card`` when its key set is exactly the pinned one at every level, else `KingCardRefused` (fail closed)."""
+    _require(type(card) is dict and set(card) == CARD_KEYS, "crown_card_keys")
+    # each shape only under its own id: v1 is {A, D}, the accuracy-alone id is {A}
+    schema = card["schema"]
+    halves = _HALVES_OF.get(schema) if type(schema) is str else None
     _require(
-        type(card) is dict and set(card) == CARD_KEYS and card["schema"] == SCHEMA,
-        "crown_card_keys",
-    )
-    _require(
-        type(card["halves"]) is dict and set(card["halves"]) == HALF_KEYS,
+        halves is not None
+        and type(card["halves"]) is dict
+        and set(card["halves"]) == halves,
         "crown_card_keys",
     )
     _require(type(card["outputs"]) is list, "crown_card_keys")
@@ -269,7 +286,11 @@ def text(card):
     card = check_card(card)
     lines = [
         f"King card: {card['challenge']} {card['version']} ({card['provenance']['label']})",
-        f"A half {card['halves']['A']}, D half {card['halves']['D']}",
+        (
+            f"A half {card['halves']['A']}, D half {card['halves']['D']}"
+            if "D" in card["halves"]
+            else f"A {card['halves']['A']} (scored by accuracy alone: no design half)"
+        ),
     ]
     for row in card["outputs"]:
         lines.append(
@@ -298,8 +319,12 @@ def public_names(constants_bytes, challenge_id, version):
     """``(outputs, classes)`` from the PUBLIC registration (`pool_version.CONSTANTS`, the served pool constants): the
     version's registered scored outputs (its physics gate thresholds' names) and its public coverage class vocabulary.
     Anything missing refuses (never a guessed list)."""
+    from carbon.challenge_kit import standin_rows
+
     try:
-        entry = json.loads(constants_bytes)["versions"][f"{challenge_id} {version}"]
+        document = standin_rows.constants_versions(json.loads(constants_bytes))
+        versions = document["versions"]
+        entry = versions[f"{challenge_id} {version}"]
         outputs = sorted(entry["physics"]["gate_threshold"])
         classes = list(entry["optimizer"]["coverage_class_vocabulary"])
     except (ValueError, KeyError, TypeError):
@@ -308,6 +333,22 @@ def public_names(constants_bytes, challenge_id, version):
     _names(classes, "crown_card_registration_unreadable")
     _require(bool(outputs) and bool(classes), "crown_card_registration_unreadable")
     return outputs, classes
+
+
+def accuracy_alone(constants_bytes, challenge_id, version):
+    """Whether the version's PUBLIC pool row (`pool_version.CONSTANTS`) scores it by accuracy alone (``physics``
+    ``total_rule`` "a_only"); any other or no rule is False, the card every other version has. An unreadable file
+    refuses as `public_names` does."""
+    from carbon.challenge_kit import standin_rows
+
+    try:
+        document = standin_rows.constants_versions(json.loads(constants_bytes))
+        versions = document["versions"]
+        entry = versions[f"{challenge_id} {version}"]
+    except (ValueError, KeyError, TypeError):
+        raise KingCardRefused("crown_card_registration_unreadable") from None
+    physics = entry.get("physics") if type(entry) is dict else None
+    return type(physics) is dict and physics.get("total_rule") == "a_only"
 
 
 def lane_class(record_bytes):

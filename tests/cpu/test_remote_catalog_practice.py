@@ -409,6 +409,8 @@ def test_catalog_remote_practice_is_ssh_docker_only():
 
 
 def test_every_catalog_version_offers_remote_practice_and_setup_lists_it():
+    import registry_rows
+
     from carbon.challenge_registry.campaigns import (
         declared_remote,
         implemented_campaigns,
@@ -416,10 +418,15 @@ def test_every_catalog_version_offers_remote_practice_and_setup_lists_it():
     from carbon.compute.remote_route import remote_scope
     from scripts.dev.miner_launchpad.environment_setup import remote_challenges
 
+    rows = registry_rows.row_versions()
     listed = {(item["id"], item["version"]) for item in remote_challenges()}
     catalog = []
     for entry, campaign in implemented_campaigns():
         if campaign.construction_kit is None or entry.compile_strategy is not None:
+            continue
+        if f"{entry.challenge_id} {entry.version}" in rows:
+            # registered by rows: CPU practice of the miner's own graph, so no remote GPU practice is listed
+            assert (entry.challenge_id, entry.version) not in listed
             continue
         catalog.append((entry.challenge_id, entry.version))
         assert campaign.remote_worker is catalog_gpu.remote_worker

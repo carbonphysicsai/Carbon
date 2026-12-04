@@ -265,6 +265,7 @@ def _validator_outcome(epoch, path):
                 epoch,
                 also=_graded_digests(path, submitted),
                 task=result["submission_id"],
+                accuracy_alone=_accuracy_alone(path),
             )
         if type(outcome.get("practice_dual")) is dict:
             # C13: the evaluator's practice dual block, allow-listed.
@@ -316,6 +317,29 @@ GRADE_REFRESH = (
     "check_result reads the latest grade from the validator; "
     "observe and wait show the one last read."
 )
+
+
+def _accuracy_alone(path):
+    """Whether the submitted version is scored by accuracy alone: its PUBLIC pool row
+    (``pool_version.CONSTANTS``) says ``physics.total_rule`` "a_only", read for the
+    Challenge and version the operation's selected recipe names. Such a grade stores
+    D equal to A (``pool_exam``), so the page shows A alone (X1, display only: the
+    stored Ladder document is unchanged); the king card reads the same row
+    (``crown_card.accuracy_alone``). Any doubt is False, the display every other
+    version has."""
+    try:
+        from carbon.challenge_kit import standin_rows
+        from carbon.scoring import pool_version
+
+        selected = path.parent / "selected-recipe.json"
+        if selected.is_symlink() or not 0 < selected.stat().st_size <= 262144:
+            return False
+        challenge = json.loads(selected.read_bytes())["strategy"]["challenge"]
+        rows = standin_rows.constants_document(pool_version.CONSTANTS)["versions"]
+        physics = rows[f"{challenge['id']} {challenge['version']}"].get("physics")
+        return type(physics) is dict and physics.get("total_rule") == "a_only"
+    except Exception:  # noqa: BLE001 - no reading is the display of every other version
+        return False
 
 
 def _graded_digests(path, submitted):
@@ -408,17 +432,21 @@ def _unit_number(value):
     )
 
 
-def _part_feedback(document):
+def _part_feedback(document, accuracy_alone=False):
     """A v4 Ladder document's per-part feedback for the page (the owner's per-part
     feedback decision), allow-listed field by field: the A and D halves and each
     registered component (already floored by the Ladder), every registered gate as
     pass or fail, and the names of legs below their minimum. Anything of another
-    shape is dropped; the page computes nothing from it."""
+    shape is dropped; the page computes nothing from it. A version scored by
+    accuracy alone shows its A only: its stored D and D component repeat A (X1)."""
     if document.get("schema") != "carbon.private-exam.ladder-feedback.v4":
         return {}
     out = {}
     parts = document.get("parts")
-    if (
+    if accuracy_alone:
+        if type(parts) is dict and _unit_number(parts.get("A")):
+            out["parts"] = {"A": float(parts["A"]), "components": {}}
+    elif (
         type(parts) is dict
         and _unit_number(parts.get("A"))
         and _unit_number(parts.get("D"))
@@ -661,11 +689,15 @@ def _with_gate_failures(own, ladder):
     }
 
 
-def _grade(ladder, submission=None, epoch=None, also=(), task=None):
+def _grade(
+    ladder, submission=None, epoch=None, also=(), task=None, accuracy_alone=False
+):
     """The miner's own Ladder for the exam, as the display rule shows it
     (Validator VALUE_SCORE_GAP): one graded total 0..1 per document, its
     A and D as detail, a gate failure as not eligible; None when the
-    receiver had no graded result yet."""
+    receiver had no graded result yet. A version scored by accuracy alone
+    (``accuracy_alone``, `_accuracy_alone`) shows A and no D or components:
+    its stored D is A again, never design value (X1)."""
 
     def one(document):
         if type(document) is not dict or document.get("status") not in (
@@ -700,7 +732,7 @@ def _grade(ladder, submission=None, epoch=None, also=(), task=None):
                     leg=leg,
                     words=NOT_SCORED_WORDS[reason].format(leg=leg),
                 )
-        for name in ("total", "A", "D"):
+        for name in ("total", "A") if accuracy_alone else ("total", "A", "D"):
             value = document.get(name)
             if (
                 type(value) in (int, float)
@@ -708,7 +740,7 @@ def _grade(ladder, submission=None, epoch=None, also=(), task=None):
                 and math.isfinite(value)
             ):
                 shown[name] = float(value)
-        shown.update(_part_feedback(document))
+        shown.update(_part_feedback(document, accuracy_alone=accuracy_alone))
         if type(document.get("exam_version")) is str:
             shown["exam_version"] = document["exam_version"][:64]
         # Ladder v3 names the submission each document is about (U63).

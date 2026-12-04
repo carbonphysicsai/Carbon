@@ -1,6 +1,6 @@
 """R3: self-trust on the POOL route (owner TRUST-AMPLIFIER, 23 Nov 2026; model-eval 5685).
 
-A pool-graded version grades a candidate by asking its model the exam's pool rows. A candidate that
+A pool-graded version (RB 2.0, Motor 1.9) grades a candidate by asking its model the exam's pool rows. A candidate that
 DECLARED self-trust is built with a trust head (graph route H3d: Carbon's trust trainer fits it, a fixed loss) and its graded
 inference splits the k trust columns off into ``sigma.json`` (`trust_infer`, retained with the evidence by R2), so the
 physics answers the pool exam reads are byte-identical with or without the head. This module reads that ``sigma.json``
@@ -15,9 +15,11 @@ beside the grade's per-case errors and gives the trust skill T of `self_trust.tr
 - a candidate with no ``sigma.json`` gives T 0 (``absent``); an unreadable one, or a non-finite sigma on a case T reads,
   gives T 0 (``invalid``): never a penalty for not taking part, never a refusal of the physics grade.
 
-`POOL_TRUST` is EMPTY: a version reads trust only once its own registration head names its trust outputs (in the trust
-column order) and floors here. With no entry nothing in the pool grade calls this module, so every registered version is
-bit for bit unchanged. Whether T then enters the grade is `self_trust.amplifier_for` (also empty): T alone is custody.
+A version reads trust only once it registers it (`registered`): an old code-served version by an entry in `POOL_TRUST`
+(EMPTY), naming its trust outputs (in the trust column order) and floors here; every version registered by data from its
+exam row's build ``trust`` block, the same single source its build trains with (the floors, and the output names its
+pinned derive module declares as ``OUTPUTS``). A version with neither reads nothing here, so every registered version
+today is bit for bit unchanged. Whether T then enters the grade is `self_trust.amplifier_for` (also empty): T alone is custody.
 
 Custody only: the record holds per-cell skills over hidden cases (as private as the hidden pack); no miner surface reads it.
 """
@@ -60,8 +62,83 @@ class PoolTrust:
     sigma_floor: tuple
 
 
-#: (challenge_id, version) -> PoolTrust. EMPTY until a version's registration head adds it.
-POOL_TRUST: dict = {}
+#: (challenge_id, version) -> PoolTrust, for the code-served versions only; a version registered by data reads its exam row
+#: instead (`registered`). Motor 1.9 (owner MOTOR19-TRUST-REGISTRATION, MOTOR19-TRUST-FLOOR-0, TRUST-REQUIRED-FLOOR0-3EXAMS):
+#: its k = 9 trust outputs in pool order (`motor19_trust_derive.outputs(True)`) and floor 0 for each, the values of its
+#: trust registration (`physical_graph_trust_registry.REGISTRATIONS`; a test holds them equal). Without it a 1.9 grade
+#: wrote no ``trust-record.json`` (treasury 11519 M1).
+POOL_TRUST: dict = {
+    ("electric-motor-magnetics", "1.9"): PoolTrust(
+        outputs=(
+            "mean_torque_nm",
+            "ripple_pk_pk_nm",
+            "back_emf_open_circuit",
+            "ke_ll_loaded",
+            "magnet_b5_t",
+            "iron_loss_w_per_m",
+            "winding_temp_c",
+            "magnet_temp_c",
+            "limit_crossing_j",
+        ),
+        sigma_floor=(0.0,) * 9,
+    ),
+}
+
+
+def derive_outputs(source):
+    """The trust output names a registered derive module declares: its one module-level ``OUTPUTS`` tuple of distinct
+    non-empty strings, read from the pinned bytes without importing them (`exam_build.trust_derive_source`).
+    """
+    import ast
+
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, ValueError):
+        raise PoolTrustRefused("pool_trust_derive_unparseable") from None
+    found = [
+        node.value
+        for node in tree.body
+        if isinstance(node, ast.Assign)
+        and len(node.targets) == 1
+        and isinstance(node.targets[0], ast.Name)
+        and node.targets[0].id == "OUTPUTS"
+    ]
+    _require(len(found) == 1, "pool_trust_derive_names_no_outputs")
+    try:
+        outputs = ast.literal_eval(found[0])
+    except ValueError:
+        raise PoolTrustRefused("pool_trust_derive_names_no_outputs") from None
+    _require(type(outputs) is tuple, "pool_trust_derive_names_no_outputs")
+    return outputs
+
+
+def registered(challenge_id, version):
+    """The version's `PoolTrust`, or None: it registers no trust (nothing read). An old code-served version: its
+    `POOL_TRUST` entry. A version registered by data: its exam row's build ``trust`` block (`exam_build.trust`), with the
+    trust outputs its pinned derive declares (``OUTPUTS``, one per floor). A refused row or derive is Carbon's
+    (`PoolTrustRefused`). Collection only: whether T enters a grade stays `self_trust.amplifier_for`.
+    """
+    trust = POOL_TRUST.get((challenge_id, version))
+    if trust is not None:
+        check(trust)
+        return trust
+    from carbon.challenge_registry import exam_build
+
+    try:
+        block = exam_build.trust(challenge_id, version)
+        if block is None:
+            return None
+        source = exam_build.trust_derive_source(challenge_id, version)
+    except exam_build.ExamBuildRefused:
+        raise PoolTrustRefused("pool_trust_registration_refused") from None
+    outputs = derive_outputs(source)
+    _require(
+        len(outputs) == len(block["sigma_floor"]),
+        "pool_trust_outputs_differ_from_the_floors",
+    )
+    trust = PoolTrust(outputs=outputs, sigma_floor=tuple(block["sigma_floor"]))
+    check(trust)
+    return trust
 
 
 def check(trust):
@@ -175,6 +252,8 @@ def record(content, sigma, admitted, trust, band_level):
             continue  # an invalid physics answer is already the grade's; T reads valid answers only
         if sources is not None and sources[i] == case_errors.SOURCE_CONFIRMATION:
             continue  # the confirmation rows are the crown's alone (CROWN-CONFIRMATION-SET): never in T
+        if sources is not None and sources[i] == case_errors.SOURCE_DECISION:
+            continue  # the decision set is read apart by the trust test (DECISION-SET-SEALED): never in T
         _require(
             type(row) is int and 0 <= row < len(sigma), "pool_trust_row_not_in_sigma"
         )
@@ -212,6 +291,65 @@ def record(content, sigma, admitted, trust, band_level):
     return {**out, "cells": listed, "n_cells": len(cells)}
 
 
+def case_sigma(content, sigma_raw, trust):
+    """Per case of a grade's per-case error file (`case_errors`), the candidate's stated sigma per trust output and
+    sigma over U beside it (bank 10156 GAP 1): the ONE per-case sigma read for the G3 pack loader and the trust read.
+
+    ``content`` is the case file's members (`case_errors.assemble`, or its ``.npz`` read back: ``row_index``,
+    ``output_names``, ``u``, optional ``source``), ``sigma_raw`` the retained ``sigma.json`` bytes (None: no trust block)
+    and ``trust`` the version's `PoolTrust` (`registered`). Each case joins its bank row by ``row_index``; sigma is the
+    trainer's own transform (`sigma_rows`: floor + exp(column)). Returns ``{"status", "outputs", "row_index", "source",
+    "sigma", "sigma_over_u"}`` with one list per case in the file's order, None where the trust output is not a column
+    of the case file or U is not above zero; ``status`` is `self_trust.ABSENT` (no file: every value None),
+    `self_trust.INVALID` (unreadable) or `self_trust.PRESENT`. Every case source is kept (target, in-range,
+    confirmation); the reader keeps them apart by ``source``. Custody only: nothing here is scored or shown.
+    """
+    check(trust)
+    _require(
+        type(content) is dict or hasattr(content, "keys"),
+        "pool_trust_case_record_malformed",
+    )
+    for key in ("row_index", "output_names", "u"):
+        _require(key in content, "pool_trust_case_record_malformed")
+    rows = [int(r) for r in content["row_index"]]
+    names = [str(n) for n in content["output_names"]]
+    sources = None  # a v1 case file has no source member (an npz read back has no .get)
+    if "source" in content:
+        sources = content["source"]
+    columns = [names.index(o) if o in names else None for o in trust.outputs]
+    sigma = sigma_rows(sigma_raw, None, trust)
+    status = self_trust.PRESENT
+    if sigma == ():
+        status = self_trust.ABSENT
+    elif sigma is None:
+        status = self_trust.INVALID
+    stated, over_u = [], []
+    for i, row in enumerate(rows):
+        if status != self_trust.PRESENT:
+            stated.append([None] * len(trust.outputs))
+            over_u.append([None] * len(trust.outputs))
+            continue
+        _require(0 <= row < len(sigma), "pool_trust_row_not_in_sigma")
+        values, ratios = [], []
+        for output, j in zip(trust.outputs, columns):
+            value = sigma[row][output]
+            values.append(value)
+            u = None if j is None else content["u"][i][j]
+            u = None if u is None else float(u)
+            sound = u is not None and math.isfinite(u) and u > 0
+            ratios.append(value / u if sound else None)
+        stated.append(values)
+        over_u.append(ratios)
+    return {
+        "status": status,
+        "outputs": list(trust.outputs),
+        "row_index": rows,
+        "source": None if sources is None else [int(v) for v in sources],
+        "sigma": stated,
+        "sigma_over_u": over_u,
+    }
+
+
 def admitted_cells(accuracy):
     """The admitted ``(family, class, output)`` cells of a grade's custody accuracy record (`pool_physics_score`: a row
     is ``scored`` exactly when its cell is a scoring / admitted headroom cell)."""
@@ -236,7 +374,7 @@ def band_level(challenge_id, version):
 
 def grade_record(challenge_id, version, *, sigma_raw, case_content, accuracy):
     """The custody document of one grade of a trust version, or None for every other version (nothing read)."""
-    trust = POOL_TRUST.get((challenge_id, version))
+    trust = registered(challenge_id, version)
     if trust is None:
         return None
     sigma = sigma_rows(sigma_raw, None, trust)

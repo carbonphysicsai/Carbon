@@ -86,20 +86,38 @@ def test_the_trust_trainer_is_pinned_by_its_bytes():
     assert v2.TRAINER_V4_PIN == (v2.TRAINER_V4_PATH, v2.TRAINER_V4_SHA256)
 
 
-def test_no_served_version_names_the_trust_trainer_or_state():
+def test_only_a_registered_trust_version_names_the_trust_trainer_and_state():
+    """A served version without a trust interface names nothing of self-trust; one WITH it (Motor 1.9, owner
+    MOTOR19-TRUST-REGISTRATION and MOTOR19-TRUST-FLOOR-0) is registered in the trust registry and its block names the
+    pinned v4 trainer under its own ``trust`` key only; its main trainer stays the version's own.
+    """
+    offered = set()
     for key in v2.SPECS:
-        block = v2.adapter_block(*key)
-        assert "trust" not in block
-        assert v2.TRAINER_V4_SHA256 not in repr(block)
+        spec, block = v2.SPECS[key], v2.adapter_block(*key)
         assert block["trainer"]["module"] != v2.TRAINER_V4_MODULE
+        if not spec.trust_outputs:
+            assert "trust" not in block
+            assert v2.TRAINER_V4_SHA256 not in repr(block)
+            continue
+        offered.add(key)
+        # registered in code (Motor 1.9) or by its exam registry build row's trust block (RB 2.0, `registry.registered`)
+        assert key in registry.REGISTRATIONS or registry.registered(*key) is not None
+        trust = block["trust"]
+        assert trust["outputs"] == spec.trust_outputs
+        assert trust["interface_output_shape"] == [spec.outputs + spec.trust_outputs]
+        assert trust["trainer"]["module"] == v2.TRAINER_V4_MODULE
+        assert trust["trainer"]["sha256"] == "sha256:" + v2.TRAINER_V4_SHA256
+        rest = {k: v for k, v in block.items() if k != "trust"}
+        assert v2.TRAINER_V4_SHA256 not in repr(rest)
+    assert offered  # every offered version's registration (in code or by its exam row) is checked per key above
 
 
 # -- the registration ---------------------------------------------------------------------------------------------------------------
 
 
 def test_only_registered_versions_are_in_the_registry_and_an_unregistered_version_refuses_typed():
-    # no version registers trust values in code on this tree (a registry version's are its build row's)
-    assert set(registry.REGISTRATIONS) == set()
+    # Motor 1.9 is the one registered version (owner MOTOR19-TRUST-REGISTRATION + MOTOR19-TRUST-FLOOR-0)
+    assert set(registry.REGISTRATIONS) == {("electric-motor-magnetics", "1.9")}
     with pytest.raises(v4.TrustRefused) as refused:
         registry.trust_spec("x", "1", width=3, outputs=1, trust_parameters=(0,))
     assert refused.value.code == "trust_version_not_registered"

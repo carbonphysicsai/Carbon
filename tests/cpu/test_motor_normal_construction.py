@@ -25,6 +25,8 @@ pytest.importorskip("jax")
 import test_direct_clean_rebuild_acceptance as acceptance
 
 from carbon.challenge_kit import physical_material
+from carbon.challenge_kit.interface_dtype import output_dtype
+from carbon.development_session import physical_graph_adapter_v2
 from carbon.development_session.bundle_construction_worker import (
     infer_public,
     reconstruct_public,
@@ -32,6 +34,12 @@ from carbon.development_session.bundle_construction_worker import (
 from carbon.development_session.research_ledger import CampaignLedger
 from carbon.development_session.research_service import DirectFixtureDiscovery
 from carbon.reconstruction import served_recipe_contract
+
+#: Versions that require self-trust (owner TRUST-REQUIRED-3EXAMS): a base-form bundle recipe for one refuses, tested
+#: below, so the bundle rebuild harness here does not run them (their trust build is the graph route's).
+_TRUST_REQUIRED = frozenset(
+    key for key, spec in physical_graph_adapter_v2.SPECS.items() if spec.trust_outputs
+)
 
 #: Motor and Cooling share this float64 harness; F08 and F02 (float32, their own interfaces)
 #: have tests/cpu/test_f08_normal_construction.py and test_f02_normal_construction.py.
@@ -41,6 +49,7 @@ CHALLENGES = pytest.mark.parametrize(
         item
         for item in physical_material.REGISTERED
         if item[0] not in ("f08-ribbed-bracket", "f02")
+        and tuple(item) not in _TRUST_REQUIRED
     ],
 )
 
@@ -172,8 +181,10 @@ def test_measured_query_accepts_the_registered_dtype_spelling(
     ended FAILED_INFRA at VALIDATE on exactly this)."""
     monkeypatch.setattr(acceptance, "SOURCE", SOURCE)
     material = physical_material.bundle_material(challenge_id, version)
-    spelled = material["interface_document"]["dtype"]
-    assert spelled != "float64"
+    # the one reader of every interface's spelling (top-level dtype, outputs.dtype or train_dtype; a family registered
+    # by data spells train_dtype), not one family's key
+    spelled = output_dtype(material["interface_document"])
+    assert spelled != np.dtype(spelled).name
     image, installed = acceptance._source_bundle(tmp_path)
     recipe = acceptance._recipe(material, image)
     runner = acceptance.LocalProcessRunner(installed)
@@ -207,4 +218,23 @@ def test_measured_query_accepts_the_registered_dtype_spelling(
         measure_query=True,
         runner=runner,
     )
-    assert timed.receipt["measurement"]["output_dtype"] == "float64"
+    assert timed.receipt["measurement"]["output_dtype"] == np.dtype(spelled).name
+
+
+@pytest.mark.parametrize(("challenge_id", "version"), sorted(_TRUST_REQUIRED))
+def test_a_base_form_bundle_recipe_of_a_trust_version_refuses(
+    tmp_path, challenge_id, version
+):
+    """Owner TRUST-REQUIRED-3EXAMS: a version that offers trust requires it, bundle source included."""
+    from carbon.development_session.construction_recipe import (
+        RecipeRefused,
+        bind_recipe,
+    )
+
+    if challenge_id in ("f08-ribbed-bracket", "f02"):
+        pytest.skip("its own harness")
+    material = physical_material.bundle_material(challenge_id, version)
+    image, _installed = acceptance._source_bundle(tmp_path)
+    recipe = acceptance._recipe(material, image).to_dict()
+    with pytest.raises(RecipeRefused, match="construction_recipe_trust_required"):
+        bind_recipe(recipe, **acceptance._binding(material))

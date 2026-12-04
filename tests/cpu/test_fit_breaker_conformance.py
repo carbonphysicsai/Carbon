@@ -1,10 +1,12 @@
 """CONFORMANCE: every NEW exam version turns on all four fit-breaker rules on the pool path, or names an owner waiver.
 
 OWNER-FIT-BREAKER-RULES-LOCK-01 (owner, 4 Nov, Lead session): "lock those 4 rules back in". The four rules are required
-in every new version (Motor 1.7, BT 3.0, Cooling 1.8 and every later one) on the path it actually grades with,
+in every new version (Motor 1.7, BT 3.0, Cooling 1.8, RB 2.0 and every later one) on the path it actually grades with,
 so they cannot drop silently again. A version passes when, for each rule, its registered pool constants
 (`scripts/validator_host_classes/pool_constants.json`) turn it on, or its ``fit_breaker.waivers`` names an owner record
-id that resolves to a tracked owner decision (``.agent/decisions/*-<ID>.md``, "DECIDED by the owner"):
+id that resolves to a tracked owner decision (``.agent/decisions/<date>-<ID>.md``, "DECIDED by the owner"). One
+exception (review-b ruling, 28 Nov): ``OWNER-FIT-BREAKER-SYNTHETIC-FAMILIES-01`` is its ID alone, with no file, and
+waives only the ``separation_read`` of a synthetic version that is never launched and never on mainnet:
 
 1. ``separation_read``: a separation-read evidence pointer, ``fit_breaker.separation_read_sha256`` (64 hex; the report
    itself is custody material, resolved by the Validator's receipt).
@@ -114,6 +116,11 @@ EXEMPT = frozenset(
 )
 _HEX64 = re.compile(r"[0-9a-f]{64}")
 _RECORD_ID = re.compile(r"[A-Z0-9][A-Z0-9-]*-[0-9]{2}(-AMENDMENT(-[0-9]+)?)?")
+#: The owner record for synthetic conformance families: it waives the separation read, for them alone.
+SYNTHETIC_RECORD = "OWNER-FIT-BREAKER-SYNTHETIC-FAMILIES-01"
+ENDPOINTS = (
+    REPOSITORY / "scripts" / "dev" / "miner_launchpad" / "published_endpoints.json"
+)
 
 
 #: The owner record of the 5 Nov design (lead-records 53375256, blob 15d5f970): rules 2' and 3' need it in the tree.
@@ -199,10 +206,38 @@ def _best_of_zero(zero, screened):
     return all("budget" in c for c in components if c["kind"] == "engineer_shortcut")
 
 
+def _accuracy_only(entry):
+    """AMENDMENT 3 (v2 24 Nov 2026, owner SCORING-3PART-ACCURACY): a version scored by accuracy alone, in registered parts,
+    under its own row check, has NO design half: rules 2' (D's zero) and v_var (the pick asked again at a neighbour task)
+    have nothing to act on, so they are met when the registration can carry no D at all. `pool_version` refuses such a row
+    with any menu, optimizer budget, variant rule or D zero. Rules 1 and 3' are unchanged for it.
+    """
+    physics = entry.get("physics")
+    optimizer = entry.get("optimizer")
+    return (
+        "row_check" in entry
+        and entry.get("pool_only") is True
+        and "menu" not in entry
+        and type(physics) is dict
+        and physics.get("total_rule") == "a_only"
+        and type(physics.get("parts")) is dict
+        and bool(physics["parts"])
+        and type(optimizer) is dict
+        and set(optimizer)
+        <= {
+            "coverage_plan_sha256",
+            "coverage_plan_sums_sha256",
+            "coverage_class_vocabulary",
+        }
+    )
+
+
 def _rule_state(rule, entry, decisions, grader, version_key=(None, None)):
     """None when ``rule`` is ON for a NEW version's ``entry``, else why not ("rule_off", or a typed reason)."""
     optimizer = entry.get("optimizer") if type(entry.get("optimizer")) is dict else {}
     breaker = entry.get("fit_breaker") if type(entry.get("fit_breaker")) is dict else {}
+    if rule in ("engineer_shortcut_d_zero", "v_var") and _accuracy_only(entry):
+        return None
     if rule == "separation_read":
         sha = breaker.get("separation_read_sha256")
         return None if type(sha) is str and _HEX64.fullmatch(sha) else "rule_off"
@@ -298,10 +333,15 @@ def _menu_zero_state(entry, optimizer, breaker, decisions, version_key):
 
 
 def _waiver_resolves(record_id, decisions):
-    """Whether an owner record id names exactly one tracked owner decision."""
+    """Whether an owner record id names exactly one tracked owner decision: a file named a date and then that whole id
+    (a file that only ends in the id is not it, so a shortened id resolves to nothing).
+    """
     if type(record_id) is not str or not _RECORD_ID.fullmatch(record_id):
         return False
-    found = [p for p in decisions.glob(f"*-{record_id}.md") if p.is_file()]
+    named = re.compile(rf"[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}-{re.escape(record_id)}\.md")
+    found = [
+        p for p in decisions.glob("*.md") if p.is_file() and named.fullmatch(p.name)
+    ]
     if len(found) != 1:
         return False
     return "DECIDED by the owner" in found[0].read_text(encoding="utf-8")
@@ -330,12 +370,20 @@ def _waiver_ok(rule, waiver, decisions):
     return _waiver_resolves(waiver, decisions)
 
 
-def conformance_failures(versions, constants, pool_versions, decisions, grader=...):
+def _names_synthetic_record(waiver):
+    record = waiver.get("record") if type(waiver) is dict else waiver
+    return record == SYNTHETIC_RECORD
+
+
+def conformance_failures(
+    versions, constants, pool_versions, decisions, grader=..., synthetic=frozenset()
+):
     """``[(challenge, version, rule, why), ...]`` for every new version and rule that is neither on nor waived.
 
     ``versions`` are (challenge, version) pairs (the registry's and the constants'), ``constants`` the pool constants
     document, ``pool_versions`` the pairs graded on the pool path, ``decisions`` the owner decision folder, ``grader``
-    `physics_grading`'s answer (read from the code when not given).
+    `physics_grading`'s answer (read from the code when not given), ``synthetic`` the versions that are synthetic,
+    never launched and never on mainnet (`_unpaid_synthetic`; empty when not given, so the record then waives nothing).
     """
     if grader is ...:
         grader = physics_grading()
@@ -352,6 +400,19 @@ def conformance_failures(versions, constants, pool_versions, decisions, grader=.
         on_pool = (challenge, version) in pool_versions and bool(entry)
         for rule in RULES:
             if rule in waivers:
+                if _names_synthetic_record(waivers[rule]) and not (
+                    rule == "separation_read" and (challenge, version) in synthetic
+                ):
+                    failures.append(
+                        (challenge, version, rule, "waiver_for_synthetic_only")
+                    )
+                    continue
+                if (
+                    rule == "separation_read"
+                    and waivers[rule] == SYNTHETIC_RECORD
+                    and (challenge, version) in synthetic
+                ):
+                    continue  # its ID alone: no file (review-b ruling)
                 if not _waiver_ok(rule, waivers[rule], decisions):
                     failures.append(
                         (challenge, version, rule, "waiver_does_not_resolve")
@@ -379,12 +440,43 @@ def _repository_versions():
     return pairs, constants, published_exam._POOL_VERSIONS
 
 
+def _unpaid_synthetic(synthetic, exams, endpoints):
+    """The synthetic row versions the owner's words cover: never launched (no launch block, so never paid; not in the
+    launch portfolio) and never on mainnet (no finney endpoint). ``synthetic`` the versions whose pinned facts declare
+    themselves synthetic, ``exams`` the exam rows, ``endpoints`` the published endpoint entries.
+    """
+    mainnet = {
+        (entry["challenge"], entry["version"])
+        for entry in endpoints
+        if entry["network"] == "finney"
+    }
+    covered = set()
+    for key in set(synthetic) - mainnet:
+        row = exams[" ".join(key)]
+        if "launch" not in row and row.get("entry", {}).get("portfolio") != "launch":
+            covered.add(key)
+    return frozenset(covered)
+
+
+def _committed_synthetic():
+    """`_unpaid_synthetic` of the committed files."""
+    import registry_rows
+
+    return _unpaid_synthetic(
+        registry_rows.synthetic_versions(),
+        registry_rows.committed_exams(),
+        json.loads(ENDPOINTS.read_bytes())["endpoints"],
+    )
+
+
 # ---------------------------------------------------------------- the repository
 
 
 def test_every_new_version_turns_on_the_four_rules_or_names_an_owner_waiver():
     pairs, constants, pool_versions = _repository_versions()
-    failures = conformance_failures(pairs, constants, pool_versions, DECISIONS)
+    failures = conformance_failures(
+        pairs, constants, pool_versions, DECISIONS, synthetic=_committed_synthetic()
+    )
     assert failures == [], (
         "OWNER-FIT-BREAKER-RULES-LOCK-01: a new version must turn on every fit-breaker rule on the pool path or name an "
         f"owner waiver record: {failures}"
@@ -685,6 +777,56 @@ def test_a_total_of_a_only_is_no_d_scored_and_needs_the_versions_own_record(tmp_
     assert _check(entry, tmp_path) == []
 
 
+def _accuracy_only_entry():
+    entry = _all_on()
+    plan = {
+        name: "a" * 64 for name in ("coverage_plan_sha256", "coverage_plan_sums_sha256")
+    }
+    for name in ("a_multiplier", "a_rule", "agen_scales", "c_rule", "honesty", "menu"):
+        entry.pop(name, None)
+    entry["optimizer"] = plan
+    entry["physics"] = {
+        **entry["physics"],
+        "total_rule": "a_only",
+        "parts": {"hard": 1, "limit": 1},
+    }
+    return {
+        **entry,
+        "pool_only": True,
+        "row_check": {"rel_tol": 0.0, "abs_tol": 0.0, "subset": 1, "epoch": "E1"},
+    }
+
+
+def test_an_accuracy_only_version_in_parts_has_no_design_rule_to_meet(tmp_path):
+    """AMENDMENT 3: with no design half there is no design zero and no neighbour-task pick; the other rules stand."""
+    entry = _accuracy_only_entry()
+    assert _check(entry, tmp_path) == []
+    entry["fit_breaker"] = {}
+    assert _check(entry, tmp_path) == [(*NEW, "separation_read", "rule_off")]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda e: e.pop("row_check"),
+        lambda e: e.update(pool_only=False),
+        lambda e: e.update(menu={}),
+        lambda e: e["physics"].update(total_rule="half_a_half_d"),
+        lambda e: e["physics"].pop("parts"),
+        lambda e: e["physics"].update(parts={}),
+        lambda e: e["optimizer"].update(budget=1),
+        lambda e: e["optimizer"].update(variant_rule=None),
+    ],
+)
+def test_anything_that_could_carry_a_design_half_still_meets_the_design_rules(
+    tmp_path, change
+):
+    entry = _accuracy_only_entry()
+    change(entry)
+    failed = {rule for _c, _v, rule, _why in _check(entry, tmp_path)}
+    assert {"engineer_shortcut_d_zero", "v_var"} <= failed
+
+
 @pytest.mark.parametrize("total", [None, "missing", "half_a_d", "a"])
 def test_a_physics_block_without_a_known_total_rule_fails_the_ood_rule(tmp_path, total):
     entry = _all_on()
@@ -934,3 +1076,117 @@ def test_a_filled_1p8_row_passes_conformance_and_parses_in_the_grader(tmp_path, 
     policies = pool_version.registered_policies(*version, path=path)
     assert policies.optimizer.d_zero is None
     assert policies.menu is not None and policies.physics is not None
+
+
+# ---------------------------------------------------------------- synthetic conformance families
+
+
+@pytest.mark.parametrize(
+    "rule,synthetic,refused",
+    [
+        ("separation_read", {NEW}, None),
+        # a real exam, or a synthetic one that is launched or on mainnet, is not in the set
+        ("separation_read", set(), "waiver_for_synthetic_only"),
+        # it waives no other rule, even for a synthetic version
+        ("v_var", {NEW}, "waiver_for_synthetic_only"),
+        ("engineer_shortcut_d_zero", {NEW}, "waiver_for_synthetic_only"),
+    ],
+)
+def test_the_synthetic_record_waives_only_a_synthetic_separation_read(
+    tmp_path, rule, synthetic, refused
+):
+    _record(tmp_path)  # no file for the synthetic record: its ID alone is the record
+    entry = _all_on()
+    entry["fit_breaker"] = {
+        "separation_read_sha256": "cd" * 32,
+        "waivers": {rule: SYNTHETIC_RECORD},
+    }
+    failures = conformance_failures(
+        {NEW},
+        {"versions": {KEY: entry}},
+        {NEW},
+        tmp_path,
+        grader=None,
+        synthetic=synthetic,
+    )
+    found = [item for item in failures if item[2] == rule]
+    assert found == ([] if refused is None else [(*NEW, rule, refused)])
+
+
+def test_the_synthetic_record_does_not_waive_ood_min_in_its_dict_form(tmp_path):
+    _record(tmp_path, SYNTHETIC_RECORD)
+    entry = _all_on()
+    entry["fit_breaker"]["waivers"] = {
+        "ood_min_accuracy": {
+            "record": SYNTHETIC_RECORD,
+            "conditions_report_sha256": "ef" * 32,
+        }
+    }
+    failures = conformance_failures(
+        {NEW},
+        {"versions": {KEY: entry}},
+        {NEW},
+        tmp_path,
+        grader=None,
+        synthetic={NEW},
+    )
+    assert (*NEW, "ood_min_accuracy", "waiver_for_synthetic_only") in failures
+
+
+@pytest.mark.parametrize(
+    "shortened",
+    [
+        "BREAKER-SYNTHETIC-FAMILIES-01",
+        "SYNTHETIC-FAMILIES-01",
+        "FAMILIES-01",
+        "28-OWNER-FIT-BREAKER-SYNTHETIC-FAMILIES-01",
+    ],
+)
+def test_a_shortened_record_id_waives_nothing(tmp_path, shortened):
+    # it must not reach the synthetic record's file by its tail and pass the exact-id guard (review-c 13060)
+    _record(tmp_path)
+    _record(tmp_path, SYNTHETIC_RECORD)
+    assert _waiver_resolves(SYNTHETIC_RECORD, tmp_path)
+    assert not _waiver_resolves(shortened, tmp_path)
+    entry = _all_on()
+    entry["fit_breaker"]["waivers"] = {"v_var": shortened}
+    failures = conformance_failures(
+        {NEW}, {"versions": {KEY: entry}}, {NEW}, tmp_path, grader=None
+    )
+    assert (*NEW, "v_var", "waiver_does_not_resolve") in failures
+
+
+@pytest.mark.parametrize("waiver", ["OWNER-NOT-THERE-01", {"record": SYNTHETIC_RECORD}])
+def test_only_the_synthetic_id_as_a_plain_string_needs_no_file(tmp_path, waiver):
+    _record(tmp_path)
+    entry = _all_on()
+    entry["fit_breaker"] = {"waivers": {"separation_read": waiver}}
+    failures = conformance_failures(
+        {NEW},
+        {"versions": {KEY: entry}},
+        {NEW},
+        tmp_path,
+        grader=None,
+        synthetic={NEW},
+    )
+    assert (*NEW, "separation_read", "waiver_does_not_resolve") in failures
+
+
+@pytest.mark.parametrize(
+    "row,network,covered",
+    [
+        ({"entry": {"portfolio": "launch_pending_readiness"}}, "testnet", True),
+        # each of the owner's three words can fail on its own
+        ({"launch": {}}, "testnet", False),
+        ({"entry": {"portfolio": "launch"}}, "testnet", False),
+        ({"entry": {"portfolio": "launch_pending_readiness"}}, "finney", False),
+    ],
+)
+def test_a_synthetic_version_is_covered_only_never_launched_and_off_mainnet(
+    row, network, covered
+):
+    endpoint = {"network": network, "challenge": NEW[0], "version": NEW[1]}
+    found = _unpaid_synthetic({NEW}, {KEY: row}, [endpoint])
+    assert found == (frozenset({NEW}) if covered else frozenset())
+    # and a version that does not declare itself synthetic is never covered
+    assert _unpaid_synthetic(set(), {KEY: row}, [endpoint]) == frozenset()

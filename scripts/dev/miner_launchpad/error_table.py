@@ -63,6 +63,14 @@ ROWS = (
         NOT_STATED,
     ),
     ("next", "terms_facts_invalid", OURS, "No: nothing was sent, graded or charged"),
+    ("next", "terms_unavailable", OURS, "No: nothing was admitted, graded or charged"),
+    (
+        "next",
+        "terms_text_digest_mismatch",
+        OURS,
+        "No: nothing was sent, graded or charged",
+    ),
+    ("next", "terms_text_oversized", OURS, "No: nothing was sent, graded or charged"),
     # --- the validator stopped or closed before it ran your submission: ours ---
     ("next", "direct_task_cancelled", OURS, "No: nothing was graded or charged"),
     ("next", "version_closed", OURS, "No: nothing was charged"),
@@ -91,6 +99,8 @@ ROWS = (
         RULE,
         "No: this final exam is still unused",
     ),
+    ("next", "terms_not_accepted", RULE, "No: nothing was sent, graded or charged"),
+    ("next", "terms_mismatch", RULE, "No: nothing was graded or charged"),
     ("grade", "ROUND_LIMIT_REACHED", RULE, "Not graded"),
     (
         "grade",
@@ -103,8 +113,22 @@ ROWS = (
     ("next", "rate", YOURS + " (too many requests)", NOT_STATED),
     ("next", "fitted_info_over_budget", YOURS, "Nothing was graded"),
     ("next", "candidate_build_refused", YOURS, "Nothing was graded"),
+    ("next", "construction_recipe_trust_required", YOURS, "Nothing was graded"),
     ("grade", "RECONSTRUCTION_FAILED", YOURS, "Nothing was graded"),
     ("grade", "CANDIDATE_FAILED", YOURS, "Yes: counted as your try"),
+    # --- nothing was sent: the validator does not match this campaign or profile, or its terms could not be read ---
+    (
+        "next",
+        "terms_text_unavailable",
+        NOT_STATED,
+        "No: nothing was accepted, sent, graded or charged",
+    ),
+    ("next", "construction_contract_not_registered", NOT_STATED, "Nothing was sent"),
+    ("next", "construction_contract_binding_mismatch", NOT_STATED, "Nothing was sent"),
+    ("next", "construction_contract_not_served", NOT_STATED, "Nothing was sent"),
+    ("next", "construction_intake_challenge_mismatch", NOT_STATED, "Nothing was sent"),
+    ("next", "construction_intake_chain_mismatch", NOT_STATED, "Nothing was sent"),
+    ("next", "intake_receiver_mismatch", NOT_STATED, "Nothing was sent"),
     # --- could not reach the validator ---
     (
         "next",

@@ -1,8 +1,9 @@
 """Private-exam Ladder feedback (OWNER-GRADE-FEEDBACK-LADDER-01).
 
 Claims: the miner's document holds exactly the allow-listed fields; values are
-rounded down to the step (max(0.02, registered rebuild noise)); submissions
-that improve by less than a step give byte-identical documents; a gate
+rounded down to 0.0001 on every scored grade (owner SCORE-FEEDBACK-EVERY-GRADE-4-DECIMALS; the public step
+max(0.02, registered rebuild noise) is `step`); a grade below the best plus 0.0001
+is NO_IMPROVEMENT but still shows its own total; a gate
 failure shows registry gate names only; a new exam version resets the ladder;
 nothing private (case values, ids, picks, unrounded legs) can pass through.
 """
@@ -41,14 +42,14 @@ def _feedback(graded, best=None, exam_version="exam-1", rebuild_noise=None):
     )
 
 
-def test_the_document_is_exactly_the_allow_list_and_rounds_down_to_the_step():
+def test_the_document_is_exactly_the_allow_list_and_rounds_down_to_0_0001():
     doc = _feedback(_scored(0.6239, 0.2811, 0.9667, per_case=[0.1, 0.2], pick="d03"))
     assert set(doc) == ladder.FIELDS
     assert doc == {
         "schema": ladder.SCHEMA,
         "exam_version": "exam-1",
         "status": "IMPROVED",
-        "total": 0.62,
+        "total": 0.6239,
         "gate_names": [],
     }
     text = json.dumps(doc)
@@ -70,7 +71,8 @@ def test_the_step_is_the_larger_of_eta_and_registered_rebuild_noise():
     assert ladder.step(0.005) == 0.02
     assert ladder.step(0.05) == 0.05
     assert (
-        _feedback(_scored(0.6239, 0.2811, 0.9667), rebuild_noise=0.05)["total"] == 0.6
+        _feedback(_scored(0.6239, 0.2811, 0.9667), rebuild_noise=0.05)["total"]
+        == 0.6239
     )
     with pytest.raises(ladder.LadderFeedbackRefused):
         ladder.step(float("nan"))
@@ -86,16 +88,22 @@ def test_rebuild_noise_must_be_passed_explicitly():
         )
 
 
-def test_improvements_under_the_step_give_byte_identical_documents():
-    first = _feedback(_scored(0.61, 0.3, 0.9))
-    second = _feedback(_scored(0.615, 0.31, 0.95), best=first)
-    third = _feedback(_scored(0.6199, 0.32, 0.99), best=ladder.next_best(first, second))
-    assert second["status"] == third["status"] == "NO_IMPROVEMENT"
-    assert json.dumps(second, sort_keys=True) == json.dumps(third, sort_keys=True)
-    assert second["total"] == first["total"] == 0.6
-    # One full step above the best shown total moves the ladder.
-    moved = _feedback(_scored(0.62, 0.3, 0.95), best=ladder.next_best(first, third))
-    assert moved["status"] == "IMPROVED" and moved["total"] == 0.62
+def test_every_scored_grade_shows_its_own_total_to_0_0001_improved_or_not():
+    """Owner SCORE-FEEDBACK-EVERY-GRADE-4-DECIMALS: gaps well under the 0.0086 crown margin are visible, and a grade
+    below the best still shows its own total (never the best's), floored to 0.0001, never above what was earned.
+    """
+    first = _feedback(_scored(0.61237, 0.3, 0.9))
+    assert first["status"] == "IMPROVED" and first["total"] == 0.6123
+    lower = _feedback(_scored(0.60518, 0.31, 0.95), best=first)
+    assert lower["status"] == "NO_IMPROVEMENT" and lower["total"] == 0.6051
+    assert ladder.next_best(first, lower) is first
+    # less than 0.0001 above the best: not an improvement, its own total shown
+    tiny = _feedback(_scored(0.61238, 0.32, 0.99), best=first)
+    assert tiny["status"] == "NO_IMPROVEMENT" and tiny["total"] == 0.6123
+    # 0.0001 above the best moves the ladder: a gap far under the old 0.02 step
+    moved = _feedback(_scored(0.6124, 0.3, 0.95), best=first)
+    assert moved["status"] == "IMPROVED" and moved["total"] == 0.6124
+    assert ladder.SHOWN_STEP == 0.0001 and ladder.step(None) == 0.02
 
 
 def test_a_gate_failure_shows_registry_gate_names_only():
@@ -109,7 +117,7 @@ def test_a_gate_failure_shows_registry_gate_names_only():
     doc = _feedback(failed, best=best)
     assert doc["status"] == "GATE_FAILED"
     assert doc["gate_names"] == ["native_motor_valid"]
-    assert doc["total"] == 0.6
+    assert doc["total"] == 0.61  # the best total, as before
     assert "A" not in doc and "D" not in doc
     with pytest.raises(ladder.LadderFeedbackRefused, match="gate_registry"):
         _feedback({**failed, "gates": {"case_17_peak": "FAIL"}})
@@ -135,15 +143,15 @@ def test_unscored_outcomes_reveal_no_grade_and_keep_the_ladder():
         assert doc["total"] is None
         # The ladder is kept: the best document is unchanged.
         assert ladder.next_best(best, doc) is best
-    after = _feedback(_scored(0.615, 0.3, 0.9), best=best)
-    assert after["status"] == "NO_IMPROVEMENT" and after["total"] == 0.6
+    after = _feedback(_scored(0.61005, 0.3, 0.9), best=best)
+    assert after["status"] == "NO_IMPROVEMENT" and after["total"] == 0.61
 
 
 def test_a_new_exam_version_resets_the_ladder():
     old = _feedback(_scored(0.9, 0.9, 0.9), exam_version="exam-1")
     fresh = _feedback(_scored(0.41, 0.4, 0.4), best=old, exam_version="exam-2")
     assert fresh["status"] == "IMPROVED"
-    assert fresh["exam_version"] == "exam-2" and fresh["total"] == 0.4
+    assert fresh["exam_version"] == "exam-2" and fresh["total"] == 0.41
 
 
 def test_a_malformed_or_unimproved_best_document_is_refused():

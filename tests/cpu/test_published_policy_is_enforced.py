@@ -16,6 +16,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+import registry_rows
 
 from carbon.battery import construction_bundle_material as battery_material
 from carbon.challenge_kit import physical_material
@@ -39,7 +40,8 @@ def _material(challenge_id, version):
 
 def _served():
     """Every version the registry serves a kit for (all of them carry one)."""
-    return sorted(registry.VERSIONS)
+    # a row-served path C stand-in-only version off an explicitly testnet door is served by nothing here (v2 16798)
+    return sorted(key for key in registry.VERSIONS if registry_rows.served_version(key))
 
 
 SERVED = _served()

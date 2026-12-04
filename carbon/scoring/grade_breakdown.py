@@ -22,6 +22,13 @@ public (it holds hidden-exam values). What it holds, and nothing else (a closed 
   19 Nov: computed by the build and dropped until now); `recipe_measures` reads both from the retained state bytes;
 - ``written_at``: UTC, seconds.
 
+v2 (PROSPECTIVE, learning gain: model-eval 10222, bank 10156 GAP 3): a grade whose pool grade offers its accuracy per
+registered part writes `SCHEMA_V2`, the v1 fields plus ``accuracy_parts`` (``{"parts": {part: value}, "overall"}``,
+`pool_exam._offer_parts`) and ``learning_gain`` (`learning_gain`: the grade's part and overall accuracy minus ONE
+registered reference model's on the same hidden cases, with the reference's sha256, UNAVAILABLE with its reason when
+no reference is registered or its exam differs). Custody only, never a score input. Every other grade writes v1
+exactly as before; a v1 file stays v1 and is read as v1.
+
 A value a producer does not measure is ``null``, never a stand-in. Numbers are finite. The document is bounded
 (`MAX_BYTES`) and written once (`write`), owner-only, into an owner-only directory: a breakdown is never replaced, and an
 existing one with different bytes refuses. Nothing here grades, scores or changes a graded number: a producer computes
@@ -53,6 +60,7 @@ import zipfile
 from pathlib import Path
 
 SCHEMA = "carbon.exam.grade-breakdown.v1"
+SCHEMA_V2 = "carbon.exam.grade-breakdown.v2"
 FIELDS = frozenset(
     {
         "schema",
@@ -71,7 +79,37 @@ FIELDS = frozenset(
         "written_at",
     }
 )
+#: The v2 document: v1 plus the learning-gain inputs and result (`SCHEMA_V2`).
+FIELDS_V2 = FIELDS | {"accuracy_parts", "learning_gain"}
+#: Each schema's closed field set, for a reader of either version.
+FIELDS_OF = {SCHEMA: FIELDS, SCHEMA_V2: FIELDS_V2}
 SET_FIELDS = frozenset({"A", "D", "rows"})
+PARTS_FIELDS = frozenset({"parts", "overall"})
+GAIN_FIELDS = frozenset(
+    {
+        "status",
+        "reason",
+        "reference_sha256",
+        "hidden",
+        "decision",
+        "failed_reference_cases",
+    }
+)
+GAIN_MEASURED, GAIN_UNAVAILABLE = "MEASURED", "UNAVAILABLE"
+#: A learning-gain reference record (one per exam, written by custody from the reference model's own grade at open).
+REFERENCE_SCHEMA = "carbon.exam.learning-reference.v1"
+REFERENCE_FIELDS = frozenset(
+    {
+        "schema",
+        "challenge_id",
+        "challenge_version",
+        "exam_key",
+        "reference_sha256",
+        "hidden",
+        "decision",
+        "failed_cases",
+    }
+)
 HALF_FIELDS = frozenset({"A", "D"})
 OUTPUT_FIELDS = frozenset({"class", "output", "range", "n", "median", "p90"})
 SPEED_FIELDS = frozenset(
@@ -169,6 +207,112 @@ def _halves(value):
     }
 
 
+def _parts(value, code):
+    """``{"parts": {part: value or None}, "overall": value or None}`` checked, or None."""
+    if value is None:
+        return None
+    if type(value) is not dict or set(value) != PARTS_FIELDS:
+        raise GradeBreakdownRefused(code)
+    parts = _mapping(value["parts"], code)
+    return {
+        "parts": {_name(k, code): _value(v, code) for k, v in sorted(parts.items())},
+        "overall": _value(value["overall"], code),
+    }
+
+
+def _gain(value):
+    code = "grade_breakdown_learning_gain_invalid"
+    if type(value) is not dict or set(value) != GAIN_FIELDS:
+        raise GradeBreakdownRefused(code)
+    if value["status"] not in (GAIN_MEASURED, GAIN_UNAVAILABLE):
+        raise GradeBreakdownRefused(code)
+    reason, digest = value["reason"], value["reference_sha256"]
+    if (value["status"] == GAIN_UNAVAILABLE) != (reason is not None):
+        raise GradeBreakdownRefused(code)
+    if reason is not None:
+        _name(reason, code)
+    if digest is not None and (
+        type(digest) is not str or not _DIGEST.fullmatch(digest)
+    ):
+        raise GradeBreakdownRefused(code)
+    failed = value["failed_reference_cases"]
+    return {
+        "status": value["status"],
+        "reason": reason,
+        "reference_sha256": digest,
+        "hidden": _parts(value["hidden"], code),
+        "decision": _parts(value["decision"], code),
+        "failed_reference_cases": None if failed is None else _count(failed, code),
+    }
+
+
+def _minus(grade, reference):
+    """grade minus reference per part and overall; None where either side has no value."""
+    if grade is None or reference is None:
+        return None
+    names = sorted(set(grade["parts"]) | set(reference["parts"]))
+
+    def less(a, b):
+        return None if a is None or b is None else float(a) - float(b)
+
+    return {
+        "parts": {
+            n: less(grade["parts"].get(n), reference["parts"].get(n)) for n in names
+        },
+        "overall": less(grade["overall"], reference["overall"]),
+    }
+
+
+def learning_gain(accuracy_parts, reference, exam_key):
+    """The ``learning_gain`` value of a v2 breakdown: this grade's ``accuracy_parts`` (open sets) minus the registered
+    reference record's hidden values (`REFERENCE_SCHEMA`; None = none registered), on the same exam (``exam_key``).
+    The decision set is recorded apart once the grade measures it (None until then). Never raises: a malformed or other
+    exam's reference gives UNAVAILABLE with its reason, never a stand-in."""
+
+    def unavailable(reason, digest=None):
+        return {
+            "status": GAIN_UNAVAILABLE,
+            "reason": reason,
+            "reference_sha256": digest,
+            "hidden": None,
+            "decision": None,
+            "failed_reference_cases": None,
+        }
+
+    if reference is None:
+        return unavailable("learning_reference_unregistered")
+    try:
+        if (
+            type(reference) is not dict
+            or set(reference) != REFERENCE_FIELDS
+            or reference["schema"] != REFERENCE_SCHEMA
+            or not _DIGEST.fullmatch(reference["reference_sha256"])
+        ):
+            return unavailable("learning_reference_malformed")
+        digest = reference["reference_sha256"]
+        if reference["exam_key"] != exam_key:
+            return unavailable("learning_reference_exam_differs", digest)
+        hidden = _parts(reference["hidden"], "learning_reference_malformed")
+        grade = _parts(accuracy_parts, "grade_breakdown_accuracy_parts_invalid")
+        if grade is None:
+            return unavailable("grade_accuracy_parts_unavailable", digest)
+        failed = reference["failed_cases"]
+        return {
+            "status": GAIN_MEASURED,
+            "reason": None,
+            "reference_sha256": digest,
+            "hidden": _minus(grade, hidden),
+            "decision": None,
+            "failed_reference_cases": (
+                None
+                if failed is None
+                else _count(failed, "learning_reference_malformed")
+            ),
+        }
+    except (GradeBreakdownRefused, KeyError, TypeError):
+        return unavailable("learning_reference_malformed")
+
+
 def _outputs(value):
     if value is None:
         return None
@@ -241,6 +385,8 @@ def breakdown(
     outputs=None,
     speed=None,
     recipe=None,
+    accuracy_parts=None,
+    learning_gain_value=None,
     clock=None,
 ):
     """The checked breakdown document (see the module text), or `GradeBreakdownRefused`. ``clock``: unix seconds
@@ -314,7 +460,17 @@ def breakdown(
             "%Y-%m-%dT%H:%M:%SZ"
         ),
     }
-    if set(document) != FIELDS or len(dumps(document)) > MAX_BYTES:
+    if accuracy_parts is not None or learning_gain_value is not None:
+        # v2: only a grade that measured its parts (every other grade stays v1, byte for byte)
+        document["schema"] = SCHEMA_V2
+        document["accuracy_parts"] = _parts(
+            accuracy_parts, "grade_breakdown_accuracy_parts_invalid"
+        )
+        document["learning_gain"] = _gain(learning_gain_value)
+    if (
+        set(document) != FIELDS_OF[document["schema"]]
+        or len(dumps(document)) > MAX_BYTES
+    ):
         raise GradeBreakdownRefused("grade_breakdown_too_large")
     return document
 
@@ -331,15 +487,20 @@ def write(directory, document):
     all) and return its path. ``directory`` must exist, be a real directory and give no access to group or others; the
     same bytes again is a no-op, different bytes refuse (``grade_breakdown_conflict``).
     """
+    # v1 AND v2 (RB C1b, case-procs 17398: every v2 document, a grade that offered its part accuracies, was
+    # refused here as invalid, so no v2 breakdown was ever kept); each is re-checked through `breakdown` whole
     if (
         type(document) is not dict
-        or set(document) != FIELDS
-        or document["schema"] != SCHEMA
+        or document.get("schema") not in FIELDS_OF
+        or set(document) != FIELDS_OF[document["schema"]]
     ):
         raise GradeBreakdownRefused("grade_breakdown_document_invalid")
+    v2 = document["schema"] == SCHEMA_V2
     rechecked = breakdown(
         **{key: document[key] for key in FIELDS - {"schema", "written_at", "recipe"}},
         recipe=document.get("recipe"),
+        accuracy_parts=document["accuracy_parts"] if v2 else None,
+        learning_gain_value=document["learning_gain"] if v2 else None,
         clock=_parsed_time(document.get("written_at")),
     )
     if rechecked != document:

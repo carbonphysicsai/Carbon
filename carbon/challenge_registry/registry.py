@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -39,6 +40,61 @@ CATALOG_SCHEMA = "carbon.challenge-catalog.v1"
 #: composite, 2026-10-21: F08 1.4 and F02 2.3 had none, and a record is
 #: evidence, never boilerplate.
 LAUNCH_PENDING_READINESS = "launch_pending_readiness"
+#: A synthetic conformance family registered by rows (the owner's synthetic families line: never launched,
+#: never paid, never on mainnet; Lead 14054): it is in `entries` for Carbon's own tests and practice by exact id, and on
+#: NO miner-facing list (but where the testnet switch below names it). `catalog` leaves it out, so `offered_catalog`,
+#: the MCP list and the launchpad never show it,
+#: whatever its status; `is_offered` refuses it too.
+SYNTHETIC_TEST = "synthetic_test"
+#: The TESTNET-ONLY exception (owner N-EXAM-PROOF-RB20-TWWALL, 29 Nov: "a testnet-only switch may let miners submit to
+#: synthetic families on netuid 567 (mainnet and public unchanged)"): a process bound to testnet 567 that names exact
+#: synthetic versions here (a comma-separated list) lists, describes and launches exactly those, as any offered
+#: version. Unset (every process by default, unset network included) changes nothing. Set on any other network it
+#: refuses (`SyntheticSwitchRefused`), never a silent no-op. It names; it never registers, launches or pays: a
+#: synthetic row still has no launch block and no weight policy names it.
+TESTNET_SYNTHETIC_ENVIRONMENT = "CARBON_TESTNET_SYNTHETIC_FAMILIES"
+#: The one network the exception may open on.
+TESTNET_SYNTHETIC_NETWORK = ("testnet", 567)
+
+
+class SyntheticSwitchRefused(RuntimeError):
+    """The testnet synthetic switch is set where it may not open (another network) or names no exact version."""
+
+
+def testnet_synthetic_versions() -> frozenset:
+    """``{(challenge id, version)}`` the testnet switch names; empty when it is unset. Refuses off testnet 567."""
+    raw = os.environ.get(TESTNET_SYNTHETIC_ENVIRONMENT, "")
+    if not raw.strip():
+        return frozenset()
+    from carbon.chain import models
+
+    if (models.CARBON_NETWORK, models.CARBON_NETUID) != TESTNET_SYNTHETIC_NETWORK:
+        raise SyntheticSwitchRefused("testnet_synthetic_switch_off_testnet")
+    found = set()
+    for item in raw.split(","):
+        parts = item.split()
+        if len(parts) != 2:
+            raise SyntheticSwitchRefused("testnet_synthetic_switch_malformed")
+        found.add((parts[0], parts[1]))
+    return frozenset(found)
+
+
+def hidden_from_miners(challenge_id, version, portfolio) -> bool:
+    """Whether an entry is kept off every miner-facing list, describe and launch: a synthetic test entry, unless the
+    testnet switch names it (`testnet_synthetic_versions`); or a testnet stand-in-only version off an explicitly testnet
+    door (path C, v2 16798: the one predicate `standin_rows.absent`). A code-served version (overlay entry, no exam
+    registry row, such as Motor 1.9) reaches the catalog only through this choke point.
+    """
+    from carbon.challenge_kit import standin_rows
+
+    if standin_rows.absent(challenge_id, version):
+        return True
+    return (
+        portfolio == SYNTHETIC_TEST
+        and (challenge_id, version) not in testnet_synthetic_versions()
+    )
+
+
 #: The host fact a torch-cpu execution profile requires: the configured
 #: trusted worker image is the PyTorch CPU worker (installed with --pytorch).
 TORCH_CPU_WORKER = "torch_cpu_worker_image"
@@ -691,6 +747,31 @@ def _code_entries():
             _graph_route(_motor_describe_catalog, MOTOR_CHALLENGE, "1.8"),
             None,
         ),
+        # Motor 1.9 (1.8's outputs + magnet_min_b_t: its own 194 x 241 TRAIN, a new POOL-ONLY sealed exam
+        # motor-pool-sealed-v4 scored by accuracy alone, `motor19_pool_only`); RESERVED until its pool constants and its
+        # parts file are registered (its published block is written from them).
+        Entry(
+            MOTOR_CHALLENGE,
+            "1.9",
+            "Electric-motor magnetics (DEVELOPMENT periodic cross-section with the magnet's minimum flux density, pool-graded exam, in-pack baseline, backbone catalog and graph training adapter v2, allowlist v8)",
+            _pool_status(MOTOR_CHALLENGE, "1.9"),
+            "launch",
+            "carbonphysicsai/Carbon#344",
+            (
+                ExecutionProfile(
+                    CPU_RESEARCH,
+                    "PyTorch CPU practice of Carbon's tested catalog backbones, or "
+                    "JAX CPU practice of your own graph by Carbon's graph training "
+                    "adapter v2, in the isolated C-03 CPU worker; exact public TRAIN "
+                    "and recipe bytes staged",
+                    "torch-cpu/isolated-carrier",
+                    torch_carrier,
+                ),
+                catalog_gpu,
+            ),
+            _graph_route(_motor_describe_catalog, MOTOR_CHALLENGE, "1.9"),
+            None,
+        ),
         # Cooling 1.2, Cooling's catalog version (allowlist v7 and the backbone
         # catalog, as Motor 1.2/1.3): Carbon's tested backbones by catalog id
         # on the direct recipe path; the Level 0 strategy compiler stays 1.0's.
@@ -1068,6 +1149,19 @@ def entries():
     return _entries()
 
 
+def retired(challenge_id, version) -> bool:
+    """Whether the registry's EXACT entry for ``challenge_id version`` is RETIRED (a code entry or a registered row with
+    ``status`` retired). No exact entry is not retired: the door's own start refuses a version it cannot serve. The door
+    reads this at start to close a retired version to new submissions (case-procs 8438 FINDING 1, D1).
+    """
+    return any(
+        entry.challenge_id == challenge_id
+        and entry.version == version
+        and entry.status == RETIRED
+        for entry in _entries()
+    )
+
+
 def compiler_for(challenge_id):
     """The exact Challenge compiler, with no fallback to another Challenge."""
     matches = [entry for entry in _entries() if entry.challenge_id == challenge_id]
@@ -1087,6 +1181,36 @@ def _matching_entries(challenge_id, version):
     return matches
 
 
+def _public_matches(challenge_id, version):
+    """`_matching_entries` for a miner-facing description: a synthetic test entry (`SYNTHETIC_TEST`) is never among
+    them, and an id with no other entry is refused exactly as an unregistered id is (same type and words), so naming
+    one reveals nothing (v2 14069)."""
+    matches = _matching_entries(challenge_id, version)
+    shown = [
+        e
+        for e in matches
+        if not hidden_from_miners(e.challenge_id, e.version, e.portfolio)
+    ]
+    if not shown:
+        raise UnknownChallenge(f"no Challenge {challenge_id!r} is registered")
+    return shown
+
+
+def _public_find(challenge_id, version):
+    """`_find` for a miner-facing description: never a synthetic test entry (`_public_matches`)."""
+    from carbon.challenge_kit import standin_rows
+
+    shown = _public_matches(challenge_id, version)
+    if standin_rows.absent(challenge_id, version):
+        # a testnet stand-in-only version off an explicitly testnet door is refused as an unregistered version, before
+        # its status (RESERVED) is read: naming it reveals nothing (path C, v2 16798; as a synthetic entry, v2 14069)
+        raise _unsupported_version(challenge_id, version, shown)
+    entry = _find(challenge_id, version)
+    if hidden_from_miners(entry.challenge_id, entry.version, entry.portfolio):
+        raise _unsupported_version(challenge_id, version, shown)
+    return entry
+
+
 def _unsupported_version(challenge_id, version, matches):
     versions = ", ".join(str(e.version) for e in matches)
     return UnsupportedVersion(
@@ -1102,7 +1226,7 @@ def published_description(challenge_id, version):
     It still needs no host capability and supplies no profile or admission."""
     from carbon.challenge_registry import published_exam
 
-    matches = _matching_entries(challenge_id, version)
+    matches = _public_matches(challenge_id, version)  # never a synthetic test entry
     exact = [e for e in matches if e.version == version]
     if not exact:
         raise _unsupported_version(challenge_id, version, matches)
@@ -1172,6 +1296,11 @@ def is_offered(summary) -> bool:
     An implemented Challenge outside the offered portfolios is not offered; one that is not
     implemented (RESERVED, DEFERRED, RETIRED) is listed with its status and never reads as READY.
     """
+    if summary["portfolio"] == SYNTHETIC_TEST:
+        # offered only where the testnet switch names it (`hidden_from_miners`)
+        return not hidden_from_miners(
+            summary["challenge_id"], summary["version"], summary["portfolio"]
+        )
     return (
         summary["status"] != IMPLEMENTED or summary["portfolio"] in OFFERED_PORTFOLIOS
     )
@@ -1193,12 +1322,17 @@ def offered_catalog(host=None):
 
 
 def catalog(host=None):
-    """Every registered Challenge, including the ones that cannot be selected."""
+    """Every registered Challenge, including the ones that cannot be selected; never a synthetic test family
+    (`SYNTHETIC_TEST`): this is the list every miner-facing listing reads."""
     host = host if host is not None else HostFacts.observe()
     return _json(
         {
             "schema": CATALOG_SCHEMA,
-            "challenges": [e.summary(host) for e in _entries()],
+            "challenges": [
+                e.summary(host)
+                for e in _entries()
+                if not hidden_from_miners(e.challenge_id, e.version, e.portfolio)
+            ],
             "selection": (
                 "Select by exact challenge_id and version plus a profile. There is "
                 "no default Challenge and no fallback."
@@ -1213,14 +1347,14 @@ def describe(challenge_id, version, *, host=None):
     from carbon.challenge_kit.standard import public_provisions
     from carbon.challenge_registry import published_exam
 
-    entry = _find(challenge_id, version)
+    entry = _public_find(challenge_id, version)
     host = host if host is not None else HostFacts.observe()
     return _json(
         {
             "schema": DESCRIPTION_SCHEMA,
             **entry.summary(host),
             **entry.describe(),
-            "provisions": public_provisions(entry.challenge_id),
+            "provisions": public_provisions(entry.challenge_id, entry.version),
             "published_exam": published_exam.for_version(
                 entry.challenge_id, entry.version
             ),

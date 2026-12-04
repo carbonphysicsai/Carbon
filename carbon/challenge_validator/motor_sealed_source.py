@@ -88,7 +88,7 @@ def motor_sealed_grid_family():
         contract_digest=grid.contract_digest,
         load_deployment=grid.load_deployment,
         open_store=grid.open_store,
-        check_document=grid.check_document,
+        check_document=grid.check_grid_document,
         check_reference=grid.check_reference,
         published_keys=grid.published_keys,
         overlap_key=grid.overlap_key,

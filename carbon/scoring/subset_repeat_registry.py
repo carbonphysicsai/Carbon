@@ -28,6 +28,7 @@ import json
 import re
 from pathlib import Path
 
+from carbon.challenge_kit import standin_rows
 from carbon.scoring import subset_repeat_evidence as code
 
 #: The producer file a version registered from now on lists for its subset-repeat definitions.
@@ -111,6 +112,9 @@ def overlay_versions(path=None, *, installed_digest=None):
             _refuse("subset_repeat_overlay_name")
         if key in code.SUBSET_REPEAT_VERSIONS:
             _refuse("subset_repeat_version_in_both")
+        if standin_rows.absent(*key):
+            # a testnet stand-in-only version: its overlay entry is absent off testnet (path C)
+            continue
         # an overlay that does not install (or does not add this version) binds nothing
         try:
             bound = digest_of(*key)
