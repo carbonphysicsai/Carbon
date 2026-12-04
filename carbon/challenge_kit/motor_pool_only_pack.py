@@ -12,6 +12,7 @@ DEVELOPMENT only: no qualification, weight, reward or LIVE authority. The output
 
 from __future__ import annotations
 
+import functools
 import math
 
 from carbon.challenge_kit import pool_only_bank
@@ -175,11 +176,28 @@ def row_of(record):
     return [float(v) for v in row]
 
 
-def truths(inputs, record):
-    """``{output: truth}`` of one record, by the version's own pool derive."""
+@functools.lru_cache(maxsize=1)
+def _derive():
+    """The version's pool derive (`motor19_dual_pack.pool_adapter`), built ONCE per process.
+
+    Building the adapter reads the version's public roles, which re-derives the whole public TRAIN from its JSON
+    (`physical_public_train.derive_motor19_p2_public_train`). `pool_only_bank._check_truths` asks a truth of every pool
+    record of a sealed batch on every grade, so building it per record took about 28 of a Motor 1.9 grade's 33 minutes
+    in one door thread (custody-ops USR1 stack, 4 Dec 2026). The derive itself reads only the record and the pinned gates,
+    so the same function answers every record: the truths are the same values, computed by the same code.
+
+    The cache holds what the adapter read at its FIRST call in this process (the public TRAIN and the pinned gates,
+    which a testnet override row can change). One door process serves one network and reads its rows once at start,
+    so that is the door's own adapter; a process that switched networks or reloaded rows must call
+    ``_derive.cache_clear()`` (v2 20291, review-c 20300)."""
     from carbon.scoring import motor19_dual_pack
 
-    derived = motor19_dual_pack.pool_adapter(VERSION).derive(inputs, row_of(record))
+    return motor19_dual_pack.pool_adapter(VERSION).derive
+
+
+def truths(inputs, record):
+    """``{output: truth}`` of one record, by the version's own pool derive."""
+    derived = _derive()(inputs, row_of(record))
     if derived is None:
         raise ValueError("derive")
     return derived

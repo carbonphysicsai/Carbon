@@ -2036,6 +2036,9 @@ def serve_loopback(
             local_only=work.builds_local,
             lanes=len(work._usable),
         )
+    if _remote_build_slots(intake) > 0 and not _cpu_fallback(intake):
+        # a version that never builds on the CPU: no build round starts while its pool has no box up (`NO_BUILD_BOX`)
+        work.box_required = lambda: _remote_box_up(intake)
     if advance_rounds > 1:
         from .grade_sequencer import OwnerClaims
 
@@ -2244,6 +2247,21 @@ def _remote_box_up(intake):
         return True
 
 
+def _cpu_fallback(intake):
+    """Whether this door's version may build on the CPU when its GPU build pool has no box (`remote_gpu_build
+    .cpu_fallback`); unreadable: True (today's behaviour)."""
+    challenge = getattr(intake, "challenge", None)
+    try:
+        from carbon.reconstruction import remote_gpu_build
+
+        return remote_gpu_build.cpu_fallback(
+            getattr(challenge, "challenge_id", None),
+            getattr(challenge, "version", None),
+        )
+    except Exception:  # noqa: BLE001 - a hint only
+        return True
+
+
 def _remote_build_slots(intake):
     """How many build rounds this door's REMOTE GPU build boxes may keep busy (`remote_gpu_build.door_build_slots`: a
     box pool's slots per box times its most boxes): 0 without a pool, for a local slot lane (its builds hold their
@@ -2288,6 +2306,14 @@ class WorkDeclined(Exception):
     def __init__(self, reason):
         super().__init__(reason)
         self.reason = reason
+
+
+#: A build round of a version that never builds on the CPU (`remote_gpu_build.NO_CPU_FALLBACK`) while its door's GPU
+#: build pool has no box up: the round does not start, so every queued build waits in Carbon's queue (nothing reserved,
+#: no wall running, never charged) until a box is up again.
+NO_BUILD_BOX = "no_build_box"
+#: OPERATIONAL, not science: how long an advance loop waits before it looks for a box again.
+NO_BUILD_BOX_RECHECK_S = 15
 
 
 def _process_start(pid):
@@ -2399,6 +2425,10 @@ class _WorkLock:
         #: round starts on a local lane with a build slot like any build (`_Taking.__enter__`), so at most one build per
         #: local lane is started (Lead, 18 Nov 2026: with the A100 down, 9 laneless rounds queued on one lane). None: up.
         self.box_up = None
+        #: For a version that never builds on the CPU (`NO_BUILD_BOX`): whether its GPU build pool has a box up now; None:
+        #: the version may build on the CPU (every build round starts as before).
+        self.box_required = None
+        self._box_logged = None
         if network is None:
             from carbon.chain import models
 
@@ -2820,6 +2850,23 @@ class _WorkLock:
         except Exception:  # noqa: BLE001 - unknown: laneless, as before
             return True
 
+    def build_box_ready(self):
+        """Whether a build round may start (`NO_BUILD_BOX`): always for a version that may build on the CPU; for one
+        that may not, only while its pool has a box up. A pool that cannot be read counts as up (the build then meets
+        the typed carbon_box_unavailable if there really is none). Each change is logged once.
+        """
+        probe = getattr(self, "box_required", None)
+        if probe is None:
+            return True
+        try:
+            ready = probe() is not False
+        except Exception:  # noqa: BLE001 - doubt: the round starts, as before
+            ready = True
+        if ready != getattr(self, "_box_logged", None):
+            self._box_logged = ready
+            log("direct_build_box", up=ready)
+        return ready
+
     def _remote_lane_free(self):
         return self._lane_free(local=False)
 
@@ -3135,6 +3182,10 @@ class _Taking:
         reason = self._refused()
         if reason is not None:
             raise WorkDeclined(reason)
+        box_ready = getattr(work, "build_box_ready", None)
+        if self.kind == "advance" and box_ready is not None and not box_ready():
+            # no GPU build box up for a version that never builds on the CPU: the build waits in Carbon's queue
+            raise WorkDeclined(NO_BUILD_BOX)
         if (
             self._parallel
             and self.kind == "advance"
@@ -3529,8 +3580,10 @@ def _advance_loop(intake, stop, work=None, since=None, idle_s=1, ready=None):
             failures = 0
             if not moved:
                 wait = idle_s  # nothing queued: N parallel build rounds take no lane every second
-        except WorkDeclined:
-            pass  # stopping, draining, or the host lock is another door's: never a failure
+        except WorkDeclined as declined:
+            # stopping, draining, the host lock is another door's, or no GPU build box: never a failure
+            if declined.reason == NO_BUILD_BOX:
+                wait = NO_BUILD_BOX_RECHECK_S
         except Detached:
             # the receiver is stopping and this round's remote build runs on, for the next start: never a failure
             break

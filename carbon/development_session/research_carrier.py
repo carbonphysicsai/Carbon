@@ -2328,6 +2328,38 @@ _BOX_PROGRAM_AGE = (
 )
 
 
+#: Read inside a graph build's container after a wall stop (its python, ``-I``): whether the build supervisor wrote its
+#: retry record (`remote_gpu_build.BUILD_RETRY_SENTINEL`) before the flagged rebuild. Read-only.
+_RETRY_RECORD_READ = (
+    "import os\n"
+    f"print('retried' if os.path.isfile({remote_gpu_build.BUILD_RETRY_SENTINEL!r}) else 'plain')\n"
+)
+
+
+def _gpu_build_retried(cli, container_name, *, deadline):
+    """True when the graph build in ``container_name`` took the flagged rebuild, False when it did not, None when that
+    cannot be read (one bounded read; Carbon's, never the candidate's)."""
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        return None
+    try:
+        raw = cli.run(
+            [
+                "exec",
+                container_name,
+                "/opt/carbon-worker/bin/python",
+                "-I",
+                "-c",
+                _RETRY_RECORD_READ,
+            ],
+            timeout=min(10.0, remaining),
+        ).stdout
+        text = raw.decode("ascii", "strict").strip()
+    except Exception:  # noqa: BLE001 - unreadable: None
+        return None
+    return {"retried": True, "plain": False}.get(text)
+
+
 def _box_program_seconds(
     cli, container_name, *, deadline, program_started, program_deadline
 ):
@@ -3760,6 +3792,24 @@ def _run_locked(
                         ),
                         accelerated=device is not None,
                     )
+                    if (
+                        stop is not None
+                        and stop[1] == CANDIDATE_WALL_LIMIT
+                        and remote_gpu_build.supervised()
+                    ):
+                        # Lead 20669 (option A): a graph build whose first attempt Carbon's GPU compiler refused took
+                        # ONE flagged rebuild in the same op (`remote_gpu_build.BUILD_PRELUDE`, which wrote its retry
+                        # record first). Its wall stop is Carbon's (`remote_gpu_build.RETRY_WALL_CODE`: credited, no
+                        # spot used, not rebuilt), never the candidate's wall; a record that cannot be read is Carbon's.
+                        retried = _gpu_build_retried(
+                            cli, name, deadline=started + seconds - 30
+                        )
+                        if retried is not False:
+                            raise remote_lane.RemoteLaneDown(
+                                remote_gpu_build.RETRY_WALL_CODE
+                                if retried
+                                else b"remote_gpu_build_retry_record_unread"
+                            ) from error
                     if stop is not None:
                         raise _CandidateResourceStop(*stop, error) from error
                 raise

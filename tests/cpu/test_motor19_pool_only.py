@@ -248,6 +248,38 @@ def test_a_truth_is_the_version_s_own_derive_of_the_record():
     assert len(truths["ke_ll_loaded"]) == domain.ANGLE_STEPS
 
 
+def test_the_pool_derive_is_built_once_and_answers_exactly_as_built_per_record(
+    monkeypatch,
+):
+    """Custody-ops USR1 stack (4 Dec 2026): building the adapter per record re-derived the public TRAIN for every pool
+    record of a sealed batch, about 28 of a Motor 1.9 grade's 33 minutes. It is built once; every truth is
+    exactly (==, value by value) what a freshly built adapter gives for the same record.
+    """
+    document, records, _material = _batch()
+    built = []
+    real = motor19_dual_pack.pool_adapter
+
+    def counted(version=kit.VERSION):
+        built.append(version)
+        return real(version)
+
+    kit._derive.cache_clear()
+    monkeypatch.setattr(motor19_dual_pack, "pool_adapter", counted)
+    try:
+        got = [
+            kit.truths(document["designs"][n]["inputs"], records[n])
+            for n in range(len(records))
+        ]
+        assert built == [kit.VERSION]
+        for n, truth in enumerate(got):
+            fresh = real(kit.VERSION).derive(
+                document["designs"][n]["inputs"], kit.row_of(records[n])
+            )
+            assert truth == fresh
+    finally:
+        kit._derive.cache_clear()
+
+
 def test_a_waveform_truth_is_compared_value_by_value():
     wave = [math.sin(k) for k in range(60)]
     assert pool_only_bank._same(list(wave), tuple(wave))

@@ -1,6 +1,14 @@
 {
   "rows": {
+    "ai-chip-cooling 1.0": {
+      "limit": 1,
+      "per": "hotkey"
+    },
     "electric-motor-magnetics 1.8": {
+      "limit": 1,
+      "per": "hotkey"
+    },
+    "electric-motor-magnetics 1.9": {
       "limit": 1,
       "per": "hotkey"
     },

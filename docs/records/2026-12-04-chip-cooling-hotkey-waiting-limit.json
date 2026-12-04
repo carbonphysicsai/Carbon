@@ -1,0 +1,21 @@
+{
+  "label": "One waiting submission per hotkey at submit, AI chip cooling 1.0, from its open (owner, 4 Dec 2026 16:4xZ)",
+  "owner_words": [
+    {
+      "source": "codex-queue/ops/OWNER_LINES.md, CHIP-COOLING-ONE-WAITING",
+      "typed_at": "2026-12-04T16:4xZ (filed)",
+      "typed_in": "the Lead session, a selected choice (the ask itself was typed in the MINER-X seat)",
+      "verbatim": "Yes, 1 waiting per hotkey"
+    }
+  ],
+  "proposal_answered": "The owner's ask to add the one-waiting rule for AI chip cooling too, as Motor 1.8, Motor 1.9 and RB 2.0.",
+  "registry": "scripts/validator_host_classes/coldkey_waiting_limit.json",
+  "rule": "carbon/challenge_validator/coldkey_waiting.py, unchanged: a row with \"per\": \"hotkey\" counts only the submitting hotkey's own waiting submissions (queued, building, or built and not yet graded) on this door, refused with code hotkey_submission_waiting.",
+  "schema": "carbon.exam.coldkey-waiting-limit-record.v1",
+  "values": {
+    "ai-chip-cooling 1.0": {
+      "limit": 1,
+      "per": "hotkey"
+    }
+  }
+}

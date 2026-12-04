@@ -178,14 +178,21 @@ CARBON_CLASSES = frozenset(
 )
 #: Recipe-side classes of a FAILED_INFRA record: none (see above; a detector head adds one with its fixtures).
 RECIPE_CLASSES = frozenset()
+#: Carbon's side, NEVER rebuilt automatically (Lead 20669, option A): a graph build whose first attempt Carbon's GPU
+#: compiler (XLA:GPU) refused, so it was rebuilt once with Carbon's compiler setting
+#: (`remote_gpu_build.BUILD_PRELUDE`), reached its time limit during that rebuild. The refused attempt was Carbon's,
+#: so the wall stop is too: credited, no spot used. A rebuild would refuse and run out of time the same way.
+GPU_COMPILE_RETRY_WALL = "carbon_gpu_compile_retry_wall"
+NO_REBUILD_CLASSES = frozenset({GPU_COMPILE_RETRY_WALL})
 #: Anything else: Carbon's (invariant 7) but not proven, so never rebuilt automatically (owner G-LEAD-10).
 UNCLASSIFIED = "carbon_unclassified"
-CLASSES = CARBON_CLASSES | RECIPE_CLASSES | {UNCLASSIFIED}
+CLASSES = CARBON_CLASSES | NO_REBUILD_CLASSES | RECIPE_CLASSES | {UNCLASSIFIED}
 #: OWNER G-LEAD-10 (20 Nov 2026, "Go with the table"), replacing the 3x requeue + D16 cap for builds: automatic rebuilds a
 #: class gets in one task's chain. A proven Carbon-side failure: exactly ONE, on a healthy box, skipped if the miner
 #: submitted since; unknown: none (the miner may resubmit, its spot returned); recipe-side: none (its spot used).
 RETRIES = {**{name: 1 for name in CARBON_CLASSES}, UNCLASSIFIED: 0}
 RETRIES.update({name: 0 for name in RECIPE_CLASSES})
+RETRIES.update({name: 0 for name in NO_REBUILD_CLASSES})
 _OURS_NEXT = "Nothing to do: Carbon rebuilds it once. This attempt used none of your daily allowance."
 _AUTO = "rebuilt once automatically on a Carbon machine that is not busy, unless you submit again first"
 #: The miner's table (the ruling's section 4), one row per class: what happened (one sentence, a public cause class:
@@ -239,6 +246,14 @@ FAILURE_TABLE = {
         "Your model's check inference reached its time limit on Carbon's CPU worker, which is too slow for it.",
         _AUTO,
     ),
+    # owner's words, approved verbatim (owner line GPU-COMPILE-RETRY-WALL-MINER-WORDS)
+    GPU_COMPILE_RETRY_WALL: (
+        (
+            "Carbon's GPU build machine could not compile one of Carbon's own training steps for your graph, "
+            "so Carbon rebuilt it with a safer compiler setting, and that rebuild ran out of time. This is Carbon's failure."
+        ),
+        "Not rebuilt automatically: a rebuild would run out of time the same way.",
+    ),
     UNCLASSIFIED: (
         "Your build failed and Carbon could not tell why, so it is treated as Carbon's failure.",
         "not rebuilt automatically",
@@ -246,6 +261,11 @@ FAILURE_TABLE = {
 }
 #: The next step of a class whose miner resubmits (unknown): its own words.
 _RESUBMIT_NEXT = "Resubmit your recipe when you are ready. This attempt used none of your daily allowance."
+#: The next step of a class whose rebuild would end the same way (owner line GPU-COMPILE-RETRY-WALL-MINER-WORDS).
+_RETRY_WALL_NEXT = (
+    "Nothing was charged and this used none of your daily allowance. A smaller graph that trains faster fits the "
+    "time limit with Carbon's rebuild."
+)
 #: The one plain-English line per class.
 EXPLANATIONS = {name: row[0] for name, row in FAILURE_TABLE.items()}
 #: The closed keys of a public failure row (the ruling's section 4 columns): nothing else is ever served.
@@ -288,7 +308,11 @@ def public_row(failure_class):
         "what_happened": what,
         "side": "carbon",
         "charged": False,
-        "next_step": _RESUBMIT_NEXT if failure_class == UNCLASSIFIED else _OURS_NEXT,
+        "next_step": (
+            _RESUBMIT_NEXT
+            if failure_class == UNCLASSIFIED
+            else _RETRY_WALL_NEXT if failure_class in NO_REBUILD_CLASSES else _OURS_NEXT
+        ),
         "retried_or_owed": retried,
     }
 
@@ -317,6 +341,9 @@ def classify(record) -> str:
     stage = record.get("failed_stage")
     reason = record.get("reason_code")
     tail = record.get("tail") if type(record.get("tail")) is str else ""
+    if GPU_COMPILE_RETRY_WALL in tail:
+        # the carrier's own code for a wall stop after Carbon's flagged rebuild (`remote_gpu_build.RETRY_WALL_CODE`)
+        return GPU_COMPILE_RETRY_WALL
     if any(marker in tail for marker in _LINK_LOST):
         return "carbon_box_link_lost"
     if "stream command timed out" in tail:

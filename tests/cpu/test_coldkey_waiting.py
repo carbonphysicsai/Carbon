@@ -5,7 +5,7 @@ At SUBMIT, before any intent or build, a NEW submission is refused while a hotke
 waiting on the door (queued, building, or built and not yet graded). The guard's own rules are tested on stub task views;
 the wiring through the REAL `LeanRecipeAdapter.evaluate` (a real durable task provider and attempt ledger) on the
 synthetic fixture Challenge. Synthetic hotkeys, coldkeys and ids only; the production values pinned are the committed
-Motor 1.8 and Ribbed Bracket 2.0 limits.
+Motor 1.8, Motor 1.9, Ribbed Bracket 2.0 and AI chip cooling 1.0 limits.
 """
 
 from __future__ import annotations
@@ -28,14 +28,18 @@ def test_the_committed_registry_sets_one_waiting_submission_per_hotkey_for_motor
 
     assert json.loads(cw.REGISTRY.read_text()) == {
         "rows": {
+            "ai-chip-cooling 1.0": {"limit": 1, "per": "hotkey"},
             "electric-motor-magnetics 1.8": {"limit": 1, "per": "hotkey"},
+            "electric-motor-magnetics 1.9": {"limit": 1, "per": "hotkey"},
             "f08-ribbed-bracket 2.0": {"limit": 1, "per": "hotkey"},
         },
         "schema": cw.SCHEMA,
     }
     assert cw.rule_for("electric-motor-magnetics", "1.8") == (1, "hotkey")
     assert cw.limit_for("electric-motor-magnetics", "1.8") == 1
+    assert cw.rule_for("electric-motor-magnetics", "1.9") == (1, "hotkey")
     assert cw.rule_for("f08-ribbed-bracket", "2.0") == (1, "hotkey")
+    assert cw.rule_for("ai-chip-cooling", "1.0") == (1, "hotkey")
     for other in (
         ("electric-motor-magnetics", "1.7"),
         ("chip-cold-plate", "1.8"),
@@ -49,11 +53,23 @@ def test_the_committed_registry_sets_one_waiting_submission_per_hotkey_for_motor
     rb20 = json.loads(
         (root / "docs/records/2026-11-29-rb20-hotkey-waiting-limit.json").read_text()
     )
+    motor19 = json.loads(
+        (root / "docs/records/2026-12-04-motor19-hotkey-waiting-limit.json").read_text()
+    )
+    cooling_record = "docs/records/2026-12-04-chip-cooling-hotkey-waiting-limit.json"
+    cooling = json.loads((root / cooling_record).read_text())
     # every committed row is one owner record's, and no row is in two records
-    assert not set(record["values"]) & set(rb20["values"])
-    assert {**record["values"], **rb20["values"]} == json.loads(
-        cw.REGISTRY.read_text()
-    )["rows"]
+    records = (record, rb20, motor19, cooling)
+    names = [name for r in records for name in r["values"]]
+    assert len(names) == len(set(names))
+    merged = {name: v for r in records for name, v in r["values"].items()}
+    assert merged == json.loads(cw.REGISTRY.read_text())["rows"]
+    assert [w["verbatim"] for w in cooling["owner_words"]] == [
+        "Yes, 1 waiting per hotkey"
+    ]
+    assert [w["verbatim"] for w in motor19["owner_words"]] == [
+        "Yes, 1 waiting per hotkey (Recommended)"
+    ]
     assert [w["verbatim"] for w in rb20["owner_words"]] == [
         (
             "approved: RB 2.0 opens with one waiting submission per hotkey "

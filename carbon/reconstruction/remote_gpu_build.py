@@ -346,6 +346,10 @@ _OP: ContextVar[OpBinding | None] = ContextVar(
 )
 #: Whether the running op holds its box ALONE (`_solo`: the evidence re-run, every slot of an idle box taken).
 _SOLO: ContextVar[bool] = ContextVar("carbon_remote_gpu_build_solo", default=False)
+#: Whether the running op is a graph build whose program carries the build supervisor (`BUILD_PRELUDE`, `supervised`).
+_SUPERVISED: ContextVar[bool] = ContextVar(
+    "carbon_remote_gpu_build_supervised", default=False
+)
 #: Inside `shadowing`: the new box a shadow op must NOT run on (it runs on a proven box).
 _SHADOW_OF: ContextVar[str | None] = ContextVar(
     "carbon_remote_gpu_build_shadow_of", default=None
@@ -1313,7 +1317,10 @@ def offered_for(
         with _offering_none():
             yield None
         return
-    with _offering(_Offer(pool, withheld=withhold, image_id=image_id)):
+    offer = _Offer(pool, withheld=withhold, image_id=image_id)
+    # the version this build is for, read by `no_machine` (`NO_CPU_FALLBACK`)
+    offer.key = key
+    with _offering(offer):
         yield pool
 
 
@@ -1348,6 +1355,25 @@ def eligible(identity, *, accelerator, provenance, timed):
     )
 
 
+#: Versions whose graph builds NEVER fall back to the CPU (model-eval ruling, Lead GO 4 Dec 2026: a CPU build and an
+#: A6000 build of one recipe differ, custody-ops 20450). With no box up, their door starts no build round: the build
+#: waits in Carbon's queue, nothing reserved and no wall running (`direct_intake._WorkLock.build_box_ready`). A build
+#: that finds no usable box after its round started is Carbon's (`remote_gpu_build_no_box`: carbon_box_unavailable,
+#: FAILED_INFRA, never charged). Every other version keeps the CPU fallback (`no_machine`), Motor 1.8 included.
+NO_CPU_FALLBACK = frozenset(
+    {
+        ("f08-ribbed-bracket", "2.0"),
+        ("ai-chip-cooling", "1.0"),
+        ("electric-motor-magnetics", "1.9"),
+    }
+)
+
+
+def cpu_fallback(challenge_id, version):
+    """Whether a graph build of ``challenge_id version`` may run on the CPU when its pool has no machine up."""
+    return (challenge_id, version) not in NO_CPU_FALLBACK
+
+
 def no_machine():
     """Whether the running build was offered a POOL that has no machine up now: no local slot lane and no eligible box
     that is not down (read now, `boxes`). Its graph then builds on the CPU exactly as a door with no GPU lane does (Lead
@@ -1362,7 +1388,14 @@ def no_machine():
         return False
     # every box checked, none short-circuited: each skip is logged with its reason (`_usable_box`)
     usable = [_usable_box(offer, box) for box in boxes(pool)]
-    return not any(usable)
+    if any(usable):
+        return False
+    key = getattr(offer, "key", None)
+    if key is not None and not cpu_fallback(*key):
+        # a version that never builds on the CPU (`NO_CPU_FALLBACK`): the box went after the round started, so this
+        # build is Carbon's (carbon_box_unavailable: FAILED_INFRA, credited), never a CPU build
+        raise RemoteLaneDown(b"remote_gpu_build_no_box")
+    return True
 
 
 def current_op():
@@ -1472,12 +1505,14 @@ def op(
             )
         token = _OP.set(binding)
         solo = _SOLO.set(_solo(identity))
+        supervised = _SUPERVISED.set(provenance == GRAPH_BUILD_PROVENANCE)
         try:
             yield binding
         except RemoteLaneDown as error:
             _note_loss(binding, error)
             raise
         finally:
+            _SUPERVISED.reset(supervised)
             _SOLO.reset(solo)
             _OP.reset(token)
 
@@ -2011,21 +2046,227 @@ SLOT_PRELUDE = (
 )
 
 
-def _prelude_statements():
-    return [ast.dump(node) for node in ast.parse(SLOT_PRELUDE).body]
+#: XLA flags of the ONE flagged rebuild (Lead 20658): XLA:GPU's priority-fusion pass off, appended to the pinned
+#: determinism flags (`accelerators.GPU_DETERMINISM_XLA_FLAGS`, a worker-image input that stays unchanged). With the pass
+#: on, the A6000 refused to compile the trust phase-2 step of the owner's Motor v3 (an 'scf.if' shape mismatch,
+#: custody-ops door5); with it off that build compiles (custody-ops 20567). Not global: off for every build it moved
+#: owner AI Chip Cooling v4's trained bytes and slowed RB S3 past its wall (custody, Lead 20658).
+BUILD_XLA_FLAGS = ("--xla_disable_hlo_passes=priority-fusion",)
+#: The XLA:GPU compiler refusal that alone takes the flagged rebuild: ALL of these in the message of the exception jaxlib
+#: raised (the MLIR verifier text of the owner's Motor v3 on the A6000, "'scf.if' op along control flow edge ... successor
+#: operand type"), and in the failed attempt's stderr.
+GPU_COMPILE_SIGNATURE = (
+    "'scf.",
+    "op along control flow edge",
+    "successor operand type",
+)
+#: The only builds the supervisor runs: Carbon's own fixed graph build program
+#: (`direct_graph_construction_worker.BUILD_PROVENANCE`), whose child runs no candidate code (the candidate gives a graph
+#: as data), so neither the compile report nor the retry record below can be written by a candidate. Every other GPU
+#: build op (a catalog rebuild on a GPU twin, which may run construction source) keeps its program unchanged.
+GRAPH_BUILD_PROVENANCE = "DIRECT_GRAPH_PUBLIC_RECONSTRUCTION"
+#: Set in each build child's environment ("plain", then "flagged"): the child runs the program; its absence marks the
+#: supervising process, which runs none of it.
+BUILD_ATTEMPT_ENV = "CARBON_GPU_BUILD_ATTEMPT"
+#: The child's private report channel (a pipe the supervisor made; its fd number): the child's exception hook writes
+#: ``compile`` there only for the REAL compile class (v2 security, Lead 20669): an exception of jaxlib's runtime error
+#: type, raised (or chained) as the program ended, whose message holds ALL of `GPU_COMPILE_SIGNATURE` (MLIR verifier
+#: text, which only XLA compilation emits). Text a program prints to stderr is never enough.
+BUILD_COMPILE_FD_ENV = "CARBON_GPU_BUILD_COMPILE_FD"
+#: One stderr line between the two attempts: the build took the flagged rebuild (journals and diagnosis read it).
+BUILD_RETRY_MARKER = "carbon_gpu_build_compile_refused_rebuilt_flagged"
+#: Written by the supervisor (beside ``workspace`` and ``output``) right before the flagged rebuild starts: the carrier
+#: reads it after a wall stop (`research_carrier._gpu_build_retried`), so a wall stop of a build whose first attempt
+#: Carbon's compiler refused is Carbon's (`RETRY_WALL_CODE`), never the candidate's wall (Lead 20669, option A).
+BUILD_RETRY_SENTINEL_NAME = ".carbon-gpu-build-retried"
+BUILD_RETRY_SENTINEL = "/scratch/" + BUILD_RETRY_SENTINEL_NAME
+#: The Carbon class of such a wall stop (`infra_diagnosis.GPU_COMPILE_RETRY_WALL`): credited, no spot used, not rebuilt.
+RETRY_WALL_CODE = b"carbon_gpu_compile_retry_wall"
+#: How much of the first attempt's stderr is kept for the signature read (its tail; the stream itself is relayed whole).
+BUILD_SIGNATURE_TAIL_BYTES = 262144
+#: Every graph build op's program (`GRAPH_BUILD_PROVENANCE`) starts with this supervisor (`with_slot_prelude`). It runs
+#: the program ONCE as its one child, exactly as before (same interpreter, ``-I``, same file and arguments, same working
+#: directory, the container's own environment and XLA_FLAGS), relaying the child's stdout and stderr as they come and
+#: exiting with its status (a signal as 128+n; a stop it gets is passed to the child). Only when that attempt exited
+#: non-zero, wrote nothing to stdout, left ``../output`` unchanged, its stderr holds ALL of `GPU_COMPILE_SIGNATURE` AND
+#: its exception hook reported the real compile class (`BUILD_COMPILE_FD_ENV`), it writes `BUILD_RETRY_SENTINEL`, prints
+#: `BUILD_RETRY_MARKER` and runs the program ONCE more with `BUILD_XLA_FLAGS` appended to XLA_FLAGS, and exits with that
+#: attempt's status. So a build that builds today is byte-identical and as fast, and a recipe that hits the refusal
+#: always takes the flagged path (deterministic). Both attempts run inside the one op and its one wall; a wall stop
+#: after the sentinel is Carbon's (`RETRY_WALL_CODE`). (The container env is checked exactly against the pinned one,
+#: `docker_runtime.inspect_effective_controls`: the flags are set only in the rebuild child's own environment.)
+_BUILD_SUPERVISOR = r"""# Carbon GPU build (remote_gpu_build.BUILD_PRELUDE): the program as ONE child; ONE flagged rebuild only on the XLA:GPU compile refusal.
+import os as _carbon_build_os
+if _carbon_build_os.environ.get(__ENV__) is None:
+    import signal as _carbon_build_signal
+    import subprocess as _carbon_build_sp
+    import sys as _carbon_build_sys
+    import threading as _carbon_build_th
+
+    _carbon_build_live = []
+
+    def _carbon_build_stop(signum, _frame):
+        # a stop of this process stops the attempt it runs, and ends with the status a stopped program had (128+n)
+        for running in _carbon_build_live:
+            try:
+                running.send_signal(signum)
+            except OSError:
+                pass
+        _carbon_build_os._exit(128 + signum)
+
+    _carbon_build_signal.signal(_carbon_build_signal.SIGTERM, _carbon_build_stop)
+    _carbon_build_signal.signal(_carbon_build_signal.SIGINT, _carbon_build_stop)
+    _carbon_build_scratch = _carbon_build_os.path.dirname(_carbon_build_os.getcwd())
+
+    def _carbon_build_outputs():
+        root = _carbon_build_os.path.join(_carbon_build_scratch, "output")
+        found = []
+        for folder, _folders, names in _carbon_build_os.walk(root):
+            found.extend(_carbon_build_os.path.join(folder, name) for name in names)
+        return sorted(found)
+
+    def _carbon_build_attempt(flagged):
+        env = dict(_carbon_build_os.environ)
+        env[__ENV__] = "flagged" if flagged else "plain"
+        if flagged:
+            env["XLA_FLAGS"] = (env.get("XLA_FLAGS", "") + " " + __FLAGS__).strip()
+        report, report_end = _carbon_build_os.pipe()
+        env[__FD_ENV__] = str(report_end)
+        program = _carbon_build_os.path.abspath(_carbon_build_sys.argv[0])
+        child = _carbon_build_sp.Popen(
+            [_carbon_build_sys.executable, "-I", program, *_carbon_build_sys.argv[1:]],
+            env=env,
+            stdin=_carbon_build_sp.DEVNULL,
+            stdout=_carbon_build_sp.PIPE,
+            stderr=_carbon_build_sp.PIPE,
+            pass_fds=(report_end,),
+        )
+        _carbon_build_os.close(report_end)
+        _carbon_build_live[:] = [child]
+        wrote = []
+
+        def relay():
+            for block in iter(lambda: child.stdout.read1(65536), b""):
+                wrote.append(len(block))
+                _carbon_build_sys.stdout.buffer.write(block)
+                _carbon_build_sys.stdout.buffer.flush()
+
+        pump = _carbon_build_th.Thread(target=relay, daemon=True)
+        pump.start()
+        tail = b""
+        for block in iter(lambda: child.stderr.read1(65536), b""):
+            _carbon_build_sys.stderr.buffer.write(block)
+            _carbon_build_sys.stderr.buffer.flush()
+            tail = (tail + block)[-__TAIL__:]
+        code = child.wait()
+        pump.join()
+        reported = b""
+        while len(reported) < 64:
+            block = _carbon_build_os.read(report, 64)
+            if not block:
+                break
+            reported += block
+        _carbon_build_os.close(report)
+        return (128 - code if code < 0 else code), bool(wrote), tail, reported == b"compile"
+
+    _carbon_build_before = _carbon_build_outputs()
+    _carbon_build_first = _carbon_build_attempt(False)
+    _carbon_build_code = _carbon_build_first[0]
+    if (
+        _carbon_build_code != 0
+        and not _carbon_build_first[1]
+        and _carbon_build_outputs() == _carbon_build_before
+        and all(marker.encode() in _carbon_build_first[2] for marker in __SIGNATURE__)
+        and _carbon_build_first[3]
+    ):
+        with open(_carbon_build_os.path.join(_carbon_build_scratch, __SENTINEL__), "w") as _carbon_build_mark:
+            _carbon_build_mark.write(__MARKER__ + "\n")
+        _carbon_build_sys.stderr.write(__MARKER__ + "\n")
+        _carbon_build_sys.stderr.flush()
+        _carbon_build_code = _carbon_build_attempt(True)[0]
+    _carbon_build_os._exit(_carbon_build_code)
+else:
+    _carbon_build_fd = _carbon_build_os.environ.get(__FD_ENV__)
+    if _carbon_build_fd is not None:
+        import sys as _carbon_build_sys
+
+        _carbon_build_fd = int(_carbon_build_fd)
+        # the report channel is this process's alone (never inherited by a compiler subprocess)
+        _carbon_build_os.set_inheritable(_carbon_build_fd, False)
+
+        def _carbon_build_report(kind, value, trace, _hook=_carbon_build_sys.excepthook):
+            # the REAL compile class: an exception of jaxlib's runtime error type (raised, or in the chain of the one
+            # that ended the program) whose message is XLA:GPU's MLIR verifier refusal
+            try:
+                seen, error = 0, value
+                while error is not None and seen < 8:
+                    kind_of = type(error)
+                    if (
+                        kind_of.__name__ in ("JaxRuntimeError", "XlaRuntimeError")
+                        and kind_of.__module__.split(".")[0] in ("jax", "jaxlib")
+                        and all(marker in str(error) for marker in __SIGNATURE__)
+                    ):
+                        _carbon_build_os.write(_carbon_build_fd, b"compile")
+                        break
+                    seen, error = seen + 1, error.__cause__ or error.__context__
+            except Exception:
+                pass
+            _hook(kind, value, trace)
+
+        _carbon_build_sys.excepthook = _carbon_build_report
+"""
+
+
+def _filled_supervisor():
+    text = _BUILD_SUPERVISOR
+    for name, value in (
+        ("__FD_ENV__", repr(BUILD_COMPILE_FD_ENV)),
+        ("__ENV__", repr(BUILD_ATTEMPT_ENV)),
+        ("__FLAGS__", repr(" ".join(BUILD_XLA_FLAGS))),
+        ("__TAIL__", str(BUILD_SIGNATURE_TAIL_BYTES)),
+        ("__SIGNATURE__", repr(GPU_COMPILE_SIGNATURE)),
+        ("__SENTINEL__", repr(BUILD_RETRY_SENTINEL_NAME)),
+        ("__MARKER__", repr(BUILD_RETRY_MARKER)),
+    ):
+        text = text.replace(name, value)
+    return text
+
+
+BUILD_PRELUDE = _filled_supervisor()
+
+
+def supervised():
+    """Whether the running op is a graph build whose program carries the supervisor (`GRAPH_BUILD_PROVENANCE`)."""
+    return _SUPERVISED.get()
+
+
+def _prelude_statements(text=SLOT_PRELUDE):
+    return [ast.dump(node) for node in ast.parse(text).body]
 
 
 def with_slot_prelude(source, binding=None, *, program_name="program.py"):
-    """The build program with `SLOT_PRELUDE` after its docstring and ``__future__`` imports: only with N > 1 slots.
-    Unchanged otherwise, so a one-slot lane runs exactly the local program. With N > 1 the result is checked: its first
-    statements after the docstring and ``__future__`` imports ARE the prelude (else Carbon's, `RemoteLaneDown`: a
-    build whose cap might not run never starts). Only a Python program (``program.py``) can carry the cap.
+    """The GPU build program with its preludes after its docstring and ``__future__`` imports: `SLOT_PRELUDE` (the
+    per-process memory cap) only with N > 1 capped slots, then `BUILD_PRELUDE` (the supervisor: the program as one child,
+    one `BUILD_XLA_FLAGS` rebuild only on the real compile refusal) for a graph build op (`supervised`). (A capped cap would
+    also run in the supervising process; capped slots wait on `SLOT_PRELUDE_RULED`, so none runs today.) Outside a GPU
+    build op the program is unchanged. The result is checked: its first statements after the
+    docstring and ``__future__`` imports ARE the preludes (else Carbon's, `RemoteLaneDown`: a build whose cap or flags
+    might not run never starts). Only a Python program (``program.py``) can carry the cap; another program kind is
+    unchanged unless it needs the cap (then refused).
     """
     binding = _current() if binding is None else binding
-    if binding is None or binding.lane.slots == 1 or binding.lane.memory != "capped":
+    if binding is None:
         return source
+    capped = binding.lane.slots > 1 and binding.lane.memory == "capped"
     if program_name != "program.py":
-        raise RemoteLaneDown(b"remote_gpu_build_slot_cap_needs_python_program")
+        if capped:
+            raise RemoteLaneDown(b"remote_gpu_build_slot_cap_needs_python_program")
+        return source
+    # the slot cap first (capped N > 1 only), then the build supervisor (a graph build op): both before any import
+    build = BUILD_PRELUDE if supervised() else ""
+    inserted = (SLOT_PRELUDE if capped else "") + build
+    if not inserted:
+        return source
     module = ast.parse(source)
     after = 0
     for position, node in enumerate(module.body):
@@ -2042,7 +2283,7 @@ def with_slot_prelude(source, binding=None, *, program_name="program.py"):
     lines = re.split(r"(?<=\n)", source)
     if after and not lines[after - 1].endswith("\n"):
         lines[after - 1] += "\n"
-    changed = "".join(lines[:after]) + SLOT_PRELUDE + "".join(lines[after:])
+    changed = "".join(lines[:after]) + inserted + "".join(lines[after:])
     try:
         body = [
             ast.dump(node)
@@ -2051,7 +2292,7 @@ def with_slot_prelude(source, binding=None, *, program_name="program.py"):
         ]
     except SyntaxError:
         raise RemoteLaneDown(b"remote_gpu_build_slot_prelude_misplaced") from None
-    prelude = _prelude_statements()
+    prelude = _prelude_statements(inserted)
     start = 1 if after and module.body and isinstance(module.body[0], ast.Expr) else 0
     if body[start : start + len(prelude)] != prelude:
         raise RemoteLaneDown(b"remote_gpu_build_slot_prelude_misplaced")

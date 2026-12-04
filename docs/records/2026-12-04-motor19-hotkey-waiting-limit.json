@@ -1,0 +1,21 @@
+{
+  "label": "One waiting submission per hotkey at submit, Motor 1.9, from its open (owner, 4 Dec 2026 07:4xZ)",
+  "owner_words": [
+    {
+      "source": "codex-queue/ops/OWNER_LINES.md, MOTOR19-WAITING-LIMIT-1",
+      "typed_at": "2026-12-04T07:4xZ (filed)",
+      "typed_in": "the Lead session, a selected choice",
+      "verbatim": "Yes, 1 waiting per hotkey (Recommended)"
+    }
+  ],
+  "proposal_answered": "The Lead's choice for the Motor 1.9 launch: how many waiting submissions one hotkey may hold. The owner chose one, as Motor 1.8 and RB 2.0.",
+  "registry": "scripts/validator_host_classes/coldkey_waiting_limit.json",
+  "rule": "carbon/challenge_validator/coldkey_waiting.py, unchanged: a row with \"per\": \"hotkey\" counts only the submitting hotkey's own waiting submissions (queued, building, or built and not yet graded) on this door, refused with code hotkey_submission_waiting.",
+  "schema": "carbon.exam.coldkey-waiting-limit-record.v1",
+  "values": {
+    "electric-motor-magnetics 1.9": {
+      "limit": 1,
+      "per": "hotkey"
+    }
+  }
+}

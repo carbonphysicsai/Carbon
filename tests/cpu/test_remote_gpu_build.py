@@ -512,14 +512,25 @@ def _argv():
     ]
 
 
-def test_one_slot_changes_nothing(host):
+def test_one_slot_changes_nothing_but_a_graph_builds_supervisor(host):
     lane = _lane(host, slots=1, cpusets=("0-3",))
     source = '"""doc"""\nfrom __future__ import annotations\nx = 1\n'
+    # any other GPU build op (a catalog rebuild on a GPU twin): its program unchanged
     with remote_gpu_build.offered(lane), _op():
+        assert remote_gpu_build.with_slot_prelude(source) == source
+    graph = remote_gpu_build.GRAPH_BUILD_PROVENANCE
+    with remote_gpu_build.offered(lane), _op(provenance=graph):
         assert remote_gpu_build.slot_environment() == {}
         assert remote_gpu_build.with_slot_environment(_argv()) == _argv()
-        assert remote_gpu_build.with_slot_prelude(source) == source
+        changed = remote_gpu_build.with_slot_prelude(source)
         assert remote_gpu_build.request_fields() == {}
+    # no memory cap; only the build supervisor (`BUILD_PRELUDE`), after the future import
+    assert remote_gpu_build.SLOT_PRELUDE not in changed
+    assert changed == (
+        '"""doc"""\nfrom __future__ import annotations\n'
+        + remote_gpu_build.BUILD_PRELUDE
+        + "x = 1\n"
+    )
 
 
 def test_n_slots_cap_each_processs_device_memory_and_keep_determinism(host):
@@ -1590,10 +1601,14 @@ def test_shared_slots_need_no_ruling_and_change_nothing_in_the_program_or_env(
     )
     assert lane.slots == 4 and lane.memory == "shared"
     source = '"""doc"""\nimport jax\n'
-    with remote_gpu_build.offered(lane), _op() as binding:
+    graph = remote_gpu_build.GRAPH_BUILD_PROVENANCE
+    with remote_gpu_build.offered(lane), _op(provenance=graph) as binding:
         assert remote_gpu_build.slot_environment() == {}
         assert remote_gpu_build.with_slot_environment(_argv()) == _argv()
-        assert remote_gpu_build.with_slot_prelude(source) == source
+        # shared memory: no cap, only a graph build's supervisor, before the first import
+        assert remote_gpu_build.with_slot_prelude(source) == (
+            '"""doc"""\n' + remote_gpu_build.BUILD_PRELUDE + "import jax\n"
+        )
         assert remote_gpu_build.request_fields() == {
             "remote_gpu_slots": 4,
             "slot_memory": "shared",
@@ -2996,3 +3011,160 @@ def test_a_crowded_device_is_read_again_before_conflict(host, monkeypatch):
             remote_gpu_build.reject_crowded(
                 _CrowdCLI([b""]), binding, sleep=slept.append
             )
+
+
+#: A build program for the supervisor tests: it records each attempt's environment, then (by its argument) builds,
+#: fails with the A6000 compile refusal (an exception of jaxlib's runtime error type) unless the rebuild flags are set,
+#: prints the refusal text but raises something else (forged), fails otherwise, or writes output first.
+_SUPERVISED_BODY = """import os, sys
+from pathlib import Path
+mode = sys.argv[1]
+flags = os.environ.get("XLA_FLAGS", "")
+with open(Path.cwd() / "attempts.txt", "a") as log:
+    log.write(os.environ.get("CARBON_GPU_BUILD_ATTEMPT", "none") + "|" + flags + "\\n")
+if mode == "ok" or "priority-fusion" in flags:
+    sys.stdout.write("state:" + flags)
+    sys.exit(0)
+if mode == "writes":
+    (Path.cwd().parent / "output" / "partial").write_text("x")
+REFUSAL = (
+    "UNKNOWN: error: 'scf.if' op along control flow edge from Region #0 to parent results: "
+    "source type #0 'tensor<1x1xf64>' should match input type #0 'tensor<32x1xf64>' (successor operand type)"
+)
+JaxRuntimeError = type("JaxRuntimeError", (RuntimeError,), {"__module__": "jaxlib._jax"})
+if mode == "other":
+    raise ValueError("something else")
+if mode == "forged":
+    sys.stderr.write(REFUSAL + "\\n")
+    raise ValueError("printed, not raised by jaxlib")
+if mode == "wrapped":
+    try:
+        raise JaxRuntimeError(REFUSAL)
+    except JaxRuntimeError as error:
+        raise RuntimeError("fit failed") from error
+raise JaxRuntimeError(REFUSAL)
+"""
+
+
+def _supervised(tmp_path, mode, flags):
+    import subprocess
+    import sys
+
+    gpu = remote_gpu_build
+    work, output = tmp_path / mode / "workspace", tmp_path / mode / "output"
+    work.mkdir(parents=True)
+    output.mkdir()
+    program = tmp_path / mode / "program.py"
+    program.write_text('"""doc"""\n' + gpu.BUILD_PRELUDE + _SUPERVISED_BODY)
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k not in (gpu.BUILD_ATTEMPT_ENV, gpu.BUILD_COMPILE_FD_ENV)
+    }
+    env["XLA_FLAGS"] = flags
+    done = subprocess.run(
+        [sys.executable, "-I", str(program), mode],
+        cwd=work,
+        env=env,
+        capture_output=True,
+        timeout=60,
+        check=False,
+    )
+    attempts = (work / "attempts.txt").read_text().splitlines()
+    retried = (tmp_path / mode / gpu.BUILD_RETRY_SENTINEL_NAME).is_file()
+    return done, attempts, retried
+
+
+def test_a_graph_build_takes_the_flagged_rebuild_only_on_the_real_compile_refusal(
+    host, tmp_path
+):
+    """Lead 20658 (custody RED on the global flag) and 20669 (v2 security): a graph build's program runs as ONE child
+    exactly as before (byte-identical, same speed); ONLY a build whose child ended on jaxlib's own runtime error
+    carrying the XLA:GPU compile signature (raised or chained, never text it printed), wrote nothing and left its
+    output unchanged gets its retry record, a marker line and ONE rebuild with priority-fusion off, appended to the
+    pinned flags.
+    """
+    from carbon.reconstruction import accelerators
+
+    gpu = remote_gpu_build
+    assert gpu.BUILD_XLA_FLAGS == ("--xla_disable_hlo_passes=priority-fusion",)
+    assert gpu.BUILD_RETRY_SENTINEL == "/scratch/" + gpu.BUILD_RETRY_SENTINEL_NAME
+    pinned = " ".join(accelerators.GPU_DETERMINISM_XLA_FLAGS)
+    flagged = pinned + " --xla_disable_hlo_passes=priority-fusion"
+    marker = gpu.BUILD_RETRY_MARKER.encode()
+    # a build that builds: one attempt, the pinned flags only, its stdout and status relayed unchanged
+    done, attempts, retried = _supervised(tmp_path, "ok", pinned)
+    assert done.returncode == 0 and done.stdout == ("state:" + pinned).encode()
+    assert attempts == ["plain|" + pinned] and not retried
+    assert marker not in done.stderr
+    # the real compile refusal, raised or chained: the record, the marker, then ONE flagged rebuild whose result is
+    # the build's
+    for mode in ("refused", "wrapped"):
+        done, attempts, retried = _supervised(tmp_path, mode, pinned)
+        assert attempts == ["plain|" + pinned, "flagged|" + flagged], mode
+        assert done.returncode == 0 and done.stdout == ("state:" + flagged).encode()
+        assert retried and marker in done.stderr
+        assert done.stderr.index(b"successor") < done.stderr.index(marker)
+    # the signature only printed (not jaxlib's error), any other failure, or output already written: no rebuild
+    for mode in ("forged", "other", "writes"):
+        done, attempts, retried = _supervised(tmp_path, mode, pinned)
+        assert attempts == ["plain|" + pinned] and done.returncode == 1, mode
+        assert marker not in done.stderr and not retried
+    # no GPU build op bound: the program is untouched
+    assert gpu.with_slot_prelude("x = 1\n") == "x = 1\n"
+    # a capped 2-slot lane: the cap first, then (a graph build only) the supervisor, both before the first import
+    lane = _lane(host, slots=2)
+    with gpu.offered(lane), _op(provenance=gpu.GRAPH_BUILD_PROVENANCE):
+        changed = gpu.with_slot_prelude('"""doc"""\nimport jax\n')
+    assert changed == (
+        '"""doc"""\n' + gpu.SLOT_PRELUDE + gpu.BUILD_PRELUDE + "import jax\n"
+    )
+    with gpu.offered(lane), _op():
+        changed = gpu.with_slot_prelude('"""doc"""\nimport jax\n')
+    assert changed == '"""doc"""\n' + gpu.SLOT_PRELUDE + "import jax\n"
+
+
+def test_a_wall_stop_after_the_flagged_rebuild_reads_the_retry_record():
+    """Lead 20669 (option A): the carrier reads the supervisor's retry record in the build's container after a wall
+    stop: True, False, or None when it cannot be read (then Carbon's); one bounded read.
+    """
+    import time
+    from types import SimpleNamespace
+
+    from carbon.development_session import research_carrier as carrier
+
+    class Cli:
+        def __init__(self, printed):
+            self.printed, self.calls = printed, []
+
+        def run(self, arguments, *, timeout):
+            self.calls.append((arguments, timeout))
+            if isinstance(self.printed, Exception):
+                raise self.printed
+            return SimpleNamespace(stdout=self.printed)
+
+    later = time.monotonic() + 60
+    cli = Cli(b"retried\n")
+    assert carrier._gpu_build_retried(cli, "c1", deadline=later) is True
+    [(arguments, timeout)] = cli.calls
+    assert arguments[:2] == ["exec", "c1"]
+    assert arguments[-1] == carrier._RETRY_RECORD_READ
+    assert remote_gpu_build.BUILD_RETRY_SENTINEL in carrier._RETRY_RECORD_READ
+    assert 0 < timeout <= 10
+    assert carrier._gpu_build_retried(Cli(b"plain\n"), "c1", deadline=later) is False
+    assert carrier._gpu_build_retried(Cli(b"junk"), "c1", deadline=later) is None
+    assert carrier._gpu_build_retried(Cli(OSError()), "c1", deadline=later) is None
+    assert carrier._gpu_build_retried(Cli(b"retried"), "c1", deadline=0) is None
+    # the carrier's code is the class: credited, no spot used, never rebuilt
+    from carbon.development_session import infra_diagnosis as d
+
+    record = {
+        "failed_stage": "build",
+        "reason_code": "reconstruction.worker.infrastructure.unavailable",
+        "tail": d.sanitize_tail(remote_gpu_build.RETRY_WALL_CODE),
+    }
+    assert d.classify(record) == d.GPU_COMPILE_RETRY_WALL
+    assert d.RETRIES[d.GPU_COMPILE_RETRY_WALL] == 0
+    row = d.public_row(d.GPU_COMPILE_RETRY_WALL)
+    assert row["side"] == "carbon" and row["charged"] is False
+    assert row["next_step"].startswith("Nothing was charged")
