@@ -179,13 +179,15 @@ cd ~/carbon && PYTHONPATH=. .venv/bin/python kits/motor-template-1.9/check_physi
 
 ## The bar to beat
 
-Each exam's opening bar was set by a Carbon reference model built in a few hours from the public training data only: hand-built physics features feeding a small ensemble, trained on a CPU. Beat it by the crown margin to become the first king.
+Each exam's opening bar was set by a Carbon reference model built in a few hours from the public training data only: hand-built physics features feeding a small ensemble. Beat it by the crown margin to become the first king.
 
 | Challenge | opening bar | crown margin |
 |---|---|---|
-| Ribbed Bracket 2.0 | 0.3249 | 0.0086 |
+| Ribbed Bracket 2.0 | 0.2969 | 0.0086 |
 | AI chip cooling 1.0 | 0.4411 | 0.0086 |
 | Electric motor 1.9 | 0.0613 | 0.0086 |
+
+Ribbed Bracket only: official grades rebuild your model on Carbon's NVIDIA RTX A6000, and a Ribbed Bracket build on any other machine can score noticeably higher or lower, so treat a local Ribbed Bracket total as a guide only.
 
 To take the crown, score more than 0.0086 above the bar, or above the king once there is one.
 

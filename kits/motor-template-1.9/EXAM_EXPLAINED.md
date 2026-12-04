@@ -69,6 +69,9 @@ One row of 246 numbers.
 | 244 | `magnet_temp_c` | °C | mean magnet temperature |
 | 245 | `limit_crossing_j` | A/mm² | for limit cases: the current density at which the design reaches its limit |
 
+`limit_crossing_j` is the current density J at which torque per amp, T(J)/J, taken at the design’s own current angle, first
+falls to 0.90 of its low-current value (T/J at J = 1.5 A/mm²).
+
 In the public data the 60 positions cover one 15 degree turn of the rotor, 0.25 degrees apart.
 
 Iron loss and both temperatures are worked out at a fixed speed of 3,000 rpm (the iron loss at the slot-passing

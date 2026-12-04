@@ -20,7 +20,7 @@ SUBMISSION = "sha256:05fffed624e487f1e24978c154c13a6f07e53b6893f0c38a1cc0603bd35
 #: Every file and its sha256.
 FILES = {
     "README.md": "d4baf0d140030c738affce5cdd045e75a2620f461d23ccc99fabb64b587f4861",
-    "EXAM_EXPLAINED.md": "90fad4ac64c68b6f9d8c320beb5fe44a7f2cd17319167e0e89ed02977227112b",
+    "EXAM_EXPLAINED.md": "81b0e122d45e087465f87e6f6a2255b5947663e2ee66c1274b212e3b50edbc79",
     "check_physics_laws.py": "de085b5989cb8d0119e8d855fa1bbfacce30733799d41b79e642825d237f2e17",
     "motor19_hybrid_starter.py": "80b8c5afd4693f6ae2670332e017be6eef51a35c70b8088ea720bdddb185ab4a",
     "recipe.json": "ea134d9c0be685b63d038a2c881a900eee2679d54f491baf5b88dfc3b4d4627a",
