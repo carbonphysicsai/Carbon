@@ -183,7 +183,12 @@ RECIPE_CLASSES = frozenset()
 #: (`remote_gpu_build.BUILD_PRELUDE`), reached its time limit during that rebuild. The refused attempt was Carbon's,
 #: so the wall stop is too: credited, no spot used. A rebuild would refuse and run out of time the same way.
 GPU_COMPILE_RETRY_WALL = "carbon_gpu_compile_retry_wall"
-NO_REBUILD_CLASSES = frozenset({GPU_COMPILE_RETRY_WALL})
+#: Owner BUILD-WALL-FREE-NO-REBUILD (5 Dec 2026): a build on Carbon's GPU build machine stopped at its time limit on a
+#: version whose wall is never the candidate's (Motor 1.9, RB 2.0, AI Chip Cooling 1.0: MOTOR19-BUILD-WALL, D19 O2), on a
+#: box that was quiet and observed (`research_carrier.OWNER_FREE_WALL`): credited, slot back, never rebuilt. A busy or
+#: contended box keeps carbon_build_wall_busy_host and its one rebuild.
+BUILD_WALL_CREDITED = "carbon_build_wall_credited"
+NO_REBUILD_CLASSES = frozenset({GPU_COMPILE_RETRY_WALL, BUILD_WALL_CREDITED})
 #: Anything else: Carbon's (invariant 7) but not proven, so never rebuilt automatically (owner G-LEAD-10).
 UNCLASSIFIED = "carbon_unclassified"
 CLASSES = CARBON_CLASSES | NO_REBUILD_CLASSES | RECIPE_CLASSES | {UNCLASSIFIED}
@@ -254,6 +259,14 @@ FAILURE_TABLE = {
         ),
         "Not rebuilt automatically: a rebuild would run out of time the same way.",
     ),
+    # owner's words, approved verbatim (owner line BUILD-WALL-CREDITED-MINER-WORDS)
+    BUILD_WALL_CREDITED: (
+        (
+            "Your build reached its time limit on Carbon's GPU build machine while the machine was not busy. "
+            "For this exam a build stopped at its time limit is never counted against you."
+        ),
+        "Not rebuilt automatically: a rebuild would most likely run out of time the same way.",
+    ),
     UNCLASSIFIED: (
         "Your build failed and Carbon could not tell why, so it is treated as Carbon's failure.",
         "not rebuilt automatically",
@@ -266,6 +279,16 @@ _RETRY_WALL_NEXT = (
     "Nothing was charged and this used none of your daily allowance. A smaller graph that trains faster fits the "
     "time limit with Carbon's rebuild."
 )
+#: The next step of `BUILD_WALL_CREDITED` (owner line BUILD-WALL-CREDITED-MINER-WORDS).
+_WALL_CREDITED_NEXT = (
+    "Nothing was charged and this used none of your daily allowance. Make the build train faster "
+    "(fewer steps or a smaller graph) so it fits the time limit."
+)
+#: The next step of each class whose rebuild would end the same way.
+_NO_REBUILD_NEXT = {
+    GPU_COMPILE_RETRY_WALL: _RETRY_WALL_NEXT,
+    BUILD_WALL_CREDITED: _WALL_CREDITED_NEXT,
+}
 #: The one plain-English line per class.
 EXPLANATIONS = {name: row[0] for name, row in FAILURE_TABLE.items()}
 #: The closed keys of a public failure row (the ruling's section 4 columns): nothing else is ever served.
@@ -311,7 +334,7 @@ def public_row(failure_class):
         "next_step": (
             _RESUBMIT_NEXT
             if failure_class == UNCLASSIFIED
-            else _RETRY_WALL_NEXT if failure_class in NO_REBUILD_CLASSES else _OURS_NEXT
+            else _NO_REBUILD_NEXT.get(failure_class, _OURS_NEXT)
         ),
         "retried_or_owed": retried,
     }
@@ -344,6 +367,9 @@ def classify(record) -> str:
     if GPU_COMPILE_RETRY_WALL in tail:
         # the carrier's own code for a wall stop after Carbon's flagged rebuild (`remote_gpu_build.RETRY_WALL_CODE`)
         return GPU_COMPILE_RETRY_WALL
+    if BUILD_WALL_CREDITED in tail:
+        # the carrier's code for an owner-rule wall stop on a quiet GPU box (`research_carrier.OWNER_FREE_WALL`)
+        return BUILD_WALL_CREDITED
     if any(marker in tail for marker in _LINK_LOST):
         return "carbon_box_link_lost"
     if "stream command timed out" in tail:

@@ -2113,6 +2113,11 @@ _CANDIDATE_RESOURCE_PROVENANCES = frozenset(
 #: `observation`); the worker code is RUNTIME for memory and DEADLINE for the wall.
 CANDIDATE_MEMORY_LIMIT = "WORKER_MEMORY_LIMIT_REACHED"
 CANDIDATE_WALL_LIMIT = "WORKER_WALL_LIMIT_REACHED"
+#: `_candidate_resource_stop`'s answer for a GPU build box's wall stop that would be the candidate's but for the
+#: version's owner rule (`WALL_NEVER_COUNTS`; owner BUILD-WALL-FREE-NO-REBUILD): Carbon's own class
+#: `BUILD_WALL_CREDITED_CODE` (credited, slot back, never rebuilt), not the busy-host class and its rebuild.
+OWNER_FREE_WALL = ("owner_free_wall",)
+BUILD_WALL_CREDITED_CODE = b"carbon_build_wall_credited"
 #: Slow staging or container start is the host's, not the candidate's: the wall
 #: counts as the candidate's only when the program stage started this soon.
 _PROGRAM_SETUP_BUDGET_SECONDS = 60
@@ -2295,9 +2300,15 @@ def _candidate_resource_stop(
         # nor on a lane shared by more than one slot (a neighbour's load is not the candidate's); a one-slot local lane's
         # wall is read as a local GPU build's always was
         and remote_gpu_build.wall_counts()
-        # a build whose wall is never the candidate's (`WALL_NEVER_COUNTS`: no GPU box up, or the version's own rule)
-        and not WALL_NEVER_COUNTS.get()
     ):
+        if WALL_NEVER_COUNTS.get():
+            # a build whose wall is never the candidate's (`WALL_NEVER_COUNTS`: no GPU box up, or the version's own
+            # rule). Owner BUILD-WALL-FREE-NO-REBUILD (5 Dec 2026): on a GPU build box, a wall stop that would
+            # otherwise be the candidate's (box quiet and observed) is `OWNER_FREE_WALL`: Carbon's own class, credited,
+            # not rebuilt. A CPU build with no box up, and a busy or unobservable box, stay Carbon's as before.
+            return (
+                OWNER_FREE_WALL if remote_gpu_build.current_op() is not None else None
+            )
         return (
             WorkerCode.DEADLINE,
             CANDIDATE_WALL_LIMIT,
@@ -3792,11 +3803,10 @@ def _run_locked(
                         ),
                         accelerated=device is not None,
                     )
-                    if (
-                        stop is not None
-                        and stop[1] == CANDIDATE_WALL_LIMIT
-                        and remote_gpu_build.supervised()
-                    ):
+                    walled = stop is OWNER_FREE_WALL or (
+                        stop is not None and stop[1] == CANDIDATE_WALL_LIMIT
+                    )
+                    if walled and remote_gpu_build.supervised():
                         # Lead 20669 (option A): a graph build whose first attempt Carbon's GPU compiler refused took
                         # ONE flagged rebuild in the same op (`remote_gpu_build.BUILD_PRELUDE`, which wrote its retry
                         # record first). Its wall stop is Carbon's (`remote_gpu_build.RETRY_WALL_CODE`: credited, no
@@ -3810,6 +3820,11 @@ def _run_locked(
                                 if retried
                                 else b"remote_gpu_build_retry_record_unread"
                             ) from error
+                    if stop is OWNER_FREE_WALL:
+                        # owner BUILD-WALL-FREE-NO-REBUILD: never the candidate's, credited, not rebuilt
+                        raise remote_lane.RemoteLaneDown(
+                            BUILD_WALL_CREDITED_CODE
+                        ) from error
                     if stop is not None:
                         raise _CandidateResourceStop(*stop, error) from error
                 raise

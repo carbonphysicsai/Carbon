@@ -38,6 +38,39 @@ def test_a_wall_stop_under_the_flag_is_never_the_candidates(monkeypatch):
     assert _stop(_Cli(b"0.0"))[1] == carrier.CANDIDATE_WALL_LIMIT
 
 
+def test_an_owner_rule_wall_on_a_gpu_build_box_is_its_own_credited_class(monkeypatch):
+    """Owner BUILD-WALL-FREE-NO-REBUILD (5 Dec 2026): under the version's owner rule, a GPU build box's wall stop that
+    would otherwise be the candidate's is `OWNER_FREE_WALL` (Carbon's class carbon_build_wall_credited: credited, never
+    rebuilt), not carbon_build_wall_busy_host and its rebuild. No GPU build op (a CPU build, no box up): None as before.
+    """
+    from carbon.development_session import infra_diagnosis as d
+    from carbon.reconstruction import remote_gpu_build
+
+    token = carrier.WALL_NEVER_COUNTS.set(True)
+    try:
+        assert _stop(_Cli(b"0.0")) is None
+        monkeypatch.setattr(remote_gpu_build, "current_op", lambda: object())
+        assert _stop(_Cli(b"0.0")) is carrier.OWNER_FREE_WALL
+    finally:
+        carrier.WALL_NEVER_COUNTS.reset(token)
+    # without the owner rule the same quiet stop is the candidate's wall, unchanged
+    assert _stop(_Cli(b"0.0"))[1] == carrier.CANDIDATE_WALL_LIMIT
+    record = {
+        "failed_stage": "build",
+        "reason_code": "reconstruction.worker.infrastructure.unavailable",
+        "tail": d.sanitize_tail(carrier.BUILD_WALL_CREDITED_CODE),
+    }
+    assert d.classify(record) == d.BUILD_WALL_CREDITED
+    assert d.RETRIES[d.BUILD_WALL_CREDITED] == 0
+    row = d.public_row(d.BUILD_WALL_CREDITED)
+    assert row["side"] == "carbon" and row["charged"] is False
+    assert row["next_step"].startswith("Nothing was charged")
+    # a busy host's stop keeps its class and its one rebuild
+    busy = dict(record, tail="stream command timed out")
+    assert d.classify(busy) == "carbon_build_wall_busy_host"
+    assert d.RETRIES["carbon_build_wall_busy_host"] == 1
+
+
 def test_the_owner_rule_names_motor_19_rb_20_and_the_joint_10():
     """MOTOR19-BUILD-WALL, and owner D19-OWNER-CHOICES O2 (3 Dec 2026) for RB 2.0 and the joint 1.0."""
     for key in (
