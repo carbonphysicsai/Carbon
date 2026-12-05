@@ -12,7 +12,7 @@ This guide gets you from a clean machine to your first graded model.
 
 > **You need a machine with 32 GB of memory.** With less, the installer stops at step 1 and says so ("This machine has X GiB of memory. Carbon needs 32 GB to install and practise; with less, the install fails partway. Use a machine with 32 GB or more."). An expert can go on anyway with `--allow-low-memory`; the install may fail partway.
 
-> **The three launch exams are on mainnet.** Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9 run on mainnet (subnet 116), opening Fri 4 Dec as each is turned on. Older versions and the test network (subnet 567) are not paid. Mainnet: see *Moving to mainnet*.
+> **The three launch exams are on mainnet.** Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9 run on mainnet (subnet 116), opened Sat 5 Dec 2026 (UTC) as each is turned on. Older versions and the test network (subnet 567) are not paid. Mainnet: see *Moving to mainnet*.
 
 > **Mainnet starts clean.** Nothing from testnet carries over to mainnet: not registrations, scores, submissions, frontier standing or any other record. Plan to register and submit again.
 
@@ -525,7 +525,7 @@ Each Challenge is one of four equal slots in the miner reward pool; three are op
 
 ## Moving to mainnet
 
-Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9 run on mainnet (subnet 116), opening Fri 4 Dec as each is turned on; other Challenges have no mainnet date yet. This section says what changes when a Challenge moves to mainnet, what you
+Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9 run on mainnet (subnet 116), opened Sat 5 Dec 2026 (UTC) as each is turned on; other Challenges have no mainnet date yet. This section says what changes when a Challenge moves to mainnet, what you
 do, and what stays the same.
 
 **What changes**
@@ -604,7 +604,7 @@ do, and what stays the same.
 
 | Date | What changed | What you do |
 |---|---|---|
-| Fri 4 Dec 2026 | Mainnet opens: subnet 116, Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9, each as it is turned on | Steps 1–5 above |
+| Sat 5 Dec 2026 | Mainnet opens: subnet 116, Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9, each as it is turned on | Steps 1–5 above |
 
 ## Report a problem
 
