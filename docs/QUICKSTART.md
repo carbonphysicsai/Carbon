@@ -185,7 +185,7 @@ Each exam's opening bar was set by a Carbon reference model built in a few hours
 |---|---|---|
 | Ribbed Bracket 2.0 | 0.2969 | 0.0086 |
 | AI chip cooling 1.0 | 0.4411 | 0.0086 |
-| Electric motor 1.9 | 0.0613 | 0.0086 |
+| Electric motor 1.9 | 0.0608 | 0.0086 |
 
 Ribbed Bracket only: official grades rebuild your model on Carbon's NVIDIA RTX A6000, and a Ribbed Bracket build on any other machine can score noticeably higher or lower, so treat a local Ribbed Bracket total as a guide only.
 
