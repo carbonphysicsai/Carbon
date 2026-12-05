@@ -27,8 +27,11 @@ LAUNCH = {
         ("f08-ribbed-bracket", "1.7"): "ribbed-bracket-door",
         ("f02", "2.5"): "burst-thermal-door",
     },
+    # The three 116 launch exams (opened 5 Dec 2026): Motor 1.9 took over motor-door-116 from Motor 1.8.
     "finney": {
-        ("electric-motor-magnetics", "1.8"): "motor-door-116",
+        ("f08-ribbed-bracket", "2.0"): "rb-door-116",
+        ("ai-chip-cooling", "1.0"): "chip-cooling-door-116",
+        ("electric-motor-magnetics", "1.9"): "motor-door-116",
     },
 }
 
