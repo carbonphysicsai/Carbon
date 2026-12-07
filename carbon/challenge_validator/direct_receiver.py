@@ -138,6 +138,10 @@ _OPTIONAL_FIELDS = {
     # The operator's keyed archive endpoints, by PATH only: a root-only file on the door host whose URLs may carry a
     # provider key (fee review finding 7, infra 16615; `fee_burns.archive_endpoints_from_file`), never in this file.
     "submission_fee_archive_endpoints_file",
+    # The fee reader's PRIMARY endpoint (owner FEE-READER-PRIMARY-OWN-NODE-ARCHIVE-FALLBACK, 7 Dec 2026): the host's
+    # own node only (`networks.own_node`), dialled first for head, finalized and block reads; the archive list stays
+    # the fallback for state it has pruned (`fee_burns.fee_reader_context`). Absent: the network's public endpoint.
+    "submission_fee_primary_endpoint",
 }
 #: The one opt-in per-runtime construction set (OWNER-BACKBONE-CATALOG-01):
 #: a PyTorch CPU worker and the C-03 CPU worker it was built FROM.
@@ -485,6 +489,13 @@ def load_config(path: Path) -> dict:
             type(ep) is str and ep.startswith(("ws://", "wss://")) for ep in _eps
         ):
             raise ValueError("invalid submission_fee_archive_endpoints list")
+    if "submission_fee_primary_endpoint" in value:
+        from carbon.chain.networks import own_node
+
+        if not own_node(value["submission_fee_primary_endpoint"]):
+            raise ValueError(
+                "submission_fee_primary_endpoint must be the host's own node"
+            )
     if "auto_grade" in value and (
         type(value["auto_grade"]) is not dict
         or set(value["auto_grade"]) - {"pool_store"}
@@ -4203,6 +4214,7 @@ def serve(
                     FinalizedBurnIndexer,
                     door_archive_endpoints,
                     endpoint_host,
+                    fee_reader_context,
                 )
                 from carbon.challenge_validator import submission_fee
 
@@ -4239,6 +4251,11 @@ def serve(
                         _fee_archive_eps,
                         cfg.get("submission_fee_archive_endpoints_file"),
                     )
+                    # the fee reader dials the host's own node first when the door names one; the archive list above
+                    # stays its fallback for state that node has pruned (owner FEE-READER-PRIMARY-OWN-NODE-...)
+                    _fee_context = fee_reader_context(
+                        network.context, cfg.get("submission_fee_primary_endpoint")
+                    )
                 except ValueError as refused:
                     raise ReceiverUnavailable(
                         "direct_receiver_" + str(refused)
@@ -4253,7 +4270,7 @@ def serve(
                     / submission_fee.ledger_file_name(network.context.netuid),
                     indexer_factory=lambda ldg, lookback: FinalizedBurnIndexer(
                         ChainFeeBurnReader(
-                            network.context,
+                            _fee_context,
                             archive_endpoints=_fee_archive_eps,
                         ),
                         ldg,
@@ -4273,6 +4290,7 @@ def serve(
                         archive_hosts=[
                             endpoint_host(endpoint) for endpoint in _fee_archive_eps
                         ],
+                        primary_host=endpoint_host(_fee_context.endpoint),
                         host_id=submission_fee.local_host_identity(),
                         # `L2`: one host per receiver hotkey (a second host serving the same
                         # receiver keeps its own ledger, so one burn could pay on both); the

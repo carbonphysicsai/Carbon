@@ -264,18 +264,18 @@ Fail any gate and there is no score, however good the rest is. You are told whic
 
 | Gate | Passes when |
 |---|---|
-| finite answers | the torque curve is there with 60 finite values |
-| motoring mean | the mean torque is not meaningfully below zero (a small tolerance applies) |
-| physics laws | the three laws below hold, and no other physics check on your answers fails |
+| `physics_pool` (finite answers) | the torque curve is there with 60 finite values |
+| `physics_pool` (motoring mean) | the mean torque is not meaningfully below zero (a small tolerance applies) |
+| `physics_laws` | the three laws below hold, and no other physics check on your answers fails |
 | in-range accuracy | on hidden familiar cases your error stays within the registered limit for every output; a failure names the output |
 | repeat agreement | the same case asked twice gets the same answer |
 | row independence | a case is answered the same way whatever else is asked with it |
-| speed | one design takes at most 3.3 seconds, measured on the validator's machine, one design per call, model loading included |
+| speed | one design takes at most 3.3 seconds, measured on the validator's machine, one design per call, after one untimed warm-up call on a public design (loading and compile are not timed) |
 
 ## Checks that refuse a grade
 
 A grade is refused, with no score, if any one check below fails. A good score on the other checks never makes up for it. The board names the
-check and its published rule; the rules inside each check are listed here. It never shows which design. Check your answers against these yourself before paying; Ribbed Bracket practice names a failed physics check.
+check and its published rule; the rules inside each check are listed here. It never shows which design. One answer that is not a finite number fails `physics_pool` and also `in_range_accuracy`, so the board can name two checks for one cause. Motor practice runs no physics checks, and `check_physics_laws.py` covers the three laws on your machine. Check the other rules here yourself before paying.
 
 The checks that run on every exam:
 
@@ -284,7 +284,7 @@ The checks that run on every exam:
 | `physics_pool` | Your answers obey the physics rules listed for the exam below. They are checked on every design asked, inside and outside the public range. | The rules below |
 | `in_range_accuracy` | On hidden designs inside the training range, your errors stay small. | For each output, in each in-range class, the 90th percentile of |error| / U must be at most the limit listed for the exam below. U is the reference solver's own uncertainty for that output and design. A value equal to the limit passes. The check fails if any answer there is not a finite number. |
 | `row_independence` | An answer does not depend on which other designs are asked with it. Carbon asks a sample of designs again, in another order, on a fresh copy of your model. | Each value must agree within 1e-06 relative (0 absolute). |
-| `speed` | Your model is fast. Carbon times single-design calls on sample designs and takes the median of 20. | The median per design must be at most the ceiling listed for the exam below. |
+| `speed` | Your model is fast. After one untimed warm-up call on a public design (so loading and compile are not timed), Carbon times single-design calls on sample designs and takes the median of 20. | The median per design must be at most the ceiling listed for the exam below. |
 
 ### The rules for this exam
 

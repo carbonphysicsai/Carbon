@@ -28,7 +28,7 @@ KEY = ("ai-chip-cooling", "1.1")
 SUBMISSION = "sha256:47ed76e92ad3db71892c62d0ed0194d189d6d78609875fda7a95ae66779d43a6"
 #: Every file and its sha256.
 FILES = {
-    "EXAM_EXPLAINED.md": "4e45d97645f84418fa85a2f011b7b901cc9c9f9db8371aeac724f8fb050c1b44",
+    "EXAM_EXPLAINED.md": "0e6c3a8cf7f9e3cbdfb268a4671bfce14be3f26deb34bd284f9c1dc378087241",
     "README.md": "0de60f6630af736d73c76bcc648ad32b311b9019f4a99a23628884119dd54c42",
     "cooling_1d_baseline.py": "7af1b05488174b3f2aa3162256cc1923fc192943e80a677a4a66b1e7633c4877",
     "cooling_hybrid_starter.py": "837bac2c88e0132aae939f420bda31b0a22559c73d643872993f2d9a2d3a6788",

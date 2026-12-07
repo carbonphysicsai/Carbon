@@ -13,8 +13,9 @@ from carbon.challenge_registry import published_exam as pe
 from carbon.challenge_validator import crown_official
 
 KEY = ("electric-motor-magnetics", "1.8")
-#: The canonical block of Motor 1.8 on main fe148ac4, where its crown row names the total.
-BLOCK_18 = "c68499439d0634288e700c4b59e7c032dc29caecc7e707a452e08f7e6f544080"
+#: The canonical block of Motor 1.8 where its crown row names the total (re-pinned when the speed line stopped saying
+#: loading is timed: one untimed warm-up call comes first).
+BLOCK_18 = "60a77daf8223f799a39d65c6998a6bf6b65c81970250849e4bb330fe96682b68"
 
 
 def _rows(tmp_path, monkeypatch, entry):

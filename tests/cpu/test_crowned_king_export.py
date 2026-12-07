@@ -618,10 +618,31 @@ def test_the_preparer_has_no_network_and_the_uploader_cannot_see_the_door():
         spool="/var/lib/carbon-export/spool",
         state="/var/lib/carbon-export/state",
         inaccessible=["/srv/carbon/receiver", "/srv/carbon/ledger"],
+        pool_dirs=["/srv/carbon/doors/rb21", "/srv/carbon/doors/cool11"],
     )
     prepare = units["carbon-crowned-king-prepare.service"]
     upload = units["carbon-crowned-king-upload.service"]
     assert "PrivateNetwork=yes" in prepare and "User=carbon\n" in prepare
+    # read-only but for the spool and each pool store's folder (SQLite's -shm beside a WAL store)
+    assert "ProtectSystem=strict\nProtectHome=read-only\n" in prepare
+    assert (
+        "ReadWritePaths=/var/lib/carbon-export/spool /srv/carbon/doors/rb21 /srv/carbon/doors/cool11\n"
+        in prepare
+    )
+    for empty in ([], "/srv/carbon/doors/rb21"):
+        with pytest.raises(ValueError, match="crowned_king_units_pool_dirs"):
+            cke.systemd_units(
+                python="/p",
+                checkout="/c",
+                prepare_config="/a",
+                upload_config="/b",
+                door_user="carbon",
+                exporter_user="carbon-exporter",
+                spool="/s",
+                state="/t",
+                inaccessible=[],
+                pool_dirs=empty,
+            )
     assert "User=carbon-exporter" in upload and "PrivateNetwork" not in upload
     assert "InaccessiblePaths=/srv/carbon/receiver /srv/carbon/ledger" in upload
     assert "ReadOnlyPaths=/var/lib/carbon-export/spool" in upload

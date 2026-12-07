@@ -52,7 +52,7 @@ You need Ubuntu 22.04 or 24.04 (x86-64), 32 GB of memory, 4 CPUs or more, about 
 
 ```bash
 git clone https://github.com/carbonphysicsai/Carbon.git ~/carbon
-~/carbon/scripts/install_miner.sh --pytorch --service
+~/carbon/scripts/install_miner.sh --pytorch --service --network finney
 ```
 
 Connect your agent (Claude Code here; any MCP agent works):
@@ -119,7 +119,7 @@ d. The result must print `54406` and a name starting `9f3a2e6a`. If not, write t
 | `rb-template-2.1` | `318255bc....json`, 231223 bytes | `8e84eaf7....json` |
 | `ai-chip-cooling-template-1.1` | `e87865dc....json`, 381376 bytes | `0c93c3f6....json` |
 
-The tool is `carbon_research_v2__start_research_task` with `{"kind": "workspace", "action": "write_file", "arguments": {"name": "<file>", "content_base64": "<base64>", "expected_digest": null}, "hypothesis": "...", "expected_effect": "..."}`. For `run_python` the arguments are `{"source": "<code>", "files": [<the piece names and starter-manifest.bin>], "hypothesis": "...", "expected_effect": "..."}`. Read a result with `carbon_research_v2__get_research_result` and `{"task_id": "<id>", "poll_sequence": 0}`.
+The tool is `carbon_research_v2__start_research_task` with `{"kind": "workspace", "action": "write_file", "arguments": {"name": "<file>", "content_base64": "<base64>", "expected_digest": null}, "hypothesis": "...", "expected_effect": "..."}`, with `hypothesis` and `expected_effect` next to `kind`, `action` and `arguments`. For `run_python` the arguments are `{"source": "<code>", "files": [<the piece names and starter-manifest.bin>], "hypothesis": "...", "expected_effect": "..."}`, and give `hypothesis` and `expected_effect` both inside `arguments` and next to them (a `run_python` without them inside `arguments` is refused). Read a result with `carbon_research_v2__get_research_result` and `{"task_id": "<id>", "poll_sequence": 0}`.
 
 Then call `carbon_detach_campaign`.
 
@@ -144,7 +144,7 @@ Your graph returns each scored answer plus a confidence value for it (log sigma)
 Call `carbon_practice` with `{"campaign": "<id>", "hypothesis": "what this trial tests", "strategy": <the kit's recipe.json>}`, then `carbon_wait` with `{"campaign": "<id>", "wait_seconds": 600}`. Stay connected until it finishes.
 
 - Practice runs on the training rows. It does not predict your exam score.
-- Ribbed Bracket practice names each failed physics check. Motor and AI chip cooling practice run **no physics checks**: check your model yourself.
+- Ribbed Bracket practice runs the `physics_pool` checks and names each one that fails. AI chip cooling practice runs **no checks**. Motor practice runs **no physics checks**; `check_physics_laws.py` in the Motor kit covers the three laws on your machine. Check the rest yourself.
 - Motor:
 
 ```bash
@@ -159,17 +159,17 @@ cd ~/carbon && PYTHONPATH=. .venv/bin/python kits/motor-template-1.10/check_phys
 - `train_fraction` must be below 1.
 - Batch size at most the rows that train.
 - The whole graph, constants included: at most 32 KiB compressed.
-- Build and inference: at most 648 seconds each. The whole rebuild has 947 seconds in total, except on Motor 1.10, where it has 1,590 seconds (26 and a half minutes) because its exam banks are larger. Your model is built and run with 4 CPUs, 16 GiB of memory, 4 GiB of scratch space and up to 2 GiB of output. (From docs/MINING.md at 3b24dbd3.)
+- Build and inference: at most 648 seconds each. The whole rebuild has 947 seconds in total, except on Motor 1.10, where it has 1,590 seconds (26 and a half minutes) because its exam banks are larger. Your model is built and run with 4 CPUs, 16 GiB of memory, 4 GiB of scratch space and up to 2 GiB of output.
 - **Speed:** at most Ribbed Bracket 2.08 s, AI chip cooling 3.3 s, Motor 3.3 s per design (Ribbed Bracket and Motor: 1/500 of the reference solver). Slower means no score.
 - **Row independence:** a case must get the same answer whatever else is in the batch. No batch statistics.
-- **In-range accuracy:** pass or fail on hidden cases like the training data. The limit is not published and practice cannot check it. Hold rows back and test yourself.
+- **In-range accuracy:** pass or fail on hidden cases like the training data. Each exam's limits are published in its `EXAM_EXPLAINED.md`, and practice cannot check them. Hold rows back and test yourself.
 - An ensemble is written `{"members": [{}, {}, {}, {}]}` under `procedure.configuration.ensemble`. A bare list is refused (`graph_route_ensemble_invalid`).
 
 **Ribbed Bracket 2.1:** 29 inputs; 22 answers and 22 confidence values. Optimizer adamw, adam, sgd or lion; curve constant, cosine or linear; loss mse, mae or huber. All answers finite; frequencies above 0; mode frequencies not decreasing; stresses not negative; patch frequency inside 80 to 600 Hz (stay a little inside).
 
-**AI chip cooling 1.1:** batch size at most 36 (the starter uses 8). The peak must be at or above the end-of-burst temperature, and both at or above the coolant inlet `inlet_c`. Newer trainer options are refused; you are not charged and keep your slot.
+**AI chip cooling 1.1:** batch size at most 36 (the starter uses 8). The peak must be at or above the end-of-burst temperature, and both at or above the coolant inlet `inlet_c`. Trainer options: everything listed for trainer v3/v5 is accepted; `backend`, `curriculum`, `pde_weight` and `physics_warmup_steps` are refused (not charged, and you keep your slot).
 
-**Electric motor 1.10:** where current flows, mean torque must be positive; on average it must rise with current density and fall with current angle. Torque that does not change over a small step fails.
+**Electric motor 1.10:** on average over designs Carbon keeps private, mean torque must be positive; on every answer the mean of the torque curve may not be meaningfully below zero where current flows (a small tolerance applies). On average it must rise with current density and fall with current angle. Torque that does not change over a small step fails.
 
 ## 6. Freeze and submit
 
@@ -180,7 +180,7 @@ cd ~/carbon && PYTHONPATH=. .venv/bin/python kits/motor-template-1.10/check_phys
 ## 6b. Checks that refuse a grade
 
 A grade is refused, with no score, if any one check below fails. A good score on the other checks never makes up for it. The board names the
-check and its published rule; the rules inside each check are listed here. It never shows which design. Check your answers against these yourself before paying; Ribbed Bracket practice names a failed physics check.
+check and its published rule; the rules inside each check are listed here. It never shows which design. One answer that is not a finite number fails `physics_pool` and also `in_range_accuracy`, so the board can name two checks for one cause. Practice checks differ by exam: Ribbed Bracket practice runs the `physics_pool` checks and names a failed one; AI chip cooling practice runs no checks; Motor practice runs no physics checks, and `check_physics_laws.py` covers the laws on your machine. Check your answers against these yourself before paying.
 
 The checks that run on every exam:
 
@@ -189,7 +189,7 @@ The checks that run on every exam:
 | `physics_pool` | Your answers obey the physics rules listed in the exam's `EXAM_EXPLAINED.md`. They are checked on every design asked, inside and outside the public range. | Listed there |
 | `in_range_accuracy` | On hidden designs inside the training range, your errors stay small. | For each output, in each in-range class, the 90th percentile of |error| / U must be at most the limit listed in the exam's `EXAM_EXPLAINED.md`. U is the reference solver's own uncertainty for that output and design. A value equal to the limit passes. The check fails if any answer there is not a finite number. |
 | `row_independence` | An answer does not depend on which other designs are asked with it. Carbon asks a sample of designs again, in another order, on a fresh copy of your model. | Each value must agree within 1e-06 relative (0 absolute). |
-| `speed` | Your model is fast. Carbon times single-design calls on sample designs and takes the median of 20. | The median per design must be at most the ceiling listed in the exam's `EXAM_EXPLAINED.md`. |
+| `speed` | Your model is fast. After one untimed warm-up call on a public design (so loading and compile are not timed), Carbon times single-design calls on sample designs and takes the median of 20. | The median per design must be at most the ceiling listed in the exam's `EXAM_EXPLAINED.md`. |
 
 Each exam's `EXAM_EXPLAINED.md` lists its own physics rules, in-range limits and speed ceiling.
 
@@ -209,7 +209,7 @@ Call `carbon_check_result`, or press **Check for result** on the page. Every gra
 
 **What does a submission cost?** 0.025 TAO, the same for every exam, burned when you submit. Your signer asks you to confirm each burn unless you set `--max-daily-fee-tao`; that cap counts every burn of the last 24 hours. Practice is free. A refusal before your submission is admitted costs nothing. If Carbon fails, you get a retry credit. A withdrawn or duplicate submission uses up its fee.
 
-**Why is my score 0?** A score of 0 means your model is at or below the free baselines, such as the public starter and classical fits. To score, you have to beat them. Your private feedback also shows the raw total before it is floored at 0, which can be negative. Use it to track your progress.
+**Why is my score 0?** A score of 0 means your model is at or below the free baselines, such as the public starter and classical fits; the best of them on each case sets the zero line. To score, you have to beat them. Your private feedback also shows the raw total before it is floored at 0, which can be negative. Use it to track your progress.
 
 **I submitted on 5 December. What happens to my submission?** It was graded again on the new version before that version opened, under the same hotkey, with no new fee. It is ranked on the new board, and the leader there is the first king when the version opens. Ties go to the earlier submission. We also fixed a build-time problem: the published 648 seconds now count from the start of your program, and affected builds were run again. If your submission cannot build on the new version, or its build goes over the time limit, it is not ranked there. The reason is not shown; the operator can confirm it on request. A regraded submission does not also get a retry credit. If your hotkey was deregistered when the regrade ran, its submissions are regraded if you register it again. 
 
@@ -262,11 +262,11 @@ Call `carbon_check_result`, or press **Check for result** on the page. Every gra
 
 **"Not eligible" or "does not count"?** Not eligible: your model failed a required check; you are told which check, never which case. Does not count: no total, and the reason is given. An infrastructure problem does not use your allowance.
 
-**What does my total mean?** 0 to 1, higher is better: the mean of hard, limit and transfer. 0 means no better than the best classical fit; 1 means as accurate as the reference solver. You never see per-case values.
+**What does my total mean?** 0 to 1, higher is better: the mean of hard, limit and transfer. 0 means no better than the zero line (the best of a fixed set of free baselines on the same cases); 1 means as accurate as the reference solver. You never see per-case values.
 
 **How do I take the crown, and what does it pay?** The first crown needs a total above 0.05, and above 0.05 on the hidden confirmation cases too. After that you must beat the king's total by more than 0.0086. A tie keeps the king. Pay: `docs/MINING.md`, **How rewards work**.
 
-**What happens when an exam changes?** It becomes a new version with its rules published first. Old results are never re-scored. A submission still queued for a closed version is not graded and not charged (`version_closed`). Update Carbon and start a new campaign.
+**What happens when an exam changes?** It becomes a new version with its rules published first. Old grades never change. A submission still queued for a closed version is not graded and not charged (`version_closed`). Update Carbon and start a new campaign.
 
 **Is Motor 1.8 still open?** No. Motor 1.10 is the Motor exam.
 

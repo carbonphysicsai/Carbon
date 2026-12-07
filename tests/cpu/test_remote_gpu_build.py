@@ -2533,7 +2533,11 @@ def test_recovery_finds_a_drained_box_by_its_name_and_settles_the_op_as_carbons(
         record = binding.slot_dir / "active-allocation.json"
         record.write_text("{}")  # the lost controller's slot record
     assert intent["remote_gpu_build"]["box"] == BOX
-    (_boxes_dir(host) / f"{BOX}.json").unlink()  # drained since
+    box_file = _boxes_dir(host) / f"{BOX}.json"
+    # the admission's exact bytes: a rebuilt document carries a new device observed_at_unix (whole seconds), so a
+    # second boundary between two writes would be another admission (a new box digest), not the same box coming back
+    admitted = box_file.read_bytes()
+    box_file.unlink()  # drained since
     recovered = remote_gpu_build.recorded(intent)
     assert recovered.gone and recovered.lane.spec.name == BOX
     assert recovered.slot_dir == binding.slot_dir
@@ -2561,8 +2565,14 @@ def test_recovery_finds_a_drained_box_by_its_name_and_settles_the_op_as_carbons(
     assert research_carrier._clear_gone_box(recovered, "c", "l") is True
     assert removed == [HOST, HOST] and not record.exists()
     # the box comes back (same name, same admission): its op is recovered on it as before
-    write_box(host)
+    box_file.write_bytes(admitted)
+    box_file.chmod(0o600)
     assert not remote_gpu_build.recorded(intent).gone
+    # a re-admission (another box document under the same name) is another box: the op stays gone
+    document = json.loads(admitted)
+    document["admitted_unix"] += 1
+    write_box(host, document)
+    assert remote_gpu_build.recorded(intent).gone
     # an intent of the old single remote lane: that lane is not installed any more
     old = {
         "remote_gpu_build": {

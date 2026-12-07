@@ -9,8 +9,11 @@ from carbon.challenge_validator import fee_required, submission_terms
 
 LAUNCHES = (
     ("f08-ribbed-bracket", "2.0"),
+    ("f08-ribbed-bracket", "2.1"),
     ("electric-motor-magnetics", "1.9"),
+    ("electric-motor-magnetics", "1.10"),
     ("ai-chip-cooling", "1.0"),
+    ("ai-chip-cooling", "1.1"),
 )
 
 
@@ -34,7 +37,8 @@ def test_no_other_version_is_required(challenge_id, version):
 
 
 def test_the_table_is_exactly_the_launches_with_a_registered_id():
-    """The three launches, each by its registered id and version; adding any row is a deliberate change here."""
+    """The three launches and their three relaunches, each by its registered id and version; adding any row is a
+    deliberate change here."""
     assert set(LAUNCHES) == fee_required.REQUIRED_VERSIONS
 
 

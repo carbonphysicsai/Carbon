@@ -13,12 +13,15 @@ from __future__ import annotations
 
 #: The one network the requirement holds on: Mainnet.
 REQUIRED_NETUID = 116
-#: (challenge id, version) of every version launched with the fee on.
+#: (challenge id, version) of every version launched with the fee on: 3 launches and their 3 relaunches.
 REQUIRED_VERSIONS = frozenset(
     {
         ("ai-chip-cooling", "1.0"),
+        ("ai-chip-cooling", "1.1"),
+        ("electric-motor-magnetics", "1.10"),
         ("electric-motor-magnetics", "1.9"),
         ("f08-ribbed-bracket", "2.0"),
+        ("f08-ribbed-bracket", "2.1"),
     }
 )
 

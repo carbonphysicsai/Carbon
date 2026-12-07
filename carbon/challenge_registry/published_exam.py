@@ -308,8 +308,9 @@ SPEED_LINE = (
     "Your model must answer each design in at most 1/500 of the time the "
     "reference solver needs for one design. The time is measured on the "
     "validator's machine as the median time of single-design calls, each a "
-    "separate call with the model's loading included. Failing it is a failed "
-    "gate (speed), and no score."
+    "separate call. Carbon first makes one untimed warm-up call on a public "
+    "design, so the model's loading and compile are not timed. Failing it is a "
+    "failed gate (speed), and no score."
 )
 HOW_TESTED_LINES = (
     (

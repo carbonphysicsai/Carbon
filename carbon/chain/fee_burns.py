@@ -166,6 +166,24 @@ def door_archive_endpoints(network, configured, file_path) -> tuple[str, ...]:
     return tuple(listed)
 
 
+def fee_reader_context(context: ChainContext, primary: object) -> ChainContext:
+    """The chain context a door's fee reader dials FIRST (owner FEE-READER-PRIMARY-OWN-NODE-ARCHIVE-FALLBACK, 7 Dec
+    2026): ``context`` unchanged when ``primary`` is None (``receiver.json`` ``submission_fee_primary_endpoint``
+    absent), else the same context on ``primary``, which must be the host's own node (`networks.own_node`: a loopback
+    ``ws``/``wss`` URL with a port), else ``ValueError("fee_primary_endpoint_not_own_node")``. Only the endpoint moves:
+    the network, genesis (checked at every connect) and netuid stay the door's, and the archive list
+    (`door_archive_endpoints`) stays the fallback for state the own node has pruned."""
+    if primary is None:
+        return context
+    from dataclasses import replace
+
+    from .networks import own_node
+
+    if not own_node(primary):
+        raise ValueError("fee_primary_endpoint_not_own_node")
+    return replace(context, endpoint=primary)
+
+
 #: A ws/wss URL runs to the next whitespace or quote (review-c 17139 (a): a key holding a comma, bracket or brace
 #: must not leave its tail behind; a closing bracket swallowed into the token is lost with it, never shown).
 _ENDPOINT_URL = re.compile(r"wss?://[^\s'\"]+", re.IGNORECASE)

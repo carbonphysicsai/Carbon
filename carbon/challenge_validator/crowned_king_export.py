@@ -785,22 +785,28 @@ def systemd_units(
     spool,
     state,
     inaccessible,
+    pool_dirs,
     seconds=60,
 ):
     """The four unit files (name -> text): a no-network oneshot preparer as the door's user and an uploader as the
     exporter's user that can read only the spool (``inaccessible`` lists the receiver and ledger roots), each on a
-    timer."""
+    timer. The preparer's filesystem is read-only but for the spool and ``pool_dirs`` (each pool store's folder).
+    """
     module = "carbon.challenge_validator.crowned_king_export"
     hidden = " ".join(str(path) for path in inaccessible)
+    if isinstance(pool_dirs, (str, bytes)) or not pool_dirs:
+        raise ValueError("crowned_king_units_pool_dirs")
+    writable = " ".join([str(spool), *(str(path) for path in pool_dirs)])
     common = (
         "Type=oneshot\nNoNewPrivileges=yes\nPrivateTmp=yes\n"
         f"WorkingDirectory={checkout}\nEnvironment=PYTHONPATH={checkout}\n"
     )
-    # the preparer is the door's own user; a read-only reader of a WAL pool store still writes SQLite's -shm beside it,
-    # so its filesystem is not narrowed (the network is)
+    # the preparer is the door's own user with no network; a read-only reader of a WAL pool store still writes SQLite's
+    # -shm beside it, so its read-only filesystem keeps exactly the spool and each pool store's folder writable
     prepare_unit = (
         "[Unit]\nDescription=Carbon crowned-king export: prepare (no network)\n\n[Service]\n"
-        f"{common}User={door_user}\nGroup={exporter_user}\nUMask=0027\nPrivateNetwork=yes\n"
+        f"{common}ProtectSystem=strict\nProtectHome=read-only\nReadWritePaths={writable}\n"
+        f"User={door_user}\nGroup={exporter_user}\nUMask=0027\nPrivateNetwork=yes\n"
         f"ExecStart={python} -m {module} prepare --config {prepare_config}\n"
     )
     upload_unit = (

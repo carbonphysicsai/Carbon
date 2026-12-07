@@ -23,26 +23,27 @@ KEY = ("zz-synthetic", "0.1")
 MOTOR = "electric-motor-magnetics"
 COOLING = "chip-cold-plate"
 F08 = "f08-ribbed-bracket"
-#: main d2c356f5: {key: (sha256 of the canonical block, whether its constants are registered)}
+#: main d2c356f5: {key: (sha256 of the canonical block, whether its constants are registered)} (the blocks with a speed
+#: line re-pinned when it stopped saying loading is timed: one untimed warm-up call comes first)
 BLOCKS = {
     (COOLING, "1.4"): (
         "1b9248793911fc319e24112fce345bf27b6e2b96bc3bf5f576ade33a5c87729e",
         False,
     ),
     (COOLING, "1.5"): (
-        "8400c36e298fd30f6fb034487165dd0a673298b2183e4787f02e9b56a4c5c64a",
+        "fbc7fbd486d0fd3fa877992fd9f8a9fef845fcccb0dd860daa35915f7d1f4aac",
         False,
     ),
     (COOLING, "1.6"): (
-        "111cb1cb71cf5275e7daa7ef399e3dc013a70169c1908d319f23c9b054964cc8",
+        "324adcffb1d4f516bc52f8c6a18e043a35aa464ebf47358eb2ff220910a1f119",
         True,
     ),
     (COOLING, "1.7"): (
-        "1cf2aa786ff45a2dd97aef52c6f45781f46a49817c45e2be59fdb1097bdc6e56",
+        "e3e9622e39736e3b32282a9a866f73a1374e2b92a22a95975a05fb5ba74d353d",
         False,
     ),
     (COOLING, "1.8"): (
-        "688a6da18ec607b9f4b685b1668bb67e71ae67a096647c9a40cb91961d419da3",
+        "b3129bb75248298904797b926d552f2f17d7e93c808c9d000e66b831693fca1d",
         False,
     ),
     (MOTOR, "1.4"): (
@@ -50,16 +51,16 @@ BLOCKS = {
         False,
     ),
     (MOTOR, "1.5"): (
-        "df4fb4fb7ec780e3de8ace7f8df51d0a6a793170a721b9f960ac0696dd9bf4bc",
+        "68caf86645b1c3933571845b0a04506e3f29fb5f16cbf3f1e13e0e12df45e430",
         True,
     ),
     (MOTOR, "1.6"): (
-        "d20e27149881f84debd19d61485e8cc015955d9153a9ac6fbf0efbbd0fc26925",
+        "f9a60768a67a48e7a02888e89f62a363f3dc1affcd8bbd97e0dae002c3a97ec1",
         False,
     ),
     # Motor 1.8 while its crown row names accuracy; its text under the total is pinned in test_published_exam_ranked
     (MOTOR, "1.8"): (
-        "5dce8b8a8450b2bdc5351d107fe21c80c7e839bc2e03f6ace5a91c64cb0e8c34",
+        "b34c748aa0e91ae809465cb0b2a96b3f5b17ac112fd3a5f530b4c5e0943a936a",
         True,
     ),
     ("f02", "2.4"): (
@@ -67,7 +68,7 @@ BLOCKS = {
         False,
     ),
     ("f02", "2.5"): (
-        "f023373439b2ddc43bf83ba6bcb8d373b7785f3ee663a6d8e07d59cae4163811",
+        "71e01c504c2756de5f1c4ca1c9763947bc3439b0a355fb4494463e15f8c64783",
         True,
     ),
     (F08, "1.5"): (
@@ -75,11 +76,11 @@ BLOCKS = {
         False,
     ),
     (F08, "1.6"): (
-        "dd5f549615ddeedafa873432d93d2d356b26f74baff94e32cda47cc5be49a7b5",
+        "add90082ba7901f81a23d2f215e3b99a76cbc04f7052addcb095d3c2ad1cd6a9",
         False,
     ),
     (F08, "1.7"): (
-        "e5b46336d1c213159269f5a82a3316d9a9f121a00a81b2d7c9dfd9403a8817b4",
+        "e8fad927a3b97396cdf0f5585e250e28b8614d8d2aace838e67a6c0d1fb7217c",
         True,
     ),
 }

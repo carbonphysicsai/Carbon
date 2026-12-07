@@ -12,7 +12,7 @@ This guide gets you from a clean machine to your first graded model.
 
 > **You need a machine with 32 GB of memory.** With less, the installer stops at step 1 and says so ("This machine has X GiB of memory. Carbon needs 32 GB to install and practise; with less, the install fails partway. Use a machine with 32 GB or more."). An expert can go on anyway with `--allow-low-memory`; the install may fail partway.
 
-> **The three launch exams are on mainnet.** Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9 run on mainnet (subnet 116), opened Sat 5 Dec 2026 (UTC) as each is turned on. Older versions and the test network (subnet 567) are not paid. Mainnet: see *Moving to mainnet*.
+> **The three launch exams are on mainnet.** Ribbed Bracket 2.1, AI chip cooling 1.1 and Motor 1.10 run on mainnet (subnet 116), each opening once it passes its checks. Older versions and the test network (subnet 567) are not paid. Mainnet: see *Moving to mainnet*.
 
 > **Mainnet starts clean.** Nothing from testnet carries over to mainnet: not registrations, scores, submissions, frontier standing or any other record. Plan to register and submit again.
 
@@ -22,7 +22,7 @@ This guide gets you from a clean machine to your first graded model.
 
 - **A Linux machine** (x86-64; see [Supported setup](#supported-setup): 32 GB of RAM and 4 CPUs), or Windows with WSL2. It needs Docker ([install Docker Engine](https://docs.docker.com/engine/install/), start it, add yourself to the `docker` group and **log out of every session for this user and in again** so the group applies; on a server, a login alone is not enough if your user's service manager is already running: run `sudo systemctl restart user@$(id -u).service` (it may print a failed-job line and still restart) or reboot, then run the installer again) and free disk for Carbon's images; the installer checks the space first and says how much it needs. A GPU is optional; to practise on this machine's GPU, install the [NVIDIA driver](https://www.nvidia.com/en-us/drivers/) and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), then install with `--gpu`.
 - **To practise: nothing to register.** You can run your agent and practise on any Challenge without a wallet, a registration or a signer (see **Just want to practise?** in step 4).
-- **To freeze and submit: a Bittensor wallet with a hotkey registered on the subnet of the Challenge you submit to** (subnet 116 on mainnet for Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9). Carbon never asks for your keys or seed phrase. Your hotkey stays in your own wallet.
+- **To freeze and submit: a Bittensor wallet with a hotkey registered on the subnet of the Challenge you submit to** (subnet 116 on mainnet for Ribbed Bracket 2.1, AI chip cooling 1.1 and Motor 1.10). Carbon never asks for your keys or seed phrase. Your hotkey stays in your own wallet.
 - **A model key from a provider**, if you want Carbon's agent (Graphite) or Hermes to do the research. Setup lists the providers each agent can use. Save the key in a file only you can read; Carbon reads it from that file. Skip this if you bring your own agent, e.g. Claude Code, which uses its own model.
 
 ---
@@ -39,7 +39,7 @@ Carbon's launch supports **one** setup, and a run on it is guaranteed:
 | CPUs | at least 4 |
 | Disk | about 150 GiB free |
 | GPU | optional; any NVIDIA GPU with driver **580.65.06 or newer** |
-| Validator GPU | Carbon rebuilds models for Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9 on an **NVIDIA RTX A6000**. Your own GPU does not change the grade |
+| Validator GPU | Carbon rebuilds models for Ribbed Bracket 2.1, AI chip cooling 1.1 and Motor 1.10 on an **NVIDIA RTX A6000**. Your own GPU does not change the grade |
 
 **Minimum NVIDIA driver.** Carbon's GPU builds (the PyTorch and JAX runtimes) are built on CUDA 13.0, and NVIDIA's table of the driver each toolkit needs gives CUDA 13.0 on Linux x86-64 as 580.65.06 or newer (later CUDA 13.x runs on any 580 driver). Source: [NVIDIA CUDA Toolkit 13.0 release notes](https://docs.nvidia.com/cuda/archive/13.0.0/cuda-toolkit-release-notes/index.html). An older driver is not blocked; a GPU practice that cannot start on it says "driver too old" and practises on CPU.
 
@@ -217,9 +217,9 @@ The exam is not a surprise: you can read what it measures and what passes. What 
 - **D** (design value) is the mean of one value per design target, kept at or below *C*. For each target Carbon runs its fixed optimizer (CMA-ES): it asks your model for **60** designs' outputs per target, from a first step of 0.25 of the normalised design box, takes the best design your model predicts to be feasible, and looks that design's true outputs up; nothing is solved at grading time. The target's value is 0 if the pick is not feasible. Otherwise it is *q* times *h*: *q* (closeness) is how near the pick's objective is to the best known, measured from the median feasible design, so a typical design scores 0 and only near-optimal ones score well; *h* (honesty) is exp(-*e* / *s_h*) with *s_h* = 1, which falls as your model's own error *e* at the pick grows. *C* is how well your model predicts the decision margins of every candidate design, and it caps D. The same model and the same seed give an identical score. You can copy this search for practice; it never enters the grade.
 - **Minimums.** Each score part has a minimum set from Carbon's baseline; a result below a minimum is *not eligible* (equal passes). Until a version's minimums are set, the page says so.
 - **Gates come before the score.** A failed gate is never made up for by a good score. Physics laws marked *gated* below fail a model; laws marked *measured* count in *A_law* but are **not yet registered as gate margins**. A gate that fails is named; which design failed is not. A failed in-range accuracy gate also names each failing output and why (over the limit, or an invalid answer): the gate is checked per hidden in-range class and per output, and one invalid answer fails that class.
-- **Two gates on every launch version.** The Challenge's physics gates must hold on every design your model answers in the exam, inside and outside the training range. And your model must answer each design in at most the ceiling per design for its version, measured on the validator's machine as the median time of single-design calls, each a separate call with the model's loading included; a slower model fails the gate and gets no score. Ceilings per design: Ribbed Bracket 2.0 2.08 s and Motor 1.9 3.3 s (1/500 of the reference solver time), AI chip cooling 1.0 3.3 s (a ceiling registered for that version) (older versions: Burst Thermal 0.38 s, Cooling 2.84 s).
+- **Two gates on every launch version.** The Challenge's physics gates must hold on every design your model answers in the exam, inside and outside the training range. And your model must answer each design in at most the ceiling per design for its version, measured on the validator's machine as the median time of single-design calls, each a separate call after one untimed warm-up call on a public design (the model's loading and compile are not timed); a slower model fails the gate and gets no score. Ceilings per design: Ribbed Bracket 2.0 and 2.1 2.08 s and Motor 1.9 and 1.10 3.3 s (1/500 of the reference solver time), AI chip cooling 1.0 and 1.1 3.3 s (a ceiling registered for those versions) (older versions: Burst Thermal 0.38 s, Cooling 2.84 s).
 - **Practice and exam.** Practice uses the public bank; its totals are not exam totals.
-- **King of the hill.** The best total wins. A challenger must beat the king by the registered margin, a tie keeps the king, and the first king must beat Carbon's baseline by the margin. Each version registers its own margin; a version whose margin is not registered yet pauses takeovers until it is. On Motor 1.8 the margin is 0.0129 and takeovers are live. How a king is paid: see *How rewards work*.
+- **King of the hill.** The best total wins. A challenger must beat the king by the registered margin, a tie keeps the king, and the first king needs a total above 0.05. On Ribbed Bracket 2.1, AI chip cooling 1.1 and Motor 1.10 the first king's total must be above 0.05 on the hidden confirmation cases too, and after that a challenger must beat the king's total by more than 0.0086. Each version registers its own margin; a version whose margin is not registered yet pauses takeovers until it is. On Motor 1.8 the margin is 0.0129 and takeovers are live. How a king is paid: see *How rewards work*.
 
 ### Ribbed Bracket 1.7
 
@@ -253,7 +253,7 @@ Official submissions for this version go to https://burst-thermal-door.carbonphy
 
 ### Motor 1.5
 
-Motor 1.5 and Motor 1.8 are no longer graded: the Motor exam is version 1.9 (start with `kits/motor-template-1.9/EXAM_EXPLAINED.md`). The gates and laws below are Motor 1.5's, kept for reference.
+Motor 1.5 and Motor 1.8 are no longer graded: the Motor exam is version 1.10 (start with `kits/motor-template-1.10/EXAM_EXPLAINED.md`). The gates and laws below are Motor 1.5's, kept for reference.
 
 - **Hard gates:** `native_motor_valid`, `complete_fixed_coverage`, `physics_laws`, `schema_finite` (the torque curve has 60 finite values), `motoring_mean_nonnegative` (mean(torque) is at least -(1e-3 x max|torque| + 1e-3 N.m)), `paired_repeat` (within 32 float32 ulp), and the two gates above
 - **Physics laws (gated):** `mean_torque_positive`: the mean torque of the predicted curve is positive wherever the current density exceeds 1 A/mm^2
@@ -281,6 +281,16 @@ Crowns are not open for this version: no crown rule is registered for it, so no 
 - **Input ranges:** channel_width_mm 0.2–0.5, fin_width_mm 0.2–0.5, channel_depth_mm 1.0–3.0, flow_lpm_per_kw 1.25–2.0, inlet_c 30.0–45.0, heat_load_w 500.0–1500.0, hotspot_ratio 1.0–3.0, hotspot_center_mm 3.0–27.0, hotspot_width_mm 1.5–3.5
 - **Registered measurement uncertainty U:** die_peak_c = 0.037, hydraulic_w = 3 % of the value
 
+### AI chip cooling 1.1
+
+- **What the model answers:** `end_of_burst_c`, `peak_top_c` and `margin_to_95_c` (degC) for one chip design and burst schedule, from 50 named inputs. The public training set has 37 rows. `margin_to_95_c` is reported to you and is not scored.
+- **Checks that refuse a grade (every answer, inside and outside the training range):** `physics_pool` (the answer is exactly the 3 outputs, all finite; the peak is not below the end-of-burst temperature, within 0.1 percent of the rise above the coolant inlet; neither temperature is below the coolant inlet `inlet_c`); `in_range_accuracy`; `row_independence`; and `speed` (3.3 s per design). A failed check is no score. There is no repeat-agreement check and no physics-law check on this version. Each limit is listed in `kits/ai-chip-cooling-template-1.1/EXAM_EXPLAINED.md`.
+- **Number type: float64.** Every input and output of your graph must be float64, exactly; a graph with 32-bit inputs or outputs is refused (`interface_dtype`). Turn on JAX 64-bit mode (jax_enable_x64) before you build or export your own graph.
+- **Batch size: at most 36.** At most 36 of the 37 rows train; a larger batch size is refused (`graph_route_batch_exceeds_train`). The starter trains on 36 rows with batch size 8.
+- **Training options.** This version trains with trainer v5, which offers the same options as trainer v3. A recipe that names `backend`, `curriculum`, `pde_weight` or `physics_warmup_steps` is refused before the build with `graph_route_surface_unserved`: you are not charged and the submission slot is given back. An unknown key is refused with `graph_route_training_field_invalid`, and an undefined combination (for example `ema_decay` without `inference_weights` set to ema) with `graph_route_training_dependency_invalid`.
+- **GPU builds: JAX only.** A bundle that asks for the PyTorch GPU runtime is refused (`backend_not_served`); a PyTorch CPU bundle builds on CPU.
+- **Starter:** `kits/ai-chip-cooling-template-1.1` (the physics starter and its README); an example to beat, not a floor.
+
 ### AI chip cooling 1.0
 
 - **What the model answers:** `end_of_burst_c`, `peak_top_c` and `margin_to_95_c` (degC) for one chip design and burst schedule, from 50 named inputs. The public training set has 37 rows.
@@ -307,8 +317,8 @@ Motor 1.8's own lines are in `kits/motor/HOW_YOURE_TESTED.md`: its score is accu
 - **Tighter and looser limits.** Some targets are tighter or looser versions of the base problem: the same design question with its limits moved. A model that only works for the base limits loses there. How far the limits move is not published.
 - **Outside the training range.** Some exam questions lie just outside the range your training data covers. They count: accuracy there, inverse-design picks there, and the physics gates there. How far that range extends, and where its questions are, is not published.
 - **Physics gates.** The physics gates that check a single answer run on every answer your model gives, inside and outside the range. Failing any gate means no score at all, however good the rest. You are told which gate failed, never which design. The in-range accuracy gate is checked per hidden in-range class and per output, and one invalid answer fails that class. When it fails, the grade names each failing output and why: over the limit, or an invalid answer. It never shows the error values, the class or the cases.
-- **Speed.** Your model must answer each design in at most 1/500 of the time the reference solver needs for one design. The time is measured on the validator's machine as the median time of single-design calls, each a separate call with the model's loading included. Failing it is a failed gate (speed), and no score. One version has its own registered ceiling instead of the 1/500 rule: AI chip cooling 1.0, 3.3 s. The ceilings per design are: Ribbed Bracket 2.0 2.08 s, AI chip cooling 1.0 3.3 s, Motor 1.9 3.3 s (older versions: Burst Thermal 0.38 s, Cooling 2.84 s).
-- **Repeat tolerance.** On Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9 a repeated run must give each answer within 1e-6 of the larger of the two values (a graded 0 needs an exact 0). A difference beyond that fails the row check.
+- **Speed.** Your model must answer each design in at most 1/500 of the time the reference solver needs for one design. The time is measured on the validator's machine as the median time of single-design calls, each a separate call. Carbon first makes one untimed warm-up call on a public design, so the model's loading and compile are not timed. Failing it is a failed gate (speed), and no score. Some versions have their own registered ceiling instead of the 1/500 rule: AI chip cooling 1.0 and 1.1, 3.3 s. The ceilings per design are: Ribbed Bracket 2.0 and 2.1 2.08 s, AI chip cooling 1.0 and 1.1 3.3 s, Motor 1.9 and 1.10 3.3 s (older versions: Burst Thermal 0.38 s, Cooling 2.84 s).
+- **Repeat tolerance.** On Ribbed Bracket 2.1, AI chip cooling 1.1 and Motor 1.10 (and the earlier 2.0, 1.0 and 1.9) a repeated run must give each answer within 1e-6 of the larger of the two values (a graded 0 needs an exact 0). A difference beyond that fails the row check.
 
   | Challenge | Repeat tolerance |
   |---|---|
@@ -526,7 +536,7 @@ Each Challenge is one of four equal slots in the miner reward pool; three are op
 
 ## Moving to mainnet
 
-Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9 run on mainnet (subnet 116), opened Sat 5 Dec 2026 (UTC) as each is turned on; other Challenges have no mainnet date yet. This section says what changes when a Challenge moves to mainnet, what you
+Ribbed Bracket 2.1, AI chip cooling 1.1 and Motor 1.10 run on mainnet (subnet 116), each opening once it passes its checks; other Challenges have no mainnet date yet. This section says what changes when a Challenge moves to mainnet, what you
 do, and what stays the same.
 
 **What changes**
@@ -605,7 +615,7 @@ do, and what stays the same.
 
 | Date | What changed | What you do |
 |---|---|---|
-| Sat 5 Dec 2026 | Mainnet opens: subnet 116, Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9, each as it is turned on | Steps 1–5 above |
+| Relaunch | Mainnet opens: subnet 116, Ribbed Bracket 2.1, AI chip cooling 1.1 and Motor 1.10, each once it passes its checks | Steps 1–5 above |
 
 ## Report a problem
 

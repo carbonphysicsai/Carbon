@@ -224,3 +224,108 @@ def test_a_key_with_a_comma_bracket_or_brace_leaves_no_tail():
         redacted = fee_burns.redact_endpoints(text)
         assert "TAIL" not in redacted and "K3Y" not in redacted
         assert redacted == "error: wss://archive.provider.example rest"
+
+
+# -- the fee reader's primary endpoint on the host's own node (owner FEE-READER-PRIMARY-OWN-NODE-ARCHIVE-FALLBACK) --
+
+OWN_NODE = "ws://127.0.0.1:9944"
+
+
+def test_an_own_node_primary_is_dialled_first_for_head_reads():
+    context = fee_burns.fee_reader_context(CONTEXT, OWN_NODE)
+    # only the endpoint moves: the network, genesis (checked at every connect) and netuid stay the door's
+    assert context.endpoint == OWN_NODE
+    assert (context.network, context.genesis_hash, context.netuid) == (
+        CONTEXT.network,
+        CONTEXT.genesis_hash,
+        CONTEXT.netuid,
+    )
+    dialled = []
+
+    async def fetch_head(ctx):
+        dialled.append(ctx.endpoint)
+        return 7
+
+    reader = ChainFeeBurnReader(context, fetch_head=fetch_head)
+    assert reader.finalized_head() == 7
+    assert dialled == [OWN_NODE]
+
+
+def test_the_archive_stays_the_fallback_for_state_the_own_node_has_pruned():
+    """The own node keeps ~256 blocks of state; a lookback past that (the default 21,600 blocks) reads the archive
+    list, which the RPC client gets as both its fallback and its archive set behind the own node.
+    """
+    made = []
+
+    def rpc(endpoint, **kwargs):
+        made.append((endpoint, kwargs))
+        return SimpleNamespace()
+
+    archive = door_archive_endpoints("finney", None, None)
+    context = fee_burns.fee_reader_context(CONTEXT, OWN_NODE)
+    fee_burns._substrate(SimpleNamespace(RpcSubstrate=rpc), context, archive)
+    ((first, kwargs),) = made
+    assert first == OWN_NODE
+    assert kwargs["fallback_endpoints"] == list(DEFAULT_ARCHIVE_ENDPOINTS["finney"])
+    assert kwargs["archive_endpoints"] == list(DEFAULT_ARCHIVE_ENDPOINTS["finney"])
+    assert OWN_NODE not in kwargs["archive_endpoints"]
+    assert fee_burns.DEFAULT_MAX_LOOKBACK_BLOCKS == 21_600
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "wss://entrypoint-finney.opentensor.ai:443",
+        "ws://10.0.0.5:9944",
+        "ws://127.0.0.1",
+        "http://127.0.0.1:9944",
+        9944,
+        "",
+    ],
+)
+def test_a_primary_that_is_not_the_hosts_own_node_is_refused(
+    tmp_path, monkeypatch, value
+):
+    with pytest.raises(ValueError, match="fee_primary_endpoint_not_own_node"):
+        fee_burns.fee_reader_context(CONTEXT, value)
+    from carbon.challenge_validator import direct_receiver
+    from tests.cpu.test_direct_receiver import _config
+
+    cfg = {**_config(tmp_path), "submission_fee_primary_endpoint": value}
+    monkeypatch.setattr(direct_receiver, "private_json", lambda _: cfg)
+    with pytest.raises(ValueError, match="own node"):
+        direct_receiver.load_config(tmp_path / "config.json")
+
+
+def test_no_primary_field_changes_nothing(tmp_path, monkeypatch):
+    assert fee_burns.fee_reader_context(CONTEXT, None) is CONTEXT
+    from carbon.challenge_validator import direct_receiver
+    from tests.cpu.test_direct_receiver import _config
+
+    cfg = _config(tmp_path)
+    monkeypatch.setattr(direct_receiver, "private_json", lambda _: cfg)
+    assert "submission_fee_primary_endpoint" not in direct_receiver.load_config(
+        tmp_path / "config.json"
+    )
+    # an own-node value is accepted as is
+    cfg = {**_config(tmp_path), "submission_fee_primary_endpoint": OWN_NODE}
+    monkeypatch.setattr(direct_receiver, "private_json", lambda _: cfg)
+    loaded = direct_receiver.load_config(tmp_path / "config.json")
+    assert loaded["submission_fee_primary_endpoint"] == OWN_NODE
+
+
+def test_the_door_hands_the_fee_reader_the_primary_context():
+    """The receiver builds the fee reader from `fee_reader_context(network.context, <the field>)`, never from the
+    bare network context, and logs the primary by host only."""
+    import inspect
+    import re
+
+    from carbon.challenge_validator import direct_receiver
+
+    source = inspect.getsource(direct_receiver)
+    assert re.search(
+        r'fee_reader_context\(\s*network\.context,\s*cfg\.get\("submission_fee_primary_endpoint"\)',
+        source,
+    )
+    assert re.search(r"ChainFeeBurnReader\(\s*_fee_context,", source)
+    assert "primary_host=endpoint_host(_fee_context.endpoint)" in source
