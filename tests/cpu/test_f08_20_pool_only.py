@@ -424,6 +424,16 @@ def test_a_pool_design_without_its_record_refuses():
         kit.sealed_bank(document, records, version="2.0", pool=material)
 
 
+def test_rb_2_1_is_sealed_from_the_same_batch_format():
+    # RB 2.1: the same 2.0 batch and records (patch["2.0"] block), its own material
+    document, records, material = _batch()
+    bank = kit.sealed_bank(document, records, version="2.1", pool=material)
+    same = kit.sealed_bank(document, records, version="2.0", pool=material)
+    assert bank["case_ids"] == same["case_ids"] and bank["pool"] is material
+    assert (bank["inputs"] == same["inputs"]).all()
+    assert kit.VERSIONS == ("2.0", "2.1")
+
+
 def test_the_kit_refuses_another_version_or_no_material():
     document, records, material = _batch()
     with pytest.raises(kit.SealedPackRefused, match="sealed_version"):
@@ -443,6 +453,12 @@ def test_the_f08_kit_delegates_2_0_with_one_line(monkeypatch):
     assert seen["call"] == (
         ({"d": 1}, [{"r": 1}]),
         {"version": "2.0", "pool": {"p": 1}},
+    )
+    seen.clear()
+    f08_sealed_pack.sealed_bank({"d": 1}, [{"r": 1}], version="2.1", pool={"p": 1})
+    assert seen["call"] == (
+        ({"d": 1}, [{"r": 1}]),
+        {"version": "2.1", "pool": {"p": 1}},
     )
 
 

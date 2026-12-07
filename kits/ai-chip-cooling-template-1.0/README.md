@@ -14,7 +14,7 @@ and scored the same way.
 ## What the starter is
 
 The starter is a complete recipe you can practise as it is. It is a template: the physics estimate is on, and the
-learned correction is included but switched off (`CORRECTION_OUTPUTS = []` in `joint_hybrid_starter.py`).
+learned correction is included but switched off (`CORRECTION_OUTPUTS = []` in `cooling_hybrid_starter.py`).
 
 - **The physics estimate:** a one-dimensional thermal network of the die and the cold plate, built into the graph from
   public constants, with nothing fitted to a solve. It follows the die-top temperature through the burst on a fixed

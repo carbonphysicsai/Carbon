@@ -28,13 +28,20 @@ class DevBankUnavailable(ValueError):
     """The 1.9 development bank cannot be served (the Challenge's material, never a candidate's)."""
 
 
+def _versions():
+    """The Motor versions on the 1.9 row (`motor19_dual_pack.VERSIONS`), each with this development bank and adapter."""
+    from carbon.scoring import motor19_dual_pack as m19
+
+    return m19.VERSIONS
+
+
 def bank(version=VERSION):
     """Motor 1.9's development bank (see the module docstring)."""
     from carbon.challenge_kit import physical_public_train
     from carbon.motor import row19
     from carbon.scoring import motor_dev_grid
 
-    if version != VERSION:
+    if version not in _versions():
         raise DevBankUnavailable("motor19_dev_bank_is_for_1.9_only")
     train = physical_public_train.load_public_train(CHALLENGE, version)
     case_ids = tuple(train["case_ids"])
@@ -74,7 +81,7 @@ def adapter(version=VERSION):
     from carbon.scoring import motor_sealed_dual_pack as sealed
     from carbon.scoring import physical_dual_pack as physical
 
-    if version != VERSION:
+    if version not in _versions():
         raise DevBankUnavailable("motor19_dev_adapter_is_for_1.9_only")
     evaluation, case_id = version_registry.entry(
         CHALLENGE, version

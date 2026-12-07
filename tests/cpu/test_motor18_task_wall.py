@@ -26,11 +26,13 @@ from carbon.challenge_kit import physical_public, task_wall_overrides, version_r
 ROOT = Path(__file__).resolve().parents[2]
 MOTOR_18 = ("electric-motor-magnetics", "1.8")
 MOTOR_19 = ("electric-motor-magnetics", "1.9")
+MOTOR_110 = ("electric-motor-magnetics", "1.10")
 
 
 def test_the_override_is_motor_1_8_s_alone_and_is_the_rules_arithmetic():
     # + Motor 1.9 (owner line MOTOR19-BUILD-WALL: 1.8's total, 1,590 s, at open)
-    assert set(task_wall_overrides.OVERRIDES) == {MOTOR_18, MOTOR_19}
+    # + Motor 1.10 (owner MOTOR110-BUILD-WALL-1590: 1.9's 1,590 s)
+    assert set(task_wall_overrides.OVERRIDES) == {MOTOR_18, MOTOR_19, MOTOR_110}
     assert (
         task_wall_overrides.OVERRIDES[MOTOR_19]
         == task_wall_overrides.MOTOR_19_REBUILD_TOTAL_SECONDS
@@ -78,7 +80,7 @@ def test_motor_1_9_s_published_limits_carry_the_owner_s_total():
         k
         for k in version_registry.VERSIONS
         if k[0] in ("electric-motor-magnetics", "chip-cold-plate")
-        and k not in (MOTOR_18, MOTOR_19)  # the two overrides (the first test)
+        and k not in (MOTOR_18, MOTOR_19, MOTOR_110)  # the overrides (first test)
     ),
 )
 def test_every_other_physical_version_keeps_its_total(key):

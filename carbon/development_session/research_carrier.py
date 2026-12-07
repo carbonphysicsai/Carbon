@@ -1870,6 +1870,7 @@ _PRIVATE_PROGRAM_FILES = frozenset(
         "private-export-failure-evidence.json",
         "private-container-end-evidence.json",
         "private-owned-cancel-observation.json",
+        "private-build-wall-checks.json",
     }
 )
 _PROGRAM_EVIDENCE_PROVENANCES = frozenset(
@@ -2119,8 +2120,56 @@ CANDIDATE_WALL_LIMIT = "WORKER_WALL_LIMIT_REACHED"
 OWNER_FREE_WALL = ("owner_free_wall",)
 BUILD_WALL_CREDITED_CODE = b"carbon_build_wall_credited"
 #: Slow staging or container start is the host's, not the candidate's: the wall
-#: counts as the candidate's only when the program stage started this soon.
+#: counts as the candidate's only when the program stage started this soon (an op
+#: that is not `_full_wall`; a full-wall op's test is its program's whole wall).
 _PROGRAM_SETUP_BUDGET_SECONDS = 60
+#: Owner BUILD-WALL-FULL-648-FROM-PROGRAM-START-REBUILD-3 (6 Dec 2026): a candidate program's published wall counts
+#: from its program start. A `_full_wall` op's own envelope is its wall plus this much for Carbon's staging, container
+#: and box setup (an operational bound, measured 6 Dec: about 87 s on a remote A6000 box), so setup never shortens
+#: the program's wall; setup beyond it is Carbon's (`PROGRAM_SETUP_SLOW_CODE`), never the candidate's.
+PROGRAM_SETUP_ALLOWANCE_SECONDS = 240
+#: The carrier's code for a candidate program stopped at its deadline after a setup so slow that the program did not
+#: get its whole published wall: Carbon's own class (`infra_diagnosis.PROGRAM_SETUP_SLOW`, one rebuild), never the
+#: candidate's wall and never the busy-host class.
+PROGRAM_SETUP_SLOW_CODE = b"carbon_program_setup_slow"
+
+
+def _full_wall(provenance, miner_lane):
+    """Whether an op's program gets its whole published wall from program start: a candidate program's build or
+    inference (`_CANDIDATE_RESOURCE_PROVENANCES`) on Carbon's bounded lane."""
+    return not miner_lane and provenance in _CANDIDATE_RESOURCE_PROVENANCES
+
+
+def _program_timeout(seconds, envelope, setup_seconds):
+    """The program stage's wall: the op's published ``seconds`` whole when its setup fit the envelope's allowance (a
+    full-wall op), else what the envelope has left; an op that is not full-wall (``envelope == seconds``) keeps its
+    setup inside its wall, as before."""
+    return max(1, min(seconds, envelope - 45 - setup_seconds))
+
+
+#: Owner BUSY-HOST-MISLABEL-FIX-BEFORE-OPEN (6 Dec 2026): the controller's program clock starts when it issues the exec,
+#: but on a remote box the program starts later (a fresh ssh and the exec's create and start: about 6.3 s measured on an
+#: idle A6000 box), so a stream stopped at the wall on the controller's clock gave the program less than its whole wall
+#: on the box. A full-wall op's stream runs this much longer, so the program gets its whole published wall on the box's
+#: own clock; the stop still reads the box's age against that wall. An operational bound, not a scientific value.
+PROGRAM_LAUNCH_ALLOWANCE_SECONDS = 20
+
+
+def _launch_allowance(seconds, envelope, setup_seconds, program_timeout):
+    """The extra stream time of a full-wall op's program (`PROGRAM_LAUNCH_ALLOWANCE_SECONDS`), within what its envelope has
+    left after the program's wall; 0 for an op that is not full-wall (``envelope == seconds``), unchanged.
+    """
+    if envelope == seconds:
+        return 0
+    return max(
+        0,
+        min(
+            PROGRAM_LAUNCH_ALLOWANCE_SECONDS,
+            int(envelope - 45 - setup_seconds - program_timeout),
+        ),
+    )
+
+
 #: XLA's device memory exhaustion, as the worker's own error prints it (a GPU run).
 _DEVICE_MEMORY_EXHAUSTED = b"RESOURCE_EXHAUSTED"
 #: What a worker that ran out of memory inside its own limit prints last.
@@ -2197,11 +2246,14 @@ def _candidate_resource_stop(
     program_started,
     box_deadline=None,
     program_timeout,
+    launch_allowance=0,
     setup_seconds,
     memory_limit_bytes,
     deadline,
     observation=None,
     accelerated=False,
+    full_wall_seconds=None,
+    checks=None,
 ):
     """``(WorkerCode, observation, limit)`` when the kernel or the clock stopped the program.
 
@@ -2213,6 +2265,15 @@ def _candidate_resource_stop(
     failure that asks for less than the limit stays infrastructure (host
     pressure), as does anything else, and any program stage that started
     late. ``limit`` names what was reached, for the miner's message.
+
+    ``full_wall_seconds`` (a `_full_wall` op): its published wall; the wall is then the candidate's only when the
+    program stage had all of it (owner BUILD-WALL-FULL-648-FROM-PROGRAM-START-REBUILD-3), whatever its setup took.
+    ``launch_allowance`` (`_launch_allowance`): how much longer than ``program_timeout`` the stream ran, so the box's
+    program age is read to the stream's actual stop (owner BUSY-HOST-MISLABEL-FIX-BEFORE-OPEN); 0 for every other op.
+
+    ``checks`` (a dict, or None): for a wall stop (``stream command timed out``), filled with each wall check read, in
+    order, until the first that failed, plus what the box and the guard saw (Lead, 6 Dec 2026: evidence only, so a
+    busy-host stop on an idle box names its check). It never changes the answer.
     """
     memory_limit = (
         {"kind": "memory", "bytes": memory_limit_bytes}
@@ -2271,36 +2332,68 @@ def _candidate_resource_stop(
                 and exhausted
             ):
                 return WorkerCode.RUNTIME, CANDIDATE_MEMORY_LIMIT, memory_limit
-    if (
-        b"stream command timed out" in diagnostic
-        and setup_seconds <= _PROGRAM_SETUP_BUDGET_SECONDS
-        and time.monotonic() >= program_started + program_timeout - 1
+    if b"stream command timed out" not in diagnostic:
+        return None
+    box_read = {}
+
+    def box_seconds():
+        box_read["seconds"] = _box_program_seconds(
+            cli,
+            container_name,
+            deadline=box_deadline,
+            program_started=program_started,
+            program_deadline=program_started + program_timeout + launch_allowance,
+        )
+        return box_read["seconds"]
+
+    # each wall check in its order, the first that fails ends the read (as one ``and`` chain did); ``checks`` (when
+    # given) records each one read, for the private build-wall record only (`BUILD_WALL_CHECKS_FILE`)
+    steps = (
+        (
+            "program_had_its_wall",
+            lambda: (
+                setup_seconds <= _PROGRAM_SETUP_BUDGET_SECONDS
+                if full_wall_seconds is None
+                else program_timeout >= full_wall_seconds
+            ),
+        ),
+        (
+            "program_deadline_reached",
+            lambda: time.monotonic() >= program_started + program_timeout - 1,
+        ),
         # a REMOTE grade lane: a stalled link looks exactly like a stalled program, so the stop is the candidate's
         # only by the box's own clock (the program still running there, its whole wall run at its stop), the
         # container observed at the stop and the link up now (CV-Motor L12624; else Carbon's)
         # (a REMOTE GPU build box's link is read through its own pinned ssh: `remote_gpu_build.wall_stop_observable`)
-        and remote_gpu_build.wall_stop_observable(
-            observation,
-            box_seconds=(
-                None
-                if box_deadline is None
-                else lambda: _box_program_seconds(
-                    cli,
-                    container_name,
-                    deadline=box_deadline,
-                    program_started=program_started,
-                    program_deadline=program_started + program_timeout,
-                )
+        (
+            "wall_stop_observable",
+            lambda: remote_gpu_build.wall_stop_observable(
+                observation,
+                box_seconds=None if box_deadline is None else box_seconds,
+                needed=program_timeout - 1,
             ),
-            needed=program_timeout - 1,
-        )
+        ),
         # a build beside other rounds: its wall is the candidate's only on a quiet host (A19, V2 F-A19)
-        and _build_wall_quiet()
+        ("build_wall_quiet", _build_wall_quiet),
         # a GPU build slot: never the candidate's on a remote lane (the remote class's walls wait on Validator-Motor),
         # nor on a lane shared by more than one slot (a neighbour's load is not the candidate's); a one-slot local lane's
         # wall is read as a local GPU build's always was
-        and remote_gpu_build.wall_counts()
-    ):
+        ("wall_counts", remote_gpu_build.wall_counts),
+    )
+    passed = True
+    for name, check in steps:
+        result = bool(check())
+        if checks is not None:
+            checks[name] = result
+        if not result:
+            passed = False
+            break
+    if checks is not None:
+        checks["observation_status"] = observation.get("status")
+        checks["box_program_read"] = "seconds" in box_read
+        checks["box_program_seconds"] = box_read.get("seconds")
+        checks["quiet_samples"] = _guard_samples(BUILD_WALL_GUARD.get())
+    if passed:
         if WALL_NEVER_COUNTS.get():
             # a build whose wall is never the candidate's (`WALL_NEVER_COUNTS`: no GPU box up, or the version's own
             # rule). Owner BUILD-WALL-FREE-NO-REBUILD (5 Dec 2026): on a GPU build box, a wall stop that would
@@ -2562,6 +2655,39 @@ WALL_NEVER_COUNTS: ContextVar = ContextVar("carbon_wall_never_counts", default=F
 def _build_wall_quiet():
     guard = BUILD_WALL_GUARD.get()
     return True if guard is None else bool(guard())
+
+
+#: The private record of a build or program wall stop's checks (Lead, 6 Dec 2026, evidence only): which check of
+#: `_candidate_resource_stop` failed, what the box clock and the guard's samples saw, the setup and program seconds.
+BUILD_WALL_CHECKS_FILE = "private-build-wall-checks.json"
+BUILD_WALL_CHECKS_SCHEMA = "carbon.autoresearch.build-wall-checks.v1"
+
+
+def _guard_samples(guard):
+    """Counts from the wall guard's own sampler (`host_quiet.Probe`, when ``guard`` closes over one), or None: its
+    sample counts, the unanswered ones and the largest values seen. Read-only, never raises.
+    """
+    try:
+        from carbon.challenge_validator import host_quiet
+
+        for cell in getattr(guard, "__closure__", None) or ():
+            probe = cell.cell_contents
+            if isinstance(probe, host_quiet.Probe):
+                samples, gpu = list(probe.samples), list(probe.gpu_samples)
+                known = [s for s in samples if type(s) is int]
+                gpu_known = [g for g in gpu if type(g) is int]
+                return {
+                    "samples": len(samples),
+                    "unknown_samples": len(samples) - len(known),
+                    "max_worker_containers": max(known) if known else None,
+                    "gpu_samples": len(gpu),
+                    "gpu_unknown_samples": len(gpu) - len(gpu_known),
+                    "max_foreign_gpu": max(gpu_known) if gpu_known else None,
+                    "require_samples": probe.require_samples,
+                }
+    except Exception:  # noqa: BLE001 - evidence only
+        return None
+    return None
 
 
 #: CV-Motor L12624 (b) + (c) for a REMOTE GPU build slot (`remote_gpu_build`): installed by the build round
@@ -3017,6 +3143,13 @@ def _run_locked(
         type(seconds) is not int or not 40 <= seconds <= (rebuild_wall_seconds or 600)
     ):
         raise ValueError("bounded worker wall allowance required")
+    # The op's own envelope (its grade session's lifetime test, intent deadline, watchdog, box and export clocks): its
+    # wall, and for a candidate program (`_full_wall`) Carbon's setup allowance besides, so the program stage gets its
+    # whole published wall from its own start (`_program_timeout`; owner
+    # BUILD-WALL-FULL-648-FROM-PROGRAM-START-REBUILD-3). The request and its identity keep the published ``seconds``.
+    envelope = seconds
+    if _full_wall(provenance, miner_lane):
+        envelope = seconds + 45 + PROGRAM_SETUP_ALLOWANCE_SECONDS
     # A next version's larger worker resources (OWNER-WORKER-RESOURCES-LARGE-
     # MODELS-01), named by the allowlist version the run builds under. Only
     # Carbon's bounded C-03 lane takes them; the miner lane is bounded, if at
@@ -3197,7 +3330,7 @@ def _run_locked(
             identity=identity,
             image=image,
             provenance=provenance,
-            seconds=seconds,
+            seconds=envelope,
             worker=_worker_profile(
                 None, provenance, worker_resources_version, rebuild_wall_seconds
             ),
@@ -3211,7 +3344,7 @@ def _run_locked(
                 and program_name == "program.py"
             ),
         ):
-            session.prepare(ledger, owner=owner, seconds=seconds, cli=DockerCLI())
+            session.prepare(ledger, owner=owner, seconds=envelope, cli=DockerCLI())
         else:
             # Any other op takes its own container: the session is closed first.
             session.close()
@@ -3293,7 +3426,7 @@ def _run_locked(
         ]
         if type(recorded_deadline) not in (int, float) or seconds is None:
             raise ValueError("adopted operation deadline unreadable")
-        started_unix = recorded_deadline + 30 - seconds
+        started_unix = recorded_deadline + 30 - envelope
         started -= time.time() - started_unix
     name = "carbon-d4-" + launch[7:31] if session is None else session.name
     # The label of the container the op runs in: its own launch, or its grade session's.
@@ -3322,7 +3455,7 @@ def _run_locked(
                 "deadline_unix": (
                     recorded_deadline
                     if adopting
-                    else (None if seconds is None else started_unix + seconds - 30)
+                    else (None if seconds is None else started_unix + envelope - 30)
                 ),
                 **({} if guard is None else {"reaper": guard}),
                 # a REMOTE grade lane: the daemon (and mirror root) recovery must use
@@ -3600,7 +3733,7 @@ def _run_locked(
                 )(
                     container_name=name,
                     launch_digest=launch,
-                    deadline_unix=float(started_unix + seconds - 30),
+                    deadline_unix=float(started_unix + envelope - 30),
                     **(
                         {"intent_path": operation / "intent.json"}
                         if provenance == LIBRARY_PREP_PROVENANCE
@@ -3634,7 +3767,7 @@ def _run_locked(
                 cli,
                 container_name=name,
                 launch_digest=clabel,
-                deadline=min(time.monotonic() + 1, started + seconds - 45),
+                deadline=min(time.monotonic() + 1, started + envelope - 45),
             )
         if provenance in _PROGRAM_EVIDENCE_PROVENANCES:
             try:
@@ -3650,7 +3783,7 @@ def _run_locked(
                             container_name=name,
                             launch_digest=clabel,
                             image_id=image.image_id,
-                            deadline=min(time.monotonic() + 1, started + seconds - 45),
+                            deadline=min(time.monotonic() + 1, started + envelope - 45),
                         ),
                         **(
                             {"cpu_usage_usec": baseline_cpu}
@@ -3663,8 +3796,19 @@ def _run_locked(
                 pass
         with _fixed_practice_stage(operation, provenance, "PROGRAM"):
             program_started = time.monotonic()
-            program_timeout = max(1, seconds - 45 - (program_started - started))
+            program_timeout = _program_timeout(
+                seconds, envelope, program_started - started
+            )
             program_deadline = program_started + program_timeout
+            # the box starts the program after the controller's clock does: the stream runs that much longer
+            launch_allowance = _launch_allowance(
+                seconds, envelope, program_started - started, program_timeout
+            )
+            if envelope != seconds and not adopting:
+                # a candidate program's setup is Carbon's: never the construction's total wall either
+                from carbon.reconstruction import grade_lanes
+
+                grade_lanes.credit_wait(program_started - started)
             if detachable:
                 # its docker client is this process's own: a stop ends that client (`door_stopping`), never the program
                 _LIVE_PROGRAMS.add(name)
@@ -3686,7 +3830,7 @@ def _run_locked(
                     ),
                     operation / "stdout.txt",
                     maximum=1024**2,
-                    timeout=program_timeout,
+                    timeout=program_timeout + launch_allowance,
                 )
             except Exception as error:
                 if detachable and _detached_by_stop(error):
@@ -3720,7 +3864,7 @@ def _run_locked(
                             container_name=name,
                             launch_digest=clabel,
                             image_id=image.image_id,
-                            deadline=min(time.monotonic() + 1, started + seconds - 30),
+                            deadline=min(time.monotonic() + 1, started + envelope - 30),
                         )
                         failure_cpu = {}
                         if provenance == GRAPH_INFERENCE_PROVENANCE:
@@ -3731,7 +3875,7 @@ def _run_locked(
                                 container_name=name,
                                 launch_digest=clabel,
                                 deadline=min(
-                                    time.monotonic() + 1, started + seconds - 30
+                                    time.monotonic() + 1, started + envelope - 30
                                 ),
                             )
                             failure_cpu = {
@@ -3758,9 +3902,9 @@ def _run_locked(
                                 "program_timeout_seconds": program_timeout,
                                 "program_deadline_reached": time.monotonic()
                                 >= program_deadline,
-                                "watchdog_deadline_unix": started_unix + seconds - 30,
+                                "watchdog_deadline_unix": started_unix + envelope - 30,
                                 "watchdog_deadline_reached": time.time()
-                                >= started_unix + seconds - 30,
+                                >= started_unix + envelope - 30,
                                 "cancel_flag_observed": _cancel_path(
                                     ledger, owner, identity
                                 ).exists(),
@@ -3775,7 +3919,7 @@ def _run_locked(
                             operation,
                             container_name=name,
                             launch_digest=clabel,
-                            deadline=min(time.monotonic() + 2, started + seconds - 30),
+                            deadline=min(time.monotonic() + 2, started + envelope - 30),
                         )
                     except Exception:  # noqa: BLE001, S110 - preserve original failure
                         pass
@@ -3786,6 +3930,7 @@ def _run_locked(
                     # one-process program (`case_procs.pass_program`), classified below exactly as any other
                     and not _case_procs_fell_back(source, error)
                 ):
+                    stopped_at, wall_checks = time.monotonic(), {}
                     stop = _candidate_resource_stop(
                         cli,
                         error,
@@ -3794,15 +3939,42 @@ def _run_locked(
                         image_id=image.image_id,
                         program_started=program_started,
                         program_timeout=program_timeout,
-                        box_deadline=started + seconds - 30,
+                        launch_allowance=launch_allowance,
+                        box_deadline=started + envelope - 30,
                         setup_seconds=program_started - started,
                         observation=failure_observation,
-                        deadline=min(time.monotonic() + 1, started + seconds - 30),
+                        deadline=min(time.monotonic() + 1, started + envelope - 30),
                         memory_limit_bytes=getattr(
                             worker, "effective_memory_bytes", None
                         ),
                         accelerated=device is not None,
+                        full_wall_seconds=seconds if envelope != seconds else None,
+                        checks=wall_checks,
                     )
+                    if wall_checks:
+                        # evidence only (Lead, 6 Dec 2026): which wall check decided this stop; the outcome is unchanged
+                        _retain_fixed_program_evidence(
+                            operation,
+                            BUILD_WALL_CHECKS_FILE,
+                            {
+                                "schema": BUILD_WALL_CHECKS_SCHEMA,
+                                "provenance": provenance,
+                                "setup_seconds": round(program_started - started, 3),
+                                "program_seconds": round(
+                                    max(0.0, stopped_at - program_started), 3
+                                ),
+                                "program_timeout_seconds": program_timeout,
+                                "launch_allowance_seconds": launch_allowance,
+                                "published_wall_seconds": seconds,
+                                "checks": wall_checks,
+                                "outcome": (
+                                    "owner_free_wall"
+                                    if stop is OWNER_FREE_WALL
+                                    else "carbon" if stop is None else stop[1]
+                                ),
+                                "interpretation": "Observations only; the outcome and charging are unchanged.",
+                            },
+                        )
                     walled = stop is OWNER_FREE_WALL or (
                         stop is not None and stop[1] == CANDIDATE_WALL_LIMIT
                     )
@@ -3812,7 +3984,7 @@ def _run_locked(
                         # record first). Its wall stop is Carbon's (`remote_gpu_build.RETRY_WALL_CODE`: credited, no
                         # spot used, not rebuilt), never the candidate's wall; a record that cannot be read is Carbon's.
                         retried = _gpu_build_retried(
-                            cli, name, deadline=started + seconds - 30
+                            cli, name, deadline=started + envelope - 30
                         )
                         if retried is not False:
                             raise remote_lane.RemoteLaneDown(
@@ -3827,6 +3999,19 @@ def _run_locked(
                         ) from error
                     if stop is not None:
                         raise _CandidateResourceStop(*stop, error) from error
+                    if (
+                        isinstance(error, WorkerFailure)
+                        and type(error.private_diagnostic) is bytes
+                        and b"stream command timed out" in error.private_diagnostic
+                        and envelope != seconds
+                        and program_timeout < seconds
+                        and time.monotonic() >= program_started + program_timeout - 1
+                    ):
+                        # owner BUILD-WALL-FULL-648-FROM-PROGRAM-START-REBUILD-3: Carbon's setup outran its allowance,
+                        # so the program stopped before its whole published wall: Carbon's own class, never busy-host
+                        raise remote_lane.RemoteLaneDown(
+                            PROGRAM_SETUP_SLOW_CODE
+                        ) from error
                 raise
         with _fixed_practice_stage(operation, provenance, "OBSERVE"):
             observed = observe_effective_resources(cli=cli, container_name=name)
@@ -3835,7 +4020,7 @@ def _run_locked(
             if adopting:
                 # an export the stop cut kept nothing whole
                 output.unlink(missing_ok=True)
-            export_timeout = max(1, seconds - 35 - (export_started - started))
+            export_timeout = max(1, envelope - 35 - (export_started - started))
             try:
                 cli.stream_to_file(
                     [
@@ -3886,7 +4071,7 @@ def _run_locked(
                                     launch_digest=clabel,
                                     image_id=image.image_id,
                                     deadline=min(
-                                        time.monotonic() + 1, started + seconds - 30
+                                        time.monotonic() + 1, started + envelope - 30
                                     ),
                                 ),
                                 "interpretation": "Observations only; no inferred export failure cause.",
@@ -3897,7 +4082,7 @@ def _run_locked(
                             operation,
                             container_name=name,
                             launch_digest=clabel,
-                            deadline=min(time.monotonic() + 2, started + seconds - 30),
+                            deadline=min(time.monotonic() + 2, started + envelope - 30),
                         )
                     except Exception:  # noqa: BLE001, S110 - preserve original failure
                         pass

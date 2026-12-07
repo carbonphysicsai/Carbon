@@ -32,6 +32,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 
 REGISTRY = (
@@ -89,9 +90,13 @@ UNSET_DIGEST = (
 #: confirmation number is the version's physics family value on the confirmation rows (`pool_exam`
 #: ``capture["confirmation"]``), the only number those rows give. ``first_crown`` "open_rule_only": a first
 #: crown (no king, so no king confirmation number) is decided on the open rule alone, the contender's own confirmation
-#: record still required; absent, every first crown waits.
+#: record still required; absent, every first crown waits. ``first_crown`` "open_and_confirmation_bar" (owner
+#: FIRST-CROWN-NEEDS-CONFIRMATION-TOO, 5 Dec 2026, the relaunch versions): the first crown must also clear the same bar
+#: on its confirmation number, max(minimum_total, confirmation_floor + margin) measured on the same confirmation sets
+#: (`first_crown_bar`, `CONFIRMATION_FLOOR`); a challenger to a king
+#: keeps the comparison with the king.
 CONFIRMATION_NUMBERS = ("A",)
-CONFIRMATION_FIRST_CROWN = ("open_rule_only",)
+CONFIRMATION_FIRST_CROWN = ("open_rule_only", "open_and_confirmation_bar")
 #: ``tie``: whether a contender whose confirmation number EQUALS the king's holds (``"confirms"``) or not
 #: (``"not_confirmed"``: strictly greater needed). Model-eval's ruling (bank 8442: a table that changes only open-set
 #: answers keeps the king's confirmation number exactly, so a tie that confirms can crown it with no real gain); absent,
@@ -131,6 +136,58 @@ STANDIN_FLOOR = "testnet_standin_floor"
 #: 0 and the noise is the row's own margin (a first crown needs total > floor + margin). A finite number in [0, 1]; a
 #: pack or comparator floor still wins over it, and it wins over the synthetic `STANDIN_FLOOR`.
 BASELINE_FLOOR = "baseline_floor"
+#: The registered MINIMUM TOTAL to hold a crown (the 6 Nov headroom plan's S_crown; relaunch ruling 5 Dec 2026: a first
+#: crown needs TOTAL > max(minimum, floor + margin); a challenger needs > king + margin, which keeps every king at or
+#: above it). A finite number in [0, 1] on a version ranked by its total; absent = no minimum (every other version).
+MINIMUM_TOTAL = "minimum_total"
+#: The registered CONFIRMATION FLOOR (owner OUTSIDE-REVIEW-RULINGS 1a FIRST-CROWN-SAME-SET-BAR, 6 Dec 2026): the larger
+#: of the owner model's and the shipped starter's confirmation number, measured on the SAME confirmation sets. Under
+#: ``first_crown`` "open_and_confirmation_bar" a first crown's confirmation number must exceed max(minimum_total,
+#: confirmation_floor + margin) (`first_crown_bar`); the open total keeps its own bar. A finite number in [-1, 1]
+#: (a confirmation number is signed).
+CONFIRMATION_FLOOR = "confirmation_floor"
+#: The two FLOOR MEMBERS the floors are measured from (owner OUTSIDE-REVIEW-RULINGS 2 CROWN-FLOOR-FAIL-CLOSED): exactly
+#: ``{"owner_model": m, "shipped_starter": m}``, each m ``{"gates": "PASS", "open_total", "confirmation_total"}`` on that
+#: pack. A row whose first crown needs the confirmation bar must carry them; a member that failed any gate, or a
+#: floor that is not the larger member's number, refuses the row (fail closed: no crown row is accepted, the receiver
+#: does not start on it), so a floor member is never silently dropped.
+FLOOR_MEMBERS = "floor_members"
+FLOOR_MEMBER_ROLES = ("owner_model", "shipped_starter")
+#: A floor member the OWNER RULED OUT of one version's floor (owner MOTOR110-FLOOR-IS-5DEC-REGRADE-WINNER, 6 Dec 2026:
+#: a gate-failing owner model is not a floor member). PUBLIC row key: ``{role: owner line}`` naming the owner line for
+#: each role it leaves out; only the owner model may be ruled out, never the shipped starter. The private file then
+#: carries exactly the kept roles, and the floors are theirs. A member is never dropped silently: without this key both
+#: roles are still required (fail closed).
+FLOOR_MEMBERS_RULED_OUT = "floor_members_ruled_out"
+_OWNER_LINE = re.compile(r"[A-Z0-9][A-Z0-9-]{2,95}")
+#: The PRIVATE CROWN FLOOR FILE (owner CROWN-CONFIRMATION-SET: a confirmation score is never shown; v2 ruling 6 Dec
+#: 2026): `CONFIRMATION_FLOOR` and `FLOOR_MEMBERS` are numbers on the hidden confirmation sets, so they are never in
+#: the public crown file (a public row carrying either refuses). The door reads them from an owner-only operator file
+#: (receiver.json ``crown_floor_file``): exactly ``{"schema": PRIVATE_FLOOR_SCHEMA, "challenge", "version", "salt",
+#: "confirmation_floor", "floor_members"}``, canonical JSON, for the version the door serves. Missing where the row needs
+#: it, or malformed: the row is refused and the receiver does not start (fail closed). Only its sha256 enters the rule
+#: digest, which is public; ``salt`` (64 lowercase hex from a CSPRNG, e.g. ``secrets.token_hex(32)``) keeps that sha
+#: from being searched back to the few unknown numbers. No value is logged.
+PRIVATE_FLOOR_SCHEMA = "carbon.crown-official-private-floor.v1"
+PRIVATE_FLOOR_MAX_BYTES = 65536
+PRIVATE_FLOOR_SALT_HEX = 64
+PRIVATE_FLOOR_KEYS = frozenset(
+    {"schema", "challenge", "version", "salt", CONFIRMATION_FLOOR, FLOOR_MEMBERS}
+)
+#: Every crown row key beside ``margin`` and ``score`` (`registered`). A reader of the rows that keeps its own list (the
+#: published exam, `published_exam._ROW_EXTRAS`) must allow each, or a row carrying one would state nothing there.
+ROW_EXTRAS = frozenset(
+    {
+        "confirmation",
+        "records",
+        STANDIN_FLOOR,
+        BASELINE_FLOOR,
+        MINIMUM_TOTAL,
+        CONFIRMATION_FLOOR,
+        FLOOR_MEMBERS,
+        FLOOR_MEMBERS_RULED_OUT,
+    }
+)
 #: A rule read from a STAND-IN TESTNET crown row (path C, `standin_rows.crown_versions`; only on an explicitly testnet
 #: door). On such a row the testnet crown-proof floor of plan S2 (`STANDIN_FLOOR`: the exam's public physics baseline)
 #: is kept at install and wins over `BASELINE_FLOOR` (model-eval 17414: the testnet path proof needs a winner, and the
@@ -161,10 +218,56 @@ def _entry_digest(key, entry):
     return "sha256:" + hashlib.sha256(raw.encode()).hexdigest()
 
 
-def registered(challenge_id, version, *, path=None):
+def read_private_floor(name, challenge_id, version):
+    """The private crown floor file's ``(values, sha256)`` for the served version (`PRIVATE_FLOOR_SCHEMA`), or
+    `CrownOfficialInvalid` ``crown_official_private_floor_invalid``: an exact absolute regular owner-only file in an
+    owner-only directory, at most `PRIVATE_FLOOR_MAX_BYTES`, canonical JSON with exactly its keys, naming this version,
+    with a ``salt`` of `PRIVATE_FLOOR_SALT_HEX` lowercase hex characters.
+    """
+    selected = Path(name) if type(name) is str else None
+    try:
+        if (
+            selected is None
+            or not selected.is_absolute()
+            or selected.is_symlink()
+            or not selected.is_file()
+            or selected.resolve() != selected
+            or selected.stat().st_mode & 0o077
+            or selected.parent.stat().st_mode & 0o077
+            or selected.stat().st_size > PRIVATE_FLOOR_MAX_BYTES
+        ):
+            raise ValueError
+        raw = selected.read_bytes()
+        value = json.loads(raw)
+        canonical = json.dumps(
+            value, sort_keys=True, separators=(",", ":"), allow_nan=False
+        ).encode("utf-8")
+    except (OSError, ValueError):
+        raise CrownOfficialInvalid("crown_official_private_floor_invalid") from None
+    if (
+        canonical != raw
+        or type(value) is not dict
+        or set(value) != PRIVATE_FLOOR_KEYS
+        or value["schema"] != PRIVATE_FLOOR_SCHEMA
+        or type(value["salt"]) is not str
+        or len(value["salt"]) != PRIVATE_FLOOR_SALT_HEX
+        or not set(value["salt"]) <= set("0123456789abcdef")
+        or (value["challenge"], value["version"]) != (challenge_id, version)
+    ):
+        raise CrownOfficialInvalid("crown_official_private_floor_invalid")
+    values = {key: value[key] for key in (CONFIRMATION_FLOOR, FLOOR_MEMBERS)}
+    return values, hashlib.sha256(raw).hexdigest()
+
+
+def registered(challenge_id, version, *, path=None, floor_file=None, served=False):
     """The registered official-score rule of ``challenge_id version``: ``{"margin", "digest"}`` (plus ``"score"`` when its
     entry names another number than the total), or None when the version has no entry. A registry that cannot be read, or
     an entry that is not exactly ``{"margin": a finite number in [0, 1)}`` with or without ``"score": "A"``, refuses (`CrownOfficialInvalid`): the receiver does not start on a malformed rule.
+
+    The confirmation floor and its floor members are PRIVATE (`PRIVATE_FLOOR_SCHEMA`): a public entry carrying either
+    refuses; ``floor_file`` (the door's private crown floor file) adds them. ``served`` is the receiver's own read
+    (`install`): there, and whenever a floor file is given, the floor members are checked and a row whose first crown
+    needs them refuses without them (fail closed). A public reader (``served`` False, no file) checks the public row only.
     """
     try:
         document = json.loads(Path(REGISTRY if path is None else path).read_bytes())
@@ -189,6 +292,15 @@ def registered(challenge_id, version, *, path=None):
     entry = rows.get(key)
     if entry is None:
         return None
+    if type(entry) is dict and {CONFIRMATION_FLOOR, FLOOR_MEMBERS} & set(entry):
+        # scores on the hidden confirmation sets are never public (owner CROWN-CONFIRMATION-SET)
+        raise CrownOfficialInvalid("crown_official_confirmation_floor_is_private")
+    public, private_sha256 = entry, None
+    if floor_file is not None:
+        if type(entry) is not dict:
+            raise CrownOfficialInvalid("crown_official_entry_malformed")
+        private, private_sha256 = read_private_floor(floor_file, challenge_id, version)
+        entry = {**entry, **private}
     raw = document["versions"].get(key)
     # a STAND-IN TESTNET row (read here only on an explicitly testnet door): its S2 stand-in floor wins (`comparator`)
     standin_row = type(raw) is dict and standin_rows.STANDIN_MARK in raw
@@ -201,11 +313,15 @@ def registered(challenge_id, version, *, path=None):
     )
     if (
         type(entry) is not dict
-        or set(entry) - {"confirmation", "records", STANDIN_FLOOR, BASELINE_FLOOR}
-        not in ({"margin"}, {"margin", "score"})
+        or set(entry) - ROW_EXTRAS not in ({"margin"}, {"margin", "score"})
         or ("records" in entry and entry["records"] not in RECORDS)
         or (STANDIN_FLOOR in entry and not _standin_ok(entry))
         or (BASELINE_FLOOR in entry and not _floor_ok(entry, BASELINE_FLOOR))
+        or (MINIMUM_TOTAL in entry and not _floor_ok(entry, MINIMUM_TOTAL))
+        or (
+            FLOOR_MEMBERS_RULED_OUT in entry
+            and not _ruled_out_ok(entry[FLOOR_MEMBERS_RULED_OUT])
+        )
         # the total is the absent key, never spelled
         or (("score" in entry) and score != ACCURACY)
         or type(margin) not in (int, float)
@@ -214,9 +330,18 @@ def registered(challenge_id, version, *, path=None):
         or not 0 <= margin < 1
     ):
         raise CrownOfficialInvalid("crown_official_entry_malformed")
+    if served or floor_file is not None:
+        _check_floor_members(entry, confirmation)
     return {
         "margin": float(margin),
-        "digest": _entry_digest(key, entry),
+        "digest": _entry_digest(
+            key,
+            (
+                public
+                if private_sha256 is None
+                else {**public, "private_floor_sha256": private_sha256}
+            ),
+        ),
         **({} if score == TOTAL else {"score": score}),
         # a version under the owner's confirmation line carries its block (empty while unruled: every crown waits)
         **({} if confirmation is None else {"confirmation": confirmation}),
@@ -234,9 +359,80 @@ def registered(challenge_id, version, *, path=None):
             if BASELINE_FLOOR in entry
             else {}
         ),
+        # the registered minimum total to hold a crown (`MINIMUM_TOTAL`): read on every network
+        **(
+            {MINIMUM_TOTAL: float(entry[MINIMUM_TOTAL])}
+            if MINIMUM_TOTAL in entry
+            else {}
+        ),
+        # the registered same-set confirmation floor (`CONFIRMATION_FLOOR`) of a first crown under the confirmation bar
+        **(
+            {CONFIRMATION_FLOOR: float(entry[CONFIRMATION_FLOOR])}
+            if CONFIRMATION_FLOOR in entry
+            else {}
+        ),
         # a STAND-IN TESTNET row (`STANDIN_ROW`): its S2 stand-in floor is kept and wins over `BASELINE_FLOOR`
         **({STANDIN_ROW: True} if standin_row else {}),
     }
+
+
+def _ruled_out_ok(value):
+    """`FLOOR_MEMBERS_RULED_OUT`: exactly ``{"owner_model": owner line}``. The shipped starter is never ruled out (Lead
+    6 Dec 2026: a floor set without the starter refuses), so every floor keeps the starter.
+    """
+    return (
+        type(value) is dict
+        and set(value) == {"owner_model"}
+        and all(type(v) is str and _OWNER_LINE.fullmatch(v) for v in value.values())
+    )
+
+
+def _check_floor_members(entry, confirmation):
+    """Refuse (`CrownOfficialInvalid`) a row whose floors are not the two gate-passing members' (owner
+    OUTSIDE-REVIEW-RULINGS 2, fail closed): a row whose first crown needs the confirmation bar must carry both
+    `FLOOR_MEMBERS` and `CONFIRMATION_FLOOR`; every member must have passed every gate on the pack; `BASELINE_FLOOR`
+    must be the larger open total and `CONFIRMATION_FLOOR` the larger confirmation total. A role the owner ruled out
+    in the public row (`FLOOR_MEMBERS_RULED_OUT`) must be absent, and the floors are the kept members'.
+    """
+    needs = (confirmation or {}).get("first_crown") == "open_and_confirmation_bar"
+    kept = set(FLOOR_MEMBER_ROLES) - set(entry.get(FLOOR_MEMBERS_RULED_OUT, {}))
+    if CONFIRMATION_FLOOR in entry:
+        floor = entry[CONFIRMATION_FLOOR]
+        if not (
+            type(floor) in (int, float)
+            and not isinstance(floor, bool)
+            and math.isfinite(floor)
+            and -1 <= floor <= 1
+            and "score" not in entry
+        ):
+            raise CrownOfficialInvalid("crown_official_entry_malformed")
+    if FLOOR_MEMBERS not in entry:
+        if needs or CONFIRMATION_FLOOR in entry:
+            raise CrownOfficialInvalid("crown_official_floor_members_missing")
+        return
+    members = entry[FLOOR_MEMBERS]
+    if type(members) is not dict or set(members) != kept:
+        raise CrownOfficialInvalid("crown_official_floor_members_missing")
+    for member in members.values():
+        if (
+            type(member) is not dict
+            or set(member) != {"gates", "open_total", "confirmation_total"}
+            or not _finite(member["open_total"])
+            or not 0 <= member["open_total"] <= 1
+            or not _finite(member["confirmation_total"])
+            or not -1 <= member["confirmation_total"] <= 1
+        ):
+            raise CrownOfficialInvalid("crown_official_entry_malformed")
+        if member["gates"] != "PASS":
+            # a floor member that failed a gate is never dropped: the row is refused until it is fixed
+            raise CrownOfficialInvalid("crown_official_floor_member_failed_gate")
+    if BASELINE_FLOOR not in entry or CONFIRMATION_FLOOR not in entry:
+        # members without both floors: the row is incomplete, as with no members at all
+        raise CrownOfficialInvalid("crown_official_floor_members_missing")
+    if entry[BASELINE_FLOOR] != max(m["open_total"] for m in members.values()) or entry[
+        CONFIRMATION_FLOOR
+    ] != max(m["confirmation_total"] for m in members.values()):
+        raise CrownOfficialInvalid("crown_official_floor_not_the_members")
 
 
 def _standin_ok(entry):
@@ -335,16 +531,28 @@ def decided_by(evidence):
     return ACTIVE.get("score", TOTAL)
 
 
-def install(challenge_id, version, *, path=None, log=None, testnet_synthetic=False):
+def install(
+    challenge_id,
+    version,
+    *,
+    path=None,
+    log=None,
+    testnet_synthetic=False,
+    floor_file=None,
+):
     """At receiver start, for the version it ACTUALLY serves: turn the official-score rule ON (and the crown average OFF),
     for every version: with its registered margin, or, with no row yet, margin None (`margin_unset`: its crowns wait).
     Logs ``crown_official_score=true margin=<value|unset>``. ``testnet_synthetic`` is the receiver's answer to whether
     this is a synthetic_test version the testnet switch names: only then is a row's `STANDIN_FLOOR` kept.
+    ``floor_file`` is receiver.json's ``crown_floor_file`` (`read_private_floor`): the private confirmation floor and its
+    floor members; a row whose first crown needs them refuses without it (fail closed).
     """
     global ACTIVE
     from carbon.challenge_validator import crown_average
 
-    rule = registered(challenge_id, version, path=path) or {
+    rule = registered(
+        challenge_id, version, path=path, floor_file=floor_file, served=True
+    ) or {
         "margin": None,
         "digest": None,
     }
@@ -374,6 +582,11 @@ def install(challenge_id, version, *, path=None, log=None, testnet_synthetic=Fal
             if BASELINE_FLOOR in ACTIVE
             else ""
         )
+        + (
+            f" {MINIMUM_TOTAL}={ACTIVE[MINIMUM_TOTAL]}"
+            if MINIMUM_TOTAL in ACTIVE
+            else ""
+        )
     )
     return ACTIVE
 
@@ -391,6 +604,24 @@ def records_all(challenge_id=None, version=None):
 def confirmation_rule():
     """The served version's confirmation block (`_confirmation_block`), or None when its crowns need none."""
     return None if ACTIVE is None else ACTIVE.get("confirmation")
+
+
+def first_crown_bar():
+    """The bar a first crown's confirmation number must exceed under ``first_crown`` "open_and_confirmation_bar": the
+    same-set bar max(minimum_total, confirmation_floor + margin) (owner OUTSIDE-REVIEW-RULINGS 1a: the floor members
+    measured on the SAME confirmation sets); None while the row has no margin or no confirmation floor (that first
+    crown waits)."""
+    if (
+        ACTIVE is None
+        or ACTIVE["margin"] is None
+        or ACTIVE.get("score", TOTAL) != TOTAL
+        or CONFIRMATION_FLOOR not in ACTIVE
+    ):
+        return None
+    bar = ACTIVE[CONFIRMATION_FLOOR] + ACTIVE["margin"]
+    if MINIMUM_TOTAL in ACTIVE:
+        bar = max(bar, ACTIVE[MINIMUM_TOTAL])
+    return bar
 
 
 def confirm(first, candidate, incumbent):
@@ -418,6 +649,13 @@ def confirm(first, candidate, incumbent):
         return "NOT_CONFIRMED", CROWN_NOT_CONFIRMED
     if mine != "MEASURED":
         return "WAIT", CROWN_CONFIRMATION_UNAVAILABLE
+    if first and rule["first_crown"] == "open_and_confirmation_bar":
+        bar = first_crown_bar()
+        if bar is None:
+            return "WAIT", CROWN_CONFIRMATION_UNSET
+        if candidate["value"] > bar:
+            return "CONFIRMED", None
+        return "NOT_CONFIRMED", CROWN_NOT_CONFIRMED
     if first:
         return "CONFIRMED", None
     if _confirmation_status(incumbent) != "MEASURED":
@@ -552,6 +790,16 @@ def comparator(registered_comparator):
     elif ranked.get("baseline_total") is None and STANDIN_FLOOR in ACTIVE:
         # synthetic testnet stand-in only (`STANDIN_FLOOR`): never on a mainnet row, never over a registered floor
         ranked["baseline_total"] = ACTIVE[STANDIN_FLOOR]
+    if (
+        MINIMUM_TOTAL in ACTIVE
+        and ACTIVE["margin"] is not None
+        and ACTIVE.get("score", TOTAL) == TOTAL
+        and ranked.get("baseline_total") is not None
+    ):
+        # the registered minimum (`MINIMUM_TOTAL`): a first crown needs total > max(minimum, floor + margin), so the bar
+        # the comparator adds the margin to is never below minimum - margin (with no floor at all, crowns still wait)
+        least = ACTIVE[MINIMUM_TOTAL] - ACTIVE["margin"]
+        ranked["baseline_total"] = max(ranked["baseline_total"], least)
     return ranked
 
 
@@ -560,6 +808,7 @@ __all__ = [
     "ACTIVE",
     "BASELINE_FLOOR",
     "CONFIRMATION_FIRST_CROWN",
+    "CONFIRMATION_FLOOR",
     "CONFIRMATION_NUMBERS",
     "CONFIRMATION_SCHEMA",
     "CONFIRMATION_TIE",
@@ -568,9 +817,13 @@ __all__ = [
     "CROWN_MARGIN_UNSET",
     "CROWN_NOT_CONFIRMED",
     "DECISION_SCHEMA",
+    "FLOOR_MEMBERS",
+    "FLOOR_MEMBER_ROLES",
+    "MINIMUM_TOTAL",
     "RECORDS",
     "RECORD_RULE",
     "REGISTRY",
+    "ROW_EXTRAS",
     "SCHEMA",
     "SCORES",
     "TOTAL",
@@ -584,6 +837,7 @@ __all__ = [
     "confirmation_rule",
     "decided_by",
     "decision_record",
+    "first_crown_bar",
     "install",
     "label",
     "margin_unset",

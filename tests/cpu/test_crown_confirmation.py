@@ -54,6 +54,13 @@ EXAM = "sha256:" + "e" * 64
 DUAL = "sha256:" + "d" * 64
 KEY = "sha256:" + "1" * 64
 RULED = {"number": "A", "first_crown": "open_rule_only", "tie": "not_confirmed"}
+#: the relaunch crown rows (their confirmation floor and floor members are in the door's private floor file)
+RELAUNCH_ROWS = {
+    "ai-chip-cooling 1.1",
+    "f08-ribbed-bracket 2.1",
+    "electric-motor-magnetics 1.10",
+}
+RELAUNCH_FIRST_CROWN = "open_and_confirmation_bar"
 
 
 @pytest.fixture(autouse=True)
@@ -133,6 +140,9 @@ def test_the_repository_rows_under_the_owner_line_carry_a_block_and_no_other_doe
         "electric-motor-magnetics 1.9",
         "f08-ribbed-bracket 2.0",
         "ai-chip-cooling 1.0",
+        "ai-chip-cooling 1.1",
+        "f08-ribbed-bracket 2.1",
+        "electric-motor-magnetics 1.10",
     }
     # the live 1.8 row is exactly as before
     assert rows["electric-motor-magnetics 1.8"] == {"margin": 0.0129, "score": "A"}
@@ -144,9 +154,12 @@ def test_the_repository_rows_under_the_owner_line_carry_a_block_and_no_other_doe
         if stand_in and not standin_rows.explicit_testnet():
             assert crown_official.registered(challenge, version) is None
             continue
-        # owner D19-OWNER-CHOICES O6 (3 Dec 2026): a confirmation tie with the king holds on the 3 launch exams
+        # owner D19-OWNER-CHOICES O6 (3 Dec 2026): a confirmation tie with the king holds on the 3 launch exams; a
+        # relaunch row's first crown also clears the same-set confirmation bar (OUTSIDE-REVIEW-RULINGS 1a)
+        first = RELAUNCH_FIRST_CROWN if name in RELAUNCH_ROWS else RULED["first_crown"]
         assert crown_official.registered(challenge, version)["confirmation"] == {
             **RULED,
+            "first_crown": first,
             "tie": "confirms",
         }
 

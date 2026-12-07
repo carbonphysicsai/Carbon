@@ -713,8 +713,21 @@ _CROWN_ROWS = (
     / "crown_official_score.json"
 )
 #: The crown row keys that never change which number ranks: a confirmation block (CROWN-CONFIRMATION-SET), a records
-#: key (owner retained-records line) and the registered first-crown floor (`crown_official.BASELINE_FLOOR`).
-_ROW_EXTRAS = frozenset({"confirmation", "records", "baseline_floor"})
+#: key (owner retained-records line), the registered first-crown floor (`crown_official.BASELINE_FLOOR`) and the
+#: registered minimum total to hold a crown (`crown_official.MINIMUM_TOTAL`), the confirmation floor and its floor members,
+#: and a testnet stand-in floor: exactly `crown_official.ROW_EXTRAS` (a test holds the two equal).
+_ROW_EXTRAS = frozenset(
+    {
+        "confirmation",
+        "records",
+        "baseline_floor",
+        "minimum_total",
+        "confirmation_floor",
+        "floor_members",
+        "floor_members_ruled_out",
+        "testnet_standin_floor",
+    }
+)
 
 
 def _crown_versions(rows):
@@ -904,6 +917,11 @@ _PARTS_PHYSICS_OPTIONAL = frozenset(
         "report_only_cells",
         "row_cap_u",
         "typed_outputs",
+        "floor_u",
+        "admission_tests",
+        "cell_error",
+        "cell_low",
+        "anchor_floor_u",
     }
 )
 
@@ -924,15 +942,37 @@ def _parts_text(own, words):
 
 def _cells_text(own):
     a = own["a"]
-    text = (
+    admitted = (
         "A part is scored only in its admitted cells: (class of hidden cases, output) pairs where Carbon's own classical "
         "fits are measurably weak: the best classical method's error A_c there is at least "
-        f"{a['h_min']:g} U (and at least {a['h_lo']:g} U at its lower confidence bound), on at least {a['n_min']} cases. U "
-        "is the reference's own uncertainty. In each cell E is the geometric mean of your model's |err| / U, each case "
-        "floored at 1 U"
+        f"{a['h_min']:g} U (and at least {a['h_lo']:g} U at its lower confidence bound), on at least {a['n_min']} cases."
+        if "anchor_floor_u" not in a
+        # owner COOLING11-FIX-ZERO-AND-SCORE-SAME-CELLS: every cell with valid reference answers and enough cases
+        else "A part is scored in its admitted cells: every (class of hidden cases, output) pair whose reference "
+        f"answers are valid, on at least {a['n_min']} cases. A_c is the zero line's error there (the best of the "
+        f"registered baselines), counted as at least {a['anchor_floor_u']:g} U."
+    )
+    text = (
+        admitted
+        + " U is the reference's own uncertainty. In each cell E is the "
+        + ("arithmetic" if a.get("cell_error") == "arithmetic" else "geometric")
+        + " mean of your model's |err| / U, each case "
+        f"floored at {a.get('floor_u', 1):g} U"
         + (" and counted as at most a registered cap" if own["row_cap"] else "")
-        + f". The cell scores {_SKILL_TEXT[a['skill_form']]}, clipped to 0..1: 0 = no better than the best classical fit, "
-        "1 = the reference's own accuracy. A part's score is the mean of its admitted cells."
+        + f". The cell scores {_skill_text(a)}, clipped to {a.get('cell_low', 0):g}..1: 0 = no better than the best "
+        "classical fit, "
+        + (
+            f"1 = an error of {a['floor_u']:g} U."
+            if "floor_u" in a
+            else "1 = the reference's own accuracy."
+        )
+        + (
+            " A cell below 0 is worse than the best classical fit and lowers its part."
+            if "cell_low" in a
+            else ""
+        )
+        + " A part's score is the mean of its admitted cells."
+        + (" The exam TOTAL is never below 0." if "cell_low" in a else "")
     )
     if own["typed_outputs"]:
         text += (
@@ -964,6 +1004,18 @@ _SKILL_TEXT = {
     "log": "ln(A_c / E) / ln(A_c)",
     "linear": "(A_c - E) / (A_c - 1)",
 }
+#: The same forms with a registered cell floor F (the physics rule's `floor_u`).
+_FLOOR_SKILL_TEXT = {
+    "log": "ln(A_c / E) / ln(A_c / {floor:g})",
+    "linear": "(A_c - E) / (A_c - {floor:g})",
+}
+
+
+def _skill_text(a):
+    """The cell score's formula: `_SKILL_TEXT` as before, or with the registered floor."""
+    if "floor_u" not in a:
+        return _SKILL_TEXT[a["skill_form"]]
+    return _FLOOR_SKILL_TEXT[a["skill_form"]].format(floor=a["floor_u"])
 
 
 def _accuracy_parts_score(own, words):
@@ -1862,6 +1914,27 @@ def registration(kind, row):
                     and "typed_outputs" not in physics
                 )
             )
+            and (
+                "floor_u" not in physics
+                or (
+                    _number(physics["floor_u"])
+                    and 0 < physics["floor_u"] <= 1
+                    and "typed_outputs" not in physics
+                )
+            )
+            and (
+                "anchor_floor_u" not in physics
+                or (
+                    _number(physics["anchor_floor_u"])
+                    and physics["anchor_floor_u"] > physics.get("floor_u", 1)
+                    and "typed_outputs" not in physics
+                )
+            )
+            and physics.get("cell_error", "arithmetic") == "arithmetic"
+            and (
+                "cell_low" not in physics
+                or (_number(physics["cell_low"]) and -1 <= physics["cell_low"] < 0)
+            )
             and type(physics["parts"]) is dict
             and bool(physics["parts"])
             and all(type(n) is int and n >= 1 for n in physics["parts"].values())
@@ -1871,9 +1944,21 @@ def registration(kind, row):
         )
         return {
             "kind": ACCURACY_PARTS,
+            # the cell floor is public, as the formula is; absent, the registration keeps its bytes
             "a": {
                 name: physics[name]
-                for name in ("scoring", "skill_form", "h_min", "h_lo", "n_min")
+                for name in (
+                    "scoring",
+                    "skill_form",
+                    "h_min",
+                    "h_lo",
+                    "n_min",
+                    "floor_u",
+                    "cell_error",
+                    "cell_low",
+                    "anchor_floor_u",
+                )
+                if name in physics
             },
             # the part names alone: a part's least number of designs is Carbon's own check of its exam
             "parts": sorted(physics["parts"]),

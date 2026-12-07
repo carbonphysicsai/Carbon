@@ -18,6 +18,7 @@ import pytest
 import registry_rows
 
 from carbon.challenge_kit import (
+    family_registry,
     physical_material,
     physical_public_train,
     version_overlay,
@@ -36,11 +37,21 @@ ROW_VERSIONS = sorted(name for name, row in EXAMS.items() if "build" in row)
 COMMITTED_ROW_VERSIONS = sorted(
     name for name, row in registry_rows.committed_exams().items() if "build" in row
 )
-#: The rows whose build is the one shared data module: families of rows, facts and one family module only.
+#: The rows whose build is the one shared data module, of a family registered by rows: families of rows, facts and one
+#: family module only. A family the code serves (`family_registry.BUILTIN`, which refuses a family row for it) may
+#: register a version by data (Motor 1.10); its grader is the code's, named by its overlay dispatch, so it is checked in
+#: `test_a_data_version_of_a_code_family_is_graded_by_its_overlay_dispatch`, not by the family check.
 DATA_VERSIONS = [
     name
     for name in ROW_VERSIONS
     if EXAMS[name]["build"]["module"] == exam_build.DATA_MODULE
+    and name.split()[0] not in family_registry.BUILTIN
+]
+CODE_FAMILY_DATA_VERSIONS = [
+    name
+    for name in ROW_VERSIONS
+    if EXAMS[name]["build"]["module"] == exam_build.DATA_MODULE
+    and name.split()[0] in family_registry.BUILTIN
 ]
 #: The versions whose entry row offers them (a retired one is listed and has no campaign).
 OFFERED = [
@@ -306,6 +317,23 @@ def test_a_data_family_passes_the_static_family_check(name):
     )
     result = json.loads(done.stdout.strip().splitlines()[-1])
     assert result["problems"] == [] and result["ok"] is True
+
+
+@pytest.mark.parametrize("name", CODE_FAMILY_DATA_VERSIONS)
+def test_a_data_version_of_a_code_family_is_graded_by_its_overlay_dispatch(name):
+    # Motor 1.10: TRAIN and interface by data rows, graded by the code family's pool grader named in its overlay
+    # entry (a family the code serves takes no family row: `family_registry.BUILTIN`)
+    family, version = _key(name)
+    assert family in family_registry.BUILTIN
+    assert (family, version) in version_overlay.load()
+    dispatch = version_overlay._DISPATCH[(family, version)]
+    # the dispatch module file hashes to the pin the overlay entry states (the checked dispatch keeps only the module
+    # and its config: `version_overlay._check_dispatch`), and its config names this version
+    overlay = json.loads(Path(version_overlay.OVERLAY_PATH).read_bytes())
+    block = overlay["versions"][name]["dispatch"]
+    pinned_module.check({"module": block["module"], "sha256": block["sha256"]})
+    assert dispatch["module"] == block["module"]
+    assert dispatch["config"].get("version") == version
 
 
 def test_a_committed_row_is_served_here_unless_the_stand_in_table_lists_it():

@@ -89,6 +89,7 @@ CODE_MODULES = (
     "carbon/development_session/physical_graph_adapter_v2.py",
     "carbon/development_session/physical_graph_trainer_v2.py",
     "carbon/development_session/physical_graph_trainer_v3.py",
+    "carbon/development_session/physical_graph_trainer_v5.py",
     "carbon/development_session/physical_graph_state_v2.py",
     "carbon/level4/allowlist.py",
     "carbon/level4/graph.py",
@@ -533,10 +534,21 @@ def _adapter(challenge_id: str, version: str):
 
 
 def public_train(challenge_id: str, version: str) -> dict:
-    """The version's public TRAIN bytes and numeric interface (Motor's loader,
-    the one the official material serves)."""
+    """The version's public TRAIN bytes and input names, as the official material
+    serves them: a version a build row serves (RB 2.x, the data families) from its
+    build module's TRAIN and interface document; every other one from Motor's loader
+    and its TRAIN's numeric interface, as before."""
     from carbon.challenge_kit import physical_public_train
+    from carbon.challenge_registry import exam_build
 
+    built = exam_build.module(challenge_id, version)
+    if built is not None:
+        return {
+            "train": built.load_public_train(challenge_id, version)["train"],
+            "input_names": list(
+                built.interface_document(challenge_id, version)["input"]["names"]
+            ),
+        }
     source = physical_public_train.load_public_train(challenge_id, version)
     return {
         "train": source["train"],

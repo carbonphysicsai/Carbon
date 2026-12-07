@@ -1080,6 +1080,11 @@ def test_a_motor_1_9_build_attaches_the_batch_s_law_probes_itself(
     kept = pool_pack._with_law_probes(challenge, version, attached, document)
     assert kept is attached
     assert pool_pack._with_law_probes(challenge, "1.8", material, document) is material
+    # Motor 1.10 is versioned on the same sealed batch form: it attaches its own version's law probes too
+    newer = pool_pack._with_law_probes(challenge, "1.10", material, document)
+    assert newer["law_probes"] == pool_only_bank.law_probes(kit.kind("1.10"), document)
+    assert pool_pack._pool_only_kind(challenge, "1.10").version == "1.10"
+    assert pool_pack._pool_only_kind(challenge, "1.11") is None
 
     def writer(root, bank, *, version, **platform):
         Path(root).mkdir(parents=True)

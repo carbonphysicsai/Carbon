@@ -1,0 +1,97 @@
+{
+  "challenge": "ai-chip-cooling",
+  "design_objective": {
+    "challenge": {"id": "ai-chip-cooling", "version": "1.1"},
+    "note": "pool-only exam: accuracy only, no design objective",
+    "schema": "carbon.ai-chip-cooling.design-objective.v1",
+    "sense": null
+  },
+  "error_scale": {"aggregation": "worst over the bank", "direction": "lower_is_better", "error": "abs(prediction - reference) / scale", "record": "population std per output over the 37 rows of the final public TRAIN joint_train.jsonl sha256 e8a3ffbc9af37a89c528206b4986ccf86103718a0eb0c4832a60e1935fb5614f; margin_to_95_c takes peak_top_c (model-eval 15930); practice scale file sha256 a048be2030f2b5b8eb9e3744fa67bb802e63f99597ccf136642b7b565ef267a2", "scales": {"end_of_burst_c": {"unit": "degC", "value": 12.033113344868802}, "peak_top_c": {"unit": "degC", "value": 12.409670670478278}, "margin_to_95_c": {"unit": "K", "value": 12.409670670478278}}},
+  "important_limit_definition": {
+    "challenge": {"id": "ai-chip-cooling", "version": "1.1"},
+    "constraints": {},
+    "note": "no design limit is scored as pass or fail; on designs near the 95 degrees C limit the margin to it is also a scored output",
+    "schema": "carbon.ai-chip-cooling.important-limit-definition.v1"
+  },
+  "inputs": {"names": ["on_time_s","ramp_fraction","pulses","gap_s","start_offset_c","s1_peak_w","s1_side_mm","s1_x0_mm","s1_y0_mm","s1_x1_mm","s1_y1_mm","s1_speed_mm_s","s2_peak_w","s2_side_mm","s2_x0_mm","s2_y0_mm","s2_x1_mm","s2_y1_mm","s2_speed_mm_s","s3_peak_w","s3_side_mm","s3_x0_mm","s3_y0_mm","s3_x1_mm","s3_y1_mm","s3_speed_mm_s","s4_peak_w","s4_side_mm","s4_x0_mm","s4_y0_mm","s4_x1_mm","s4_y1_mm","s4_speed_mm_s","s5_peak_w","s5_side_mm","s5_x0_mm","s5_y0_mm","s5_x1_mm","s5_y1_mm","s5_speed_mm_s","s6_peak_w","s6_side_mm","s6_x0_mm","s6_y0_mm","s6_x1_mm","s6_y1_mm","s6_speed_mm_s","p_total_w","inlet_c","flow_lpm"], "units": ["s","1","count","s","K","W","mm","mm","mm","mm","mm","mm/s","W","mm","mm","mm","mm","mm","mm/s","W","mm","mm","mm","mm","mm","mm/s","W","mm","mm","mm","mm","mm","mm/s","W","mm","mm","mm","mm","mm","mm/s","W","mm","mm","mm","mm","mm","mm/s","W","degC","L/min"]},
+  "outputs": {"names": ["end_of_burst_c", "peak_top_c", "margin_to_95_c"], "units": ["degC", "degC", "K"]},
+  "physics_contract": {
+    "definition": {"law": "transient heat in a chip die coupled to a liquid cold plate under a power burst, solved numerically with the public kit method (plate level r1, two plate passes, three die passes, burst load window); margin_to_95_c = 95 minus peak_top_c"},
+    "version": "ai-chip-cooling-physics-v1"
+  },
+  "pool": {
+    "applied": {
+      "challenge": "ai-chip-cooling",
+      "combination": "weighted_arithmetic_mean",
+      "decision_policy": {
+        "MISSED_OPPORTUNITY": {
+          "eligible": false,
+          "maximum_D": 0.0
+        },
+        "NONE_FEASIBLE": {
+          "eligible": false,
+          "maximum_D": 0.0
+        },
+        "VERIFIED_FEASIBLE": {
+          "eligible": true,
+          "maximum_D": 1.0
+        }
+      },
+      "legs": {
+        "A": {
+          "components": [
+            {
+              "metric": "robust_fidelity_benefit",
+              "scale": null,
+              "transform": "unit_benefit",
+              "unit": "1",
+              "weight": 1.0
+            }
+          ],
+          "minimum": null
+        },
+        "D": {
+          "components": [
+            {
+              "metric": "verified_value_benefit",
+              "scale": null,
+              "transform": "unit_benefit",
+              "unit": "1",
+              "weight": 1.0
+            }
+          ],
+          "minimum": null
+        }
+      },
+      "schema": "carbon.scoring.dual-benchmark-pack.v4",
+      "scope": "PUBLIC_DEVELOPMENT",
+      "value_weight": 0.5
+    },
+    "case_id": "ai-chip-cooling-sealed-pool-set",
+    "design_names": ["on_time_s","ramp_fraction","pulses","gap_s","start_offset_c","s1_peak_w","s1_side_mm","s1_x0_mm","s1_y0_mm","s1_x1_mm","s1_y1_mm","s1_speed_mm_s","s2_peak_w","s2_side_mm","s2_x0_mm","s2_y0_mm","s2_x1_mm","s2_y1_mm","s2_speed_mm_s","s3_peak_w","s3_side_mm","s3_x0_mm","s3_y0_mm","s3_x1_mm","s3_y1_mm","s3_speed_mm_s","s4_peak_w","s4_side_mm","s4_x0_mm","s4_y0_mm","s4_x1_mm","s4_y1_mm","s4_speed_mm_s","s5_peak_w","s5_side_mm","s5_x0_mm","s5_y0_mm","s5_x1_mm","s5_y1_mm","s5_speed_mm_s","s6_peak_w","s6_side_mm","s6_x0_mm","s6_y0_mm","s6_x1_mm","s6_y1_mm","s6_speed_mm_s"],
+    "evaluation": "ai-chip-cooling-pool-sealed-v1",
+    "gate_names": ["peak_not_below_end_of_burst", "die_not_below_coolant"],
+    "kind": "aichipcooling",
+    "minimum_legs": ["A", "D"],
+    "output": {"quantity": "die_temperatures[end_of_burst_c, peak_top_c, margin_to_95_c]", "unit": "1"}
+  },
+  "practice": {"path": "practice.npz", "sha256": "fc8c4a6a22eef96f2a18133406c73730e3a6e98bb0acc9b8a017ca6d9b36c0de"},
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.ai-chip-cooling.construction-interface.v1",
+    "limits": "carbon.ai-chip-cooling.bundle-construction-limits.v1",
+    "resources": "carbon.ai-chip-cooling.reconstruction-resources.v1"
+  },
+  "scope": "PUBLIC_AI_CHIP_COOLING_DEVELOPMENT_ONLY",
+  "solver_evidence": {"path": "solver_evidence.json", "sha256": "bcc86bda407af4818f1b27addd023f2983dc12e6734a16120c91edaf09daa6d5"},
+  "train": {"dtype": "<f8", "path": "train.npz", "sha256": "ef0f76d8de96ae585f487440edba91efaffe0ce6f4a287485bfd4895b16481a4"},
+  "train_format": "npz: inputs (the 50 named inputs in interface order) and targets (end_of_burst_c, peak_top_c, margin_to_95_c), float64",
+  "trust": {
+    "derive": {"module": "carbon.scoring.ai_chip_cooling_trust", "sha256": "c5a618e41bb909ed6f12aeefcaed62d16d945fd008c0a478aeef8a19a7c2459c"},
+    "epochs": 512,
+    "learning_rate": 0.002,
+    "sigma_floor": [0.0, 0.0, 0.0]
+  },
+  "unit_labels": {"K": "kelvin", "L/min": "litre_per_minute", "count": "count", "mm/s": "millimetre_per_second"},
+  "version": "1.1"
+}

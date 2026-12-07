@@ -11,7 +11,7 @@ was less accurate than the same network called directly, above all on peak_top_c
 below) and the PEAK AT LEAST END gap both grow when the picked rows differ more from all rows; at 0.973 both stay
 small. Judge every change on rows you hold back yourself.
 
-Two files: `joint_1d_baseline.py` (the physics: a die and cold-plate network from public constants, nothing fitted
+Two files: `cooling_1d_baseline.py` (the physics: a die and cold-plate network from public constants, nothing fitted
 to a solve) and this one (the calibration, the learned correction, the uncertainty head, the recipe).
 
 Interface (the ai-chip-cooling 1.0 facts, served by carbon/challenge_kit/data_family_build.py): 50 inputs (float64,
@@ -19,7 +19,7 @@ the baseline's INPUT_NAMES order) -> end_of_burst_c, peak_top_c, margin_to_95_c,
 native units), one `concatenate` of two operands that share no parameter (carbon/level4/trust_head.py).
 
 1. BASELINE (fixed in the graph): the network's die-top temperature on its 225-sample time grid plus the instants
-   where two hot spots overlap most, as `joint_1d_baseline.trace`, with two changes that leave the numbers the same:
+   where two hot spots overlap most, as `cooling_1d_baseline.trace`, with two changes that leave the numbers the same:
    no final sort by time (the peak is a maximum and the end of the burst is the grid's last sample, so nothing needs
    sorting), and the die temperature at those instants read by a linear interpolation written in plain array ops.
    Then a calibration on public TRAIN rows: per temperature, rise over the inlet = a + b x the network's rise, least
@@ -57,7 +57,7 @@ from carbon.challenge_kit import data_family_build as _B
 from carbon.challenge_kit import version_registry  # noqa: F401
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import joint_1d_baseline as PHY
+import cooling_1d_baseline as PHY
 
 CHALLENGE, VERSION = "ai-chip-cooling", "1.0"
 FRAMEWORK = "jax"
@@ -108,7 +108,7 @@ X_SAFE = _X[
 ].copy()  # stands in for an all-zero padding row, so padding never produces a NaN
 
 
-# ---------------------------------------------------------------- the network (joint_1d_baseline.trace, no sort)
+# ---------------------------------------------------------------- the network (cooling_1d_baseline.trace, no sort)
 def _interp_rows(t, grid, values):
     """Per row, `values` (batch, s) on the non-decreasing `grid` (batch, s) read at times t (batch, m), linear between
     samples; a time no piece holds takes the last sample."""
@@ -122,7 +122,7 @@ def _interp_rows(t, grid, values):
 
 
 def physics_raw(x):
-    """(batch, 50) -> (batch, 2): end_of_burst_c and peak_top_c of joint_1d_baseline.physics, not calibrated."""
+    """(batch, 50) -> (batch, 2): end_of_burst_c and peak_top_c of cooling_1d_baseline.physics, not calibrated."""
     q = PHY._pieces(x)
     power = PHY.BASE_W + (q["p_total"][:, None] - PHY.BASE_W) * q["shape"]
     g12 = 1.0 / q["r12"]

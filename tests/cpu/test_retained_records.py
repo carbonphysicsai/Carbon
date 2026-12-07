@@ -108,6 +108,9 @@ def test_the_repository_rows_under_the_owner_line_keep_every_record():
         "electric-motor-magnetics 1.9",
         "f08-ribbed-bracket 2.0",
         "ai-chip-cooling 1.0",
+        "ai-chip-cooling 1.1",
+        "f08-ribbed-bracket 2.1",
+        "electric-motor-magnetics 1.10",
     }
     assert rows["electric-motor-magnetics 1.8"] == {"margin": 0.0129, "score": "A"}
     for name in keeping:

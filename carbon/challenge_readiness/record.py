@@ -173,7 +173,12 @@ def _number(value):
 def _registry_ids():
     from carbon.challenge_registry.registry import entries
 
-    return {e.challenge_id: e for e in entries()}
+    found = {}
+    for entry in entries():
+        # a Challenge's code entries come first and carry its tracking issue; a later version registered by data
+        # (`exam_entry`, no tracking issue: Motor 1.10) never replaces them
+        found.setdefault(entry.challenge_id, entry)
+    return found
 
 
 def _quantities(items, code):

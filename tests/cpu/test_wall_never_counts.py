@@ -77,6 +77,10 @@ def test_the_owner_rule_names_motor_19_rb_20_and_the_joint_10():
         ("electric-motor-magnetics", "1.9"),
         ("f08-ribbed-bracket", "2.0"),
         ("ai-chip-cooling", "1.0"),
+        # owner RELAUNCH-BUILD-WALL-NEVER-COUNTS-CARRY-OVER (6 Dec 2026): the relaunch successors
+        ("f08-ribbed-bracket", "2.1"),
+        ("ai-chip-cooling", "1.1"),
+        ("electric-motor-magnetics", "1.10"),
     ):
         assert task_wall_overrides.build_wall_never_counts(*key), key
     for key in (

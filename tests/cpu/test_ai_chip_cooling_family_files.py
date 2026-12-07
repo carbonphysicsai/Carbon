@@ -18,7 +18,12 @@ FACTS = json.loads((ROOT / "kits" / "ai_chip_cooling" / "facts.json").read_bytes
 
 
 def test_the_exam_is_built_from_the_pinned_facts():
-    assert (pool.CHALLENGE, pool.VERSION) == ("ai-chip-cooling", "1.0")
+    assert (pool.CHALLENGE, pool.VERSION) == ("ai-chip-cooling", "1.1")
+    # 1.0 and the relaunch 1.1: one grader, each version its own facts, the same evaluation ids
+    assert set(pool.VERSIONS) == set(pool.POOL_VERSIONS) == {"1.0", "1.1"}
+    assert pool.EXAM.version == "1.0" and pool.EXAM_1_1.version == "1.1"
+    assert pool.EXAM_1_1.input_names == pool.EXAM.input_names
+    assert pool.EXAM_1_1.outputs == pool.EXAM.outputs
     assert pool.POOL_GRADED is True
     assert len(pool.EXAM.input_names) == 50
     outputs = ("end_of_burst_c", "peak_top_c", "margin_to_95_c")

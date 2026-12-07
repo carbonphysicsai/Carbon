@@ -195,6 +195,15 @@ def checked(document, *, latest=False):
             else gf.FIELDS_V4
         )
         return {name: document[name] for name in sorted(fields)}
+    if version == gf.SCHEMA_V6:
+        # owner BELOW-ZERO-FEEDBACK-RAW-PRIVATE: a scored v5 document plus the miner's own raw block (shape checked it)
+        if (
+            type(document["recipe_digest"]) is not str
+            or type(document["epoch"]) is not int
+        ):
+            raise LadderStoreRefused("ladder_document")
+        fields = gf.FIELDS_V3 | gf.V5_ADDED | gf.V6_ADDED
+        return {name: document[name] for name in sorted(fields)}
     if version == gf.SCHEMA_V5:
         # owner G14: v3's fields plus the stage and the closed gate report (`grade_feedback.shape` checked both)
         if (
@@ -343,6 +352,8 @@ class LadderStore:
         leg_minimums=None,
         parts_registry=None,
         published_rules=None,
+        raw=None,
+        raw_parts=False,
     ):
         """Apply one graded private-exam result (the score row) and return the
         document it shows: stored as the latest, and as the best only when it
@@ -368,6 +379,8 @@ class LadderStore:
             parts_registry=parts_registry,
             parts_state=parts_state,
             published_rules=published_rules,
+            raw=raw,
+            raw_parts=raw_parts,
         )
         kept = gf.next_best(best, shown)
         with self.ledger._db() as db:
@@ -551,8 +564,18 @@ def board_rows(path, challenge, exam_key):
         out.append(
             (
                 hotkey,
-                None if best is None else checked(json.loads(best)),
-                checked(json.loads(latest), latest=True),
+                None if best is None else _public(checked(json.loads(best))),
+                _public(checked(json.loads(latest), latest=True)),
             )
         )
     return out
+
+
+def _public(document):
+    """A document as a PUBLIC page may read it: a v6 document's own raw block (the miner's private below-zero
+    feedback, owner BELOW-ZERO-FEEDBACK-RAW-PRIVATE) is dropped, leaving its v5 document.
+    """
+    if gf.shape(document) != gf.SCHEMA_V6:
+        return document
+    base = {name: value for name, value in document.items() if name not in gf.V6_ADDED}
+    return {**base, "schema": gf.SCHEMA_V5}

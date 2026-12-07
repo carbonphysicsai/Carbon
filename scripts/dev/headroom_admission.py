@@ -15,6 +15,12 @@ admitted, not admitted). It never prints an anchor or a class name: the document
 outputs): that output's cells carry ``m_anchor`` (the classical panel's least resolvable miss count, from its two-part
 predictions, `typed_state_output.panel_anchor`) and are admitted for their EVENT part when it is >= 1, as the grader reads
 them.
+
+``--admission-tests H,C,R,V`` (the version's registered `admission_tests`, in H, C, O, R, V order): the cells carry
+exactly those tests; absent = all five.
+
+``--anchor-floor-u 1`` (the version's registered `anchor_floor_u`; AI Chip Cooling 1.1): a cell passing its tests is
+admitted on n >= n_min alone, with no headroom re-check, and its anchor is floored there; absent = every other version.
 """
 
 from __future__ import annotations
@@ -35,8 +41,21 @@ from carbon.scoring import pool_physics_score as pps
 def _rule(args):
     typed = tuple(SimpleNamespace(output=name) for name in args.typed_output or ())
     return SimpleNamespace(
-        h_min=args.h_min, h_lo=args.h_lo, n_min=args.n_min, typed_outputs=typed or None
+        h_min=args.h_min,
+        h_lo=args.h_lo,
+        n_min=args.n_min,
+        typed_outputs=typed or None,
+        admission_tests=_tests(args.admission_tests, typed),
+        anchor_floor_u=args.anchor_floor_u,
     )
+
+
+def _tests(listed, typed):
+    if listed is None:
+        return None
+    tests = tuple(listed.split(","))
+    pps.check_admission_tests(tests, typed)
+    return tests
 
 
 def _summary(admission, raw):
@@ -63,6 +82,8 @@ def main(argv=None):
         command.add_argument("--h-lo", required=True, type=float)
         command.add_argument("--n-min", required=True, type=int)
         command.add_argument("--typed-output", action="append")
+        command.add_argument("--admission-tests")
+        command.add_argument("--anchor-floor-u", type=float)
     args = parser.parse_args(argv)
     try:
         source = args.draft if args.command == "write" else args.document

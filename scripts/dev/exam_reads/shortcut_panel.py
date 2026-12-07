@@ -29,6 +29,8 @@ Members, grids (``d`` = number of inputs; lengthscales are in standardized X uni
 - gbm: gradient-boosted regression trees, squared loss, exact-split multi-output trees (one tree per round for all columns),
   min leaf 2. depth in {2, 4}, learning rate in {0.1, 0.3}, rounds in {30, 60, 100, 150}; rounds come from one 150-round fit.
 - knn: k nearest training rows in standardized X, weights 1/(distance + 1e-9), k in {1, 2, 3, 5, 8, 12, 20}.
+- train_lookup: the 6 Nov plan's TRAIN lookup: each query answered by its single nearest training row in standardized X
+  (k = 1, no grid), so the anchor always holds the plain lookup even where knn's CV picks a larger k.
 - sparse_physics: sequentially thresholded least squares (SINDy style), fit per output column. Primitives are the inputs and,
   for inputs strictly positive on TRAIN, their logs. Two spaces per column, chosen by CV: "lin" (y against 1, x_i, log x_i,
   x_i x_j, 1/x_i, x_i/x_j) and "log" (log y against 1, log x_i, x_i and log x_i log x_j; needs y > 0 on TRAIN, and
@@ -55,7 +57,15 @@ from scipy.linalg import LinAlgError, cho_factor, cho_solve
 from scipy.spatial.distance import cdist
 
 SCHEMA = "carbon.exam-reads.shortcut-panel.v1"
-MEMBER_NAMES = ("gp", "poly_ridge", "rbf_ridge", "gbm", "knn", "sparse_physics")
+MEMBER_NAMES = (
+    "gp",
+    "poly_ridge",
+    "rbf_ridge",
+    "gbm",
+    "knn",
+    "sparse_physics",
+    "train_lookup",
+)
 MAX_KERNEL_ROWS = 3000
 MIN_ROWS = 6
 MAX_FOLDS = 5
@@ -412,6 +422,12 @@ def _run_knn(ctx, Xs, Ys, Xq, folds):
     return {"k": chosen[0][0], "weights": "inverse_distance"}, score, pred
 
 
+def _run_train_lookup(ctx, Xs, Ys, Xq, folds):
+    """The nearest TRAIN row's answer (k = 1, no grid): knn's own predictor at its first grid point, fixed."""
+    _chosen, score, pred, _ = _finish([(1,)], _knn_predict, Xs, Ys, Xq, folds)
+    return {"k": 1, "weights": "nearest_row"}, score, pred
+
+
 # ---------------------------------------------------------------- sparse_physics
 
 
@@ -578,6 +594,7 @@ def fit_predict(member, X_train, Y_train, X_query, *, seed, input_names=None):
             "rbf_ridge": _run_rbf_ridge,
             "gbm": _run_gbm,
             "knn": _run_knn,
+            "train_lookup": _run_train_lookup,
         }[member]
         hp, score, pred = runner(ctx, Xs, Ys, Qs, folds)
     Yq = ctx.y_raw(pred).astype(np.float64)

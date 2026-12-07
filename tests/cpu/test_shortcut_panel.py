@@ -288,3 +288,16 @@ def test_strong_config_refuses_a_repeated_name(tmp_path, capsys):
     args = _config_args(tmp_path)
     args[args.index("--default") + 1] = f"eng:{tmp_path / 'def.npy'}"
     _refused(tmp_path, capsys, "name_repeats:eng", args)
+
+
+def test_train_lookup_answers_with_the_nearest_training_row():
+    """The 6 Nov plan's TRAIN lookup: each query takes its nearest TRAIN row in standardized X, k = 1, no grid."""
+    X, Q = _data(n=40, nq=8)
+    Y = _smooth(X)
+    pred, record = sp.fit_predict("train_lookup", X, Y, Q, seed=0)
+    mean, std = X.mean(axis=0), X.std(axis=0)
+    qs, xs = (Q - mean) / std, (X - mean) / std
+    distance = ((qs[:, None, :] - xs[None]) ** 2).sum(-1)
+    np.testing.assert_allclose(pred, Y[distance.argmin(axis=1)], rtol=1e-9, atol=1e-12)
+    assert record["hyperparameters"] == {"k": 1, "weights": "nearest_row"}
+    assert sp.MEMBER_KIND["train_lookup"] == "generic_fit"

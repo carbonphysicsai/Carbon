@@ -361,6 +361,15 @@ def timed_wait():
         _WAITED.total = waited_seconds() + (time.monotonic() - began)
 
 
+def credit_wait(seconds):
+    """Carbon's own ``seconds`` the calling thread spent before a candidate program started (its staging, container
+    and box setup), into `waited_seconds`: a construction's total deadline adds them back, as it adds a lane or slot
+    wait (owner BUILD-WALL-FULL-648-FROM-PROGRAM-START-REBUILD-3: setup never eats the miner's wall).
+    """
+    if type(seconds) in (int, float) and seconds > 0:
+        _WAITED.total = waited_seconds() + seconds
+
+
 #: The ledger operation the calling context runs (`running_op`), or None.
 _OP_IDENTITY: ContextVar = ContextVar("carbon_grade_lane_op", default=None)
 #: This process's operations waiting for a lane re-take or a build machine's slot, with how many waits each

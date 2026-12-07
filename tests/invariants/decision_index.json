@@ -348,6 +348,10 @@
    "file": ".agent/decisions/2026-10-09-GATE-PASS-DIAGNOSIS-01.md",
    "sha256": "ac3523cb8a9d35418662992cc69ff7f1a4842533afab0180f08f27e26d08023b"
   },
+  "GPU-PRECISION-FIX-NOW-ALL-3": {
+   "file": ".agent/decisions/2026-12-06-GPU-PRECISION-FIX-NOW-ALL-3.md",
+   "sha256": "4216e42a309e2c96d947ccae0c533cadf33251e24f6c76d9e0a98d90a897d898"
+  },
   "GRANT-03": {
    "file": ".agent/decisions/2026-10-11-OWNER-SCORE-PROOF-RUNPOD-GRANT-03.md",
    "sha256": "19724bdf2c42e289e6dce6cbbdc3abbe21e9a4443ce8c1416d7e67752cd86f05"

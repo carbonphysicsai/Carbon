@@ -106,7 +106,7 @@ There is no repeat-agreement gate and no physics-law gate on this version.
   larger batch size is refused (`graph_route_batch_exceeds_train`). The starter trains on 36 rows with batch size 8.
 - **Training options:** this version trains with trainer v2; the trainer v3 options are refused before the build and you are not charged.
 - **GPU builds: JAX only.** A bundle asking for the PyTorch GPU runtime is refused (`backend_not_served`).
-- **Start from the starter** in this folder (`README.md`, `joint_hybrid_starter.py`); it is an example to beat, not a floor.
+- **Start from the starter** in this folder (`README.md`, `cooling_hybrid_starter.py`); it is an example to beat, not a floor.
 
 ## Practice and the exam
 

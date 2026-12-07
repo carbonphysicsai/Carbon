@@ -33,6 +33,9 @@ _SEALED = "carbon.scoring.motor_sealed_dual_pack"
 
 CHALLENGE = "electric-motor-magnetics"
 VERSION = "1.9"
+#: Every Motor version on this module's 20 inputs and 246-wide row (`carbon.motor.row19`): 1.9 and the relaunch 1.10
+#: (5 Dec 2026). The one list of them: every Motor site that reads the 1.9 row reads it from here.
+VERSIONS = (VERSION, "1.10")
 KIND = "motor"
 #: The TRAIN every TRAIN-relative leg of this version reads (194 rows, 20 inputs, 246 targets; P2).
 TRAIN = "motor-dev-train-1p9-v2"
@@ -189,7 +192,7 @@ def pool_adapter(version=VERSION):
     from carbon.scoring import pool_adapters
     from carbon.scoring.pool_adapters import PoolAdapter, PoolAdapterRefused
 
-    if version != VERSION:
+    if version not in VERSIONS:
         raise PoolAdapterRefused("motor19_pool_adapter_is_for_1.9_only")
     _chosen, _limits, _objective, names = pool_adapters._roles(KIND, version)
     gates = _m18().gates18
@@ -226,7 +229,7 @@ def pool_adapter(version=VERSION):
     )
 
 
-def physics_gates():
+def physics_gates(version=VERSION):
     """Motor's physics-contract gates on the TORQUE slice of a 1.9 row (1.8's gates, J == 0 rule included)."""
     from carbon.motor import exam
     from carbon.scoring.pool_adapters import PhysicsGates
@@ -241,15 +244,15 @@ def physics_gates():
         verdicts = gates(curve, inputs)
         return tuple(sorted(n for n, v in verdicts.items() if v == exam.FAIL))
 
-    return PhysicsGates(KIND, VERSION, names, failed)
+    return PhysicsGates(KIND, version, names, failed)
 
 
-def official_binding():
+def official_binding(version=VERSION):
     """1.9's OFFICIAL pool binding (1.8's shape with this version's derive and gates); the proof suite's controls are not
     part of the official grade, so each refuses if asked."""
     from carbon.scoring import pool_adapters, pool_plugin
 
-    chosen = pool_adapter(VERSION)
+    chosen = pool_adapter(version)
 
     def not_official(*_args, **_kwargs):
         raise pool_adapters.PoolAdapterRefused(
@@ -258,7 +261,7 @@ def official_binding():
 
     return pool_plugin.ChallengeBinding(
         kind=KIND,
-        version=VERSION,
+        version=version,
         input_names=chosen.input_names,
         design_names=chosen.design_names,
         derive=chosen.derive,
@@ -268,8 +271,8 @@ def official_binding():
         serve_train=not_official,
         serve_default=not_official,
         train_box=not_official,
-        to_model_space=pool_adapters._to_model_space(KIND, VERSION),
-        physics_gates=physics_gates(),
+        to_model_space=pool_adapters._to_model_space(KIND, version),
+        physics_gates=physics_gates(version),
     )
 
 

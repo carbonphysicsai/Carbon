@@ -230,6 +230,9 @@ def test_the_checked_in_values_file_names_motor_and_cooling_1_8_on_the_a100():
         "electric-motor-magnetics 1.9",
         "f08-ribbed-bracket 2.0",
         "ai-chip-cooling 1.0",
+        "f08-ribbed-bracket 2.1",
+        "ai-chip-cooling 1.1",
+        "electric-motor-magnetics 1.10",
     }
     # owner G-LEAD-59 / 60 (23 Nov 2026, OWNER-A6000-48GB-BUILD-CLASS-01): Motor 1.9 and RB 2.0 open on the Lambda RTX
     # A6000 48 GB VM (class record 54446e4a), 2 shared slots at the first admission (3 once MemTotal >= 56 GiB);
@@ -238,10 +241,14 @@ def test_the_checked_in_values_file_names_motor_and_cooling_1_8_on_the_a100():
         ("electric-motor-magnetics", "1.9"),
         ("f08-ribbed-bracket", "2.0"),
         ("ai-chip-cooling", "1.0"),
+        # the relaunch versions (owner ALL-NEW-CHALLENGES-A6000-BUILDS): the same class and shape
+        ("f08-ribbed-bracket", "2.1"),
+        ("ai-chip-cooling", "1.1"),
+        ("electric-motor-magnetics", "1.10"),
     ):
         assert remote_gpu_build.values_row(challenge, version) == {
             "device_kind": "NVIDIA RTX A6000",
-            "slots": 2,
+            "slots": 1,  # Lead decision (b), 7 Dec 2026: one build per A6000 box
             "memory": "shared",
         }
     # Lead pick (A), 20 Nov 2026 (owner's line replacing C8 / G19): 4 shared slots per box, same per-slot envelope

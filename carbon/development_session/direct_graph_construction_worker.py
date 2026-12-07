@@ -571,6 +571,23 @@ def _v2_registered_trust_build_program() -> str:
 
 PHYSICAL_V2_REGISTERED_TRUST_BUILD_PROGRAM = _v2_registered_trust_build_program()
 PHYSICAL_V2_INFER_PROGRAM = _v2_infer_program()
+#: The one extra module a version whose Spec names trainer v5 stages (`physical_graph_trainer_v5`); in its own build
+#: container only, so every other version's build program and staged files stay byte for byte.
+TRAINER_V5_STAGED = "carbon.development_session.physical_graph_trainer_v5"
+
+
+def _with_trainer_v5(program: str) -> str:
+    """``program`` (any graph route v2 build program) with `TRAINER_V5_STAGED` added to its staged-module list: the
+    longest known list that appears exactly once is the anchor; anything else refuses (the program moved)."""
+    for staged in (
+        (*PHYSICAL_V2_TRUST_STAGED_MODULES, REGISTERED_TRUST_DERIVE),
+        PHYSICAL_V2_TRUST_STAGED_MODULES,
+        PHYSICAL_V2_STAGED_MODULES,
+    ):
+        old = repr(staged)
+        if program.count(old) == 1:
+            return program.replace(old, repr((*staged, TRAINER_V5_STAGED)))
+    raise RuntimeError("graph route v2 trainer v5 anchor moved")
 
 #: Graph route v2 versions whose inference compiles each member's forward (`jax.jit`) instead of interpreting it op by
 #: op, as the SAME version (owner, Sun 15 Nov 2026 via the Lead: "nope I'm counting that as the same version. 15 decimal
@@ -1097,7 +1114,7 @@ def _v2_stage(
     if binding["train_digest"] != "sha256:" + spec.train_sha256:
         raise RecipeRefused("direct_graph_train_binding_invalid")
     adapter.trainer_source()
-    adapter.trainer_source(spec)
+    trainer = adapter.trainer_source(spec)
     if trust:
         if spec.trust_outputs < 1:
             raise RecipeRefused("direct_graph_trust_interface_not_offered")
@@ -1109,6 +1126,9 @@ def _v2_stage(
             PHYSICAL_V2_TRUST_STAGED_MODULES if trust else PHYSICAL_V2_STAGED_MODULES
         )
     }
+    if spec.trainer == "v5":
+        # the one extra module a trainer-v5 version stages: its pinned trainer, exactly the bytes checked above
+        files[TRAINER_V5_STAGED + ".py"] = trainer
     if (spec.challenge_id, spec.version) not in adapter.CODE_SPECS:
         # A registry version's Spec is data: its container gets it as the one extra file.
         files[adapter.STAGED_SPEC] = adapter.staged_spec(spec)
@@ -1255,6 +1275,8 @@ def reconstruct_public_graph(
                 in physical_graph_adapter_v2.CODE_SPECS
                 else PHYSICAL_V2_REGISTERED_TRUST_BUILD_PROGRAM
             )
+        if spec.trainer == "v5":
+            program = _with_trainer_v5(program)
         # JAX's 64-bit mode is on when the interface is float64, and also whenever the
         # miner's graph holds a 64-bit value (OWNER-GRAPH-OPS-OPEN-01, Validator row 7):
         # TRAIN, the decoder and the outputs keep the interface dtype either way.

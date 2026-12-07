@@ -119,9 +119,12 @@ def test_the_shipped_values_file_enables_two_lanes_for_motor_18_and_the_3_launch
         "schema": grade_lanes.SCHEMA,
         "rows": {
             "ai-chip-cooling 1.0": both,
+            "ai-chip-cooling 1.1": both,
+            "electric-motor-magnetics 1.10": both,
             "electric-motor-magnetics 1.8": {"lanes": 2, "remote_lanes": 8},
             "electric-motor-magnetics 1.9": both,
             "f08-ribbed-bracket 2.0": both,
+            "f08-ribbed-bracket 2.1": both,
         },
     }
     assert grade_lanes.registered_lanes("electric-motor-magnetics", "1.8") == 2

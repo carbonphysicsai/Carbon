@@ -73,6 +73,14 @@ _OPTIONAL_FIELDS = {
     # N-rebuild average on (`crown_average.install`). Absent: the crown rule is as before.
     "crown_average",
     "menu_draw",
+    # The private crown floor file (`crown_official.read_private_floor`): the confirmation floor and its floor members,
+    # scores on the hidden confirmation sets that never enter the public crown file. Required by a version whose
+    # first crown needs the confirmation bar; read at start, fail closed.
+    "crown_floor_file",
+    # Owner RELAUNCH-REGRADE-ALL-5DEC-PAID-SUBMISSIONS-LEADER-IS-KING: the absolute path of a `relaunch_rebind` request
+    # file (``prepare``'s, owner-only). Only on a door closed to new submissions: each paid original submission is
+    # re-bound to this version's challenge block and admitted once through the normal fee-off path. Absent: as before.
+    "relaunch_rebind_requests",
     # The on-box store of OFFICIAL GPU receipts (`backbone_catalog.receipt_store`, OWNER-GPU-OPEN-WITH-READY-01):
     # an exact absolute operator path in the validator state, written only by the standing receipt worker. Without
     # it no catalog entry is officially gradable (the official route never falls back to a CPU rebuild).
@@ -430,6 +438,18 @@ def load_config(path: Path) -> dict:
         from carbon.challenge_validator import crown_average_host
 
         crown_average_host.read_crown_key(section["key_file"])
+    if "relaunch_rebind_requests" in value:
+        # a one-time regrade runs only while nothing new enters (`relaunch_rebind.start` checks it again at start)
+        selected = value["relaunch_rebind_requests"]
+        if type(selected) is not str or not Path(selected).is_absolute():
+            raise ValueError("exact relaunch rebind request file path required")
+        if value.get("closed_to_new_submissions") is not True:
+            raise ValueError("relaunch_rebind_requests needs closed_to_new_submissions")
+    if "crown_floor_file" in value:
+        # its values are read at start, for the served version (`crown_official.read_private_floor`)
+        selected = value["crown_floor_file"]
+        if type(selected) is not str or not Path(selected).is_absolute():
+            raise ValueError("exact crown floor file path required")
     if "challenge" in value:
         selected = value["challenge"]
         if type(selected) is not dict or selected not in served_challenges():
@@ -3884,11 +3904,13 @@ def serve(
     from carbon.challenge_validator import crown_hold
 
     crown_hold.install(challenge.challenge_id, challenge.version)
-    # OFFICIAL-SCORE CROWNS (owner 14 Nov; `crown_official`): read once for the SERVED version; on, the crown average is off
+    # OFFICIAL-SCORE CROWNS (`crown_official`): read once for the SERVED version; on, no crown average
     from carbon.challenge_validator import crown_official
 
-    crown_official.install(*served, testnet_synthetic=synthetic)
-    # the registries' version key (noise, control, margin_N): this receiver's own version's entry first, else the Challenge's
+    crown_official.install(
+        *served, testnet_synthetic=synthetic, floor_file=cfg.get("crown_floor_file")
+    )
+    # the registries' version key (noise, control, margin_N): this version's entry first, else the Challenge's
     from carbon.challenge_validator import registry_version
 
     registry_version.serve(challenge.challenge_id, challenge.version)
@@ -4386,6 +4408,18 @@ def serve(
             providers.start_lazy_warmer()
             # the whole-tree storage walk runs here, off every request's path (submit latency, 21 Nov 2026)
             providers.start_storage_reconcile()
+            if cfg.get("relaunch_rebind_requests") is not None:
+                # the owner's one-time re-bind regrade, off every request's path; refuses on an open door
+                from carbon.battery.intake import log
+                from carbon.challenge_validator import relaunch_rebind
+
+                store = cfg.get("auto_grade", {}).get("pool_store")
+                relaunch_rebind.start(
+                    intake,
+                    cfg["relaunch_rebind_requests"],
+                    pause_dir=None if store is None else Path(store).parent,
+                    log=log,
+                )
             serve_loopback(
                 intake,
                 {"host": cfg["host"], "port": cfg["port"]},

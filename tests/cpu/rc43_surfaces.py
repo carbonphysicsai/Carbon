@@ -17,6 +17,12 @@ def learning_rate_as_in_rc43(monkeypatch):
         adapter.TRAIN_SURFACES, "learning_rate", ("positive", None, 0.002)
     )
     monkeypatch.setattr(adapter, "TRAINER_SHA256", RC43_TRAINER_SHA256)
+    # the published block reads the trainer sha through TRAINERS (trainer v5 head): put rc43's v2 sha there too
+    monkeypatch.setitem(
+        adapter.TRAINERS,
+        "v2",
+        (adapter.TRAINER_MODULE, adapter.TRAINER_PATH, RC43_TRAINER_SHA256),
+    )
     monkeypatch.setattr(
         adapter, "TRAINER_LOSS_TEXT", "per-output weighted, over the member's outputs"
     )

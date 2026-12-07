@@ -166,7 +166,7 @@ def test_the_carrier_asks_for_the_box_clock_at_the_program_stop():
     from pathlib import Path
 
     source = " ".join(Path(carrier.__file__).read_text(encoding="utf-8").split())
-    assert "box_deadline=started + seconds - 30" in source
+    assert "box_deadline=started + envelope - 30" in source
 
 
 def _proc(tmp_path, uptime, processes, tck=100):

@@ -82,6 +82,17 @@ FIELDS_V4_NOT_SCORED = FIELDS_V4 | {"reason", "leg"}
 #: a margin, a threshold that is not published, a timing or a partial score.
 SCHEMA_V5 = "carbon.private-exam.ladder-feedback.v5"
 V5_ADDED = frozenset({"stage", "gate_report"})
+#: v6 (owner BELOW-ZERO-FEEDBACK-RAW-PRIVATE, narrowed by RAW-TOTAL-NOW-PARTS-AFTER-LEAK-TEST, 5-6 Dec 2026; the relaunch
+#: versions that score cells below 0): a SCORED v5 document plus ``raw``, in the miner's OWN feedback only: ``total``,
+#: the graded total before its floor at 0 rounded down to `SHOWN_STEP`, negatives kept, on every scored grade; and
+#: ``parts`` (each scored part's mean) only once the version's custody feedback-leak attack passed
+#: (`part_feedback.served`), rounded down to the part step. The official ``total`` stays the floored one; ranking,
+#: crown, weights and every public page read only that.
+SCHEMA_V6 = "carbon.private-exam.ladder-feedback.v6"
+V6_ADDED = frozenset({"raw"})
+RAW_FIELDS = frozenset({"total", "parts"})
+#: The raw block before the version's leak attack passed: the total alone (RAW-TOTAL-NOW-PARTS-AFTER-LEAK-TEST).
+RAW_TOTAL = frozenset({"total"})
 GATE_REPORT_FIELDS = frozenset({"name", "rule", "result", "reason_code", "reason"})
 GATE_RESULTS = ("pass", "fail", "not_evaluated", "carbon_failure")
 #: The closed reason codes of a gate entry, each with its plain-language reason (``{gate}`` = the gate's name).
@@ -204,6 +215,17 @@ def shape(document):
     fields, else None."""
     if type(document) is not dict:
         return None
+    if document.get("schema") == SCHEMA_V6:
+        base = {key: value for key, value in document.items() if key not in V6_ADDED}
+        base["schema"] = SCHEMA_V5
+        if (
+            V6_ADDED <= set(document)
+            and document.get("status") in ("IMPROVED", "NO_IMPROVEMENT")
+            and _raw_valid(document["raw"])
+            and shape(base) == SCHEMA_V5
+        ):
+            return SCHEMA_V6
+        return None
     if document.get("schema") == SCHEMA_V5:
         base = {key: value for key, value in document.items() if key not in V5_ADDED}
         base["schema"] = SCHEMA_V3
@@ -248,6 +270,55 @@ def shape(document):
     ):
         return SCHEMA_V3
     return None
+
+
+def _on_grid(value, grid):
+    return (
+        type(value) is float
+        and math.isfinite(value)
+        and -1.0 <= value <= 1.0
+        and _floor(value, grid) == value
+    )
+
+
+def _raw_valid(raw):
+    """A v6 ``raw`` block as the builder emits it: ``total`` in -1..1 on `SHOWN_STEP`; ``parts``, when present, each in
+    -1..1 on the part step `grid_of_parts` (PART_FEEDBACK_GRANULARITY)."""
+    if type(raw) is not dict or set(raw) not in (RAW_TOTAL, RAW_FIELDS):
+        return False
+    if not _on_grid(raw["total"], SHOWN_STEP):
+        return False
+    if "parts" not in raw:
+        return True
+    grid = grid_of_parts(SHOWN_STEP)
+    return (
+        type(raw["parts"]) is dict
+        and bool(raw["parts"])
+        and all(
+            type(name) is str and name and _on_grid(value, grid)
+            for name, value in raw["parts"].items()
+        )
+    )
+
+
+def _raw_block(raw, parts=False):
+    """The v6 ``raw`` block from the grade's custody ``own_raw`` (handed in by the grader): its total rounded down
+    to `SHOWN_STEP`, and (``parts``: only once the version's custody feedback-leak attack passed, owner
+    RAW-TOTAL-NOW-PARTS-AFTER-LEAK-TEST) each part rounded down to the part step; None when the custody block is absent
+    or not as registered (the document then stays v5)."""
+    if type(raw) is not dict or set(raw) != RAW_FIELDS:
+        return None
+    try:
+        block = {"total": _floor(raw["total"], SHOWN_STEP)}
+        if parts:
+            grid = grid_of_parts(SHOWN_STEP)
+            block["parts"] = {
+                name: _floor(value, grid)
+                for name, value in sorted(raw["parts"].items())
+            }
+    except (LadderFeedbackRefused, AttributeError, TypeError):
+        return None
+    return block if _raw_valid(block) else None
 
 
 def part_step(rebuild_noise=None):
@@ -526,6 +597,8 @@ def ladder_feedback(
     parts_registry=None,
     parts_state=None,
     published_rules=None,
+    raw=None,
+    raw_parts=False,
 ):
     """The miner's feedback document for one graded result.
 
@@ -602,6 +675,12 @@ def ladder_feedback(
         }
         if shape(document) != SCHEMA_V5:
             raise LadderFeedbackRefused("document_fields")
+        block = _raw_block(raw, raw_parts)
+        if block is not None and document["status"] in ("IMPROVED", "NO_IMPROVEMENT"):
+            # owner BELOW-ZERO-FEEDBACK-RAW-PRIVATE: the raw total and parts, in this miner's own document only
+            document = {**document, "schema": SCHEMA_V6, "raw": block}
+            if shape(document) != SCHEMA_V6:
+                raise LadderFeedbackRefused("document_fields")
         return document
     if registry4 is not None:
         return _feedback_v4(

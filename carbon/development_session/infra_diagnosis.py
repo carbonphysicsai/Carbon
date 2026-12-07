@@ -174,6 +174,9 @@ CARBON_CLASSES = frozenset(
         "carbon_cleanup_uncertain",
         # a build refused only because its build-pipeline inference hit the door's CPU worker wall (`lean_recipe`)
         "carbon_cpu_worker_wall",
+        # owner BUILD-WALL-FULL-648-FROM-PROGRAM-START-REBUILD-3: Carbon's setup outran its allowance, so a candidate
+        # program stopped before its whole published wall (`research_carrier.PROGRAM_SETUP_SLOW_CODE`)
+        "carbon_program_setup_slow",
     }
 )
 #: Recipe-side classes of a FAILED_INFRA record: none (see above; a detector head adds one with its fixtures).
@@ -189,6 +192,8 @@ GPU_COMPILE_RETRY_WALL = "carbon_gpu_compile_retry_wall"
 #: contended box keeps carbon_build_wall_busy_host and its one rebuild.
 BUILD_WALL_CREDITED = "carbon_build_wall_credited"
 NO_REBUILD_CLASSES = frozenset({GPU_COMPILE_RETRY_WALL, BUILD_WALL_CREDITED})
+#: The carrier's code for a candidate program stopped early by Carbon's slow setup (one rebuild, in `CARBON_CLASSES`).
+PROGRAM_SETUP_SLOW = "carbon_program_setup_slow"
 #: Anything else: Carbon's (invariant 7) but not proven, so never rebuilt automatically (owner G-LEAD-10).
 UNCLASSIFIED = "carbon_unclassified"
 CLASSES = CARBON_CLASSES | NO_REBUILD_CLASSES | RECIPE_CLASSES | {UNCLASSIFIED}
@@ -249,6 +254,10 @@ FAILURE_TABLE = {
     ),
     "carbon_cpu_worker_wall": (
         "Your model's check inference reached its time limit on Carbon's CPU worker, which is too slow for it.",
+        _AUTO,
+    ),
+    PROGRAM_SETUP_SLOW: (
+        "Carbon's machine took too long to set up your build or inference, so it stopped before your full time limit.",
         _AUTO,
     ),
     # owner's words, approved verbatim (owner line GPU-COMPILE-RETRY-WALL-MINER-WORDS)
@@ -370,6 +379,9 @@ def classify(record) -> str:
     if BUILD_WALL_CREDITED in tail:
         # the carrier's code for an owner-rule wall stop on a quiet GPU box (`research_carrier.OWNER_FREE_WALL`)
         return BUILD_WALL_CREDITED
+    if PROGRAM_SETUP_SLOW in tail:
+        # the carrier's code for a program stopped before its whole wall by Carbon's slow setup (`PROGRAM_SETUP_SLOW_CODE`)
+        return PROGRAM_SETUP_SLOW
     if any(marker in tail for marker in _LINK_LOST):
         return "carbon_box_link_lost"
     if "stream command timed out" in tail:

@@ -114,7 +114,8 @@ def test_an_unruled_train_refuses_everything_that_names_it(name, monkeypatch):
 @pytest.mark.parametrize("name", FUNCTIONS)
 @pytest.mark.parametrize(
     "key",
-    [(KEY[0], "1.7"), (KEY[0], "2.1"), ("electric-motor-magnetics", KEY[1])],
+    # RB 2.1 is served too (its build row names this module, f08_v2_public.SERVED_VERSIONS): 2.2 is not
+    [(KEY[0], "1.7"), (KEY[0], "2.2"), ("electric-motor-magnetics", KEY[1])],
 )
 def test_it_serves_only_rb_2_0(name, key, ruled):
     with pytest.raises(ValueError, match="unknown public RB 2.0 Challenge identity"):
@@ -401,6 +402,7 @@ def test_the_practice_gates_are_the_graders_published_gates_on_the_answer_alone(
     assert f08_v2_public.PHYSICS_GATES == grader.GATES
     assert f08_v2_public.GATE_MODES == grader._MODES
     assert f08_v2_public.GATE_PATCH_FREQUENCY == grader._PATCH_FREQUENCY
+    assert f08_v2_public.GATE_ROUNDING_ALLOWANCE == grader.ROUNDING_ALLOWANCE
     assert f08_v2_public.GATE_STRESSES == (*grader._VON_MISES, *grader._PRINCIPALS)
     bank = f08_v2_public.development_bank(*KEY)
     reference = np.asarray(bank["references"], np.float64)
@@ -427,6 +429,19 @@ def test_the_practice_gates_are_the_graders_published_gates_on_the_answer_alone(
         zero = good.copy()
         zero[first] = 0.0  # g2 (and g3 stays as the order allows)
         probes.append(zero)
+        for edge in (
+            600.000061,
+            600.5,
+            601.0,
+            79.95,
+            79.9,
+        ):  # the allowance, both sides of it (g5)
+            near = good.copy()
+            near[patch] = edge
+            probes.append(near)
+        slipped = good.copy()
+        slipped[second] = good[first] * (1 - 5e-4)  # inside the allowance (g3)
+        probes.append(slipped)
         bad = good.copy()
         bad[0] = float("nan")  # g1 only
         probes.append(bad)

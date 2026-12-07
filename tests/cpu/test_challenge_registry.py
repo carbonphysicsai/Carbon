@@ -103,13 +103,26 @@ def test_the_catalog_names_launch_reserved_and_deferred_challenges(monkeypatch):
     # Motor 1.8: back-EMF, its own frozen 194 x 240 TRAIN; reserved until its pool constants are registered.
     # Motor 1.9: 1.8 + magnet_min_b_t (194 x 241, derived at load); its REAL pool row is registered on every network
     # (registry-a 80ab189b, test_electric_motor_magnetics_1_9_registration), so it is listed beside 1.8.
-    assert set(motor) == {"1.0", "1.2", "1.3", "1.4", "1.5", "1.6", "1.8", "1.9"}
+    # Motor 1.10 (relaunch): registered by data rows on the shared data-family build; reserved until its pool row is
+    # registered, and a row version offers the CPU practice profile alone
+    assert set(motor) == {
+        "1.0",
+        "1.2",
+        "1.3",
+        "1.4",
+        "1.5",
+        "1.6",
+        "1.8",
+        "1.9",
+        "1.10",
+    }
     for entry in motor.values():
         assert entry["status"] == _expected_status(MOTOR, entry["version"])
         # A catalog version adds the one shared GPU practice profile.
         assert {p["profile"] for p in entry["profiles"]} == (
             {"cpu_research"}
             if entry["version"] == "1.0"
+            or f"{MOTOR} {entry['version']}" in registry_rows.row_versions()
             else {"cpu_research", "gpu_research"}
         )
     reserved = "photonic-coupler"

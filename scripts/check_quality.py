@@ -72,6 +72,13 @@ PINNED_BYTES_PATHS = frozenset(
     )
 )
 
+# Files whose bytes are bound outside the repo (a sealed pack producer digest; the pinned worker identity): a
+# reformat would move that digest, so no formatter or linter may rewrite them.
+PINNED_BYTES_PATHS |= {
+    "carbon/scoring/f08_20_dual_pack.py",
+    "carbon/development_session/direct_graph_construction_worker.py",
+}
+
 
 class QualityGateError(RuntimeError):
     """Raised when the quality tools or ratchet data are not trustworthy."""

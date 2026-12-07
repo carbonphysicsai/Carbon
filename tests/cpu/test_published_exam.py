@@ -102,7 +102,11 @@ def test_the_four_launch_versions_serve_a_block_and_others_serve_none():
     absent = {key for key in pe._POOL_VERSIONS if not registry_rows.served_version(key)}
     # on an explicitly testnet door Motor 1.9's stand-in exam row publishes it from the registry
     # (kits/motor_1_9/published_exam.json), so there it is served
-    motor_19 = {("electric-motor-magnetics", "1.9")} - pe.FROM_REGISTRY
+    # Motor 1.9, and the relaunch Motor 1.10 until its parts file and pool row are registered
+    motor_19 = {
+        ("electric-motor-magnetics", "1.9"),
+        ("electric-motor-magnetics", "1.10"),
+    } - pe.FROM_REGISTRY
     assert unpublished == motor_19 | absent
     assert pe.served() == sorted([*SERVED, *(pe._POOL_VERSIONS - unpublished)])
     for key in SERVED:

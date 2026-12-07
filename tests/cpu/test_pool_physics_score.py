@@ -247,6 +247,25 @@ def test_the_gate_compares_the_registered_statistic_with_the_threshold(
     assert pps.accuracy_record(specs, model(specs), plan, r)["gate"]["passed"] is passed
 
 
+@pytest.mark.parametrize(
+    "threshold, passed",
+    [
+        (
+            1.0 / (1 + 1e-12),
+            True,
+        ),  # a statistic a rounding error above its threshold is a tie: it passes
+        (1.0, True),
+        (1.0 - 1e-6, False),  # a real miss still fails
+    ],
+)
+def test_a_statistic_at_the_threshold_passes_on_purpose(threshold, passed):
+    # owner INRANGE-GATE-KEEP-TIES-PASS: thresholds unchanged, a tie within GATE_TIE_RTOL passes (in-range max is 1.0)
+    specs, plan = stand_set()
+    r = attached(specs, plan, statistic="max", threshold=threshold)
+    assert pps.accuracy_record(specs, model(specs), plan, r)["gate"]["passed"] is passed
+    assert pps.GATE_TIE_RTOL == 1e-9
+
+
 def test_the_gate_never_scores_out_of_range_error():
     specs, plan = stand_set()
     worse = model(specs)

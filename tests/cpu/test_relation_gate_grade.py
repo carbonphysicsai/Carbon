@@ -237,6 +237,24 @@ def test_a_table_of_the_bank_fails_the_gate_and_names_only_it():
     assert "inputs" not in text and "answers" not in text
 
 
+def test_a_report_only_law_failing_alone_is_scored_and_a_graded_one_still_refuses():
+    # owner RB21-L2-REPORT-ONLY: a law named report-only is recorded and never fails the grade; any other still refuses
+    import dataclasses
+
+    bank = exam_rows(sets())
+    the_sets = sets()
+    both = _gate_set(the_sets)
+    ids = frozenset(g.gate_id for g in both.gates)
+    recorded = dataclasses.replace(both, report_only=ids)
+    measured, capture = _grade(_table_cheat(bank), gate_set=recorded)
+    assert measured["gates"][exam.RELATION_GATE] is True
+    assert capture["relation_gates"]["gates"]["zz_swap"]["verdict"] == "FAIL"
+    assert capture["relation_gates"]["report_only"] == sorted(ids)
+    one = dataclasses.replace(both, report_only=frozenset({"zz_swap"}))
+    measured, _capture = _grade(_table_cheat(bank), gate_set=one)
+    assert measured["gates"][exam.RELATION_GATE] is False
+
+
 def test_an_unbounded_margin_is_kept_json_safe():
     bank = exam_rows(sets())
     cheat = _table_cheat(bank)

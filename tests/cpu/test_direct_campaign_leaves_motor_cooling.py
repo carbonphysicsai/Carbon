@@ -100,11 +100,15 @@ def test_the_provenances_and_backends_are_the_bases_plus_the_new_challenges():
         frozenset(b for build in ids.values() for b in build().backends)
         == BASE_BACKENDS
     )
-    for (challenge_id, _), build in campaigns._versioned_campaigns().items():
-        if challenge_id in ids:
-            assert (
-                build().practice_provenance == ids[challenge_id]().practice_provenance
-            )
+    from carbon.direct_campaign import registered
+
+    rows = set(registered.keys())
+    for key, build in campaigns._versioned_campaigns().items():
+        if key in rows:
+            # a version registered by rows (Motor 1.10) runs the shared direct campaign: its one provenance
+            assert build().practice_provenance == registered.PRACTICE_PROVENANCE
+        elif key[0] in ids:
+            assert build().practice_provenance == ids[key[0]]().practice_provenance
 
 
 def test_the_research_campaign_reads_the_same_sets():

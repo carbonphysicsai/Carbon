@@ -53,6 +53,9 @@ def test_every_committed_floor_is_the_headroom_anchor_of_its_exam():
         "f08-ribbed-bracket 2.0",
         "electric-motor-magnetics 1.9",
         "ai-chip-cooling 1.0",
+        "ai-chip-cooling 1.1",
+        "f08-ribbed-bracket 2.1",
+        "electric-motor-magnetics 1.10",
     }
     for name in carrying:
         physics = pools[name]["physics"]

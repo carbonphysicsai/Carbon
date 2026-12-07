@@ -190,3 +190,8 @@ TOLERANCES = {
 #: Gate ids recorded but never graded (model-eval fail-ability read 11007 against the 8646 rule: L2 caught its cheater on
 #: 0 of 64; L1 on 41 and L3 on 42 of 64 stay gates). Its tol stays registered above; the RB gate set grades only the rest.
 REPORT_ONLY = frozenset({"l2_seminorm_triangle"})
+
+#: The report-only gate ids per RB version: both keep `REPORT_ONLY` (L2 recorded, never failing a grade). RB 2.1 graded L2
+#: for a day (RELAUNCH-REMOVE-HARD-CASE-SOFTENERS (3)) until owner RB21-L2-REPORT-ONLY, 6 Dec 2026 (model-eval: its any-base
+#: rule refused about half of honest models with no cheat power).
+REPORT_ONLY_BY_VERSION = {"2.0": REPORT_ONLY, "2.1": REPORT_ONLY}

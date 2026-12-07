@@ -1,0 +1,1858 @@
+{
+ "challenge": "electric-motor-magnetics",
+ "design_objective": {
+  "challenge": {
+   "id": "electric-motor-magnetics",
+   "version": "1.0"
+  },
+  "condition_ids": [
+   "r01",
+   "r02",
+   "r03",
+   "r04",
+   "b01",
+   "b02"
+  ],
+  "decision_contract": {
+   "challenge": "electric-motor-magnetics",
+   "claims": {
+    "customer_acceptance": false,
+    "global_optimum": false,
+    "production_qualification": false,
+    "scientific_qualification": false,
+    "thermal_or_efficiency_performance": false,
+    "three_dimensional_motor_performance": false
+   },
+   "constraints": {
+    "max_ripple_fraction": 0.3,
+    "min_mean_torque_nm": 4.0
+   },
+   "contract_digest": "sha256:b6a9cb9ff963ed8445ef2d9647401f3820dd6a51a70c6e6630cd8a2061ac210b",
+   "contract_id": "motor-synthetic-decision-v2",
+   "decision": "choose a bounded 2D motor geometry that minimizes worst-case torque ripple fraction while meeting the supplied mean-torque floor and ripple limit at every declared current command",
+   "material": "DEVELOPMENT",
+   "objective": {
+    "direction": "MINIMIZE",
+    "quantity": "worst_case_torque_ripple_fraction",
+    "unit": "fraction_of_period_mean_torque"
+   },
+   "query_policy": {
+    "accounting_unit": "ATTEMPTED_MODEL_POINT",
+    "duplicate_policy": "FORBID_WITHIN_AND_ACROSS_CALLS",
+    "retry_policy": {
+     "continuation_after_failure": false,
+     "max_retries_per_point": 0,
+     "new_oracle_required": true
+    }
+   },
+   "requirement_ref": "OWNER_GRAPHITE_TEST_WAVE_01_SECTION_6",
+   "schema": "carbon.motor.customer-decision-contract.v1",
+   "scope": "2d-8-pole-24-slot-periodic-cross-section-v1",
+   "tie_policy": "lowest worst-case predicted peak-to-peak torque-ripple fraction among designs predicted to satisfy the supplied mean-torque floor and ripple limit at every condition; ties use higher worst-condition mean torque, then the lower frozen design ID (the declared design order)",
+   "verification_policy": {
+    "accounting_unit": "CONDITION_EVIDENCE_EVALUATION",
+    "counted_reference_admission": "ARTIFACT_VERIFIED_PINNED_GETDP_CAMPAIGN_ONLY",
+    "reference_classes": [
+     "ANALYTICAL_FIXTURE",
+     "COUNTED_GETDP"
+    ],
+    "repeated_commitment": "FORBIDDEN"
+   }
+  },
+  "design_ids": [
+   "d01",
+   "d02",
+   "d03",
+   "d04",
+   "d05",
+   "d06",
+   "d07",
+   "d08"
+  ],
+  "fixed_grid_method": {
+   "method": "fixed_grid",
+   "parameters": {}
+  },
+  "role": "design_objective",
+  "schema": "carbon.counted-dual.public-role-input.v1",
+  "scope": "PUBLIC_DEVELOPMENT_ONLY",
+  "source_bindings": [
+   {
+    "path": "docs/development/studies/MOTOR_SYNTHETIC_DECISION_V2.json",
+    "sha256": "cf00f2bbbfe8cd0adad7d668d921fa2e0f24d97353d7391885d88b4d0139e56d"
+   },
+   {
+    "path": "carbon/motor/decision_study.py",
+    "sha256": "6036296170f98960c94519a903892214a955ccde82e11517f95e9f66a10d9627"
+   },
+   {
+    "path": "carbon/motor/customer_decision.py",
+    "sha256": "d3fa8ba83ccc0e6bbeb19c8c50ec2699385ad9741f019e38c8ac13e4d1884c43"
+   }
+  ],
+  "source_head": "f3bb0742a24f5931120867a7d313608485cd5f0a",
+  "study_id": "motor-synthetic-decision-v2",
+  "study_scope": "2d-8-pole-24-slot-periodic-cross-section-v1"
+ },
+ "error_scale": {
+  "aggregation": "worst over the bank",
+  "direction": "lower_is_better",
+  "error": "abs(prediction - reference) / scale",
+  "record": "population std per output over the 194 public TRAIN rows, sha256 ca21e44774d406b8e11d3c83a8879c86843b39913503b159e0450ebc4aa0a787; limit_crossing_j is not measurable on public TRAIN and takes the std of the input current_density_a_mm2 (same unit); it enters no practice aggregate",
+  "scales": {
+   "iron_loss_w_per_m": {
+    "unit": "watt_per_metre",
+    "value": 91.46905069324099
+   },
+   "limit_crossing_j": {
+    "unit": "ampere_per_square_millimetre",
+    "value": 5.003110336842222
+   },
+   "magnet_b5_t": {
+    "unit": "tesla",
+    "value": 0.14321167816135252
+   },
+   "magnet_min_b_t": {
+    "unit": "tesla",
+    "value": 0.12124937990212104
+   },
+   "magnet_temp_c": {
+    "unit": "degree_celsius",
+    "value": 29.58131685979668
+   },
+   "phase_flux_linkage_wb_a_00": {
+    "unit": "weber",
+    "value": 0.027756540852589155
+   },
+   "phase_flux_linkage_wb_a_01": {
+    "unit": "weber",
+    "value": 0.028322026512964095
+   },
+   "phase_flux_linkage_wb_a_02": {
+    "unit": "weber",
+    "value": 0.02892238472723874
+   },
+   "phase_flux_linkage_wb_a_03": {
+    "unit": "weber",
+    "value": 0.029556752225639
+   },
+   "phase_flux_linkage_wb_a_04": {
+    "unit": "weber",
+    "value": 0.030223941977271768
+   },
+   "phase_flux_linkage_wb_a_05": {
+    "unit": "weber",
+    "value": 0.030922301295645147
+   },
+   "phase_flux_linkage_wb_a_06": {
+    "unit": "weber",
+    "value": 0.03164970173347825
+   },
+   "phase_flux_linkage_wb_a_07": {
+    "unit": "weber",
+    "value": 0.03240357942084533
+   },
+   "phase_flux_linkage_wb_a_08": {
+    "unit": "weber",
+    "value": 0.03318094651215505
+   },
+   "phase_flux_linkage_wb_a_09": {
+    "unit": "weber",
+    "value": 0.03397834350783171
+   },
+   "phase_flux_linkage_wb_a_10": {
+    "unit": "weber",
+    "value": 0.034791847774740516
+   },
+   "phase_flux_linkage_wb_a_11": {
+    "unit": "weber",
+    "value": 0.035617085050284436
+   },
+   "phase_flux_linkage_wb_a_12": {
+    "unit": "weber",
+    "value": 0.036449241868883465
+   },
+   "phase_flux_linkage_wb_a_13": {
+    "unit": "weber",
+    "value": 0.03728324745378825
+   },
+   "phase_flux_linkage_wb_a_14": {
+    "unit": "weber",
+    "value": 0.038113921797486766
+   },
+   "phase_flux_linkage_wb_a_15": {
+    "unit": "weber",
+    "value": 0.038935996056221764
+   },
+   "phase_flux_linkage_wb_a_16": {
+    "unit": "weber",
+    "value": 0.03974438236765728
+   },
+   "phase_flux_linkage_wb_a_17": {
+    "unit": "weber",
+    "value": 0.040534299155136434
+   },
+   "phase_flux_linkage_wb_a_18": {
+    "unit": "weber",
+    "value": 0.04130131252766757
+   },
+   "phase_flux_linkage_wb_a_19": {
+    "unit": "weber",
+    "value": 0.04204131105633824
+   },
+   "phase_flux_linkage_wb_a_20": {
+    "unit": "weber",
+    "value": 0.04275041358700191
+   },
+   "phase_flux_linkage_wb_a_21": {
+    "unit": "weber",
+    "value": 0.0434249506970787
+   },
+   "phase_flux_linkage_wb_a_22": {
+    "unit": "weber",
+    "value": 0.04406157060493595
+   },
+   "phase_flux_linkage_wb_a_23": {
+    "unit": "weber",
+    "value": 0.044657385353231
+   },
+   "phase_flux_linkage_wb_a_24": {
+    "unit": "weber",
+    "value": 0.045210119636423435
+   },
+   "phase_flux_linkage_wb_a_25": {
+    "unit": "weber",
+    "value": 0.04571824651581663
+   },
+   "phase_flux_linkage_wb_a_26": {
+    "unit": "weber",
+    "value": 0.04618096670788956
+   },
+   "phase_flux_linkage_wb_a_27": {
+    "unit": "weber",
+    "value": 0.04659798534922435
+   },
+   "phase_flux_linkage_wb_a_28": {
+    "unit": "weber",
+    "value": 0.04696930584226751
+   },
+   "phase_flux_linkage_wb_a_29": {
+    "unit": "weber",
+    "value": 0.04729528451998687
+   },
+   "phase_flux_linkage_wb_a_30": {
+    "unit": "weber",
+    "value": 0.04757683372249279
+   },
+   "phase_flux_linkage_wb_a_31": {
+    "unit": "weber",
+    "value": 0.04781531573522327
+   },
+   "phase_flux_linkage_wb_a_32": {
+    "unit": "weber",
+    "value": 0.04801224584315517
+   },
+   "phase_flux_linkage_wb_a_33": {
+    "unit": "weber",
+    "value": 0.04816913370920152
+   },
+   "phase_flux_linkage_wb_a_34": {
+    "unit": "weber",
+    "value": 0.0482874506433212
+   },
+   "phase_flux_linkage_wb_a_35": {
+    "unit": "weber",
+    "value": 0.048368601453275484
+   },
+   "phase_flux_linkage_wb_a_36": {
+    "unit": "weber",
+    "value": 0.04841392534484943
+   },
+   "phase_flux_linkage_wb_a_37": {
+    "unit": "weber",
+    "value": 0.04842480076336487
+   },
+   "phase_flux_linkage_wb_a_38": {
+    "unit": "weber",
+    "value": 0.04840282030417853
+   },
+   "phase_flux_linkage_wb_a_39": {
+    "unit": "weber",
+    "value": 0.04834983277087492
+   },
+   "phase_flux_linkage_wb_a_40": {
+    "unit": "weber",
+    "value": 0.04826788139132213
+   },
+   "phase_flux_linkage_wb_a_41": {
+    "unit": "weber",
+    "value": 0.04815912566763845
+   },
+   "phase_flux_linkage_wb_a_42": {
+    "unit": "weber",
+    "value": 0.048025677991771154
+   },
+   "phase_flux_linkage_wb_a_43": {
+    "unit": "weber",
+    "value": 0.04786945852801748
+   },
+   "phase_flux_linkage_wb_a_44": {
+    "unit": "weber",
+    "value": 0.04769232790304999
+   },
+   "phase_flux_linkage_wb_a_45": {
+    "unit": "weber",
+    "value": 0.047496254006825965
+   },
+   "phase_flux_linkage_wb_a_46": {
+    "unit": "weber",
+    "value": 0.047283426117748314
+   },
+   "phase_flux_linkage_wb_a_47": {
+    "unit": "weber",
+    "value": 0.04705632153663072
+   },
+   "phase_flux_linkage_wb_a_48": {
+    "unit": "weber",
+    "value": 0.046817580784412526
+   },
+   "phase_flux_linkage_wb_a_49": {
+    "unit": "weber",
+    "value": 0.04656989225915361
+   },
+   "phase_flux_linkage_wb_a_50": {
+    "unit": "weber",
+    "value": 0.04631618519092287
+   },
+   "phase_flux_linkage_wb_a_51": {
+    "unit": "weber",
+    "value": 0.04605937286386202
+   },
+   "phase_flux_linkage_wb_a_52": {
+    "unit": "weber",
+    "value": 0.04580220001654915
+   },
+   "phase_flux_linkage_wb_a_53": {
+    "unit": "weber",
+    "value": 0.045547278117643974
+   },
+   "phase_flux_linkage_wb_a_54": {
+    "unit": "weber",
+    "value": 0.045296937249328664
+   },
+   "phase_flux_linkage_wb_a_55": {
+    "unit": "weber",
+    "value": 0.045053066316919584
+   },
+   "phase_flux_linkage_wb_a_56": {
+    "unit": "weber",
+    "value": 0.044817055757283494
+   },
+   "phase_flux_linkage_wb_a_57": {
+    "unit": "weber",
+    "value": 0.0445897199387284
+   },
+   "phase_flux_linkage_wb_a_58": {
+    "unit": "weber",
+    "value": 0.0443713386787651
+   },
+   "phase_flux_linkage_wb_a_59": {
+    "unit": "weber",
+    "value": 0.04416178195352741
+   },
+   "phase_flux_linkage_wb_b_00": {
+    "unit": "weber",
+    "value": 0.043960573841291546
+   },
+   "phase_flux_linkage_wb_b_01": {
+    "unit": "weber",
+    "value": 0.04376724922434449
+   },
+   "phase_flux_linkage_wb_b_02": {
+    "unit": "weber",
+    "value": 0.04358101900764548
+   },
+   "phase_flux_linkage_wb_b_03": {
+    "unit": "weber",
+    "value": 0.04340107109144697
+   },
+   "phase_flux_linkage_wb_b_04": {
+    "unit": "weber",
+    "value": 0.043226642658257305
+   },
+   "phase_flux_linkage_wb_b_05": {
+    "unit": "weber",
+    "value": 0.043057069505409516
+   },
+   "phase_flux_linkage_wb_b_06": {
+    "unit": "weber",
+    "value": 0.042891730278562655
+   },
+   "phase_flux_linkage_wb_b_07": {
+    "unit": "weber",
+    "value": 0.042730015590124265
+   },
+   "phase_flux_linkage_wb_b_08": {
+    "unit": "weber",
+    "value": 0.04257139091235604
+   },
+   "phase_flux_linkage_wb_b_09": {
+    "unit": "weber",
+    "value": 0.04241546346082708
+   },
+   "phase_flux_linkage_wb_b_10": {
+    "unit": "weber",
+    "value": 0.042261898489982797
+   },
+   "phase_flux_linkage_wb_b_11": {
+    "unit": "weber",
+    "value": 0.04211039621016548
+   },
+   "phase_flux_linkage_wb_b_12": {
+    "unit": "weber",
+    "value": 0.04196073216562751
+   },
+   "phase_flux_linkage_wb_b_13": {
+    "unit": "weber",
+    "value": 0.04181272901881168
+   },
+   "phase_flux_linkage_wb_b_14": {
+    "unit": "weber",
+    "value": 0.04166628023932123
+   },
+   "phase_flux_linkage_wb_b_15": {
+    "unit": "weber",
+    "value": 0.041521447741017035
+   },
+   "phase_flux_linkage_wb_b_16": {
+    "unit": "weber",
+    "value": 0.041378390261469396
+   },
+   "phase_flux_linkage_wb_b_17": {
+    "unit": "weber",
+    "value": 0.04123734070921735
+   },
+   "phase_flux_linkage_wb_b_18": {
+    "unit": "weber",
+    "value": 0.041098614624824684
+   },
+   "phase_flux_linkage_wb_b_19": {
+    "unit": "weber",
+    "value": 0.04096258093538689
+   },
+   "phase_flux_linkage_wb_b_20": {
+    "unit": "weber",
+    "value": 0.04082958539690499
+   },
+   "phase_flux_linkage_wb_b_21": {
+    "unit": "weber",
+    "value": 0.040699856596364714
+   },
+   "phase_flux_linkage_wb_b_22": {
+    "unit": "weber",
+    "value": 0.04057343055244415
+   },
+   "phase_flux_linkage_wb_b_23": {
+    "unit": "weber",
+    "value": 0.04045011933941143
+   },
+   "phase_flux_linkage_wb_b_24": {
+    "unit": "weber",
+    "value": 0.04032951393483862
+   },
+   "phase_flux_linkage_wb_b_25": {
+    "unit": "weber",
+    "value": 0.04021100894044
+   },
+   "phase_flux_linkage_wb_b_26": {
+    "unit": "weber",
+    "value": 0.04009379116715846
+   },
+   "phase_flux_linkage_wb_b_27": {
+    "unit": "weber",
+    "value": 0.03997677786218306
+   },
+   "phase_flux_linkage_wb_b_28": {
+    "unit": "weber",
+    "value": 0.03985860714271219
+   },
+   "phase_flux_linkage_wb_b_29": {
+    "unit": "weber",
+    "value": 0.039737882293784575
+   },
+   "phase_flux_linkage_wb_b_30": {
+    "unit": "weber",
+    "value": 0.03961360116688826
+   },
+   "phase_flux_linkage_wb_b_31": {
+    "unit": "weber",
+    "value": 0.03948522508114977
+   },
+   "phase_flux_linkage_wb_b_32": {
+    "unit": "weber",
+    "value": 0.0393524021552273
+   },
+   "phase_flux_linkage_wb_b_33": {
+    "unit": "weber",
+    "value": 0.03921476005813012
+   },
+   "phase_flux_linkage_wb_b_34": {
+    "unit": "weber",
+    "value": 0.03907184030771504
+   },
+   "phase_flux_linkage_wb_b_35": {
+    "unit": "weber",
+    "value": 0.03892309987042213
+   },
+   "phase_flux_linkage_wb_b_36": {
+    "unit": "weber",
+    "value": 0.03876794152936002
+   },
+   "phase_flux_linkage_wb_b_37": {
+    "unit": "weber",
+    "value": 0.03860581120159649
+   },
+   "phase_flux_linkage_wb_b_38": {
+    "unit": "weber",
+    "value": 0.03843635292551106
+   },
+   "phase_flux_linkage_wb_b_39": {
+    "unit": "weber",
+    "value": 0.03825935563851785
+   },
+   "phase_flux_linkage_wb_b_40": {
+    "unit": "weber",
+    "value": 0.03807465718752095
+   },
+   "phase_flux_linkage_wb_b_41": {
+    "unit": "weber",
+    "value": 0.03788215672176662
+   },
+   "phase_flux_linkage_wb_b_42": {
+    "unit": "weber",
+    "value": 0.037681895861539486
+   },
+   "phase_flux_linkage_wb_b_43": {
+    "unit": "weber",
+    "value": 0.03747406926474624
+   },
+   "phase_flux_linkage_wb_b_44": {
+    "unit": "weber",
+    "value": 0.037258976686318494
+   },
+   "phase_flux_linkage_wb_b_45": {
+    "unit": "weber",
+    "value": 0.037036980642431695
+   },
+   "phase_flux_linkage_wb_b_46": {
+    "unit": "weber",
+    "value": 0.03680851162571062
+   },
+   "phase_flux_linkage_wb_b_47": {
+    "unit": "weber",
+    "value": 0.03657407338321042
+   },
+   "phase_flux_linkage_wb_b_48": {
+    "unit": "weber",
+    "value": 0.03633414791741069
+   },
+   "phase_flux_linkage_wb_b_49": {
+    "unit": "weber",
+    "value": 0.03608911555296356
+   },
+   "phase_flux_linkage_wb_b_50": {
+    "unit": "weber",
+    "value": 0.03583936184261381
+   },
+   "phase_flux_linkage_wb_b_51": {
+    "unit": "weber",
+    "value": 0.0355852191354742
+   },
+   "phase_flux_linkage_wb_b_52": {
+    "unit": "weber",
+    "value": 0.03532693578627332
+   },
+   "phase_flux_linkage_wb_b_53": {
+    "unit": "weber",
+    "value": 0.03506476270835266
+   },
+   "phase_flux_linkage_wb_b_54": {
+    "unit": "weber",
+    "value": 0.03479898026333293
+   },
+   "phase_flux_linkage_wb_b_55": {
+    "unit": "weber",
+    "value": 0.03452982525723232
+   },
+   "phase_flux_linkage_wb_b_56": {
+    "unit": "weber",
+    "value": 0.03425748144289027
+   },
+   "phase_flux_linkage_wb_b_57": {
+    "unit": "weber",
+    "value": 0.03398206057654765
+   },
+   "phase_flux_linkage_wb_b_58": {
+    "unit": "weber",
+    "value": 0.03370361259496289
+   },
+   "phase_flux_linkage_wb_b_59": {
+    "unit": "weber",
+    "value": 0.03342215913391491
+   },
+   "phase_flux_linkage_wb_c_00": {
+    "unit": "weber",
+    "value": 0.033137765751490085
+   },
+   "phase_flux_linkage_wb_c_01": {
+    "unit": "weber",
+    "value": 0.032850376096871504
+   },
+   "phase_flux_linkage_wb_c_02": {
+    "unit": "weber",
+    "value": 0.032560038890640214
+   },
+   "phase_flux_linkage_wb_c_03": {
+    "unit": "weber",
+    "value": 0.032266728314423496
+   },
+   "phase_flux_linkage_wb_c_04": {
+    "unit": "weber",
+    "value": 0.031970513988079145
+   },
+   "phase_flux_linkage_wb_c_05": {
+    "unit": "weber",
+    "value": 0.03167163731118386
+   },
+   "phase_flux_linkage_wb_c_06": {
+    "unit": "weber",
+    "value": 0.031370450581921026
+   },
+   "phase_flux_linkage_wb_c_07": {
+    "unit": "weber",
+    "value": 0.031067320233297304
+   },
+   "phase_flux_linkage_wb_c_08": {
+    "unit": "weber",
+    "value": 0.030762620048237214
+   },
+   "phase_flux_linkage_wb_c_09": {
+    "unit": "weber",
+    "value": 0.030456742308140196
+   },
+   "phase_flux_linkage_wb_c_10": {
+    "unit": "weber",
+    "value": 0.030150010499689853
+   },
+   "phase_flux_linkage_wb_c_11": {
+    "unit": "weber",
+    "value": 0.029842724749518254
+   },
+   "phase_flux_linkage_wb_c_12": {
+    "unit": "weber",
+    "value": 0.029535263485878274
+   },
+   "phase_flux_linkage_wb_c_13": {
+    "unit": "weber",
+    "value": 0.029228080376517078
+   },
+   "phase_flux_linkage_wb_c_14": {
+    "unit": "weber",
+    "value": 0.028921702361341086
+   },
+   "phase_flux_linkage_wb_c_15": {
+    "unit": "weber",
+    "value": 0.02861676613813092
+   },
+   "phase_flux_linkage_wb_c_16": {
+    "unit": "weber",
+    "value": 0.028313970958629194
+   },
+   "phase_flux_linkage_wb_c_17": {
+    "unit": "weber",
+    "value": 0.028014064768622445
+   },
+   "phase_flux_linkage_wb_c_18": {
+    "unit": "weber",
+    "value": 0.02771784382569928
+   },
+   "phase_flux_linkage_wb_c_19": {
+    "unit": "weber",
+    "value": 0.027426135527572875
+   },
+   "phase_flux_linkage_wb_c_20": {
+    "unit": "weber",
+    "value": 0.02713975923855458
+   },
+   "phase_flux_linkage_wb_c_21": {
+    "unit": "weber",
+    "value": 0.026859462536827357
+   },
+   "phase_flux_linkage_wb_c_22": {
+    "unit": "weber",
+    "value": 0.026585873881623062
+   },
+   "phase_flux_linkage_wb_c_23": {
+    "unit": "weber",
+    "value": 0.02631949136221637
+   },
+   "phase_flux_linkage_wb_c_24": {
+    "unit": "weber",
+    "value": 0.02606070891467221
+   },
+   "phase_flux_linkage_wb_c_25": {
+    "unit": "weber",
+    "value": 0.02580984467656901
+   },
+   "phase_flux_linkage_wb_c_26": {
+    "unit": "weber",
+    "value": 0.025567149372063627
+   },
+   "phase_flux_linkage_wb_c_27": {
+    "unit": "weber",
+    "value": 0.02533278390408726
+   },
+   "phase_flux_linkage_wb_c_28": {
+    "unit": "weber",
+    "value": 0.025106829465045808
+   },
+   "phase_flux_linkage_wb_c_29": {
+    "unit": "weber",
+    "value": 0.024889443446016714
+   },
+   "phase_flux_linkage_wb_c_30": {
+    "unit": "weber",
+    "value": 0.024681139770826956
+   },
+   "phase_flux_linkage_wb_c_31": {
+    "unit": "weber",
+    "value": 0.02448283346001177
+   },
+   "phase_flux_linkage_wb_c_32": {
+    "unit": "weber",
+    "value": 0.024295618067621857
+   },
+   "phase_flux_linkage_wb_c_33": {
+    "unit": "weber",
+    "value": 0.024120558920206366
+   },
+   "phase_flux_linkage_wb_c_34": {
+    "unit": "weber",
+    "value": 0.023958587126051232
+   },
+   "phase_flux_linkage_wb_c_35": {
+    "unit": "weber",
+    "value": 0.023810472278044278
+   },
+   "phase_flux_linkage_wb_c_36": {
+    "unit": "weber",
+    "value": 0.02367686512149256
+   },
+   "phase_flux_linkage_wb_c_37": {
+    "unit": "weber",
+    "value": 0.023558497154871176
+   },
+   "phase_flux_linkage_wb_c_38": {
+    "unit": "weber",
+    "value": 0.02345648962222731
+   },
+   "phase_flux_linkage_wb_c_39": {
+    "unit": "weber",
+    "value": 0.023372233009452674
+   },
+   "phase_flux_linkage_wb_c_40": {
+    "unit": "weber",
+    "value": 0.023307160743694585
+   },
+   "phase_flux_linkage_wb_c_41": {
+    "unit": "weber",
+    "value": 0.023262690078884374
+   },
+   "phase_flux_linkage_wb_c_42": {
+    "unit": "weber",
+    "value": 0.023240296186772407
+   },
+   "phase_flux_linkage_wb_c_43": {
+    "unit": "weber",
+    "value": 0.0232415343051994
+   },
+   "phase_flux_linkage_wb_c_44": {
+    "unit": "weber",
+    "value": 0.023267900088877132
+   },
+   "phase_flux_linkage_wb_c_45": {
+    "unit": "weber",
+    "value": 0.023320695099066605
+   },
+   "phase_flux_linkage_wb_c_46": {
+    "unit": "weber",
+    "value": 0.023400998303092644
+   },
+   "phase_flux_linkage_wb_c_47": {
+    "unit": "weber",
+    "value": 0.02350968143779839
+   },
+   "phase_flux_linkage_wb_c_48": {
+    "unit": "weber",
+    "value": 0.023647418787246854
+   },
+   "phase_flux_linkage_wb_c_49": {
+    "unit": "weber",
+    "value": 0.023814716353735107
+   },
+   "phase_flux_linkage_wb_c_50": {
+    "unit": "weber",
+    "value": 0.024011956890399654
+   },
+   "phase_flux_linkage_wb_c_51": {
+    "unit": "weber",
+    "value": 0.024239502099221922
+   },
+   "phase_flux_linkage_wb_c_52": {
+    "unit": "weber",
+    "value": 0.024497794841587078
+   },
+   "phase_flux_linkage_wb_c_53": {
+    "unit": "weber",
+    "value": 0.024787409975762294
+   },
+   "phase_flux_linkage_wb_c_54": {
+    "unit": "weber",
+    "value": 0.025109065353809693
+   },
+   "phase_flux_linkage_wb_c_55": {
+    "unit": "weber",
+    "value": 0.025463569508353018
+   },
+   "phase_flux_linkage_wb_c_56": {
+    "unit": "weber",
+    "value": 0.025851790857513077
+   },
+   "phase_flux_linkage_wb_c_57": {
+    "unit": "weber",
+    "value": 0.026274606560375134
+   },
+   "phase_flux_linkage_wb_c_58": {
+    "unit": "weber",
+    "value": 0.026732785564789613
+   },
+   "phase_flux_linkage_wb_c_59": {
+    "unit": "weber",
+    "value": 0.027226822052357186
+   },
+   "torque_nm_00": {
+    "unit": "N.m",
+    "value": 3.078561464544777
+   },
+   "torque_nm_01": {
+    "unit": "N.m",
+    "value": 3.087600682490701
+   },
+   "torque_nm_02": {
+    "unit": "N.m",
+    "value": 3.0944745337136648
+   },
+   "torque_nm_03": {
+    "unit": "N.m",
+    "value": 3.0984238483395146
+   },
+   "torque_nm_04": {
+    "unit": "N.m",
+    "value": 3.0988730219132146
+   },
+   "torque_nm_05": {
+    "unit": "N.m",
+    "value": 3.0956653233947984
+   },
+   "torque_nm_06": {
+    "unit": "N.m",
+    "value": 3.0889821558581807
+   },
+   "torque_nm_07": {
+    "unit": "N.m",
+    "value": 3.079309835003813
+   },
+   "torque_nm_08": {
+    "unit": "N.m",
+    "value": 3.0674063637197073
+   },
+   "torque_nm_09": {
+    "unit": "N.m",
+    "value": 3.0541244141126636
+   },
+   "torque_nm_10": {
+    "unit": "N.m",
+    "value": 3.04015407861792
+   },
+   "torque_nm_11": {
+    "unit": "N.m",
+    "value": 3.025974958915942
+   },
+   "torque_nm_12": {
+    "unit": "N.m",
+    "value": 3.0120982612182012
+   },
+   "torque_nm_13": {
+    "unit": "N.m",
+    "value": 2.999176678502286
+   },
+   "torque_nm_14": {
+    "unit": "N.m",
+    "value": 2.987866260886384
+   },
+   "torque_nm_15": {
+    "unit": "N.m",
+    "value": 2.9786735604487458
+   },
+   "torque_nm_16": {
+    "unit": "N.m",
+    "value": 2.9718994592126178
+   },
+   "torque_nm_17": {
+    "unit": "N.m",
+    "value": 2.967727117017971
+   },
+   "torque_nm_18": {
+    "unit": "N.m",
+    "value": 2.966187031276337
+   },
+   "torque_nm_19": {
+    "unit": "N.m",
+    "value": 2.9669903293236963
+   },
+   "torque_nm_20": {
+    "unit": "N.m",
+    "value": 2.9693971344879464
+   },
+   "torque_nm_21": {
+    "unit": "N.m",
+    "value": 2.9722917358764924
+   },
+   "torque_nm_22": {
+    "unit": "N.m",
+    "value": 2.974639947828412
+   },
+   "torque_nm_23": {
+    "unit": "N.m",
+    "value": 2.975926632900453
+   },
+   "torque_nm_24": {
+    "unit": "N.m",
+    "value": 2.9761039394913653
+   },
+   "torque_nm_25": {
+    "unit": "N.m",
+    "value": 2.9753438721576155
+   },
+   "torque_nm_26": {
+    "unit": "N.m",
+    "value": 2.9738557438443687
+   },
+   "torque_nm_27": {
+    "unit": "N.m",
+    "value": 2.971829040458087
+   },
+   "torque_nm_28": {
+    "unit": "N.m",
+    "value": 2.9693980889297316
+   },
+   "torque_nm_29": {
+    "unit": "N.m",
+    "value": 2.9666272152177875
+   },
+   "torque_nm_30": {
+    "unit": "N.m",
+    "value": 2.9636390883486348
+   },
+   "torque_nm_31": {
+    "unit": "N.m",
+    "value": 2.960645839145275
+   },
+   "torque_nm_32": {
+    "unit": "N.m",
+    "value": 2.9578965866651368
+   },
+   "torque_nm_33": {
+    "unit": "N.m",
+    "value": 2.955639010757586
+   },
+   "torque_nm_34": {
+    "unit": "N.m",
+    "value": 2.954132601389863
+   },
+   "torque_nm_35": {
+    "unit": "N.m",
+    "value": 2.9536836337966035
+   },
+   "torque_nm_36": {
+    "unit": "N.m",
+    "value": 2.954542048187953
+   },
+   "torque_nm_37": {
+    "unit": "N.m",
+    "value": 2.9569164871986775
+   },
+   "torque_nm_38": {
+    "unit": "N.m",
+    "value": 2.961128253693454
+   },
+   "torque_nm_39": {
+    "unit": "N.m",
+    "value": 2.9674279011440508
+   },
+   "torque_nm_40": {
+    "unit": "N.m",
+    "value": 2.975673701786712
+   },
+   "torque_nm_41": {
+    "unit": "N.m",
+    "value": 2.985196717970361
+   },
+   "torque_nm_42": {
+    "unit": "N.m",
+    "value": 2.9950102176233884
+   },
+   "torque_nm_43": {
+    "unit": "N.m",
+    "value": 3.004055659722826
+   },
+   "torque_nm_44": {
+    "unit": "N.m",
+    "value": 3.01133329957703
+   },
+   "torque_nm_45": {
+    "unit": "N.m",
+    "value": 3.016124539908767
+   },
+   "torque_nm_46": {
+    "unit": "N.m",
+    "value": 3.0182241110176298
+   },
+   "torque_nm_47": {
+    "unit": "N.m",
+    "value": 3.018020478235442
+   },
+   "torque_nm_48": {
+    "unit": "N.m",
+    "value": 3.0163513291017905
+   },
+   "torque_nm_49": {
+    "unit": "N.m",
+    "value": 3.0142129930705703
+   },
+   "torque_nm_50": {
+    "unit": "N.m",
+    "value": 3.0124774640640077
+   },
+   "torque_nm_51": {
+    "unit": "N.m",
+    "value": 3.0116478643466653
+   },
+   "torque_nm_52": {
+    "unit": "N.m",
+    "value": 3.0120547058560847
+   },
+   "torque_nm_53": {
+    "unit": "N.m",
+    "value": 3.0141616431215734
+   },
+   "torque_nm_54": {
+    "unit": "N.m",
+    "value": 3.018489511885546
+   },
+   "torque_nm_55": {
+    "unit": "N.m",
+    "value": 3.025282479632364
+   },
+   "torque_nm_56": {
+    "unit": "N.m",
+    "value": 3.0343019501554775
+   },
+   "torque_nm_57": {
+    "unit": "N.m",
+    "value": 3.0449604197391595
+   },
+   "torque_nm_58": {
+    "unit": "N.m",
+    "value": 3.0564923768923675
+   },
+   "torque_nm_59": {
+    "unit": "N.m",
+    "value": 3.067985080551081
+   },
+   "winding_temp_c": {
+    "unit": "degree_celsius",
+    "value": 26.94202265587501
+   }
+  }
+ },
+ "important_limit_definition": {
+  "applies_to": "EVERY_DECLARED_CONDITION",
+  "challenge": {
+   "id": "electric-motor-magnetics",
+   "version": "1.0"
+  },
+  "constraints": {
+   "max_ripple_fraction": 0.3,
+   "min_mean_torque_nm": 4.0
+  },
+  "inclusive_boundaries": true,
+  "quantity_mapping": {
+   "feasible": "mean_nm >= min_mean_torque_nm and ripple_pk_pk_nm <= max_ripple_fraction * mean_nm",
+   "mean_nm": "mean(torque_nm[60])",
+   "ripple_fraction": "ripple_pk_pk_nm/mean_nm when mean_nm>0; otherwise infinity",
+   "ripple_pk_pk_nm": "max(torque_nm)-min(torque_nm)"
+  },
+  "role": "important_limit_definition",
+  "scenario": {
+   "approval_status": "APPROVED_SYNTHETIC_DEVELOPMENT_ASSUMPTIONS_OWNER_GRAPHITE_TEST_WAVE_01",
+   "max_ripple_fraction": 0.3,
+   "min_mean_torque_nm": 4.0,
+   "operating_control": "A fixed geometry is evaluated at six commanded peak-current-density and current-angle pairs. The command is assumed settled before each magnetostatic sweep; controller dynamics, voltage limits, speed, thermal limits and inverter feasibility are outside this study.",
+   "requirement_ref": "OWNER_GRAPHITE_TEST_WAVE_01_SECTION_6"
+  },
+  "schema": "carbon.counted-dual.public-role-input.v1",
+  "scope": "PUBLIC_DEVELOPMENT_ONLY",
+  "source_bindings": [
+   {
+    "path": "docs/development/studies/MOTOR_SYNTHETIC_DECISION_V2.json",
+    "sha256": "cf00f2bbbfe8cd0adad7d668d921fa2e0f24d97353d7391885d88b4d0139e56d"
+   },
+   {
+    "path": "carbon/motor/customer_decision.py",
+    "sha256": "d3fa8ba83ccc0e6bbeb19c8c50ec2699385ad9741f019e38c8ac13e4d1884c43"
+   },
+   {
+    "path": "carbon/motor/exam.py",
+    "sha256": "d663ce2e78a2664cc7725908385b516418a83c635bccff4288b6da63a8eef8c9"
+   },
+   {
+    "path": "carbon/motor/domain.py",
+    "sha256": "a73f116042ae6392b32e88c33412737d6c488d1a41a803b1bc9cd7c52299d59b"
+   }
+  ],
+  "source_head": "f3bb0742a24f5931120867a7d313608485cd5f0a",
+  "study_id": "motor-synthetic-decision-v2",
+  "study_scope": "2d-8-pole-24-slot-periodic-cross-section-v1"
+ },
+ "inputs": {
+  "names": [
+   "magnet_mm",
+   "embrace",
+   "airgap_mm",
+   "slot_open_deg",
+   "tooth_mm",
+   "slot_bottom_mm",
+   "current_density_a_mm2",
+   "current_angle_deg",
+   "br_t",
+   "mur_m",
+   "magnet_br_scale_1",
+   "magnet_br_scale_2",
+   "magnet_br_scale_3",
+   "magnet_br_scale_4",
+   "magnet_br_scale_5",
+   "magnet_br_scale_6",
+   "magnet_br_scale_7",
+   "magnet_br_scale_8",
+   "poles",
+   "slots"
+  ],
+  "units": [
+   "millimetre",
+   "dimensionless",
+   "millimetre",
+   "degree",
+   "millimetre",
+   "millimetre",
+   "ampere_per_square_millimetre",
+   "degree",
+   "tesla",
+   "dimensionless",
+   "dimensionless",
+   "dimensionless",
+   "dimensionless",
+   "dimensionless",
+   "dimensionless",
+   "dimensionless",
+   "dimensionless",
+   "dimensionless",
+   "count",
+   "count"
+  ]
+ },
+ "outputs": {
+  "names": [
+   "torque_nm_00",
+   "torque_nm_01",
+   "torque_nm_02",
+   "torque_nm_03",
+   "torque_nm_04",
+   "torque_nm_05",
+   "torque_nm_06",
+   "torque_nm_07",
+   "torque_nm_08",
+   "torque_nm_09",
+   "torque_nm_10",
+   "torque_nm_11",
+   "torque_nm_12",
+   "torque_nm_13",
+   "torque_nm_14",
+   "torque_nm_15",
+   "torque_nm_16",
+   "torque_nm_17",
+   "torque_nm_18",
+   "torque_nm_19",
+   "torque_nm_20",
+   "torque_nm_21",
+   "torque_nm_22",
+   "torque_nm_23",
+   "torque_nm_24",
+   "torque_nm_25",
+   "torque_nm_26",
+   "torque_nm_27",
+   "torque_nm_28",
+   "torque_nm_29",
+   "torque_nm_30",
+   "torque_nm_31",
+   "torque_nm_32",
+   "torque_nm_33",
+   "torque_nm_34",
+   "torque_nm_35",
+   "torque_nm_36",
+   "torque_nm_37",
+   "torque_nm_38",
+   "torque_nm_39",
+   "torque_nm_40",
+   "torque_nm_41",
+   "torque_nm_42",
+   "torque_nm_43",
+   "torque_nm_44",
+   "torque_nm_45",
+   "torque_nm_46",
+   "torque_nm_47",
+   "torque_nm_48",
+   "torque_nm_49",
+   "torque_nm_50",
+   "torque_nm_51",
+   "torque_nm_52",
+   "torque_nm_53",
+   "torque_nm_54",
+   "torque_nm_55",
+   "torque_nm_56",
+   "torque_nm_57",
+   "torque_nm_58",
+   "torque_nm_59",
+   "phase_flux_linkage_wb_a_00",
+   "phase_flux_linkage_wb_a_01",
+   "phase_flux_linkage_wb_a_02",
+   "phase_flux_linkage_wb_a_03",
+   "phase_flux_linkage_wb_a_04",
+   "phase_flux_linkage_wb_a_05",
+   "phase_flux_linkage_wb_a_06",
+   "phase_flux_linkage_wb_a_07",
+   "phase_flux_linkage_wb_a_08",
+   "phase_flux_linkage_wb_a_09",
+   "phase_flux_linkage_wb_a_10",
+   "phase_flux_linkage_wb_a_11",
+   "phase_flux_linkage_wb_a_12",
+   "phase_flux_linkage_wb_a_13",
+   "phase_flux_linkage_wb_a_14",
+   "phase_flux_linkage_wb_a_15",
+   "phase_flux_linkage_wb_a_16",
+   "phase_flux_linkage_wb_a_17",
+   "phase_flux_linkage_wb_a_18",
+   "phase_flux_linkage_wb_a_19",
+   "phase_flux_linkage_wb_a_20",
+   "phase_flux_linkage_wb_a_21",
+   "phase_flux_linkage_wb_a_22",
+   "phase_flux_linkage_wb_a_23",
+   "phase_flux_linkage_wb_a_24",
+   "phase_flux_linkage_wb_a_25",
+   "phase_flux_linkage_wb_a_26",
+   "phase_flux_linkage_wb_a_27",
+   "phase_flux_linkage_wb_a_28",
+   "phase_flux_linkage_wb_a_29",
+   "phase_flux_linkage_wb_a_30",
+   "phase_flux_linkage_wb_a_31",
+   "phase_flux_linkage_wb_a_32",
+   "phase_flux_linkage_wb_a_33",
+   "phase_flux_linkage_wb_a_34",
+   "phase_flux_linkage_wb_a_35",
+   "phase_flux_linkage_wb_a_36",
+   "phase_flux_linkage_wb_a_37",
+   "phase_flux_linkage_wb_a_38",
+   "phase_flux_linkage_wb_a_39",
+   "phase_flux_linkage_wb_a_40",
+   "phase_flux_linkage_wb_a_41",
+   "phase_flux_linkage_wb_a_42",
+   "phase_flux_linkage_wb_a_43",
+   "phase_flux_linkage_wb_a_44",
+   "phase_flux_linkage_wb_a_45",
+   "phase_flux_linkage_wb_a_46",
+   "phase_flux_linkage_wb_a_47",
+   "phase_flux_linkage_wb_a_48",
+   "phase_flux_linkage_wb_a_49",
+   "phase_flux_linkage_wb_a_50",
+   "phase_flux_linkage_wb_a_51",
+   "phase_flux_linkage_wb_a_52",
+   "phase_flux_linkage_wb_a_53",
+   "phase_flux_linkage_wb_a_54",
+   "phase_flux_linkage_wb_a_55",
+   "phase_flux_linkage_wb_a_56",
+   "phase_flux_linkage_wb_a_57",
+   "phase_flux_linkage_wb_a_58",
+   "phase_flux_linkage_wb_a_59",
+   "phase_flux_linkage_wb_b_00",
+   "phase_flux_linkage_wb_b_01",
+   "phase_flux_linkage_wb_b_02",
+   "phase_flux_linkage_wb_b_03",
+   "phase_flux_linkage_wb_b_04",
+   "phase_flux_linkage_wb_b_05",
+   "phase_flux_linkage_wb_b_06",
+   "phase_flux_linkage_wb_b_07",
+   "phase_flux_linkage_wb_b_08",
+   "phase_flux_linkage_wb_b_09",
+   "phase_flux_linkage_wb_b_10",
+   "phase_flux_linkage_wb_b_11",
+   "phase_flux_linkage_wb_b_12",
+   "phase_flux_linkage_wb_b_13",
+   "phase_flux_linkage_wb_b_14",
+   "phase_flux_linkage_wb_b_15",
+   "phase_flux_linkage_wb_b_16",
+   "phase_flux_linkage_wb_b_17",
+   "phase_flux_linkage_wb_b_18",
+   "phase_flux_linkage_wb_b_19",
+   "phase_flux_linkage_wb_b_20",
+   "phase_flux_linkage_wb_b_21",
+   "phase_flux_linkage_wb_b_22",
+   "phase_flux_linkage_wb_b_23",
+   "phase_flux_linkage_wb_b_24",
+   "phase_flux_linkage_wb_b_25",
+   "phase_flux_linkage_wb_b_26",
+   "phase_flux_linkage_wb_b_27",
+   "phase_flux_linkage_wb_b_28",
+   "phase_flux_linkage_wb_b_29",
+   "phase_flux_linkage_wb_b_30",
+   "phase_flux_linkage_wb_b_31",
+   "phase_flux_linkage_wb_b_32",
+   "phase_flux_linkage_wb_b_33",
+   "phase_flux_linkage_wb_b_34",
+   "phase_flux_linkage_wb_b_35",
+   "phase_flux_linkage_wb_b_36",
+   "phase_flux_linkage_wb_b_37",
+   "phase_flux_linkage_wb_b_38",
+   "phase_flux_linkage_wb_b_39",
+   "phase_flux_linkage_wb_b_40",
+   "phase_flux_linkage_wb_b_41",
+   "phase_flux_linkage_wb_b_42",
+   "phase_flux_linkage_wb_b_43",
+   "phase_flux_linkage_wb_b_44",
+   "phase_flux_linkage_wb_b_45",
+   "phase_flux_linkage_wb_b_46",
+   "phase_flux_linkage_wb_b_47",
+   "phase_flux_linkage_wb_b_48",
+   "phase_flux_linkage_wb_b_49",
+   "phase_flux_linkage_wb_b_50",
+   "phase_flux_linkage_wb_b_51",
+   "phase_flux_linkage_wb_b_52",
+   "phase_flux_linkage_wb_b_53",
+   "phase_flux_linkage_wb_b_54",
+   "phase_flux_linkage_wb_b_55",
+   "phase_flux_linkage_wb_b_56",
+   "phase_flux_linkage_wb_b_57",
+   "phase_flux_linkage_wb_b_58",
+   "phase_flux_linkage_wb_b_59",
+   "phase_flux_linkage_wb_c_00",
+   "phase_flux_linkage_wb_c_01",
+   "phase_flux_linkage_wb_c_02",
+   "phase_flux_linkage_wb_c_03",
+   "phase_flux_linkage_wb_c_04",
+   "phase_flux_linkage_wb_c_05",
+   "phase_flux_linkage_wb_c_06",
+   "phase_flux_linkage_wb_c_07",
+   "phase_flux_linkage_wb_c_08",
+   "phase_flux_linkage_wb_c_09",
+   "phase_flux_linkage_wb_c_10",
+   "phase_flux_linkage_wb_c_11",
+   "phase_flux_linkage_wb_c_12",
+   "phase_flux_linkage_wb_c_13",
+   "phase_flux_linkage_wb_c_14",
+   "phase_flux_linkage_wb_c_15",
+   "phase_flux_linkage_wb_c_16",
+   "phase_flux_linkage_wb_c_17",
+   "phase_flux_linkage_wb_c_18",
+   "phase_flux_linkage_wb_c_19",
+   "phase_flux_linkage_wb_c_20",
+   "phase_flux_linkage_wb_c_21",
+   "phase_flux_linkage_wb_c_22",
+   "phase_flux_linkage_wb_c_23",
+   "phase_flux_linkage_wb_c_24",
+   "phase_flux_linkage_wb_c_25",
+   "phase_flux_linkage_wb_c_26",
+   "phase_flux_linkage_wb_c_27",
+   "phase_flux_linkage_wb_c_28",
+   "phase_flux_linkage_wb_c_29",
+   "phase_flux_linkage_wb_c_30",
+   "phase_flux_linkage_wb_c_31",
+   "phase_flux_linkage_wb_c_32",
+   "phase_flux_linkage_wb_c_33",
+   "phase_flux_linkage_wb_c_34",
+   "phase_flux_linkage_wb_c_35",
+   "phase_flux_linkage_wb_c_36",
+   "phase_flux_linkage_wb_c_37",
+   "phase_flux_linkage_wb_c_38",
+   "phase_flux_linkage_wb_c_39",
+   "phase_flux_linkage_wb_c_40",
+   "phase_flux_linkage_wb_c_41",
+   "phase_flux_linkage_wb_c_42",
+   "phase_flux_linkage_wb_c_43",
+   "phase_flux_linkage_wb_c_44",
+   "phase_flux_linkage_wb_c_45",
+   "phase_flux_linkage_wb_c_46",
+   "phase_flux_linkage_wb_c_47",
+   "phase_flux_linkage_wb_c_48",
+   "phase_flux_linkage_wb_c_49",
+   "phase_flux_linkage_wb_c_50",
+   "phase_flux_linkage_wb_c_51",
+   "phase_flux_linkage_wb_c_52",
+   "phase_flux_linkage_wb_c_53",
+   "phase_flux_linkage_wb_c_54",
+   "phase_flux_linkage_wb_c_55",
+   "phase_flux_linkage_wb_c_56",
+   "phase_flux_linkage_wb_c_57",
+   "phase_flux_linkage_wb_c_58",
+   "phase_flux_linkage_wb_c_59",
+   "magnet_min_b_t",
+   "magnet_b5_t",
+   "iron_loss_w_per_m",
+   "winding_temp_c",
+   "magnet_temp_c",
+   "limit_crossing_j"
+  ],
+  "units": [
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "N.m",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "weber",
+   "tesla",
+   "tesla",
+   "watt_per_metre",
+   "degree_celsius",
+   "degree_celsius",
+   "ampere_per_square_millimetre"
+  ]
+ },
+ "physics_contract": {
+  "definition": {
+   "conditions": [
+    {
+     "condition_id": "r01",
+     "group": "REPRESENTATIVE",
+     "values": {
+      "current_angle_deg": 0.0,
+      "current_density_a_mm2": 8.0
+     }
+    },
+    {
+     "condition_id": "r02",
+     "group": "REPRESENTATIVE",
+     "values": {
+      "current_angle_deg": 0.0,
+      "current_density_a_mm2": 10.0
+     }
+    },
+    {
+     "condition_id": "r03",
+     "group": "REPRESENTATIVE",
+     "values": {
+      "current_angle_deg": 0.0,
+      "current_density_a_mm2": 12.0
+     }
+    },
+    {
+     "condition_id": "r04",
+     "group": "REPRESENTATIVE",
+     "values": {
+      "current_angle_deg": 15.0,
+      "current_density_a_mm2": 10.0
+     }
+    },
+    {
+     "condition_id": "b01",
+     "group": "BOUNDARY_STRESS",
+     "values": {
+      "current_angle_deg": 0.0,
+      "current_density_a_mm2": 15.0
+     }
+    },
+    {
+     "condition_id": "b02",
+     "group": "BOUNDARY_STRESS",
+     "values": {
+      "current_angle_deg": 30.0,
+      "current_density_a_mm2": 12.0
+     }
+    }
+   ],
+   "objective": {
+    "direction": "MINIMIZE",
+    "quantity": "worst_case_torque_ripple_fraction",
+    "tie_policy": "lower worst ripple, then higher minimum mean torque, then frozen geometry order",
+    "unit": "fraction_of_period_mean_torque"
+   },
+   "requirements": {
+    "max_ripple_fraction": 0.3,
+    "min_mean_torque_nm": 4.0
+   },
+   "source_contract": {
+    "case_output": "60 ordered torque_nm values over one 15-degree period, at 0,0.25,...,14.75 mechanical degrees",
+    "challenge": "electric-motor-magnetics",
+    "geometry_variables": [
+     "magnet_mm",
+     "embrace",
+     "airgap_mm",
+     "slot_open_deg",
+     "tooth_mm",
+     "slot_bottom_mm"
+    ],
+    "physics_scope": "2d-8-pole-24-slot-periodic-cross-section-v1",
+    "reference_applicability": "source-validated geometry, 61-position solve including repeated 15-degree endpoint; accepted convergence, finite output and periodicity; 60 stored comparison values",
+    "reference_producer": "pinned GetDP/Gmsh 60-angle curve; exact image/source/mesh/host identities required before dispatch",
+    "requirements_source": "OWNER_GRAPHITE_TEST_WAVE_01_SECTION_6 synthetic DEVELOPMENT assumptions",
+    "source_paths": [
+     "tmp/motor-cold-krr-retention-01/carbon/motor/domain.py",
+     "tmp/motor-cold-krr-retention-01/carbon/motor/population.py",
+     "tmp/motor-cold-krr-retention-01/carbon/motor/exam.py",
+     "tmp/motor-cold-krr-retention-01/carbon/motor/customer_decision.py",
+     "tmp/motor-cold-krr-retention-01/docs/development/studies/MOTOR_SYNTHETIC_DECISION_V2.json",
+     "tmp/motor-cold-krr-retention-01/docs/development/evidence/motor-decision-counted-v2/README.md"
+    ]
+   }
+  },
+  "version": "motor-applied-physics-contract-20261018"
+ },
+ "practice": {
+  "path": "practice.npz",
+  "sha256": "ddc313d433062a7ca4bf7704fc07ece7199efdd3544146261f5d08cedc25f310"
+ },
+ "practice_measurement": {
+  "components": [
+   [
+    "mean_torque_nm",
+    "Mean torque error"
+   ],
+   [
+    "ripple_pk_pk_nm",
+    "Torque ripple error"
+   ],
+   [
+    "back_emf_open_circuit",
+    "Open-circuit back-EMF error"
+   ],
+   [
+    "ke_ll_loaded",
+    "Loaded back-EMF error"
+   ],
+   [
+    "magnet_b5_t",
+    "Magnet flux density error"
+   ],
+   [
+    "winding_temp_c",
+    "Winding temperature error"
+   ],
+   [
+    "magnet_temp_c",
+    "Magnet temperature error"
+   ]
+  ],
+  "module": "carbon.motor.practice19",
+  "sha256": "ebda8d0b78b18828e7f663b49b1c73ef379164c8c1dbff8ff5b93e117a9174a6"
+ },
+ "schema": "carbon.data-family-facts.v1",
+ "schemas": {
+  "interface": "carbon.physical-public-train.numeric-interface.v1",
+  "limits": "carbon.physical-public.bundle-construction-limits.v1",
+  "resources": "carbon.physical-public.reconstruction-resources.v1"
+ },
+ "scope": "PUBLIC_PHYSICAL_DEVELOPMENT_ONLY",
+ "solver_evidence": {
+  "path": "solver_evidence.bin",
+  "sha256": "d69bcc002a2d1a851bbdba7f439e98fc4be9473c592a70c4a7c223b672b88b45"
+ },
+ "train": {
+  "dtype": "<f8",
+  "path": "train.npz",
+  "sha256": "ca21e44774d406b8e11d3c83a8879c86843b39913503b159e0450ebc4aa0a787"
+ },
+ "train_format": "npz: inputs (the 20 named inputs in interface order) and targets (the 246 outputs: torque and three flux linkage curves of 60 rotor steps, then six scalars), float64",
+ "trust": {
+  "derive": {
+   "module": "carbon.scoring.motor_curve_trust",
+   "sha256": "ea532971e731705cecdc9ffdc296f754cd8d3ee956f5d975ace7cafc27283f78"
+  },
+  "epochs": 512,
+  "learning_rate": 0.002,
+  "sigma_floor": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "unit_labels": {
+  "N.m": "newton_metre",
+  "ampere_per_square_millimetre": "ampere_per_square_millimetre",
+  "count": "count",
+  "degree": "degree",
+  "degree_celsius": "degree_celsius",
+  "dimensionless": "dimensionless",
+  "millimetre": "millimetre",
+  "tesla": "tesla",
+  "watt_per_metre": "watt_per_metre",
+  "weber": "weber"
+ },
+ "version": "1.10"
+}

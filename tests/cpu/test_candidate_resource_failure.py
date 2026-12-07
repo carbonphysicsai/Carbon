@@ -58,6 +58,19 @@ def _state(harness):
     return harness.ledger.operation_state("public-task", owner="alice")
 
 
+class _Clock:
+    """The carrier's ``time``, whose monotonic clock reads ``skew`` seconds later once the program stage has run."""
+
+    def __init__(self, events, skew):
+        self.events, self.skew = events, skew
+
+    def __getattr__(self, name):
+        return getattr(time, name)
+
+    def monotonic(self):
+        return time.monotonic() + (self.skew if "PROGRAM" in self.events else 0.0)
+
+
 def _run_failing(harness, error, **overrides):
     harness.fail_stage, harness.error = "PROGRAM", error
     return harness.run(**overrides)
@@ -135,8 +148,9 @@ def test_the_wall_stop_is_a_typed_candidate_failure(harness, monkeypatch, proven
     error = WorkerFailure(
         WorkerCode.RUNTIME, private_diagnostic=b"stream command timed out"
     )
-    # 46 s leaves the program stage a 1 s allowance, which the instant fake
-    # stream has used up by the time it reports the timeout.
+    # Owner BUILD-WALL-FULL-648-FROM-PROGRAM-START-REBUILD-3: a candidate program has its whole 46 s from its own start,
+    # so the carrier's clock reads 46 s later once the program stage stopped (the instant fake stream's timeout).
+    monkeypatch.setattr(carrier, "time", _Clock(harness.events, 46))
     with pytest.raises(carrier.MinerProgramFailure) as caught:
         _run_failing(harness, error, provenance=provenance, seconds=46)
     assert caught.value.code is WorkerCode.DEADLINE

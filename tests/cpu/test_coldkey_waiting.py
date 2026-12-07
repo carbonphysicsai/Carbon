@@ -29,9 +29,12 @@ def test_the_committed_registry_sets_one_waiting_submission_per_hotkey_for_motor
     assert json.loads(cw.REGISTRY.read_text()) == {
         "rows": {
             "ai-chip-cooling 1.0": {"limit": 1, "per": "hotkey"},
+            "ai-chip-cooling 1.1": {"limit": 1, "per": "hotkey"},
+            "electric-motor-magnetics 1.10": {"limit": 1, "per": "hotkey"},
             "electric-motor-magnetics 1.8": {"limit": 1, "per": "hotkey"},
             "electric-motor-magnetics 1.9": {"limit": 1, "per": "hotkey"},
             "f08-ribbed-bracket 2.0": {"limit": 1, "per": "hotkey"},
+            "f08-ribbed-bracket 2.1": {"limit": 1, "per": "hotkey"},
         },
         "schema": cw.SCHEMA,
     }
@@ -58,12 +61,17 @@ def test_the_committed_registry_sets_one_waiting_submission_per_hotkey_for_motor
     )
     cooling_record = "docs/records/2026-12-04-chip-cooling-hotkey-waiting-limit.json"
     cooling = json.loads((root / cooling_record).read_text())
+    relaunch_record = "docs/records/2026-12-06-relaunch-hotkey-waiting-limit.json"
+    relaunch = json.loads((root / relaunch_record).read_text())
     # every committed row is one owner record's, and no row is in two records
-    records = (record, rb20, motor19, cooling)
+    records = (record, rb20, motor19, cooling, relaunch)
     names = [name for r in records for name in r["values"]]
     assert len(names) == len(set(names))
     merged = {name: v for r in records for name, v in r["values"].items()}
     assert merged == json.loads(cw.REGISTRY.read_text())["rows"]
+    assert [w["verbatim"] for w in relaunch["owner_words"]] == [
+        "Same as now (Recommended)"
+    ]
     assert [w["verbatim"] for w in cooling["owner_words"]] == [
         "Yes, 1 waiting per hotkey"
     ]

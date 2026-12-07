@@ -25,6 +25,13 @@ EVIDENCE_SCHEMA = "carbon.motor.sealed-batch-pool-only-evidence.v1"
 POPULATION = "SEALED_EXAM_POOL_ONLY_MOTOR"
 
 
+def _versions():
+    """The Motor versions on the 1.9 row (`motor19_dual_pack.VERSIONS`), each pool-only on this batch form."""
+    from carbon.scoring import motor19_dual_pack
+
+    return motor19_dual_pack.VERSIONS
+
+
 def is_document(document) -> bool:
     """Whether a batch document is Motor's pool-only form (its schema alone; `pool_only_bank` checks the rest)."""
     return type(document) is dict and document.get("schema") == DOCUMENT_SCHEMA
@@ -203,7 +210,7 @@ def truths(inputs, record):
     return derived
 
 
-def law_probes(cases):
+def law_probes(cases, version=VERSION):
     """Motor's private law probes of one batch (`pool_law_probes`): the grid's own base points, region and law rows
     (`motor_sealed_pack`, `motor_physics`), with the moves of the two inputs a sign law reads.
     """
@@ -212,7 +219,7 @@ def law_probes(cases):
 
     document = pool_law_probes.build(
         cases,
-        challenge=f"{CHALLENGE} {VERSION}",
+        challenge=f"{CHALLENGE} {version}",
         names=domain.INPUTS,
         bounds=list(motor_physics.PROBE_BOUNDS),
         valid=motor_physics.valid_geometry,
@@ -236,12 +243,12 @@ def _row20(inputs, which, hidden=None):
     return dict(zip(names, values, strict=True))
 
 
-def kind():
+def kind(version=VERSION):
     INPUTS = motor19_inputs.all_names(domain.INPUTS)
 
     return pool_only_bank.Kind(
         challenge=CHALLENGE,
-        version=VERSION,
+        version=version,
         kind="motor",
         document_schema=DOCUMENT_SCHEMA,
         evidence_schema=EVIDENCE_SCHEMA,
@@ -250,11 +257,11 @@ def kind():
         width=row19.WIDTH,
         truths=truths,
         record_outputs=row19.ROW,
-        law_probes=law_probes,
+        law_probes=functools.partial(law_probes, version=version),
     )
 
 
-def batch(cases, *, level_rule_sha256, hidden_boxes):
+def batch(cases, *, level_rule_sha256, hidden_boxes, version=VERSION):
     """``(document, records)`` of ``cases`` (``[(inputs, solver record)]``, each record OK), in the sealed form. With a
     ``level_rule_sha256`` every record must name it (exam-motor's record field, B10); None is a batch under no rule.
     ``hidden_boxes`` (registry-b, 1 Dec 2026; v2 17801): the hidden W1 and transfer boxes
@@ -280,14 +287,16 @@ def batch(cases, *, level_rule_sha256, hidden_boxes):
             raise pool_only_bank.PoolOnlyBankRefused(
                 "pool_only_record_unreadable"
             ) from None
-    return pool_only_bank.batch(kind(), rows, level_rule_sha256=level_rule_sha256)
+    return pool_only_bank.batch(
+        kind(version), rows, level_rule_sha256=level_rule_sha256
+    )
 
 
 def sealed_bank(document, records, *, version, pool):
     """Motor 1.9's all-pool bank. Any other version refuses: no other Motor version is pool-only."""
-    if version != VERSION:
+    if version not in _versions():
         raise pool_only_bank.PoolOnlyBankRefused("pool_only_version")
-    return pool_only_bank.sealed_bank(kind(), document, records, pool=pool)
+    return pool_only_bank.sealed_bank(kind(version), document, records, pool=pool)
 
 
 __all__ = [

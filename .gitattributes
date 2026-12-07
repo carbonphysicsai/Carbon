@@ -27,6 +27,11 @@ carbon/development_session/physical_graph_trainer.py -text
 carbon/development_session/physical_graph_trainer_v2.py -text
 carbon/development_session/physical_graph_trainer_v3.py -text
 carbon/development_session/physical_graph_trainer_v4.py -text
+carbon/development_session/physical_graph_trainer_v5.py -text
+carbon/scoring/motor_curve_trust.py -text
+kits/motor_1_10/** -text
+kits/f08_ribbed_bracket_2_1/** -text
+kits/ai_chip_cooling/published_exam_1_1.json -text
 Business/research/battery-advantage-families/analyze.py -text
 Business/research/value-metric-audit/res07-analyze.py.txt -text
 Business/research/value-metric-v2-rev2-curves/analyze.py -text
@@ -92,3 +97,4 @@ website/carbonwebsite/site/** -text whitespace=-trailing-space
 kits/motor-template-1.9/** -text
 # The AI Chip Cooling coupled solve kit: its vendored solver files are sha256-pinned (the plate tool is CRLF).
 kits/ai_chip_cooling_coupled/vendor/** -text
+kits/motor-template-1.10/** -text

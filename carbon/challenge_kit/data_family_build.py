@@ -26,6 +26,10 @@ What the facts hold (`_FIELDS`):
   it; the build row must then carry the same block and ``graph_spec.trust_outputs`` equal to its sigma_floor count, and
   a row without trust must have facts without it. ``sigma_floor`` is a reserved value: a real version keeps HUMAN_INPUT
   there until it is registered, which refuses here (a number is required), so nothing is served on a guess;
+- ``practice_measurement`` (may be left out): ``{module, sha256, components}``, a pinned public module whose
+  ``summary(predictions, references, train_rows)`` (rows as lists, the version's own outputs order) returns at least
+  ``score`` (the aggregate error) and ``components`` (``{name: error}``), and ``components`` the ``[[name, label], ...]``
+  it reports, in order. Left out, the measurement below; given, that module's (a Motor practice keeps its own rule);
 - ``unit_labels`` (may be left out): ``{unit: label}`` for units of the inputs and outputs that
   `direct_campaign.contracts.UNIT_LABELS` does not name, each label a lower-case clause word (``watt_per_metre_kelvin``);
   `unit_labels` serves it, ``{}`` when left out.
@@ -71,7 +75,9 @@ _FIELDS = {
     "error_scale",
     "train_format",
 }
-_OPTIONAL = {"pool", "trust", "unit_labels"}
+_OPTIONAL = {"pool", "trust", "unit_labels", "practice_measurement"}
+#: The keys of a facts file's optional pinned practice measurement (`practice_summary`).
+_MEASUREMENT = {"module", "sha256", "components"}
 _SCHEMAS = {"interface", "limits", "resources"}
 _DTYPES = {"<f4": "float32", "<f8": "float64"}
 _SHA = re.compile(r"[0-9a-f]{64}")
@@ -170,6 +176,8 @@ def _read(path: str, sha256: str) -> dict:
     )
     if "trust" in facts:
         _check_trust(facts["trust"])
+    if "practice_measurement" in facts:
+        _check_measurement(facts["practice_measurement"])
     _need(facts["schema"] == FACTS_SCHEMA, "facts_schema")
     _need(
         type(facts["scope"]) is str and _SCOPE.fullmatch(facts["scope"]), "facts_scope"
@@ -270,6 +278,34 @@ def read_facts(pin: dict) -> dict:
         "outputs": found["outputs"],
         "output_units": found["output_units"],
     }
+
+
+def _check_measurement(measurement) -> None:
+    """The facts' pinned practice measurement: exactly its keys, a module whose bytes hash to its pin (not imported here),
+    and a non-empty list of distinct ``[name, label]`` components."""
+    from carbon.challenge_registry import pinned_module
+
+    _need(
+        type(measurement) is dict and set(measurement) == _MEASUREMENT,
+        "facts_practice_measurement",
+    )
+    try:
+        pinned_module.check({k: measurement[k] for k in ("module", "sha256")})
+    except pinned_module.PinnedModuleRefused as error:
+        raise DataFamilyRefused("facts_practice_measurement: " + str(error)) from None
+    components = measurement["components"]
+    _need(
+        type(components) is list
+        and components
+        and all(
+            type(item) is list
+            and len(item) == 2
+            and all(type(text) is str and text for text in item)
+            for item in components
+        )
+        and len({item[0] for item in components}) == len(components),
+        "facts_practice_measurement_components",
+    )
 
 
 def _check_trust(trust) -> None:
@@ -497,8 +533,35 @@ def error_scale(challenge_id: str, version: str) -> dict:
     return json.loads(json.dumps(_of(challenge_id, version)["facts"]["error_scale"]))
 
 
+def practice_components(challenge_id: str, version: str) -> tuple:
+    """The version's practice components ``((name, label), ...)``: its pinned measurement's, else `PRACTICE_COMPONENTS`."""
+    measurement = _of(challenge_id, version)["facts"].get("practice_measurement")
+    if measurement is None:
+        return PRACTICE_COMPONENTS
+    return tuple(tuple(item) for item in measurement["components"])
+
+
 def practice_summary(challenge_id: str, version: str, rows, material: dict) -> dict:
     found = _of(challenge_id, version)
+    measurement = found["facts"].get("practice_measurement")
+    if measurement is not None:
+        from carbon.challenge_registry import pinned_module
+
+        module = pinned_module.load({k: measurement[k] for k in ("module", "sha256")})
+        result = module.summary(
+            [[float(v) for v in row] for row in rows],
+            [[float(v) for v in row] for row in material["practice_reference"]],
+            [[float(v) for v in row] for row in found["train"][1]],
+        )
+        return {
+            "cases": len(rows),
+            "n_scored": len(rows),
+            "aggregate_error": float(result["score"]),
+            "components": {
+                name: float(result["components"][name])
+                for name, _label in measurement["components"]
+            },
+        }
     errors = np.abs(np.asarray(rows) - material["practice_reference"]) / found["scale"]
     components = {"mean": float(errors.mean()), "worst": float(errors.max())}
     return {

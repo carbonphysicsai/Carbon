@@ -29,10 +29,17 @@ def test_a_served_version_offers_a_trust_interface_only_when_it_registered_one()
     import registry_rows
 
     joint = ("ai-chip-cooling", "1.0")
+    # the relaunch versions' build rows each register a trust block (trust_outputs 22, 3, 9)
+    relaunch = (
+        ("f08-ribbed-bracket", "2.1"),
+        ("ai-chip-cooling", "1.1"),
+        ("electric-motor-magnetics", "1.10"),
+    )
     assert offered == {
         ("electric-motor-magnetics", "1.9"),
         ("f08-ribbed-bracket", "2.0"),
         *((joint,) if registry_rows.served_version(joint) else ()),
+        *(key for key in relaunch if registry_rows.served_version(key)),
     }
 
 

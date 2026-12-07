@@ -1,0 +1,37 @@
+{
+  "gates": [
+    {
+      "id": "schema_finite",
+      "passes_when": "the torque curve is present with 60 finite values",
+      "value": {"angle_steps": 60}
+    },
+    {
+      "id": "motoring_mean_nonnegative",
+      "passes_when": "mean(torque) is at least -(1e-3 x max|torque| + 1e-3 N.m)",
+      "value": {"relative": 0.001, "floor_nm": 0.001}
+    },
+    {
+      "id": "pool_repeat_agreement",
+      "passes_when": "a duplicate's prediction equals the original's within 32 float32 ulp",
+      "value": {"ulp": 32}
+    },
+    {
+      "id": "physics_laws",
+      "passes_when": "no gated law is violated, no sign law fails, and the probe predictions are usable",
+      "value": null
+    }
+  ],
+  "kind": "accuracy_parts",
+  "parts": {
+    "hard": "designs and operating points chosen because the motor's response is hard to predict there",
+    "limit": "designs near the motor's duty limits, where a wrong prediction would change a pass or fail",
+    "transfer": "a held-out family of designs"
+  },
+  "schema": "carbon.published-exam.file.v1",
+  "sections": {
+    "minimums": {
+      "rule": "every gate above must pass; failing any gate gives no score, however good the rest of the answer is"
+    }
+  },
+  "version": "electric-motor-magnetics 1.10"
+}

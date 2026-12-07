@@ -31,18 +31,24 @@ OVERRIDES = {
         math.ceil(1.5 * MOTOR_18_QUIET_FULL_PAIR_SECONDS / 10) * 10
     ),
     ("electric-motor-magnetics", "1.9"): MOTOR_19_REBUILD_TOTAL_SECONDS,
+    # Motor 1.10: 1.9's whole-task wall (owner MOTOR110-BUILD-WALL-1590, 6 Dec 2026)
+    ("electric-motor-magnetics", "1.10"): MOTOR_19_REBUILD_TOTAL_SECONDS,
 }
 #: Versions whose owner line makes EVERY build wall stop Carbon's, never the candidate's: Motor 1.9 (MOTOR19-BUILD-WALL,
 #: OWNER_LINES 390: "a build that hits the wall is typed infra failure, never a candidate failure"; review-b L11, 29 Nov
 #: 2026: the carrier had no such exception). Read by the build round (`research_tasks`,
 #: `research_carrier.WALL_NEVER_COUNTS`); a version not named here keeps the carrier's rule.
 #: RB 2.0 and the joint 1.0 (owner D19-OWNER-CHOICES O2, 3 Dec 2026: "a build stopped at the wall on RB 2.0 or joint 1.0
-#: is never the candidate's (as MOTOR19-BUILD-WALL); fee credited, slot given back").
+#: is never the candidate's (as MOTOR19-BUILD-WALL); fee credited, slot given back"). Their relaunch successors RB 2.1, AI Chip
+#: Cooling 1.1 and Motor 1.10 carry it (owner RELAUNCH-BUILD-WALL-NEVER-COUNTS-CARRY-OVER, 6 Dec 2026).
 BUILD_WALL_NEVER_COUNTS = frozenset(
     {
         ("electric-motor-magnetics", "1.9"),
         ("f08-ribbed-bracket", "2.0"),
         ("ai-chip-cooling", "1.0"),
+        ("f08-ribbed-bracket", "2.1"),
+        ("ai-chip-cooling", "1.1"),
+        ("electric-motor-magnetics", "1.10"),
     }
 )
 

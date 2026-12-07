@@ -659,11 +659,16 @@ def test_the_wall_margin_lies_before_the_hosts_own_program_wall():
         case_procs.CASE_PROCS_HOST_SETUP_SECONDS
         == research_carrier._PROGRAM_SETUP_BUDGET_SECONDS
     )
-    source = inspect.getsource(research_carrier._run_locked)
+    # The host's program wall (`_program_timeout`): never more than the op's seconds, its reserve taken from the op's
+    # envelope (owner BUILD-WALL-FULL-648-FROM-PROGRAM-START-REBUILD-3: a candidate program's envelope adds Carbon's
+    # setup allowance, so its program wall is its whole seconds from its own start).
+    assert "program_timeout = _program_timeout(" in inspect.getsource(
+        research_carrier._run_locked
+    )
     assert (
-        "program_timeout = max(1, seconds - "
-        f"{case_procs.CASE_PROCS_HOST_RESERVE_SECONDS} - (program_started - started))"
-        in source
+        "max(1, min(seconds, envelope - "
+        f"{case_procs.CASE_PROCS_HOST_RESERVE_SECONDS} - setup_seconds))"
+        in inspect.getsource(research_carrier._program_timeout)
     )
     assert case_procs.CASE_PROCS_WALL_MARGIN_SECONDS == 45 + 60 + 30
 

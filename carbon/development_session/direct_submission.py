@@ -1604,8 +1604,10 @@ def submit_and_wait(
                         if code == TRANSPORT_STALE:
                             stale = True
                             raise DirectIntakeBusy()
-                        if code == "TRANSPORT_CONFLICT":
-                            _bump_submit_attempt(root, epoch)
+                        # The door answered this request id, so it is used: the next send (a rerun after this
+                        # refusal, or a fresh fee receipt below, whose body differs) takes a new id and never reads
+                        # TRANSPORT_CONFLICT. A send that got no answer keeps its id, for an exact replay.
+                        _bump_submit_attempt(root, epoch)
                         # `M1` & `B7(b)`: NEVER auto-prune or re-burn a receipt freshly
                         # minted in THIS call! For cached `REUSED_UNSPENT` receipts,
                         # prune on `fee_already_spent` / `fee_before_policy_min_block`,

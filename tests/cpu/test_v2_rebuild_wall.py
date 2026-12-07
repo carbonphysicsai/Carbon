@@ -192,10 +192,18 @@ def test_a_new_version_moves_only_by_its_wall_fields(key, monkeypatch):
     }
     key_600 = key
     entry = version_registry.entry(*key)
-    if key in OVERLAY and (
-        entry.predecessor is None
-        or entry.train != version_registry.entry(key[0], entry.predecessor).train
-    ):
+    # where the version's TRAIN lineage starts: the nearest predecessor sharing its TRAIN that is pinned here, else the
+    # first version or the own-TRAIN version (Motor 1.9 for 1.10, RB 2.0 for 2.1, AI chip cooling 1.0 for 1.1)
+    root = key
+    while root not in AT_600:
+        previous = version_registry.entry(*root).predecessor
+        if (
+            previous is None
+            or version_registry.entry(root[0], previous).train != entry.train
+        ):
+            break
+        root = (root[0], previous)
+    if key in OVERLAY and root not in AT_600:
         # its OWN frozen TRAIN (Motor / Cooling 1.8), or a FIRST version with no predecessor (a new family registered
         # by data): not "its predecessor's document plus the wall"; the walls are checked above, and no catalog receipt
         # binds its TRAIN, so it serves no carried entry

@@ -30,11 +30,11 @@ SUBMISSION = "sha256:3e4211eb762c0f8f1ddd4d3b68c0b3628b5af592f3734927c63d5e2a40c
 #: Every file and its sha256, as model-speed's kit file list row names them.
 FILES = {
     # the miner guide for this starter (miner-x JOINT README r4, v2 CLEAR 17134, review-c READ OK 17141)
-    "README.md": "54a5cdbab2c396e7d6af3e4500be2fdac2db963d0f2f01129980b983bb9fba66",
+    "README.md": "27741be5f5d427f754772f5b9deb88b2a627c829b38b2589db87d34b559e6a04",
     # the plain exam explainer (Lead row 19830, owner: a page miners use with no questions; exam-joint)
-    "EXAM_EXPLAINED.md": "2b9bd041f578a57f4192c0af50d9fcbb94a75710614a71a178a046a44f07d142",
-    "joint_hybrid_starter.py": "dbcef3b853e20960e7f6dfcdedba7ff4e54d348479f692230412e53ee248bc50",
-    "joint_1d_baseline.py": "7af1b05488174b3f2aa3162256cc1923fc192943e80a677a4a66b1e7633c4877",
+    "EXAM_EXPLAINED.md": "9a00ca968205cc8f0b119c6d2f0f5bf196c00e9bfc3f721e3f9b417c12cee840",
+    "cooling_hybrid_starter.py": "837bac2c88e0132aae939f420bda31b0a22559c73d643872993f2d9a2d3a6788",
+    "cooling_1d_baseline.py": "7af1b05488174b3f2aa3162256cc1923fc192943e80a677a4a66b1e7633c4877",
     "recipe.json": "c5710dfb8c7da61e55d0d3a06499122d15f36ae6db795a932f62c5e7e836ac46",
     "submission/manifest.json": "3e4211eb762c0f8f1ddd4d3b68c0b3628b5af592f3734927c63d5e2a40c09bbf",
     "submission/28b61c42714c79c719e094af1ab4163cff6a88d35313b60989a3e6b0bcb3f605.json": (

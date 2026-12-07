@@ -65,6 +65,10 @@ from carbon.scoring.design_fidelity import benefit
 SCORING_CELLS_SCHEMA = "carbon.pool.scoring-cells.v1"
 RECORD_SCHEMA = "carbon.pool.accuracy-record.v1"
 ACCURACY_GATE = "in_range_accuracy"
+#: The in-range gate passes a statistic AT its registered threshold on purpose (owner INRANGE-GATE-KEEP-TIES-PASS, 6 Dec
+#: 2026): a value within this relative rounding of the threshold is a tie, and a tie passes. The thresholds themselves are
+#: unchanged.
+GATE_TIE_RTOL = 1e-9
 STATISTICS = ("median", "p90", "max")
 ENTERS = ("a",)
 GATE_CASES = ("agen", "pool")
@@ -214,6 +218,105 @@ class PhysicsRule:
     #: that answers nothing well would keep a part of the skill. The gate and the record's median / p90 / max are the
     #: uncapped errors.
     row_cap_u: object = None
+    #: Headroom only: the error, in U, at which a case's error stops earning more in its CELL SCORE (owner, 5 Dec 2026:
+    #: "top-end credit to 0.25 U"), a number with 0 < floor_u <= 1; or None (every other version: 1 U, every path bit
+    #: for bit). It sets the floor of `floored` and the top of `skill` (S = 1 at E = floor_u). The admission of a cell (its
+    #: sealed document, read at 1 U) and the in-range gate (raw errors) never read it.
+    floor_u: object = None
+    #: Headroom only: the version's registered admission tests (owner, 5 Dec 2026, REMOVE-ONSET-RULE-ALL-CELLS: the
+    #: relaunch versions admit on H, C, R, V), a non-empty tuple in `ADMISSION_TESTS` order; or None (every other
+    #: version: all five, every path bit for bit). A sealed document's cells carry exactly these tests.
+    admission_tests: object = None
+    #: Headroom only (owner, 5 Dec 2026, HARSHER-MISSES-FORM-CONFIRMED): ``"arithmetic"``, a cell's error E_c is the
+    #: ARITHMETIC mean of its floored case errors (one big miss counts in proportion); or None (every other version:
+    #: the geometric mean, every path bit for bit). The sealed anchor A_c is then the same arithmetic mean.
+    cell_error: object = None
+    #: Headroom, ``a_only`` only (same owner line): the lowest cell score, -1 <= low < 0 (a cell answered worse than
+    #: the best classical fit LOSES score), with the exam total floored at 0 (`floor_total`); or None (every other
+    #: version: cells clipped at 0, every path bit for bit).
+    cell_low: object = None
+    #: Headroom only (owner, 6 Dec 2026, COOLING11-FIX-ZERO-AND-SCORE-SAME-CELLS: AI Chip Cooling 1.1): the anchor floor
+    #: in U, a number above the cell floor (`floor_u`, 1 U when none); or None (every other version, every path bit for
+    #: bit). Under it a cell is admitted on its registered tests and n >= `n_min` alone (n below it: report-only, never
+    #: a refusal), the headroom re-checks (A_c > 1, H_min, H_lo) are not applied, and its anchor is max(A_c, this
+    #: floor), so the log or linear skill stays defined against a strong classical zero.
+    anchor_floor_u: object = None
+
+
+CELL_ERRORS = ("arithmetic",)
+
+
+def _case_atom(rule, ratio_u):
+    """What one case adds to its cell's sum: its floored error in U (arithmetic), else that error's ln."""
+    value = floored(rule, ratio_u)
+    if getattr(rule, "cell_error", None) == "arithmetic":
+        return value
+    return math.log(value)
+
+
+def cell_error(rule, total, n):
+    """E_c from a cell's sum of `_case_atom` over ``n`` cases: the arithmetic or geometric mean."""
+    if getattr(rule, "cell_error", None) == "arithmetic":
+        return total / n
+    return math.exp(total / n)
+
+
+def floor_total(rule, value):
+    """The exam total of a version that registers `cell_low`: never below 0. Every other version: ``value`` as is. A
+    value that is not a finite number passes unchanged (max(0, NaN) would read 0 and hide it from every finite check).
+    """
+    if (
+        rule is None
+        or getattr(rule, "cell_low", None) is None
+        or value is None
+        or not math.isfinite(value)
+    ):
+        return value
+    return max(0.0, value)
+
+
+def own_raw(record, total_raw):
+    """The miner's OWN below-zero feedback (owner BELOW-ZERO-FEEDBACK-RAW-PRIVATE, 5 Dec 2026), for a version that
+    registers `cell_low`: ``{"total": the graded total before `floor_total`, "parts": {part: mean of its admitted cells'
+    skill}}`` from the custody accuracy record (each part's cells as the record pools them), or None when the record holds
+    no admitted cell or the total is not a finite number. Custody: the feedback builder floors each value to its grid.
+    """
+    if type(total_raw) is not float or not math.isfinite(total_raw):
+        return None
+    parts = {}
+    for row in (record or {}).get("rows") or ():
+        if (
+            type(row) is dict
+            and row.get("admitted") is True
+            and _is_number(row.get("skill"))
+        ):
+            parts.setdefault(row["family"], []).append(float(row["skill"]))
+    if not parts:
+        return None
+    return {
+        "total": total_raw,
+        "parts": {name: statistics.fmean(v) for name, v in sorted(parts.items())},
+    }
+
+
+def admission_tests(rule):
+    """The rule's admission tests: its registered list, else `ADMISSION_TESTS`."""
+    return getattr(rule, "admission_tests", None) or ADMISSION_TESTS
+
+
+def check_admission_tests(tests, typed_outputs=None):
+    """Refuse (``headroom_admission_tests_invalid``) unless ``tests`` is a non-empty tuple of distinct
+    `ADMISSION_TESTS` in that order, keeping V when the version has typed outputs (their event part reads V).
+    """
+    _require(
+        type(tests) is tuple
+        and tests
+        and all(type(t) is str for t in tests)
+        and len(set(tests)) == len(tests)
+        and tests == tuple(t for t in ADMISSION_TESTS if t in tests)
+        and (not typed_outputs or "V" in tests),
+        "headroom_admission_tests_invalid",
+    )
 
 
 def typed_map(rule):
@@ -366,6 +469,43 @@ def check_rule(rule):
         _require(rule.scoring == "headroom", "row_cap_needs_headroom_scoring")
         _require(
             _is_number(rule.row_cap_u) and rule.row_cap_u > 1, "row_cap_must_exceed_1"
+        )
+    if rule.floor_u is not None:
+        # a typed output's two-part value keeps its own 1 U form (`typed_state_output`), so the two never mix
+        _require(
+            rule.scoring == "headroom"
+            and rule.typed_outputs is None
+            and _is_number(rule.floor_u)
+            and 0 < rule.floor_u <= 1,
+            "headroom_floor_invalid",
+        )
+    if rule.cell_error is not None:
+        _require(
+            rule.scoring == "headroom"
+            and rule.typed_outputs is None
+            and rule.cell_error in CELL_ERRORS,
+            "headroom_cell_error_invalid",
+        )
+    if rule.cell_low is not None:
+        _require(
+            rule.scoring == "headroom"
+            and rule.typed_outputs is None
+            and rule.total_rule == "a_only"
+            and _is_number(rule.cell_low)
+            and -1 <= rule.cell_low < 0,
+            "headroom_cell_low_invalid",
+        )
+    if rule.admission_tests is not None:
+        _require(rule.scoring == "headroom", "headroom_admission_tests_invalid")
+        check_admission_tests(rule.admission_tests, rule.typed_outputs)
+    if rule.anchor_floor_u is not None:
+        # above the cell floor, so ln(A / F) (or A - F) is never 0 or negative
+        _require(
+            rule.scoring == "headroom"
+            and rule.typed_outputs is None
+            and _is_number(rule.anchor_floor_u)
+            and rule.anchor_floor_u > _floor(rule),
+            "headroom_anchor_floor_invalid",
         )
     _require(
         type(rule.parts) is tuple
@@ -598,7 +738,8 @@ def headroom_admission(document, rule):
     "class", "output", "anchor_u", "anchor_lo_u", "n", "tests": {H, C, O, R, V: "PASS" | "FAIL"}}, ...]}`` under the
     rule's registered thresholds, or `PhysicsRefused`.
 
-    A cell is ADMITTED when all five tests read PASS; then the numbers the grader can check are re-checked here: A_c ≥
+    A cell is ADMITTED when every test reads PASS (the five, or the version's registered `admission_tests`, which are
+    then exactly the cell's tests); then the numbers the grader can check are re-checked here: A_c ≥
     H_min, its 90 % lower bound ≥ H_lo, n ≥ n_min, A_c > 1. A PASS that these numbers contradict refuses
     (``headroom_verdict_contradicts_the_thresholds``): a structural fault, never a candidate's. FAIL cells are
     report-only. (C), (O) and (V) are the Validator's verdicts and are taken as written.
@@ -614,6 +755,7 @@ def headroom_admission(document, rule):
         "headroom_admission_malformed",
     )
     standin = []
+    tests = admission_tests(rule)
 
     def r_not_applied(value):
         # read only when a cell carries the stand-in value, so every other document is checked exactly as before
@@ -645,6 +787,8 @@ def headroom_admission(document, rule):
     fields = {"family", "class", "output", "anchor_u", "anchor_lo_u", "n", "tests"}
     typed = typed_map(rule)
     admitted, anchors, refused, seen, typed_anchors = [], [], [], set(), []
+    withdrawn = {tuple(pair) for pair in getattr(rule, "report_only_cells", ())}
+    withdrawn_outputs = set(getattr(rule, "report_only_outputs", ()))
     for cell in cells:
         is_typed = type(cell) is dict and cell.get("output") in typed
         _require(
@@ -664,7 +808,7 @@ def headroom_admission(document, rule):
             and type(cell["n"]) is int
             and cell["n"] >= 1
             and type(cell["tests"]) is dict
-            and set(cell["tests"]) == set(ADMISSION_TESTS)
+            and set(cell["tests"]) == set(tests)
             and all(
                 v in VERDICTS or (t == "R" and r_not_applied(v))
                 for t, v in cell["tests"].items()
@@ -676,9 +820,13 @@ def headroom_admission(document, rule):
         seen.add(key)
         value_ok = all(
             cell["tests"][t] == "PASS" or (t == "R" and r_not_applied(cell["tests"][t]))
-            for t in ADMISSION_TESTS
+            for t in tests
         )
-        if value_ok:
+        anchor_floor = getattr(rule, "anchor_floor_u", None)
+        if value_ok and anchor_floor is not None:
+            # the version's anchor floor (Cooling 1.1): no headroom re-check; a cell short of n_min is report-only
+            value_ok = cell["n"] >= rule.n_min
+        elif value_ok:
             _require(
                 cell["anchor_u"] > 1
                 and cell["anchor_u"] >= rule.h_min
@@ -686,7 +834,14 @@ def headroom_admission(document, rule):
                 and cell["n"] >= rule.n_min,
                 "headroom_verdict_contradicts_the_thresholds",
             )
-        if is_typed:
+        # A cell the version registers report-only is withdrawn from scoring: recorded with the not-admitted cells,
+        # never scored, its sealed verdicts still checked above. A new version thereby scores fewer cells of the same
+        # sealed admission without a re-seal (owner NO-RESEAL-WHEN-VERSIONING, 6 Dec 2026); the digest stays the
+        # sealed document's. The admission writer (`scripts/dev/headroom_admission.py`) passes thresholds only, no
+        # version: it withdraws nothing.
+        if key[1:] in withdrawn or key[2] in withdrawn_outputs:
+            refused.append(key)
+        elif is_typed:
             # S3 / S4: the EVENT part needs the panel to miscall >= 1 resolvable case, a valid reference (V) and
             # n >= n_min (spec rev 3: an invalid reference makes the true states as untrustworthy as the values);
             # the VALUE part needs the five tests
@@ -710,7 +865,16 @@ def headroom_admission(document, rule):
                 refused.append(key)
         elif value_ok:
             admitted.append(key)
-            anchors.append((key, float(cell["anchor_u"])))
+            anchors.append(
+                (
+                    key,
+                    float(
+                        cell["anchor_u"]
+                        if anchor_floor is None
+                        else max(cell["anchor_u"], anchor_floor)
+                    ),
+                )
+            )
         else:
             refused.append(key)
     _require(admitted, "headroom_admission_admits_no_cell")
@@ -725,20 +889,30 @@ def headroom_admission(document, rule):
 
 
 def floored(rule, error_u):
-    """One case's error in U as its cell reads it: floored at 1 U, and at most the version's registered `row_cap_u`."""
-    value = max(error_u, 1.0)
+    """One case's error in U as its cell reads it: floored at the version's `floor_u` (1 U when none is registered), and
+    at most its registered `row_cap_u`."""
+    value = max(error_u, _floor(rule))
     return value if rule.row_cap_u is None else min(value, rule.row_cap_u)
+
+
+def _floor(rule):
+    """The cell score's floor in U: the version's registered `floor_u`, else 1.0."""
+    floor = getattr(rule, "floor_u", None)
+    return 1.0 if floor is None else floor
 
 
 def skill(rule, anchor, error):
     """S_c of a class error ``error`` (the geometric mean of the floored |err| / U) against its anchor A_c, in [0, 1]:
-    log: ln(A / E) / ln(A); linear: (A − E) / (A − 1). 0 = the best classical method, 1 = reference accuracy (E = 1 U).
+    log: ln(A / E) / ln(A / F); linear: (A − E) / (A − F), F the floor (`floor_u`, 1 U when none is registered, which is
+    ln(A / E) / ln(A) and (A − E) / (A − 1) exactly). 0 = the best classical method, 1 = an error of F (E = F).
     """
+    floor = _floor(rule)
     if rule.skill_form == "log":
-        value = math.log(anchor / error) / math.log(anchor)
+        value = math.log(anchor / error) / math.log(anchor / floor)
     else:
-        value = (anchor - error) / (anchor - 1.0)
-    return min(1.0, max(0.0, value))
+        value = (anchor - error) / (anchor - floor)
+    low = getattr(rule, "cell_low", None)
+    return min(1.0, max(0.0 if low is None else float(low), value))
 
 
 def class_ranges(specs, plan):
@@ -1192,7 +1366,10 @@ def _headroom_row(rule, name, output, values):
         }
     if not values:
         return {"admitted": True, "class_error_u": None, "skill": None}
-    error = math.exp(statistics.fmean(math.log(floored(rule, v)) for v in values))
+    if getattr(rule, "cell_error", None) == "arithmetic":
+        error = statistics.fmean(floored(rule, v) for v in values)
+    else:
+        error = math.exp(statistics.fmean(math.log(floored(rule, v)) for v in values))
     return {
         "admitted": True,
         "class_error_u": error,
@@ -1257,7 +1434,7 @@ def accuracy_record(specs, predict, plan, rule, case_predict=None, case_sink=Non
                     and not invalid.get(name)
                     and value is not None
                     and _is_number(threshold)
-                    and value <= threshold
+                    and value <= threshold * (1 + GATE_TIE_RTOL)
                 )
                 if output in typed_map(rule) and value is None:
                     # S7: an empty B adds nothing to the gate (a state mismatch is charged in the EVENT part)
@@ -1354,7 +1531,7 @@ def target_cells(spec, predict, scales, plan, rule):
             entry = sums[(family, name, output)]
             if headroom:
                 # ln of the error in U, floored at 1 U (the reference resolves nothing finer), capped where registered
-                entry[0] += math.log(floored(rule, error / spec.u_at(index, output)))
+                entry[0] += _case_atom(rule, error / spec.u_at(index, output))
             else:
                 entry[0] += _atom(rule, error, scales[output])
             entry[1] += 1
@@ -1423,7 +1600,7 @@ def _family_cells(contributions, rule):
                 families.setdefault(key[0], []).append(value)
         elif n:
             value = (
-                skill(rule, rule.cells.anchor(key), math.exp(total / n))
+                skill(rule, rule.cells.anchor(key), cell_error(rule, total, n))
                 if headroom
                 else total / n
             )

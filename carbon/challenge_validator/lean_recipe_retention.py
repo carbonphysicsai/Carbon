@@ -5142,11 +5142,14 @@ def _record_ladder(
         )
         # Per-part feedback (schema v4) is served only on a Challenge whose custody
         # feedback-leak attack passed (part_feedback_attacks.json); otherwise v3.
-        serves_parts = (
-            score_pack is not None
-            and epoch is not None
-            and part_feedback.served(challenge_key.challenge_id, exam_version)
+        parts_passed = epoch is not None and part_feedback.served(
+            challenge_key.challenge_id, exam_version
         )
+        # owner BELOW-ZERO-FEEDBACK-RAW-PRIVATE narrowed by RAW-TOTAL-NOW-PARTS-AFTER-LEAK-TEST: a version scoring cells
+        # below 0 (its custody record holds `own_raw`) shows the raw total on the v5 document (v6) on every scored grade,
+        # and its raw parts only once that same leak attack passed, at the part step
+        raw = accuracy.get("own_raw") if type(accuracy) is dict else None
+        serves_parts = score_pack is not None and parts_passed and raw is None
         shown = LadderStore(adapter.ledger).record(
             hotkey,
             challenge_key,
@@ -5162,6 +5165,8 @@ def _record_ladder(
             published_rules=(
                 None if serves_parts or epoch is None else _published_rules(adapter)
             ),
+            raw=raw,
+            raw_parts=parts_passed,
             **about,
             rebuild_noise=koth_registry.rebuild_noise(
                 adapter.discovery.info.challenge_key.challenge_id,

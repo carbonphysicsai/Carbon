@@ -1,0 +1,42 @@
+{
+  "schema": "carbon.published-exam.file.v1",
+  "version": "f08-ribbed-bracket 2.1",
+  "kind": "accuracy_parts",
+  "parts": {
+    "hard": "designs and loading conditions chosen because the bracket's response is hard to predict there",
+    "limit": "designs near the engineering limits the bracket must meet, where a wrong prediction would change a pass or fail",
+    "transfer": "a held-out family of designs and load maps"
+  },
+  "gates": [
+    {
+      "id": "g1_finite",
+      "passes_when": "the answer is 22 numbers and every one is finite",
+      "value": null
+    },
+    {
+      "id": "g2_frequency_positive",
+      "passes_when": "every predicted natural frequency and patch response frequency is above zero",
+      "value": null
+    },
+    {
+      "id": "g3_modes_non_decreasing",
+      "passes_when": "the predicted natural frequencies do not decrease from the first mode to the tenth",
+      "value": null
+    },
+    {
+      "id": "g4_stress_non_negative",
+      "passes_when": "every predicted stress is zero or higher",
+      "value": null
+    },
+    {
+      "id": "g5_patch_frequency_in_band",
+      "passes_when": "the predicted patch response frequency lies from 80 to 600 Hz",
+      "value": null
+    }
+  ],
+  "sections": {
+    "minimums": {
+      "rule": "every gate above must pass; failing any gate gives no score, however good the rest of the answer is"
+    }
+  }
+}

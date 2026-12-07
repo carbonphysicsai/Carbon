@@ -8,6 +8,22 @@
       ],
       "remote_lanes": 8
     },
+    "ai-chip-cooling 1.1": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ],
+      "remote_lanes": 8
+    },
+    "electric-motor-magnetics 1.10": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ],
+      "remote_lanes": 8
+    },
     "electric-motor-magnetics 1.8": {
       "lanes": 2,
       "remote_lanes": 8
@@ -21,6 +37,14 @@
       "remote_lanes": 8
     },
     "f08-ribbed-bracket 2.0": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ],
+      "remote_lanes": 8
+    },
+    "f08-ribbed-bracket 2.1": {
       "lanes": 2,
       "networks": [
         "testnet",

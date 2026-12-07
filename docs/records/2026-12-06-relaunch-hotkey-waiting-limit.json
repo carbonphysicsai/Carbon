@@ -1,0 +1,29 @@
+{
+  "label": "One waiting submission per hotkey at submit, RB 2.1, AI Chip Cooling 1.1 and Motor 1.10, from their open (owner, 6 Dec 2026 02:0xZ)",
+  "owner_words": [
+    {
+      "source": "codex-queue/ops/OWNER_LINES.md, RELAUNCH-WAITING-LIMIT-1-PER-HOTKEY",
+      "typed_at": "2026-12-06T02:0xZ (filed)",
+      "typed_in": "the Lead session, a selected choice",
+      "verbatim": "Same as now (Recommended)"
+    }
+  ],
+  "proposal_answered": "The Lead's choice for the relaunch: how many waiting submissions one hotkey may hold on each of the three new exams. The owner chose one, as RB 2.0, AI Chip Cooling 1.0 and Motor 1.9.",
+  "registry": "scripts/validator_host_classes/coldkey_waiting_limit.json",
+  "rule": "carbon/challenge_validator/coldkey_waiting.py, unchanged: a row with \"per\": \"hotkey\" counts only the submitting hotkey's own waiting submissions (queued, building, or built and not yet graded) on this door, refused with code hotkey_submission_waiting.",
+  "schema": "carbon.exam.coldkey-waiting-limit-record.v1",
+  "values": {
+    "ai-chip-cooling 1.1": {
+      "limit": 1,
+      "per": "hotkey"
+    },
+    "electric-motor-magnetics 1.10": {
+      "limit": 1,
+      "per": "hotkey"
+    },
+    "f08-ribbed-bracket 2.1": {
+      "limit": 1,
+      "per": "hotkey"
+    }
+  }
+}

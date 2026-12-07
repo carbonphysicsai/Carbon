@@ -63,7 +63,12 @@ def solver_seconds(challenge_id: str, version: str | None = None) -> float:
 #: exam registry row, so the row (and its digest, the version's registered identity) stays as it is.
 #: ai-chip-cooling 1.0: owner JOINT-SPEED-CAP-3S3 (4 Dec 2026, chosen in the Lead seat): 3.3 s per design (was the
 #: solver rule's 184.32 s); model-eval measured the template and the owner joint v4 floor far under it.
-CEILING_SECONDS_BY_VERSION = {("ai-chip-cooling", "1.0"): 3.3}
+#: ai-chip-cooling 1.1: the same owner intent, registered for the relaunch version (Lead, 6 Dec 2026; the kit text says
+#: 3.3 s); model-eval measured every graded 1.1 submission under it.
+CEILING_SECONDS_BY_VERSION = {
+    ("ai-chip-cooling", "1.0"): 3.3,
+    ("ai-chip-cooling", "1.1"): 3.3,
+}
 
 
 def registered_ceiling(challenge_id: str, version: str | None) -> float | None:

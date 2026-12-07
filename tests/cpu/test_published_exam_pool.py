@@ -94,7 +94,13 @@ POOL_KEYS = frozenset(
 #: Pool-graded code-served versions with no published block yet, by name: Motor 1.9 serves none until its parts file and
 #: pool values are registered. On an explicitly testnet door its stand-in exam row publishes it from the registry
 #: (kits/motor_1_9/published_exam.json), so there it is not unpublished.
-UNPUBLISHED = frozenset({("electric-motor-magnetics", "1.9")}) - pe.FROM_REGISTRY
+#: Motor 1.10 (relaunch) is pool-graded through its overlay entry and serves no block until its parts file and pool row are registered.
+UNPUBLISHED = (
+    frozenset(
+        {("electric-motor-magnetics", "1.9"), ("electric-motor-magnetics", "1.10")}
+    )
+    - pe.FROM_REGISTRY
+)
 #: A row-served path C stand-in-only pool version off an explicitly testnet door: its overlay entry names its pool
 #: evaluation, its exam row is absent here (v2 16798), so it publishes nothing.
 ABSENT = frozenset(

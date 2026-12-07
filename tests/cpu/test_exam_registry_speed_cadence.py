@@ -332,7 +332,10 @@ def test_the_joint_ceiling_is_registered_directly_and_leaves_its_row_unchanged()
     from carbon.challenge_registry import published_exam as pe
 
     joint = ("ai-chip-cooling", "1.0")
-    assert speed_gate.CEILING_SECONDS_BY_VERSION == {joint: 3.3}
+    assert speed_gate.CEILING_SECONDS_BY_VERSION == {
+        joint: 3.3,
+        ("ai-chip-cooling", "1.1"): 3.3,
+    }
     assert speed_gate.ceiling_seconds(*joint) == 3.3
     assert speed_gate.solver_seconds(*joint) == 92160  # the row's value, unchanged
     assert speed_gate.registered_ceiling("ai-chip-cooling", None) is None
@@ -352,3 +355,19 @@ def test_the_joint_ceiling_is_registered_directly_and_leaves_its_row_unchanged()
             "Your model must answer each design in at most 3.3 s,"
         )
         assert "1/500" not in speed["text"]
+
+
+def test_cooling_1_1_reads_the_same_registered_ceiling_and_1_0_is_unchanged():
+    """Cooling 1.1 (relaunch) carries owner JOINT-SPEED-CAP-3S3's 3.3 s per design, as its kit text says; 1.0 keeps it
+    and every other version and Challenge keeps the solver rule."""
+    from carbon.challenge_registry import published_exam as pe
+
+    relaunch = ("ai-chip-cooling", "1.1")
+    assert speed_gate.ceiling_seconds(*relaunch) == 3.3
+    assert speed_gate.ceiling_seconds("ai-chip-cooling", "1.0") == 3.3
+    assert speed_gate.ceilings() == CEILINGS
+    adapter = SimpleNamespace(challenge_id=relaunch[0], challenge_version=relaunch[1])
+    assert lean_recipe_retention._speed_ceiling(adapter) == 3.3
+    block = pe.for_version(*relaunch)
+    if block is not None and "speed_gate" in block:
+        assert block["speed_gate"]["ceiling_seconds_per_design"] == 3.3

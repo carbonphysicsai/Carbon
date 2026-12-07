@@ -69,9 +69,13 @@ def test_the_first_observation_builds(challenge_id, rule, monkeypatch):
     from carbon.direct_campaign import registered
 
     served = registered.keys()  # the module's function, not a dict
-    no_contract = {"f08-ribbed-bracket", "f02"} | {
-        challenge_id for challenge_id, _version in served
-    }
+    from carbon.challenge_registry import campaigns
+
+    # a family registered ONLY by rows has no contract; a row version of a code family (Motor 1.10) keeps its family's
+    no_contract = {"f08-ribbed-bracket", "f02"} | (
+        {challenge_id for challenge_id, _version in served}
+        - set(campaigns._campaigns())
+    )
     if key.challenge_id in no_contract:
         from carbon.reconstruction.capability_registry import (
             CONTRACTS,

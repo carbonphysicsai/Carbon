@@ -71,14 +71,17 @@ def test_a_box_stream_keeps_its_bound_exactly(tmp_path, monkeypatch):
 
 
 def test_the_program_s_wall_ends_before_its_watchdog_does_with_any_call_allowance():
-    """The carrier's own numbers: the stream ends at ``seconds - 45``, the watchdog acts at ``seconds - 30``. An allowance
-    on the stream as large as the one a call gets would end it after the watchdog."""
+    """The carrier's own numbers: the stream ends at ``envelope - 45`` at the latest (the op's envelope: its seconds, plus
+    Carbon's setup allowance for a candidate program), the watchdog acts at ``envelope - 30``. An allowance on the
+    stream as large as the one a call gets would end it after the watchdog."""
     text = inspect.getsource(carrier._run_locked)
+    assert "program_timeout = _program_timeout(" in text
     (program,) = re.findall(
-        r"program_timeout = max\(1, seconds - (\d+) - \(program_started", text
+        r"min\(seconds, envelope - (\d+) - setup_seconds\)",
+        inspect.getsource(carrier._program_timeout),
     )
     watchdogs = set(
-        re.findall(r"deadline_unix=float\(started_unix \+ seconds - (\d+)\)", text)
+        re.findall(r"deadline_unix=float\(started_unix \+ envelope - (\d+)\)", text)
     )
     assert watchdogs == {"30"}
     gap = int(program) - 30

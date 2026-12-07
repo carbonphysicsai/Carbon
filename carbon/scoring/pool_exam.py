@@ -909,8 +909,10 @@ def measure_pool(
                         plugin.sets, per_set, strict=True
                     )
                 ],
-                "total": 0.5 * statistics.fmean(a_values)
-                + 0.5 * statistics.fmean(d_values),
+                "total": pool_physics_score.floor_total(
+                    policies.physics,
+                    0.5 * statistics.fmean(a_values) + 0.5 * statistics.fmean(d_values),
+                ),
             }
             _basis_regions(basis, policies.optimizer, plugin.sets)
             if row_check is not None:
@@ -974,10 +976,26 @@ def measure_pool(
             policies,
         )
     _offer_kept(speed, speed_call_seconds, accuracy, a_values, d_values, plugin.sets)
+    if (
+        capture is not None
+        and type(capture.get("accuracy")) is dict
+        and getattr(policies.physics, "cell_low", None) is not None
+    ):
+        # owner BELOW-ZERO-FEEDBACK-RAW-PRIVATE: the total before its floor and each part, for the miner's OWN feedback
+        own = pool_physics_score.own_raw(
+            capture["accuracy"], statistics.fmean(a_values)
+        )
+        if own is not None:
+            capture["accuracy"] = {**capture["accuracy"], "own_raw": own}
     return {
         **base,
-        "A": statistics.fmean(a_values),
-        "D": statistics.fmean(d_values),
+        # a version registering negative cells (`cell_low`) floors its total at 0; every other version as before
+        "A": pool_physics_score.floor_total(
+            policies.physics, statistics.fmean(a_values)
+        ),
+        "D": pool_physics_score.floor_total(
+            policies.physics, statistics.fmean(d_values)
+        ),
         "gates": gates,
         "decision_outcome": OUTCOME_POOL,
         "pool": {
@@ -1356,9 +1374,10 @@ def total_of_targets(basis, sets):
             min(d, a_values[-1] if basis.get("c_is_a") is True else basis["c"])
         )
     if basis.get("a_only") is True:
-        return statistics.fmean(
-            a_values
-        )  # a physics version scored by A alone (its D is reported as A)
+        # a physics version scored by A alone (its D is reported as A); floored at 0 where it registers `cell_low`
+        return pool_physics_score.floor_total(
+            basis.get("physics_rule"), statistics.fmean(a_values)
+        )
     return 0.5 * statistics.fmean(a_values) + 0.5 * statistics.fmean(d_values)
 
 

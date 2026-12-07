@@ -81,6 +81,9 @@ def publish(tmp_path, monkeypatch):
     monkeypatch.setattr(pe, "_ROOT", tmp_path)
     for name in ("_BY_VERSION", "_REGISTERED_POOL", "_PART_WORDS", "REFUSED"):
         monkeypatch.setattr(pe, name, dict(getattr(pe, name)))
+    # the synthetic registration starts with no refusal of its own (a committed version still waiting on its crown row
+    # is test_exam_registry_published's release gate, not this fixture's)
+    monkeypatch.setattr(pe, "REFUSED", {})
     monkeypatch.setattr(pe, "FROM_REGISTRY", set(pe.FROM_REGISTRY))
     monkeypatch.setattr(pe, "_POOL_VERSIONS", pe._POOL_VERSIONS | {KEY})
     monkeypatch.setattr(exam_registry, "keys", lambda name: (KEY,))
@@ -125,6 +128,25 @@ def test_a_confirmation_set_is_published_only_when_the_crown_row_states_it(
     else:
         assert block is None
         assert "confirmation_not_stated_by_the_crown_row" in pe.REFUSED[KEY]
+
+
+def test_a_crown_row_with_a_floor_and_a_minimum_total_still_states_the_set(
+    publish, tmp_path, monkeypatch
+):
+    # the relaunch crown rows carry baseline_floor and minimum_total (crown_official.MINIMUM_TOTAL): neither changes
+    # which number ranks, so the confirmation stays stated and the version publishes
+    row = {**_row(), "confirmation": {"sets_sha256": "e" * 64, "classes": ["one"]}}
+    own = {
+        "margin": 0.0086,
+        "confirmation": {"tie": "x"},
+        "baseline_floor": 0.0,
+        "minimum_total": 0.05,
+    }
+    crown = tmp_path / "crown_minimum.json"
+    crown.write_text(json.dumps({"versions": {" ".join(KEY): own}}), encoding="utf-8")
+    monkeypatch.setattr(pe, "_CROWN_ROWS", crown)
+    block = publish(row=row)
+    assert pe.REFUSED == {} and block["koth"]["note"] == pe._KOTH_CONFIRMED_NOTE
 
 
 def test_the_block_is_accuracy_alone_in_equal_parts(publish):
@@ -443,3 +465,32 @@ def test_without_the_lists_the_card_is_unchanged(publish):
         for part in WORDS
     }
     assert publish(_file(parts_summary=empty), _row())["score"]["rule"]["A"] == plain
+
+
+def test_every_crown_row_key_beside_margin_and_score_is_allowed_here():
+    # one rule for every crown row key crown_official accepts: the published exam allows each, so a new row key can
+    # never make a version silently refused here (minimum_total, then confirmation_floor and floor_members, each did)
+    from carbon.challenge_validator import crown_official
+
+    assert pe._ROW_EXTRAS == crown_official.ROW_EXTRAS
+
+
+def test_a_relaunch_crown_row_with_its_confirmation_floor_and_members_states_the_set(
+    publish, tmp_path, monkeypatch
+):
+    # owner OUTSIDE-REVIEW-RULINGS 1a and 2: the relaunch crown rows carry confirmation_floor and floor_members
+    row = {**_row(), "confirmation": {"sets_sha256": "e" * 64, "classes": ["one"]}}
+    member = {"gates": "PASS", "open_total": 0.0, "confirmation_total": -0.1}
+    own = {
+        "margin": 0.0086,
+        "confirmation": {"tie": "x"},
+        "baseline_floor": 0.0,
+        "minimum_total": 0.05,
+        "confirmation_floor": -0.1,
+        "floor_members": {"owner_model": member, "shipped_starter": member},
+    }
+    crown = tmp_path / "crown_relaunch.json"
+    crown.write_text(json.dumps({"versions": {" ".join(KEY): own}}), encoding="utf-8")
+    monkeypatch.setattr(pe, "_CROWN_ROWS", crown)
+    block = publish(row=row)
+    assert pe.REFUSED == {} and block["koth"]["note"] == pe._KOTH_CONFIRMED_NOTE

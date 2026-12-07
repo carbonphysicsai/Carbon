@@ -39,6 +39,9 @@ EVIDENCE_SCHEMA = "carbon.f08.sealed-batch-evidence-2p0.v1"
 POPULATION = "SEALED_EXAM_POOL_ONLY_2P0"
 DECISION_COVERAGE = "POOL_EXAM_AND_MENUS"
 VERSION = "2.0"
+#: The versions graded on this 2.0 batch format: RB 2.1 is sealed from the same batch and records (the records keep
+#: their ``auxiliary.patch["2.0"]`` block, `VERSION`); only its pool material differs.
+VERSIONS = ("2.0", "2.1")
 #: The relative agreement a record's ``cad_mass_kg`` must have with the closed form (met at 8.0e-16 on all 240 public
 #: TRAIN rows). 1e-9, not the 1e-12 golden bound (model-eval 11145): one 2-rib S5 relief-cut fillet design differs by
 #: 3.3e-11 from OpenCASCADE's numerical CAD volume integral itself, not a code path (exam-rb), and 1e-9 still ties a
@@ -214,7 +217,7 @@ def sealed_bank(document, records, *, version=VERSION, pool=None) -> dict:
     from carbon.challenge_kit.physical_pack import _canonical
     from carbon.scoring import pool_exam, pool_version
 
-    _require(version == VERSION, "f08_20_sealed_version")
+    _require(version in VERSIONS, "f08_20_sealed_version")
     _require(pool is not None, "f08_20_pool_material_missing")
     try:
         pool_version.check_material(pool)

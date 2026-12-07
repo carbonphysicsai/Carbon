@@ -176,6 +176,21 @@ def submission_fields(facts, *, home=None) -> dict:
     return {"terms_version": terms.version, "terms_sha256": terms.sha256}
 
 
+def _asked(ask, out, terms) -> str:
+    """The typed answer to the acceptance prompt, or "" when there is no input to read (a run without a terminal):
+    then it says how to accept without the prompt, instead of stopping on an EOFError.
+    """
+    try:
+        return ask("Type ACCEPT to accept these terms for your submissions: ").strip()
+    except EOFError:
+        print(
+            "\nNo input to read (no terminal). To accept without the prompt, run again with "
+            f"--accept {terms.sha256} after reading the text above.",
+            file=out,
+        )
+        return ""
+
+
 def main(
     argv=None, *, read=None, fetch=fetch_text, ask=input, out=sys.stdout, home=None
 ) -> int:
@@ -210,10 +225,7 @@ def main(
                     file=out,
                 )
                 return 2
-        elif (
-            ask("Type ACCEPT to accept these terms for your submissions: ").strip()
-            != "ACCEPT"
-        ):
+        elif _asked(ask, out, terms) != "ACCEPT":
             print(
                 "Not accepted. Submissions to this version are refused until you accept.",
                 file=out,

@@ -4,6 +4,14 @@
       "limit": 1,
       "per": "hotkey"
     },
+    "ai-chip-cooling 1.1": {
+      "limit": 1,
+      "per": "hotkey"
+    },
+    "electric-motor-magnetics 1.10": {
+      "limit": 1,
+      "per": "hotkey"
+    },
     "electric-motor-magnetics 1.8": {
       "limit": 1,
       "per": "hotkey"
@@ -13,6 +21,10 @@
       "per": "hotkey"
     },
     "f08-ribbed-bracket 2.0": {
+      "limit": 1,
+      "per": "hotkey"
+    },
+    "f08-ribbed-bracket 2.1": {
       "limit": 1,
       "per": "hotkey"
     }

@@ -91,9 +91,9 @@ def _check_spec(spec) -> None:
         or not _SHA.fullmatch(spec["train_sha256"])
         or not all(_count(spec[name]) for name in ("rows", "inputs", "outputs"))
         or spec["dtype"] not in ("float32", "float64")
-        or spec["trainer"] not in ("v2", "v3")
+        or spec["trainer"] not in ("v2", "v3", "v5")
         or not (spec["layout"] is None or type(spec["layout"]) is dict)
-        or (spec["layout"] is not None and spec["trainer"] != "v3")
+        or (spec["layout"] is not None and spec["trainer"] not in ("v3", "v5"))
         or not _count(spec["trust_outputs"], 0)
     ):
         raise ExamBuildRefused("build_graph_spec_value")

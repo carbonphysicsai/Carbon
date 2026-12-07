@@ -204,8 +204,10 @@ def _check_values(facts):
                 _refuse("rb20_gate_facts_u")
 
 
-def build(loaded, sampler):
-    """The version's `GateSet` from the two loaded documents, or `RelationGateRefused` (Carbon's)."""
+def build(loaded, sampler, version="2.0"):
+    """The version's `GateSet` from the two loaded documents, or `RelationGateRefused` (Carbon's). Its report-only
+    laws are the version's (`rb_2_0.REPORT_ONLY_BY_VERSION`): the same laws, facts form and sampler otherwise.
+    """
     from carbon.challenge_kit import f08_v2_train
 
     if PUBLIC_BOX is None:
@@ -236,7 +238,7 @@ def build(loaded, sampler):
         gates=built,
         box=PUBLIC_BOX,
         count=count,
-        report_only=frozenset(rb_2_0.REPORT_ONLY),
+        report_only=frozenset(rb_2_0.REPORT_ONLY_BY_VERSION[version]),
         # half of every law's bases are the scored designs with all their inputs (model-eval 13157 (3))
         anchored=True,
         decoy_rule=rule,

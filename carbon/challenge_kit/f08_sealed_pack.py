@@ -127,8 +127,8 @@ def sealed_bank(
 ) -> dict:
     """The sealed batch as a bank in ``physical_pack.development_bank``'s format,
     with (default) the private response probes of physics half v1 appended.
-    RB 2.0 (pool-only, its own interface) is `f08_v2_sealed_pack`'s."""
-    if version == "2.0":
+    RB 2.0 and 2.1 (pool-only, their own interface) are `f08_v2_sealed_pack`'s."""
+    if version in ("2.0", "2.1"):
         from carbon.challenge_kit import f08_v2_sealed_pack
 
         return f08_v2_sealed_pack.sealed_bank(

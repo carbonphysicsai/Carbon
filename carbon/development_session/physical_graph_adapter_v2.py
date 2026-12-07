@@ -70,6 +70,27 @@ TRAINER_V4_MODULE = "carbon.development_session.physical_graph_trainer_v4"
 TRAINER_V4_PATH = "carbon/development_session/physical_graph_trainer_v4.py"
 TRAINER_V4_SHA256 = "30670e9b3a457faf588237896c8152e855c3c5c6712ceb2007f44a680eb8a709"
 TRAINER_V4_PIN = (TRAINER_V4_PATH, TRAINER_V4_SHA256)
+#: The v5 trainer (`physical_graph_trainer_v5`: v3 plus the fill-only column rule, 5 Dec 2026), pinned only by the versions
+#: whose Spec names it. v2, v3 and v4 keep their bytes, so no other version's limits digest moves.
+TRAINER_V5_MODULE = "carbon.development_session.physical_graph_trainer_v5"
+TRAINER_V5_PATH = "carbon/development_session/physical_graph_trainer_v5.py"
+TRAINER_V5_SHA256 = "66bac61e3485725195511d434b2cc107c981c1c9d9dcc188ef90989c508539e6"
+TRAINER_V5_PIN = (TRAINER_V5_PATH, TRAINER_V5_SHA256)
+#: Every trainer a Spec may pin: ``{name: (module, path, sha256)}``.
+TRAINERS = {
+    "v2": (TRAINER_MODULE, TRAINER_PATH, TRAINER_SHA256),
+    "v3": (TRAINER_V3_MODULE, TRAINER_V3_PATH, TRAINER_V3_SHA256),
+    "v5": (TRAINER_V5_MODULE, TRAINER_V5_PATH, TRAINER_V5_SHA256),
+}
+#: The trainers with v3's surfaces and row layout (v5 is v3 plus the fill-only rule).
+V3_TRAINERS = ("v3", "v5")
+#: What the limits say each trainer standardises targets over: v2 and v3 the seed-dependent selected rows (their text,
+#: unchanged), v5 every public TRAIN row (fixed, so a graph can standardise with the same public constants).
+TARGET_STANDARDISATION = {
+    "v2": "per_column_selected_train_rows",
+    "v3": "per_column_selected_train_rows",
+    "v5": "per_column_all_train_rows",
+}
 CODE = "graph_route_"
 #: A graph recipe may carry a loss graph over the whole training batch with the
 #: model's parameters as inputs (`carbon.level4.loss.check_batch`); it replaces the
@@ -194,9 +215,10 @@ class Spec:
     predecessor: str
     #: The trainer this version pins: "v2" or "v3". NO served version pins v3 yet (A18, 16 Nov 2026): moving
     #: Motor 1.8 to v3 moves its construction-limits digest, which would refuse every recipe miners cut
-    #: before; v3 opens on a version only with a reviewed legacy-digest route (or on a new version).
+    #: before; v3 opens on a version only with a reviewed legacy-digest route (or on a new version). "v5" (v3 plus the
+    #: fill-only column rule, `physical_graph_trainer_v5`) only on a new version.
     trainer: str = "v2"
-    #: Trainer v3 only: the row layout the group-(b) terms read (None = those
+    #: Trainer v3 or v5 only: the row layout the group-(b) terms read (None = those
     #: surfaces are not offered).
     layout: dict | None = None
     #: Self-trust (SELF_TRUST DESIGN_v2): the number k of trust outputs (derived scored outputs, each with one
@@ -560,8 +582,8 @@ def _admitted(value, surface) -> bool:
 
 
 def surfaces_for(spec: Spec) -> dict:
-    """The training surfaces a version offers: v2's, plus v3's on trainer v3."""
-    return TRAIN_SURFACES_V3 if spec.trainer == "v3" else TRAIN_SURFACES
+    """The training surfaces a version offers: v2's, plus v3's on trainer v3 or v5."""
+    return TRAIN_SURFACES_V3 if spec.trainer in V3_TRAINERS else TRAIN_SURFACES
 
 
 def _dependencies(values: dict, selected: dict) -> None:
@@ -590,7 +612,7 @@ def _training(selected, base=None, spec=None) -> dict:
     """A training block resolved over `base` (the defaults when None)."""
     if type(selected) is not dict:
         raise RecipeRefused(CODE + "training_field_invalid")
-    v3 = spec is not None and spec.trainer == "v3"
+    v3 = spec is not None and spec.trainer in V3_TRAINERS
     surfaces = TRAIN_SURFACES_V3 if v3 else TRAIN_SURFACES
     unserved = UNSERVED_SURFACES_V3 if v3 else UNSERVED_SURFACES
     unknown = set(selected) - set(surfaces)
@@ -699,8 +721,8 @@ def training_settings(recipe: ConstructionRecipe) -> dict:
         "ensemble": members,
         # The one batch the graph is validated and every member trains at.
         "batch_size": training["batch_size"],
-        # Trainer v3 only: the row layout the group-(b) terms read.
-        **({"layout": spec.layout} if spec.trainer == "v3" else {}),
+        # Trainer v3 or v5 only: the row layout the group-(b) terms read.
+        **({"layout": spec.layout} if spec.trainer in V3_TRAINERS else {}),
     }
 
 
@@ -769,7 +791,9 @@ class EnsembleGraphModel:
     trust_parameters: tuple | None = None
 
     def fit(self, inputs: np.ndarray, targets: np.ndarray, *, seed: int) -> dict:
-        if self.spec.trainer == "v3":
+        if self.spec.trainer == "v5":
+            from . import physical_graph_trainer_v5 as trainer
+        elif self.spec.trainer == "v3":
             from . import physical_graph_trainer_v3 as trainer
         else:
             from . import physical_graph_trainer_v2 as trainer
@@ -786,7 +810,7 @@ class EnsembleGraphModel:
         ):
             raise RecipeRefused(CODE + "train_invalid")
         if (
-            self.spec.trainer == "v3"
+            self.spec.trainer in V3_TRAINERS
             and getattr(self.prepared, "loss", None)
             and any(
                 member["training"][name] != TRAIN_SURFACES_V3[name][2]
@@ -823,8 +847,7 @@ class EnsembleGraphModel:
         )
         return {
             "adapter_id": self.spec.adapter_id,
-            "trainer_sha256": "sha256:"
-            + (TRAINER_V3_SHA256 if self.spec.trainer == "v3" else TRAINER_SHA256),
+            "trainer_sha256": "sha256:" + TRAINERS[self.spec.trainer][2],
             "members": len(members),
             "steps": [
                 member["training"]["steps"] for member in self.settings["ensemble"]
@@ -1056,12 +1079,9 @@ def served_allowlist_bytes(challenge_id: str, version: str) -> bytes:
 
 
 def trainer_source(spec: Spec | None = None) -> bytes:
-    """The version's trainer's exact bytes (v2's unless the Spec names v3), or
+    """The version's trainer's exact bytes (v2's unless the Spec names v3 or v5), or
     ValueError if they moved."""
-    v3 = spec is not None and spec.trainer == "v3"
-    path, pinned = (
-        (TRAINER_V3_PATH, TRAINER_V3_SHA256) if v3 else (TRAINER_PATH, TRAINER_SHA256)
-    )
+    _module, path, pinned = TRAINERS["v2" if spec is None else spec.trainer]
     raw = (Path(__file__).resolve().parents[2] / path).read_bytes()
     if hashlib.sha256(raw).hexdigest() != pinned:
         raise ValueError("pinned physical graph trainer bytes differ")
@@ -1130,10 +1150,9 @@ def adapter_block(challenge_id: str, version: str) -> dict:
             "member_seed": "carbon.level4.train.keys folded with the member index",
         },
         "trainer": {
-            "module": TRAINER_V3_MODULE if spec.trainer == "v3" else TRAINER_MODULE,
-            "sha256": "sha256:"
-            + (TRAINER_V3_SHA256 if spec.trainer == "v3" else TRAINER_SHA256),
-            "target_standardisation": "per_column_selected_train_rows",
+            "module": TRAINERS[spec.trainer][0],
+            "sha256": "sha256:" + TRAINERS[spec.trainer][2],
+            "target_standardisation": TARGET_STANDARDISATION[spec.trainer],
             "loss": TRAINER_LOSS_TEXT,
             "seed": "carbon.level4.train.keys",
         },

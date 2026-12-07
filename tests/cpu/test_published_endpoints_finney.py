@@ -1,8 +1,9 @@
 """The published endpoints list carries the three launch exams on finney subnet 116 beside the testnet entries of the
 Challenges still on the test network (opened 5 Dec 2026).
 
-RB 2.0, AI Chip Cooling 1.0 and Motor 1.9 each have their own door, all with the one 116 receiver hotkey. Motor 1.9 took
-over motor-door-116 from Motor 1.8, so Motor 1.8 has no entry: a receiver serves exactly one Challenge version.
+RB 2.1, AI Chip Cooling 1.1 and Motor 1.10 each have their own door, all with the one 116 receiver hotkey. The relaunch
+(7 Dec 2026) took over the same three doors from RB 2.0, Cooling 1.0 and Motor 1.9, so those have no entry: a receiver
+serves exactly one Challenge version.
 A miner on finney 116 reads the entries for (finney, 116) only, and a testnet miner never sees them: entries for another
 network or subnet are skipped. The real file loads without a problem (a malformed entry would publish nothing at all).
 """
@@ -20,9 +21,9 @@ MOTOR = "electric-motor-magnetics"
 FINNEY_RECEIVER = "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
 #: (Challenge, version) -> its 116 door
 FINNEY_DOORS = {
-    ("f08-ribbed-bracket", "2.0"): "https://rb-door-116.carbonphysics.ai",
-    ("ai-chip-cooling", "1.0"): "https://chip-cooling-door-116.carbonphysics.ai",
-    (MOTOR, "1.9"): "https://motor-door-116.carbonphysics.ai",
+    ("f08-ribbed-bracket", "2.1"): "https://rb-door-116.carbonphysics.ai",
+    ("ai-chip-cooling", "1.1"): "https://chip-cooling-door-116.carbonphysics.ai",
+    (MOTOR, "1.10"): "https://motor-door-116.carbonphysics.ai",
 }
 
 
@@ -41,8 +42,15 @@ def test_the_list_names_the_three_launch_exams_on_finney_116_exactly():
     document = json.loads(environment.PUBLISHED_ENDPOINTS.read_bytes())
     finney = [e for e in document["endpoints"] if e["network"] == "finney"]
     assert finney == [_entry(*key) for key in FINNEY_DOORS]
-    # Motor 1.8 is retired on 116: its door now serves Motor 1.9
-    assert (MOTOR, "1.8") not in {(e["challenge"], e["version"]) for e in finney}
+    # the old 116 versions are retired: their doors now serve the relaunch versions
+    shown = {(e["challenge"], e["version"]) for e in finney}
+    for old in (
+        ("f08-ribbed-bracket", "2.0"),
+        ("ai-chip-cooling", "1.0"),
+        (MOTOR, "1.9"),
+        (MOTOR, "1.8"),
+    ):
+        assert old not in shown
     # the testnet entries: Motor's door closed when Motor 1.8 opened on 116 (owner rule, 13 Nov),
     # so three remain, all on netuid 567, and none names Motor
     testnet = [e for e in document["endpoints"] if e["network"] == "testnet"]

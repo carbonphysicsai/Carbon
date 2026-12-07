@@ -521,7 +521,8 @@ def probe_grade_published():
     assert (family, version) in published_exam._POOL_VERSIONS
     # C4 finding 6: an accuracy-parts file, published with its constants row
     assert published_exam.registered_pool(family, version)["kind"] == "accuracy_parts"
-    assert published_exam.REFUSED == {}
+    # the synthetic version itself is never refused (the committed registry's no-refusal gate is test_exam_registry_published)
+    assert (family, version) not in published_exam.REFUSED
 
 
 def probe_grade_copy_opacity():

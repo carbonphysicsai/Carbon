@@ -41,6 +41,9 @@ SURFACES = (
     # PR 1437 C7: the operator remedy tools name submission_fee only inside an applied
     # remedy (`_fee_refusal`); importing them must still load no fee module
     "carbon/challenge_validator/infra_requeue.py",
+    # the relaunch regrade tool (owner RELAUNCH-REGRADE-ALL-5DEC-PAID-SUBMISSIONS-LEADER-IS-KING) names submission_fee
+    # only inside its lazy credit guard and settlement consume, so importing it loads no fee module
+    "carbon/challenge_validator/relaunch_rebind.py",
     "scripts/dev/miner_launchpad/controller.py",
 )
 #: Closed allow-list of files in `carbon/` and `scripts/` that may name the new fee modules.
@@ -56,6 +59,9 @@ NAMERS = {
     "carbon/challenge_validator/direct_intake.py",
     "carbon/challenge_validator/direct_receiver.py",
     "carbon/development_session/direct_submission.py",
+    # the relaunch regrade tool: the same C7 credit guard on the OLD door (a credit OR a regrade, never both) and the
+    # consume of the original settlement, each a lazy import on apply only; a protected SURFACE above
+    "carbon/challenge_validator/relaunch_rebind.py",
     "scripts/dev/rehearse_testnet_submission_fee.py",
 }
 
@@ -170,12 +176,16 @@ def test_worker_build_inputs_source_identity_and_repo_policy_cleanliness():
     # entry portfolio (exam_registry.py is a worker source file; release SYNSTATE_IDENTITIES, row 14066), then by
     # research_carrier / research_tasks (worker sources: no-box CPU wall and Motor 1.9 build wall never count, L7/L11),
     # then by the fee review fixes (lean_recipe, research_carrier, research_tasks; release IDENT_g168_46202d9b),
-    # then by the Motor 1.9 testnet 567 head on stand-in R (exam_registry path C filter; release IDENT_g168_4f74351d)
+    # then by the Motor 1.9 testnet 567 head on stand-in R (exam_registry path C filter; release IDENT_g168_4f74351d),
+    # then by graph trainer v5 (physical_graph_trainer_v5 a new worker source; adapter_v2 and the graph worker stage it
+    # for versions naming trainer v5 only; release IDENT relaunch line on 7225a494, 5 Dec 2026), then by the GPU
+    # precision fix (level4/interpret.py binds an unset matmul precision at HIGHEST; owner GPU-PRECISION-FIX-NOW-ALL-3;
+    # release IDENT relaunch line on ac198f9b, 6 Dec 2026)
     assert (
         lean_recipe._source_identity()
-        == "sha256:1d48c74fd511a95dfacf1de77f72d05ba7b9638d810200f913fd5483e53f5bbe"
+        == "sha256:fd1e2f5343552f9381c61d540d9cd10741e064a77f73fa25d9e08758fe13188e"
     )
     assert (
         lean_recipe._implementation_identity()
-        == "sha256:fe3e1162f9d9f917570b5b6773ca01947aff6b5ecced7a879c5f04ad9fcaf989"
+        == "sha256:b27aacfec70df0b36a5e0b6c558a2dbc3d38fba698237eec5d10318750a5ea7f"
     )

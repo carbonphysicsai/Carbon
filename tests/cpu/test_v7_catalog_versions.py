@@ -371,6 +371,7 @@ def test_motor_1_3_is_its_own_catalog_campaign():
     # 1.6: intended effect of registering Motor 1.6 through the version overlay with catalog: true
     # 1.8: intended effect of registering Motor 1.8 through the version overlay (campaign catalog, like 1.6)
     # 1.9: intended effect of registering Motor 1.9 through the version overlay (campaign catalog, like 1.8)
+    # 1.10: intended effect of registering Motor 1.10 through the version overlay (campaign catalog, like 1.9)
     assert campaign.CATALOG_VERSIONS == (
         "1.2",
         "1.3",
@@ -379,6 +380,7 @@ def test_motor_1_3_is_its_own_catalog_campaign():
         "1.6",
         "1.8",
         "1.9",
+        "1.10",
     )
     document = describe(MOTOR, "1.3")
     assert document["identity"] == "carbon.electric-motor-magnetics-catalog.1.3"
@@ -394,6 +396,7 @@ def test_motor_1_3_is_its_own_catalog_campaign():
         "1.6",
         "1.8",
         "1.9",
+        "1.10",
     }
     assert built[(MOTOR, "1.3")]().key.version == "1.3"
     assert built[(MOTOR, "1.2")]().key.version == "1.2"

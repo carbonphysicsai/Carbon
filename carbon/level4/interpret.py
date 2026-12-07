@@ -60,6 +60,27 @@ def _primitives():
 
 _PRIMITIVES = None
 
+#: The matrix-product ops whose precision a graph may leave unset. A graph is traced at JAX's default precision
+#: (`tooling.lower_jax`), so these nodes record ``precision=None``. A direct `bind` never reads the process's
+#: ``JAX_DEFAULT_MATMUL_PRECISION`` (only the `lax` wrappers do): an unset precision lowered as XLA DEFAULT, which a
+#: GPU runs at reduced (TF32-class) precision while a CPU runs full f32. Such a node is bound at HIGHEST, the precision
+#: every pinned worker sets (`accelerators.pinned_environment`), so a graph means the same arithmetic on every device.
+#: A precision the graph names is bound as written (owner GPU-PRECISION-FIX-NOW-ALL-3: unset precisions only).
+FULL_PRECISION_OPS = frozenset(
+    {"dot_general", "conv_general_dilated", "ragged_dot_general"}
+)
+
+
+def _at_full_precision(op, bound):
+    """``bound`` with an unset matrix-product precision set to HIGHEST (both operands); every other node unchanged."""
+    if op not in FULL_PRECISION_OPS or "precision" not in bound:
+        return bound
+    if bound["precision"] is not None:
+        return bound
+    from jax.lax import Precision
+
+    return {**bound, "precision": (Precision.HIGHEST, Precision.HIGHEST)}
+
 
 def _dtype_name(x):
     return str(x.dtype)
@@ -341,7 +362,9 @@ def rebuild(doc, allowlist):
     graphs = doc["graphs"]
     decoded = {
         name: [
-            params.decode(allowlist.ops[n["op"]]["params"], n["params"])
+            _at_full_precision(
+                n["op"], params.decode(allowlist.ops[n["op"]]["params"], n["params"])
+            )
             for n in g["nodes"]
         ]
         for name, g in graphs.items()

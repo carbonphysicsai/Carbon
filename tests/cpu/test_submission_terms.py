@@ -271,6 +271,25 @@ def test_the_command_shows_the_text_and_records_only_an_explicit_accept(tmp_path
     assert terms.accepted(terms.required(_facts()), home=tmp_path)
 
 
+def test_a_run_without_a_terminal_names_the_accept_flag_and_records_nothing(tmp_path):
+    # a miner running non-interactively: the prompt reads EOF; the command says how to accept, it never raises
+    def no_input(_prompt):
+        raise EOFError
+
+    out = io.StringIO()
+    code = terms.main(
+        ["--door", fixture._URL],
+        read=lambda url: _facts(),
+        fetch=lambda url, required: TEXT,
+        ask=no_input,
+        out=out,
+        home=tmp_path,
+    )
+    assert code == 1
+    assert f"--accept {SHA}" in out.getvalue()
+    assert not terms.accepted(terms.required(_facts()), home=tmp_path)
+
+
 def test_every_terms_refusal_has_its_next_step_for_the_miner():
     literal = (
         "terms_not_accepted",

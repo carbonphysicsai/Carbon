@@ -145,6 +145,13 @@ def practice_bank(kind, version):
     return bank
 
 
+def _motor_row19_versions():
+    """The Motor versions on the 1.9 row: Motor's own list (`motor19_dual_pack.VERSIONS`), never restated here."""
+    from carbon.scoring import motor19_dual_pack
+
+    return motor19_dual_pack.VERSIONS
+
+
 def input_names(kind, version):
     """The Challenge version's ordered input names."""
     _kit, dev, _sealed = _modules(kind)
@@ -152,8 +159,9 @@ def input_names(kind, version):
         return dev.input_names(version)
     if kind == "f02":
         return dev.input_names()
-    if kind == "motor" and version == "1.9":
-        # Motor 1.9's 20 inputs (P2; `carbon.motor.motor19_inputs`): every other Motor version reads the family's 8
+    if kind == "motor" and version in _motor_row19_versions():
+        # Motor 1.9's 20 inputs (P2; `carbon.motor.motor19_inputs`), and every version on its row: every other Motor
+        # version reads the family's 8
         from carbon.motor import domain, motor19_inputs
 
         return list(motor19_inputs.all_names(domain.INPUTS))

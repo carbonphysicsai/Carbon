@@ -250,8 +250,13 @@ def test_the_margin_is_the_carriers_own():
     from carbon.agent_campaign.graphite import carrier_pods
     from carbon.development_session import research_carrier
 
-    source = inspect.getsource(research_carrier._run_locked)
-    assert f"seconds - {carrier_pods.SETUP_MARGIN_S} - " in source
+    # the program stage's wall is `_program_timeout`: the op's envelope less this margin and its setup, never more
+    # than its seconds (a candidate program's envelope adds Carbon's setup allowance)
+    assert "program_timeout = _program_timeout(" in inspect.getsource(
+        research_carrier._run_locked
+    )
+    source = inspect.getsource(research_carrier._program_timeout)
+    assert f"envelope - {carrier_pods.SETUP_MARGIN_S} - setup_seconds" in source
 
 
 def test_a_cancelled_run_never_starts_the_carrier(tmp_path):

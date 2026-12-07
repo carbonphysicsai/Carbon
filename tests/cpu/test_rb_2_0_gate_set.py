@@ -47,17 +47,35 @@ def _refused(facts, sampler=None):
     return refused.value.code
 
 
-def test_the_graded_laws_are_l1_and_l3_and_rb_2_0_alone_is_registered(ruled):
+def test_the_graded_laws_are_l1_and_l3_and_rb_2_0_and_2_1_are_registered(ruled):
     assert rb_2_0_gate_set.GRADED == (
         "l1_tip_superposition",
         "l3_load_independence",
     )
-    assert set(relation_gate_grade.REGISTERED) == {(rb_2_0.CHALLENGE, rb_2_0.VERSION)}
+    assert set(relation_gate_grade.REGISTERED) == {
+        (rb_2_0.CHALLENGE, rb_2_0.VERSION),
+        (rb_2_0.CHALLENGE, "2.1"),
+    }
     # the registered builder is this module's, imported when a grade asks
     build = relation_gate_grade.REGISTERED[(rb_2_0.CHALLENGE, rb_2_0.VERSION)]
     built = build(_facts(), _sampler())
     assert isinstance(built, relation_gate_grade.GateSet)
     assert tuple(g.gate_id for g in built.gates) == rb_2_0.GATE_IDS
+    assert built.report_only == frozenset({"l2_seminorm_triangle"})
+
+
+def test_rb_2_1_records_l2_and_grades_l1_and_l3(ruled):
+    # owner RB21-L2-REPORT-ONLY: the same laws, tols, facts form and sampler as 2.0, L2 recorded and never failing
+    build = relation_gate_grade.REGISTERED[(rb_2_0.CHALLENGE, "2.1")]
+    built = build(_facts(), _sampler())
+    before = rb_2_0_gate_set.build(_facts(), _sampler())
+    assert built.report_only == frozenset({"l2_seminorm_triangle"})
+    graded = {g.gate_id for g in built.gates} - built.report_only
+    assert graded == {"l1_tip_superposition", "l3_load_independence"}
+    assert tuple(g.gate_id for g in built.gates) == rb_2_0.GATE_IDS
+    assert [g.tol for g in built.gates] == [g.tol for g in before.gates]
+    assert built.decoy_rule == before.decoy_rule
+    assert before.report_only == rb_2_0.REPORT_ONLY_BY_VERSION["2.0"]
 
 
 def test_the_decoy_rule_is_u_tolerance_on_the_facts_u_then_one_per_trust_column(ruled):

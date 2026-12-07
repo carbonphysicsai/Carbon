@@ -60,18 +60,20 @@ def _digest(document: object) -> str:
     return digest(canonical(document))
 
 
+#: The versions this module serves: RB 2.0 and the relaunch version 2.1, on the same public TRAIN and interface.
+SERVED_VERSIONS = (f08_v2_train.CHALLENGE_VERSION, "2.1")
+
+
 def _check_identity(challenge_id: str, version: str) -> None:
-    if (challenge_id, version) != (
-        f08_v2_train.CHALLENGE_ID,
-        f08_v2_train.CHALLENGE_VERSION,
-    ):
+    if challenge_id != f08_v2_train.CHALLENGE_ID or version not in SERVED_VERSIONS:
         raise ValueError("unknown public RB 2.0 Challenge identity")
 
 
 def load_public_train(challenge_id: str, version: str) -> dict:
-    """`f08_v2_train.load_public_train`: refuses while anything it needs is HUMAN_INPUT."""
+    """`f08_v2_train.load_public_train`: refuses while anything it needs is HUMAN_INPUT. Every served version reads the
+    one public TRAIN (2.0's)."""
     _check_identity(challenge_id, version)
-    return f08_v2_train.load_public_train(version)
+    return f08_v2_train.load_public_train(f08_v2_train.CHALLENGE_VERSION)
 
 
 def interface_document(challenge_id: str, version: str) -> dict:
@@ -226,6 +228,9 @@ PHYSICS_GATES = (
     "g5_patch_frequency_in_band",
 )
 PHYSICS_BAND_HZ = (80.0, 600.0)
+#: The grader's relative rounding allowance on g3 and g5 (`f08_20_dual_pack.ROUNDING_ALLOWANCE`), restated: an answer
+#: decoded a float32 step past a band edge or a mode order passes the grade, so it passes here too.
+GATE_ROUNDING_ALLOWANCE = 1e-3
 #: The graded outputs each published gate reads (`f08_20_dual_pack._MODES`, ``_PATCH_FREQUENCY``, ``_VON_MISES``,
 #: ``_PRINCIPALS``), restated with the gate rule itself (`practice_gates`) so a miner's practice imports no scoring
 #: module; a test pins every name and the rule to the grader's (`f08_20_dual_pack.failed_gates`).
@@ -394,12 +399,15 @@ def failed_physics_gates(answer) -> tuple:
     if not all(row[name] > 0 for name in (*GATE_MODES, GATE_PATCH_FREQUENCY)):
         failed.append("g2_frequency_positive")
     modes = [row[name] for name in GATE_MODES]
-    if any(later < earlier for earlier, later in pairwise(modes)):
+    slack = GATE_ROUNDING_ALLOWANCE
+    if any(
+        later < earlier - slack * abs(earlier) for earlier, later in pairwise(modes)
+    ):
         failed.append("g3_modes_non_decreasing")
     if not all(row[name] >= 0 for name in GATE_STRESSES):
         failed.append("g4_stress_non_negative")
     low, high = PHYSICS_BAND_HZ
-    if not low <= row[GATE_PATCH_FREQUENCY] <= high:
+    if not low * (1 - slack) <= row[GATE_PATCH_FREQUENCY] <= high * (1 + slack):
         failed.append("g5_patch_frequency_in_band")
     return tuple(sorted(failed))
 

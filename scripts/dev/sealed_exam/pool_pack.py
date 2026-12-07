@@ -195,13 +195,14 @@ def pool_only_registered(challenge, version, *, constants=None):
 
 
 def _pool_only_kind(challenge, version):
-    """The `pool_only_bank.Kind` of a pool-only version whose material must carry its batch's law probes, or None. Motor
-    1.9 is the one such version today (`motor_pool_only_pack.kind`, law_probes set); a family registered by data carries
-    none (`family_pool` bank kinds name no law probes)."""
+    """The `pool_only_bank.Kind` of a pool-only version whose material must carry its batch's law probes, or None. Every
+    Motor version on the 1.9 batch form is one (`motor_pool_only_pack.kind` of that version, law_probes set: 1.9, and
+    1.10 versioned on the same sealed batch); a family registered by data carries none (`family_pool` bank kinds name no
+    law probes)."""
     from carbon.challenge_kit import motor_pool_only_pack as motor
 
-    if (challenge, version) == (motor.CHALLENGE, motor.VERSION):
-        return motor.kind()
+    if challenge == motor.CHALLENGE and version in motor._versions():
+        return motor.kind(version)
     return None
 
 

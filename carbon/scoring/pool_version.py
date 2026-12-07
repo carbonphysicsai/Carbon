@@ -263,6 +263,12 @@ def _physics(value):
     its least number of distinct hidden designs (`pool_physics_score.PhysicsRule.parts`); absent = none (every other
     version: an empty family is then simply absent). A headroom rule may register ``"row_cap_u"``: the largest error, in
     U, one case adds to its cell (`pool_physics_score.PhysicsRule.row_cap_u`); absent = no cap (every other version).
+    A headroom rule may register ``"floor_u"``: the cell score's floor in U, 0 < floor_u <= 1
+    (`pool_physics_score.PhysicsRule.floor_u`); absent = 1 U (every other version). A headroom rule may register
+    ``"admission_tests"``: a non-empty list of admission tests in H, C, O, R, V order
+    (`pool_physics_score.PhysicsRule.admission_tests`); absent = all five (every other version). A headroom rule may
+    register ``"cell_error": "arithmetic"`` and (``a_only``) ``"cell_low"`` in [-1, 0) (`PhysicsRule.cell_error`,
+    `PhysicsRule.cell_low`); absent = the geometric mean and cells clipped at 0 (every other version).
     """
     from carbon.scoring import pool_physics_score, typed_state_output
 
@@ -297,7 +303,19 @@ def _physics(value):
             "report_only_cells",
             "parts",
         }
-        | ({"typed_outputs", "row_cap_u"} if headroom else {"scoring"})
+        | (
+            {
+                "typed_outputs",
+                "row_cap_u",
+                "floor_u",
+                "admission_tests",
+                "cell_error",
+                "cell_low",
+                "anchor_floor_u",
+            }
+            if headroom
+            else {"scoring"}
+        )
     )
     if not required <= set(value) <= allowed:
         raise PoolConstantsNotRegistered("pool_constants_malformed")
@@ -330,6 +348,13 @@ def _physics(value):
             for part in pair:
                 _picked(part)
         value = dict(value, report_only_cells=tuple(tuple(pair) for pair in pairs))
+    if "admission_tests" in value:
+        tests = value["admission_tests"]
+        if type(tests) is not list or not tests:
+            raise PoolConstantsNotRegistered("pool_constants_malformed")
+        for name in tests:
+            _picked(name)
+        value = dict(value, admission_tests=tuple(tests))
     if "parts" in value:
         if type(value["parts"]) is not dict or not value["parts"]:
             raise PoolConstantsNotRegistered("pool_constants_malformed")

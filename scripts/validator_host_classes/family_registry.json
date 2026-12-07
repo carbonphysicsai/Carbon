@@ -11,11 +11,11 @@
       "modules": {
         "sealed_kit": {
           "module": "carbon.scoring.ai_chip_cooling_pool",
-          "sha256": "0ce76b8d2cf5ae09aa2aa920ef412348d53b85476d82fc43c66c5ee83f3aa9eb"
+          "sha256": "d529b82361a65eda7f0359179cc40934d9a9a0a9754aa526b95ba42dd3e8414b"
         },
         "sealed_grader": {
           "module": "carbon.scoring.ai_chip_cooling_pool",
-          "sha256": "0ce76b8d2cf5ae09aa2aa920ef412348d53b85476d82fc43c66c5ee83f3aa9eb"
+          "sha256": "d529b82361a65eda7f0359179cc40934d9a9a0a9754aa526b95ba42dd3e8414b"
         }
       }
     }

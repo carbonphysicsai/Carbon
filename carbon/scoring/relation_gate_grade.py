@@ -1,7 +1,7 @@
 """The multi-row law gates in a pool grade (GATE_RUNNER_SPLIT_8421: registry-a the pure core `gate_runner`, door-code
 the grade integration; door-code 10070 piece 3).
 
-A version opts in by a registered `GateSet` builder (`REGISTERED`, keyed by Challenge and version; RB 2.0 only, so
+A version opts in by a registered `GateSet` builder (`REGISTERED`, keyed by Challenge and version; RB 2.0 and 2.1, so
 every other version's grade is unchanged) and a ``gates`` block in its constants row pinning the two sealed documents the builder
 takes from the grade's material (`registered`). For such a version each grade:
 
@@ -97,13 +97,22 @@ def _rb_2_0(facts, sampler):
     return rb_2_0_gate_set.build(facts, sampler)
 
 
+def _rb_2_1(facts, sampler):
+    """RB 2.1's builder: RB 2.0's laws, facts form and sampler, with every law graded (L2 included)."""
+    from carbon.scoring.gate_laws import rb_2_0_gate_set
+
+    return rb_2_0_gate_set.build(facts, sampler, version="2.1")
+
+
 #: {(challenge id, version): (facts, sampler) -> GateSet}. No version grades multi-row laws until its gates, facts and
 #: tols are registered (registry-a facts head; model-eval tols, owner veto). A builder gets the grade's two SEALED
 #: documents (`pool_version.GATE_FACTS`, `pool_version.GATE_SAMPLER`), each checked against the sha its version's
 #: constants row registers (``gates.facts_sha256``, ``gates.sampler_sha256``; door-code 13169), never a default.
-#: RB 2.0: L1 and L3 graded, L2 report only (model-eval 18189 (2), exam-rb 18208 and 18280).
+#: RB 2.0: L1 and L3 graded, L2 report only (model-eval 18189 (2), exam-rb 18208 and 18280). RB 2.1: L1, L2 and L3
+#: graded (owner RELAUNCH-REMOVE-HARD-CASE-SOFTENERS (3)), on its own row's facts and sampler shas.
 REGISTERED: Mapping[tuple, Callable[[dict, dict], GateSet]] = {
     ("f08-ribbed-bracket", "2.0"): _rb_2_0,
+    ("f08-ribbed-bracket", "2.1"): _rb_2_1,
 }
 
 

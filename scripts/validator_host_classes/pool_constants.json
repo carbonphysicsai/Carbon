@@ -484,6 +484,104 @@
         "status": "PROVISIONAL"
       }
     },
+    "f08-ribbed-bracket 2.1": {
+      "pool_only": true,
+      "optimizer": {
+        "coverage_plan_sha256": "4005b2b59ce2f5f2057a8ac624add94f0e2338610a2a0fe59efd0f551bf3913b",
+        "coverage_plan_sums_sha256": "6de9d2683298977da8c9db5a4fe1ef32dde41cd66fe57bcd31b68ba9a8c06494",
+        "coverage_class_vocabulary": [
+          "hard_w1",
+          "hard_w3",
+          "transfer_w1",
+          "transfer_w3",
+          "limit_geometry",
+          "limit_map"
+        ]
+      },
+      "physics": {
+        "scoring": "headroom",
+        "target_kind": "accuracy_only",
+        "enters": "a",
+        "total_rule": "a_only",
+        "skill_form": "log",
+        "floor_u": 0.25,
+        "cell_error": "arithmetic",
+        "cell_low": -1,
+        "admission_tests": [
+          "H",
+          "C",
+          "R",
+          "V"
+        ],
+        "h_min": 4,
+        "h_lo": 2.5,
+        "n_min": 12,
+        "cells_sha256": "904af08380a9f397c6306f67e151eac1be0ea45ee5c14f049a1409ddd5aeb65c",
+        "in_range_cases_sha256": "716ad7ae5eedb4ccc7446cb76ca0803301c473b74c6a37cd70fd3422434a0204",
+        "gate_statistic": "p90",
+        "gate_cases": "pool",
+        "gate_threshold": {
+          "worst_dynamic_mm_per_n": 17.564200508451943,
+          "static_tip_mm_per_n": 92.03363138604901,
+          "static_fillet_stress_mpa_per_n": 37.1526122315498,
+          "dynamic_fillet_stress_mpa_per_n": 37.374356341732785,
+          "first_mode_hz": 644.3898700061757,
+          "worst_dynamic_base_mm_per_g": 227.65629334302568,
+          "dynamic_fillet_stress_base_mpa_per_g": 308.9649130504557,
+          "modes_hz_1": 179.8409252293224,
+          "modes_hz_2": 165.75877384807015,
+          "modes_hz_3": 103.81626453225482,
+          "modes_hz_4": 41.16579089960963,
+          "modes_hz_5": 111.3192395028114,
+          "modes_hz_6": 141.7158890316478,
+          "modes_hz_7": 11.267989143429379,
+          "modes_hz_8": 37.85389512281572,
+          "modes_hz_9": 9.289363310067458,
+          "modes_hz_10": 3.363066794152351,
+          "patch_dynamic_frequency_hz": 1454.5597015740086,
+          "patch_dynamic_max_principal_at_vm_frequency": 10.076359911604193,
+          "patch_static_max_principal": 1.0431831988638303,
+          "tip_static_displacement_mm_per_n_0": 841.2940992114276,
+          "tip_static_displacement_mm_per_n_1": 30.769967771637624
+        },
+        "ad_split": 0.5,
+        "parts": {
+          "hard": 32,
+          "limit": 32,
+          "transfer": 32
+        }
+      },
+      "row_check": {
+        "rel_tol": 1e-06,
+        "abs_tol": 0.0,
+        "subset": 48,
+        "epoch": "E1"
+      },
+      "confirmation": {
+        "sets_sha256": "1467cfa10d75b4b84144b80ce83c4590db29dcf5df7b159ee11ed13ad8b04734",
+        "classes": [
+          "hard_w1",
+          "hard_w3",
+          "transfer_w1",
+          "transfer_w3"
+        ]
+      },
+      "decision": {
+        "sets_sha256": "1600e81715ae48f4fb58b8398f8b3beb9c3f2fa90b0e2233851c826b6b6a5b9f"
+      },
+      "fit_breaker": {
+        "separation_read_sha256": "0397496784ffe5269a68954b08243a8c1f3f01e4febf883e0df4c099b433f29c"
+      },
+      "gates": {
+        "facts_sha256": "3919cfcfbaa0c5f6ec36c1d8e4286057b7a47e9d67c7d5a8677082f715ed1ee1",
+        "sampler_sha256": "2f8c2bfed674fdf6afd80eaacb4f8eebc85f01365455d2ce724362cc071e5f8f"
+      },
+      "provisional": {
+        "record": "RB 2.1 pool constants: a copy of RB 2.0 with the cell floor at 0.25 U, the cells admitted on the measured U, the facts carrying the measured U and the gate thresholds re-read on it (headroom scoring plan of 6 Nov 2026); every document is pinned by its sha256 in this row; the history is in the private record",
+        "scope": "testnet",
+        "status": "PROVISIONAL"
+      }
+    },
     "electric-motor-magnetics 1.9": {
       "pool_only": true,
       "optimizer": {
@@ -558,6 +656,89 @@
         "status": "PROVISIONAL"
       }
     },
+    "electric-motor-magnetics 1.10": {
+      "pool_only": true,
+      "optimizer": {
+        "coverage_plan_sha256": "4747dc5419ee829fbb91f13c8ed5cf5b3738a53eb661a6b3153e837ec6730949",
+        "coverage_plan_sums_sha256": "c1b566acb7024882759af2448564faf6f9da1bc6558b5ad7307af8a0fa966ddb",
+        "coverage_class_vocabulary": [
+          "hard_w2",
+          "hard_w3",
+          "limit_w2",
+          "limit_w3",
+          "transfer_symm",
+          "transfer_w1",
+          "transfer_w2",
+          "transfer_w3"
+        ]
+      },
+      "physics": {
+        "scoring": "headroom",
+        "target_kind": "accuracy_only",
+        "enters": "a",
+        "total_rule": "a_only",
+        "skill_form": "log",
+        "floor_u": 0.25,
+        "cell_error": "arithmetic",
+        "cell_low": -1,
+        "admission_tests": [
+          "H",
+          "C",
+          "R",
+          "V"
+        ],
+        "h_min": 4,
+        "h_lo": 2.5,
+        "n_min": 12,
+        "cells_sha256": "01caf451db1e792eda0807cbf33aa344624d6974db7c76dac57ba439f8ceef44",
+        "in_range_cases_sha256": "59197769f9b3462610a1149e7b5aef0725b7e5c52acc4fae65385487694f6953",
+        "gate_statistic": "p90",
+        "gate_cases": "pool",
+        "gate_threshold": {
+          "back_emf_open_circuit": 1017.4626973829672,
+          "iron_loss_w_per_m": 9.132803862943815,
+          "ke_ll_loaded": 1461.1506349413098,
+          "magnet_b5_t": 202.76195181445658,
+          "magnet_temp_c": 608.8428565181832,
+          "mean_torque_nm": 807.0836824767184,
+          "ripple_pk_pk_nm": 2049.301847578698,
+          "winding_temp_c": 1069.2955976975936
+        },
+        "ad_split": 0.5,
+        "parts": {
+          "hard": 32,
+          "limit": 32,
+          "transfer": 32
+        }
+      },
+      "row_check": {
+        "rel_tol": 1e-06,
+        "abs_tol": 0.0,
+        "subset": 48,
+        "epoch": "E1"
+      },
+      "confirmation": {
+        "classes": [
+          "hard_w2",
+          "hard_w3",
+          "transfer_w1",
+          "transfer_w2",
+          "transfer_w3"
+        ],
+        "sets_sha256": "0c5f118cc8611c30f02e4a3b9184520408151b890b2efcfa0b02df1e4af05f7f"
+      },
+      "decision": {
+        "sets_sha256": "d057e6d9e50c544e61f848f9836674c2998becb2ed7d667fdde445d8e64e0478"
+      },
+      "fit_breaker": {
+        "separation_read_sha256": "fb41964f039fed06b7316629cff5d854b3c9a524bbf9e37adc998e8bd2276d4c"
+      },
+      "provisional": {
+        "record": "electric-motor-magnetics 1.10 pool constants: a copy of 1.9 with the cell floor at 0.25 U, arithmetic cell errors, the cells admitted on the measured U and the case documents carrying it (headroom scoring plan of 6 Nov 2026); every document is pinned by its sha256 in this row; the history is in the private record",
+        "scope": "testnet",
+        "status": "PROVISIONAL"
+      }
+    },
     "ai-chip-cooling 1.0": {
       "pool_only": true,
       "optimizer": {
@@ -625,6 +806,88 @@
       },
       "provisional": {
         "record": "ai-chip-cooling 1.0 REAL pool constants (registry-a, 2 Dec 2026) from the real facts document REV 3 (sha256 f1a00bc2); every document is pinned by its sha256 in this row; the history is in the private record",
+        "scope": "testnet",
+        "status": "PROVISIONAL"
+      }
+    },
+    "ai-chip-cooling 1.1": {
+      "pool_only": true,
+      "optimizer": {
+        "coverage_plan_sha256": "09ec5c0859dff247350937ea56e5e36fc9aacf9eebf0aa7262d9249c67d3327e",
+        "coverage_plan_sums_sha256": "58f37724a5da17f4ab13abe4e35c2bff6f2b3f780f95811f54bd9903e683a7b1",
+        "coverage_class_vocabulary": [
+          "hard",
+          "limit",
+          "transfer_w1"
+        ]
+      },
+      "physics": {
+        "scoring": "headroom",
+        "target_kind": "accuracy_only",
+        "enters": "a",
+        "total_rule": "a_only",
+        "skill_form": "log",
+        "floor_u": 0.25,
+        "cell_error": "arithmetic",
+        "cell_low": -1,
+        "admission_tests": [
+          "V"
+        ],
+        "anchor_floor_u": 1,
+        "h_min": 4,
+        "h_lo": 2.5,
+        "n_min": 12,
+        "cells_sha256": "cf31f685e2abf02b3f07138abbc876fd28dd0cfa07fa1d25e43ccc31b0eb8a96",
+        "in_range_cases_sha256": "13de573056b1bc31ee6f5b7fe2d38eed23622d0586ee442174fe19435eae385f",
+        "gate_statistic": "p90",
+        "gate_cases": "pool",
+        "gate_threshold": {
+          "end_of_burst_c": 32.03197873002099,
+          "peak_top_c": 59.96992513394648,
+          "margin_to_95_c": 59.96992513394626
+        },
+        "ad_split": 0.5,
+        "parts": {
+          "hard": 32,
+          "limit": 32,
+          "transfer": 32
+        },
+        "report_only_cells": [
+          [
+            "hard",
+            "margin_to_95_c"
+          ],
+          [
+            "limit",
+            "margin_to_95_c"
+          ],
+          [
+            "transfer_w1",
+            "margin_to_95_c"
+          ]
+        ]
+      },
+      "row_check": {
+        "rel_tol": 1e-06,
+        "abs_tol": 0.0,
+        "subset": 48,
+        "epoch": "E1"
+      },
+      "confirmation": {
+        "classes": [
+          "hard",
+          "transfer_w1"
+        ],
+        "sets_sha256": "f9ee035f913423f84a9243257df544ab7e889befa669961d670ac5ebf4b05b0b"
+      },
+      "decision": {
+        "sets_sha256": "3f0974c716d7050feab6d67ef06c102f2c667405a4fec2c4d6a3be8ae8ae91f0"
+      },
+      "fit_breaker": {
+        "separation_read_sha256": "cfe0f1da3251bb79a7a9b684f19b732d0bc4f6b0174c5a18bcc1dd1d63c90413"
+      },
+      "provisional": {
+        "record": "ai-chip-cooling 1.1 pool constants: a copy of 1.0 with the cell floor at 0.25 U, arithmetic cell errors, the cells admitted on the measured U and the case documents carrying it (headroom scoring plan of 6 Nov 2026); every document is pinned by its sha256 in this row; the history is in the private record",
         "scope": "testnet",
         "status": "PROVISIONAL"
       }

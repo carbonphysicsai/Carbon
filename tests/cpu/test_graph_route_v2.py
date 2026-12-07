@@ -107,6 +107,26 @@ OWN_TRAIN = frozenset(
     key for key in OVERLAY if _serves_own_train(key, version_registry.entry)
 )
 
+
+def _data_after_code(key):
+    """Whether ``key`` is served by the shared data-family build while its predecessor is code-served."""
+    from carbon.challenge_registry import exam_build
+
+    built = exam_build.module(*key)
+    previous = version_registry.entry(*key).predecessor
+    return (
+        built is not None
+        and built.__name__ == exam_build.DATA_MODULE
+        and previous is not None
+        and exam_build.module(key[0], previous) is None
+    )
+
+
+#: A version registered by data whose predecessor the code serves (Motor 1.10 after 1.9): the same TRAIN bytes, but the
+#: data family's interface form, so it is checked on its content (`test_a_data_row_of_a_code_family_keeps_its_train`),
+#: not as its predecessor's material.
+DATA_AFTER_CODE = frozenset(key for key in NEW if _data_after_code(key))
+
 #: Every existing version's construction limits digest, as served at
 #: composite 40 (5b1f2928f), before graph route v2.
 BASE_KITS = {
@@ -273,14 +293,53 @@ def test_only_a_first_version_is_own_train_without_its_predecessor():
         _serves_own_train(("zz", "0.5"), lookup)
 
 
-@pytest.mark.parametrize("key", [key for key in NEW if key not in OWN_TRAIN])
+@pytest.mark.parametrize("key", sorted(DATA_AFTER_CODE))
+def test_a_data_row_of_a_code_family_keeps_its_train(key):
+    # Motor 1.10: the 1.9 TRAIN bytes and input names, in the data family's interface form (a 1.9 recipe never binds it)
+    cid, version = key
+    previous = version_registry.entry(cid, version).predecessor
+    new = physical_material.bundle_material(cid, version)
+    old = physical_material.bundle_material(cid, previous)
+    assert new["train"] == old["train"]
+    assert new["construction_kit"]["train_digest"] == (
+        old["construction_kit"]["train_digest"]
+    )
+    # the predecessor's TRAIN columns, from its pinned provenance: the code family's interface document names only the
+    # family's base inputs (1.8's 8), while its 1.9 TRAIN carries 20
+    from carbon.challenge_kit import physical_public_train
+
+    provenance = physical_public_train.load_public_train(cid, previous)["provenance"]
+    columns = provenance.get("numeric_interface", provenance)  # Motor 1.9 nests it
+    assert new["interface_document"]["input"]["names"] == columns["input_names"]
+    assert (
+        new["interface_document"]["train_dtype"] == old["interface_document"]["dtype"]
+    )
+
+
+@pytest.mark.parametrize(
+    "key", [key for key in NEW if key not in OWN_TRAIN and key not in DATA_AFTER_CODE]
+)
 def test_a_new_version_is_its_predecessor_s_material(key):
     """Validator (a)(2): the new version's TRAIN and interface equal its
     predecessor's, and so do its bank and its evaluation versions."""
-    from carbon.scoring import physical_adapters, sealed_versions
+    from carbon.scoring import family_graders, physical_adapters, sealed_versions
 
+    # a data-registered family (AI chip cooling) has its adapter once its family module is served, as at a door start
+    family_graders.install()
     cid, version = key
     previous = version_registry.entry(cid, version).predecessor
+    # a version graded under its own new sealed exam (its overlay entry names one its predecessor does not)
+    own_sealed = version_registry.entry(cid, version).sealed_evaluation
+    previous_sealed = version_registry.entry(cid, previous).sealed_evaluation
+    # a pool version re-sealed over a pool predecessor (RB 2.1, f08-pool-sealed-v4 over 2.0's v3) grades under that
+    # new exam; a first pool version over a grid predecessor keeps the predecessor's adapter evaluation
+    resealed = (
+        key in POOL
+        and own_sealed not in (None, previous_sealed)
+        and "-pool-sealed-" in (previous_sealed or "")
+    )
+    if (key in POOL and not resealed) or own_sealed in (None, previous_sealed):
+        own_sealed = None
     new = physical_material.bundle_material(cid, version)
     old = physical_material.bundle_material(cid, previous)
     assert new["construction_kit"]["train_digest"] == (
@@ -336,10 +395,24 @@ def test_a_new_version_is_its_predecessor_s_material(key):
         assert new_adapter.EVALUATION_VERSION == (
             f"{dev_grid.kind(cid, version)}-dual-development-grid-{revision}"
         )
+    elif not hasattr(new_adapter, "EVALUATION_VERSION"):
+        # a pool-only data-family grader (AI chip cooling 1.1): no dual evaluation; its sealed evaluation is checked
+        # below, and one grader module serves both versions (the non-default one wrapped as a `Variant`)
+        def module_of(served):
+            return getattr(served, "_module", served)
+
+        assert module_of(new_adapter) is module_of(old_adapter)
     else:
-        assert new_adapter.EVALUATION_VERSION == old_adapter.EVALUATION_VERSION
+        # a version graded under its OWN new sealed exam (RB 2.1, its overlay entry f08-pool-sealed-v4 over the same
+        # TRAIN) names that evaluation; every other one its predecessor's
+        expected = (
+            own_sealed if own_sealed is not None else old_adapter.EVALUATION_VERSION
+        )
+        assert new_adapter.EVALUATION_VERSION == expected
     if key in POOL:
         assert sealed_versions.evaluation_version(cid, version) == POOL[key]
+    elif own_sealed is not None:
+        assert sealed_versions.evaluation_version(cid, version) == own_sealed
     else:
         assert sealed_versions.evaluation_version(cid, version) == (
             sealed_versions.evaluation_version(cid, previous)
@@ -862,11 +935,8 @@ def test_the_trainer_digest_is_pinned_and_in_each_v2_limits_document():
         block = physical_material.bundle_material(*key)["construction_limits_document"][
             "graph_training_adapter"
         ]
-        pinned = (
-            adapter.TRAINER_V3_SHA256
-            if adapter.SPECS[key].trainer == "v3"
-            else adapter.TRAINER_SHA256
-        )
+        # each version's own trainer pin (v2, v3, or the relaunch versions' v5)
+        pinned = adapter.TRAINERS[adapter.SPECS[key].trainer][2]
         assert block["trainer"]["sha256"] == "sha256:" + pinned
         assert block == adapter.adapter_block(*key)
 

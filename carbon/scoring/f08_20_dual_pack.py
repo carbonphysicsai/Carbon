@@ -48,6 +48,9 @@ from itertools import pairwise
 
 CHALLENGE = "f08-ribbed-bracket"
 VERSION = "2.0"
+#: Every version this module grades: 2.0 and the relaunch 2.1 (5 Dec 2026), the same answer, derive and gates; each is
+#: armed by its own overlay entry's dispatch (`dispatch`, its config naming the version), on its own sealed evaluation.
+VERSIONS = (VERSION, "2.1")
 KIND = "f08"
 #: The sealed method this module's definition registers (a pool-only version: no grid, no probes).
 METHOD = "f08-2.0-pool-only.v1"
@@ -56,7 +59,8 @@ PACK_SUFFIX = "-pool-only"
 #: ``{VERSION: (sealed evaluation, pool set case)}``, from the overlay entry's dispatch config (`dispatch`); empty until
 #: then, so nothing grades 2.0 before its entry is installed.
 POOL_VERSIONS: dict = {}
-CONFIG_KEYS = frozenset({"pool_versions"})
+#: ``version`` is optional: absent, the config is 2.0's (its overlay entry keeps its bytes).
+CONFIG_KEYS = frozenset({"pool_versions", "version"})
 #: The registered band of the patch's dynamic frequency (Hz): `f08_proof.BAND_HZ` (the deck's *STEADY STATE DYNAMICS
 #: step and worst_band_dynamic_stress use it; exam-rb 05:01:11Z). Carried here so a grade reads no scripts file; a test
 #: pins it to that constant.
@@ -127,7 +131,7 @@ def _train():
 
 
 def input_names(version=VERSION):
-    _require(version == VERSION, "f08_20_is_for_2.0_only")
+    _require(version in VERSIONS, "f08_20_is_for_2.0_only")
     return tuple(_train().INPUT_NAMES)
 
 
@@ -202,11 +206,11 @@ def pool_adapter(version=VERSION):
     """2.0's `PoolAdapter`: the 22-wide derive plus the exact mass, the menus' roles, no limit (they ride in the menus)."""
     from carbon.scoring.pool_adapters import PoolAdapter, PoolAdapterRefused
 
-    if version != VERSION:
+    if version not in VERSIONS:
         raise PoolAdapterRefused("f08_20_pool_adapter_is_for_2.0_only")
     return PoolAdapter(
         kind=KIND,
-        version=VERSION,
+        version=version,
         input_names=input_names(),
         design_names=DESIGN_NAMES,
         condition_names=condition_names(),
@@ -219,18 +223,18 @@ def pool_adapter(version=VERSION):
     )
 
 
-def physics_gates():
-    """G1-G5 on every pool answer of 2.0."""
+def physics_gates(version=VERSION):
+    """G1-G5 on every pool answer of 2.0 (and 2.1)."""
     from carbon.scoring.pool_adapters import PhysicsGates
 
-    return PhysicsGates(KIND, VERSION, GATES, lambda _inputs, raw: failed_gates(raw))
+    return PhysicsGates(KIND, version, GATES, lambda _inputs, raw: failed_gates(raw))
 
 
-def official_binding():
+def official_binding(version=VERSION):
     """2.0's OFFICIAL pool binding; the proof suite's controls are not part of the official grade, so each refuses."""
     from carbon.scoring import pool_adapters, pool_plugin
 
-    chosen = pool_adapter(VERSION)
+    chosen = pool_adapter(version)
 
     def not_official(*_args, **_kwargs):
         raise pool_adapters.PoolAdapterRefused(
@@ -239,7 +243,7 @@ def official_binding():
 
     return pool_plugin.ChallengeBinding(
         kind=KIND,
-        version=VERSION,
+        version=version,
         input_names=chosen.input_names,
         design_names=chosen.design_names,
         derive=chosen.derive,
@@ -250,8 +254,17 @@ def official_binding():
         serve_default=not_official,
         train_box=not_official,
         to_model_space=None,
-        physics_gates=physics_gates(),
+        physics_gates=physics_gates(version),
     )
+
+
+def _official_binding_2_1():
+    """2.1's OFFICIAL pool binding (`official_binding`); ONE function, so a repeated dispatch registers the same one."""
+    return official_binding("2.1")
+
+
+#: Each version's binding factory, made once (`pool_version.register_binding` is add-only by factory).
+BINDINGS = {VERSION: official_binding, "2.1": _official_binding_2_1}
 
 
 # -- the pool-only pack pieces --------------------------------------------------------------------------------------------
@@ -332,13 +345,13 @@ def measure(**_):
 
 def sealed_adapter(version):
     """The pool-graded adapter of RB 2.0; None for any other version (or before its entry is installed)."""
-    if version != VERSION or VERSION not in POOL_VERSIONS:
+    if version not in VERSIONS or version not in POOL_VERSIONS:
         return None
     from carbon.scoring import pool_version
 
-    evaluation, case_id = POOL_VERSIONS[VERSION]
+    evaluation, case_id = POOL_VERSIONS[version]
     return pool_version.variant(
-        _SELF, VERSION, evaluation, case_id, challenge_id=CHALLENGE
+        _SELF, version, evaluation, case_id, challenge_id=CHALLENGE
     )
 
 
@@ -352,9 +365,9 @@ def _writer(root, bank, *, version=VERSION, **platform):
     from carbon.challenge_kit import f08_v2_sealed_pack
     from carbon.scoring import sealed_pack_writer
 
-    if version != VERSION:
+    if version not in VERSIONS:
         raise ValueError("f08_20_dual_pack writes RB 2.0 packs only")
-    adapter = sealed_adapter(VERSION)
+    adapter = sealed_adapter(version)
     if adapter is None:
         raise ValueError("RB 2.0's overlay entry is not installed")
     return sealed_pack_writer.write(
@@ -363,7 +376,7 @@ def _writer(root, bank, *, version=VERSION, **platform):
         root,
         bank,
         challenge=CHALLENGE,
-        version=VERSION,
+        version=version,
         is_sealed_bank=is_pool_bank,
         refusal=Refused("f08_20_bank_population"),
         pack_suffix=PACK_SUFFIX,
@@ -372,7 +385,8 @@ def _writer(root, bank, *, version=VERSION, **platform):
 
 
 def _pool_versions(config):
-    """``(evaluation, case_id)`` from a dispatch config, or ValueError: exactly two non-empty strings."""
+    """``(version, (evaluation, case_id))`` from a dispatch config, or ValueError: exactly two non-empty strings, and the
+    version one of `VERSIONS` (2.0 when the config names none)."""
     if type(config) is not dict or not config or set(config) - CONFIG_KEYS:
         raise ValueError("RB 2.0's dispatch config is malformed")
     pair = config.get("pool_versions")
@@ -382,26 +396,29 @@ def _pool_versions(config):
         or not all(type(part) is str and part for part in pair)
     ):
         raise ValueError("RB 2.0's dispatch config needs pool_versions")
-    return tuple(pair)
+    version = config.get("version", VERSION)
+    if version not in VERSIONS:
+        raise ValueError("RB 2.0's dispatch config names an unknown version")
+    return version, tuple(pair)
 
 
 def dispatch(config):
-    """The overlay dispatch: registers RB 2.0 in `f08_sealed_dual_pack`'s tables without editing that file, and its pool
-    binding in `pool_version` without editing `pool_adapters.py`."""
-    pair = _pool_versions(config)
-    known = POOL_VERSIONS.get(VERSION)
+    """The overlay dispatch: registers RB 2.0 (or 2.1, as its config names) in `f08_sealed_dual_pack`'s tables without
+    editing that file, and its pool binding in `pool_version` without editing `pool_adapters.py`."""
+    version, pair = _pool_versions(config)
+    known = POOL_VERSIONS.get(version)
     if known is not None and known != pair:
         raise ValueError("RB 2.0 is already dispatched with other pool versions")
-    POOL_VERSIONS[VERSION] = pair
+    POOL_VERSIONS[version] = pair
     from carbon.scoring import pool_grader, pool_version
 
     # the derive gives every answer the exact mass (the menus' objective); an accuracy target grades only the 22, so
     # the mass is a COMPANION there: dropped, never graded and never an invalid answer (as Motor 1.9's scalars)
     pool_grader.register_companion_output(OBJECTIVE)
-    pool_version.register_binding(KIND, VERSION, official_binding)
+    pool_version.register_binding(KIND, version, BINDINGS[version])
     return {
         "challenge": CHALLENGE,
-        "version": VERSION,
+        "version": version,
         "pool_versions": pair,
         "adapter": sealed_adapter,
         "adapter_for_bank": _adapter_for_bank,

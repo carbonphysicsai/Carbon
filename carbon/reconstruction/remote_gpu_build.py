@@ -1363,8 +1363,11 @@ def eligible(identity, *, accelerator, provenance, timed):
 NO_CPU_FALLBACK = frozenset(
     {
         ("f08-ribbed-bracket", "2.0"),
+        ("f08-ribbed-bracket", "2.1"),
         ("ai-chip-cooling", "1.0"),
+        ("ai-chip-cooling", "1.1"),
         ("electric-motor-magnetics", "1.9"),
+        ("electric-motor-magnetics", "1.10"),
     }
 )
 

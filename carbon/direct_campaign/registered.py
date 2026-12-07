@@ -85,7 +85,7 @@ class RegisteredSpec(Spec):
         return self.public().error_scale(self.challenge_id, version)
 
     def components(self):
-        return tuple(tuple(item) for item in self.public().PRACTICE_COMPONENTS)
+        return tuple(tuple(item) for item in _components(self.public(), self._key))
 
     def unit_labels(self):
         return dict(module_unit_labels(self.public(), self._key))
@@ -181,6 +181,16 @@ def module_unit_labels(module, key) -> dict:
     return getattr(module, "UNIT_LABELS", {})
 
 
+def _components(module, key):
+    """A version's practice components: its module's per-version ``practice_components(challenge, version)`` when it has
+    one (`data_family_build`, a facts file's pinned measurement), else its static ``PRACTICE_COMPONENTS``, as before.
+    """
+    per_version = getattr(module, "practice_components", None)
+    if callable(per_version):
+        return per_version(*key)
+    return getattr(module, "PRACTICE_COMPONENTS", None)
+
+
 def _check(key) -> None:
     """The version's module states a complete practice measurement, in the interface the shared campaign serves."""
     import numpy as np
@@ -191,7 +201,7 @@ def _check(key) -> None:
 
     module = exam_build.module(*key)
     missing = [name for name in FUNCTIONS if not callable(getattr(module, name, None))]
-    components = getattr(module, "PRACTICE_COMPONENTS", None)
+    components = _components(module, key)
     if missing or type(components) is not tuple or not components:
         raise CampaignRefused("campaign_needs_its_practice_measurement")
     if not all(

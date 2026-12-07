@@ -35,6 +35,42 @@
       "baseline_floor": 0.44115310169968386,
       "margin": 0.0086,
       "records": "all"
+    },
+    "ai-chip-cooling 1.1": {
+      "confirmation": {
+        "first_crown": "open_and_confirmation_bar",
+        "number": "A",
+        "tie": "confirms"
+      },
+      "baseline_floor": 0.0,
+      "minimum_total": 0.05,
+      "margin": 0.0086,
+      "records": "all"
+    },
+    "f08-ribbed-bracket 2.1": {
+      "confirmation": {
+        "first_crown": "open_and_confirmation_bar",
+        "number": "A",
+        "tie": "confirms"
+      },
+      "baseline_floor": 0.0,
+      "minimum_total": 0.05,
+      "margin": 0.0086,
+      "records": "all"
+    },
+    "electric-motor-magnetics 1.10": {
+      "confirmation": {
+        "first_crown": "open_and_confirmation_bar",
+        "number": "A",
+        "tie": "confirms"
+      },
+      "baseline_floor": 0.0,
+      "minimum_total": 0.05,
+      "floor_members_ruled_out": {
+        "owner_model": "MOTOR110-FLOOR-IS-5DEC-REGRADE-WINNER"
+      },
+      "margin": 0.0086,
+      "records": "all"
     }
   }
 }

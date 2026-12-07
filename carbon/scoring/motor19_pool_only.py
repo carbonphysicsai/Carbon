@@ -34,6 +34,9 @@ from carbon.scoring import pool_only_pack as common
 
 CHALLENGE = m19.CHALLENGE
 VERSION = m19.VERSION
+#: Every version this module grades pool-only (`motor19_dual_pack.VERSIONS`: 1.9 and 1.10), each armed by its own
+#: overlay entry's dispatch, whose config names the version (absent: 1.9).
+VERSIONS = m19.VERSIONS
 KIND = m19.KIND
 #: The sealed method this module's definition registers (a pool-only version: no grid, no probes).
 METHOD = "motor-1.9-pool-only.v1"
@@ -42,8 +45,9 @@ PACK_SUFFIX = "-pool-only"
 #: ``{VERSION: (sealed evaluation, pool set case)}``, from the overlay entry's dispatch config (`dispatch`); empty until
 #: then, so nothing grades 1.9 before its entry is installed.
 POOL_VERSIONS: dict = {}
-#: A pool-only version repeats no sealed subset, so the config carries no ``subset_repeat`` block.
-CONFIG_KEYS = frozenset({"pool_versions"})
+#: A pool-only version repeats no sealed subset, so the config carries no ``subset_repeat`` block; ``version`` is
+#: optional (absent: 1.9, so 1.9's overlay entry keeps its bytes).
+CONFIG_KEYS = frozenset({"pool_versions", "version"})
 Refused = common.Refused
 #: The repeat-agreement gate of a pool-only Motor grade.
 REPEAT_GATE = "pool_repeat_agreement"
@@ -200,11 +204,20 @@ class LawGate:
         return sorted(failed)
 
 
-def official_binding():
+def official_binding(version=VERSION):
     """1.9's official pool binding with the repeat-agreement gate and the law gate."""
     return dataclasses.replace(
-        m19.official_binding(), repeat_gate=RepeatGate(), law_gate=LawGate()
+        m19.official_binding(version), repeat_gate=RepeatGate(), law_gate=LawGate()
     )
+
+
+def _official_binding_1_10():
+    """1.10's official pool binding (`official_binding`); ONE function, so a repeated dispatch registers the same one."""
+    return official_binding("1.10")
+
+
+#: Each version's binding factory, made once (`pool_version.register_binding` is add-only by factory).
+BINDINGS = {VERSION: official_binding, "1.10": _official_binding_1_10}
 
 
 # -- the overlay dispatch -------------------------------------------------------------------------------------------------
@@ -212,13 +225,13 @@ def official_binding():
 
 def sealed_adapter(version):
     """The pool-graded adapter of Motor 1.9; None for any other version (or before its entry is installed)."""
-    if version != VERSION or VERSION not in POOL_VERSIONS:
+    if version not in VERSIONS or version not in POOL_VERSIONS:
         return None
     from carbon.scoring import pool_version
 
-    evaluation, case_id = POOL_VERSIONS[VERSION]
+    evaluation, case_id = POOL_VERSIONS[version]
     return pool_version.variant(
-        _SELF, VERSION, evaluation, case_id, challenge_id=CHALLENGE
+        _SELF, version, evaluation, case_id, challenge_id=CHALLENGE
     )
 
 
@@ -233,9 +246,9 @@ def _writer(root, bank, *, version=VERSION, **platform):
     from carbon.challenge_kit import motor_sealed_pack
     from carbon.scoring import sealed_pack_writer
 
-    if version != VERSION:
+    if version not in VERSIONS:
         raise ValueError("motor19_pool_only writes Motor 1.9 packs only")
-    adapter = sealed_adapter(VERSION)
+    adapter = sealed_adapter(version)
     if adapter is None:
         raise ValueError("Motor 1.9's overlay entry is not installed")
     return sealed_pack_writer.write(
@@ -244,7 +257,7 @@ def _writer(root, bank, *, version=VERSION, **platform):
         root,
         bank,
         challenge=CHALLENGE,
-        version=VERSION,
+        version=version,
         is_sealed_bank=is_pool_bank,
         refusal=Refused("motor_pool_only_bank_population"),
         pack_suffix=PACK_SUFFIX,
@@ -256,13 +269,22 @@ def dispatch(config):
     """The overlay dispatch: Motor 1.9's companions, waveform outputs, pair bound and development bank exactly as
     `motor19_dual_pack` registers them, under this module's binding, adapter, bank test and writer.
     """
-    if type(config) is not dict or set(config) != CONFIG_KEYS:
+    if (
+        type(config) is not dict
+        or "pool_versions" not in config
+        or set(config) - CONFIG_KEYS
+    ):
         raise ValueError("Motor 1.9's pool-only dispatch config is malformed")
-    pair = m19._pool_versions(config)
-    known = POOL_VERSIONS.get(VERSION)
+    version = config.get("version", VERSION)
+    if version not in VERSIONS:
+        raise ValueError(
+            "Motor 1.9's pool-only dispatch config names an unknown version"
+        )
+    pair = m19._pool_versions({"pool_versions": config["pool_versions"]})
+    known = POOL_VERSIONS.get(version)
     if known is not None and known != pair:
         raise ValueError("Motor 1.9 is already dispatched with other pool versions")
-    if VERSION in m19.POOL_VERSIONS:
+    if version in m19.POOL_VERSIONS:
         raise ValueError("Motor 1.9 is already dispatched with the sealed grid")
     from carbon.scoring import (
         dev_grid,
@@ -272,22 +294,22 @@ def dispatch(config):
         pool_version,
     )
 
-    POOL_VERSIONS[VERSION] = pair
+    POOL_VERSIONS[version] = pair
     for name in m19.EMF_OUTPUTS:
         pool_grader.register_waveform_output(name, m19._m18()._waveform_output())
     for name in ("mean_torque_nm", "ripple_pk_pk_nm", *m19.SCALAR_OUTPUTS):
         pool_grader.register_companion_output(name)
-    pair_read_bound.size_produce(CHALLENGE, VERSION)
-    pool_version.register_binding(KIND, VERSION, official_binding)
+    pair_read_bound.size_produce(CHALLENGE, version)
+    pool_version.register_binding(KIND, version, BINDINGS[version])
     dev_grid.register(
         CHALLENGE,
-        VERSION,
+        version,
         bank=motor19_dev_grid.bank,
         adapter=motor19_dev_grid.adapter,
     )
     return {
         "challenge": CHALLENGE,
-        "version": VERSION,
+        "version": version,
         "pool_versions": pair,
         "adapter": sealed_adapter,
         "adapter_for_bank": _adapter_for_bank,

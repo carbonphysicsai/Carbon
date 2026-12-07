@@ -94,7 +94,15 @@ def test_compact_is_a_small_projection_of_the_full_answer(
     compact_bytes = len(json.dumps(compact, sort_keys=True))
     ratio = compact_bytes / full_bytes
     print(f"{challenge_id}@{version}: full {full_bytes} compact {compact_bytes}")
-    assert compact_bytes <= MAX_COMPACT_BYTES, (challenge_id, version, compact_bytes)
+    # The interface names are copied in full (below: a recipe needs every one), so they grow with the version's own
+    # interface (Motor 1.10: 246 outputs, 6.8 KB of names); the budget binds everything else the projection adds.
+    names_bytes = len(json.dumps(compact["interface"], sort_keys=True))
+    assert compact_bytes - names_bytes <= MAX_COMPACT_BYTES, (
+        challenge_id,
+        version,
+        compact_bytes,
+        names_bytes,
+    )
     assert ratio <= MAX_RATIO, (challenge_id, version, ratio)
 
     assert KEYS <= set(compact)
