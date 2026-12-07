@@ -172,13 +172,13 @@ band edges are 80 x 0.999 Hz and 600 x 1.001 Hz.
 
 These are checked in practice too, and practice names any that fail.
 
-Exam gates:
+Exam gates (one graded pass, plus a small keyed re-answer check on a fresh copy):
 
 - **In-range accuracy**: on the hidden in-range cases, your error stays within the registered threshold for every output.
   A failure names each failing output.
 - **Row independence**: your model answers each case the same way whatever else is in the batch, to 1 part in a million
   per value.
-- **Relation laws** (`relation_laws`): two load-map rules. If you blend two load maps, the two tip-displacement answers must blend the same way; and answers that do not depend on the load map must stay the same when only the map changes. Each deviation may be at most 0.25 U.
+- **Relation laws** (`relation_laws`): two load-map rules. If you blend two load maps, the two tip-displacement answers must blend the same way; and answers that do not depend on the load map must stay the same when only the map changes. Each deviation may be at most 0.25 U. The law checks run on a keyed secret sample of the scored designs each grade, and any law failure in the sample fails the grade.
 - **Speed**: each design must be answered in at most 1/500 of the reference solver's time, 2.08 s, after one untimed warm-up call on a public design.
 ## Checks that refuse a grade
 
@@ -203,7 +203,7 @@ The checks that run on every exam:
 | `physics_pool`: mode order | `first_mode_hz` is at most `modes_hz_1`, which is at most `modes_hz_2`, and so on up to `modes_hz_10`. | A mode may be below the previous one by at most 0.1 percent of the previous one. |
 | `physics_pool`: stresses not negative | `static_fillet_stress_mpa_per_n`, `dynamic_fillet_stress_mpa_per_n`, `dynamic_fillet_stress_base_mpa_per_g`, `patch_dynamic_max_principal_at_vm_frequency` and `patch_static_max_principal` are at least 0. | at least 0, no allowance |
 | `physics_pool`: patch frequency in band | `patch_dynamic_frequency_hz` lies in the registered band. | 80 to 600 Hz, each edge widened by 0.1 percent (79.92 to 600.6 Hz) |
-| `relation_laws` | Two load-map rules. (1) If you blend two load maps, the two tip-displacement answers blend the same way. (2) Answers that do not depend on the load map stay the same when only the map changes. | Each deviation, in U, at most 0.25 U |
+| `relation_laws` | Two load-map rules. (1) If you blend two load maps, the two tip-displacement answers blend the same way. (2) Answers that do not depend on the load map stay the same when only the map changes. | Each deviation, in U, at most 0.25 U. Checked on a keyed secret sample of the scored designs each grade; any law failure in the sample fails the grade |
 | `speed` | median of 20 single-design calls | at most 2.08 s per design |
 
 A third load-map rule (stresses under a blend lie between those of the two maps) is recorded and shown to the owner but never refuses a

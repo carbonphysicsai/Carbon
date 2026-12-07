@@ -56,6 +56,13 @@ PLACEMENT_SCHEME = b"carbon.relation-gates.placement.v1"
 #: The domain tag of the keyed decoys of the separate gate pass (which scored designs pad the batch, and where every row
 #: sits in it; review-c 15485): a change of scheme is a new tag.
 DECOY_SCHEME = b"carbon.relation-gates.decoys.v1"
+#: The domain tag of the keyed per-grade sample of scored designs the laws base on (`sampled_bases`).
+BASE_SAMPLE_SCHEME = b"carbon.relation-gates.base-sample.v1"
+#: {(challenge id, version): designs per grade}: the versions whose anchored laws are checked on a keyed per-grade
+#: sample of the scored designs, not on every one (owner hot fix REMOVE-REPEAT-PASSES-HOTFIX-NOW, 7 Dec 2026: no full
+#: extra pass; Lead: about 66 designs, the size of the 1.8 keyed repeat). Every law, tol and decoy rule is unchanged; any
+#: law FAIL in the sample fails the gate. Every other version plans on every design.
+BASE_SAMPLE = {("f08-ribbed-bracket", "2.1"): 66}
 #: The decoy rule kinds a version may register (`GateSet.decoy_rule`).
 DECOY_RULE_KINDS = ("exact", "u_tolerance")
 
@@ -88,6 +95,9 @@ class GateSet:
     report_only: frozenset = frozenset()
     anchored: bool = False
     decoy_rule: Mapping | None = None
+    #: the keyed per-grade sample of scored designs an anchored plan bases on (`BASE_SAMPLE`, `sampled_bases`); None:
+    #: every scored design
+    base_sample: int | None = None
 
 
 def _rb_2_0(facts, sampler):
@@ -191,6 +201,11 @@ def registered(challenge_id, version, material=None):
     gate_set = build(facts, sampler)
     if not isinstance(gate_set, GateSet):
         raise RelationGateRefused("relation_gate_set_invalid")
+    sample = BASE_SAMPLE.get((challenge_id, version))
+    if sample is not None:
+        import dataclasses
+
+        gate_set = dataclasses.replace(gate_set, base_sample=sample)
     return gate_set
 
 
@@ -233,22 +248,76 @@ def host_key():
     return _HOST_KEY
 
 
+def sampled_bases(seed: bytes, scored_count: int, size: int) -> np.ndarray:
+    """The grade's keyed sample of scored designs an anchored plan bases on: ``min(size, scored_count)`` distinct
+    indices, ascending, drawn from the per-grade custody seed (`BASE_SAMPLE_SCHEME`), so no miner can know which designs
+    a grade's laws are checked on. Custody only."""
+    if not (_count(scored_count) and type(size) is int and size >= 1):
+        raise RelationGateRefused("relation_gate_base_sample_invalid")
+    if type(seed) is not bytes or len(seed) < KEY_BYTES:
+        raise RelationGateRefused("relation_gate_seed_invalid")
+    digest = hashlib.sha256(BASE_SAMPLE_SCHEME + b"\0" + seed).digest()
+    rng = np.random.default_rng(np.frombuffer(digest, dtype="<u4"))
+    take = min(size, scored_count)
+    return np.sort(rng.choice(scored_count, size=take, replace=False))
+
+
 def plan(gate_set: GateSet, seed: bytes, scored_rows, input_dtype=None):
     """The grade's gate plan (`gate_runner.plan`): ``rows`` is what the receiver appends to the graded query, rounded to
     the bank's ``input_dtype`` (the receiver passes the same one the grade is given, or the plans differ); every
-    refusal is Carbon's (`RelationGateRefused`)."""
+    refusal is Carbon's (`RelationGateRefused`).
+
+    A version with a registered ``base_sample`` (`BASE_SAMPLE`; owner hot fix, 7 Dec 2026) plans its anchored laws on
+    a keyed per-grade sample of the scored designs (`sampled_bases`) with as many fresh bases, in place of every design:
+    the plan is made on the sampled designs and its base indices are mapped back to the full scored list, so every
+    reader (the receiver's ask, the grade's re-made plan, the graded answers by base index) is unchanged.
+    """
+    import dataclasses
+
+    sample = gate_set.base_sample
     try:
-        return gr.plan(
+        if sample is None:
+            return gr.plan(
+                gate_set.gates,
+                scored_rows,
+                gate_set.box,
+                seed,
+                gate_set.count,
+                input_dtype,
+                anchored=gate_set.anchored,
+            )
+        if not gate_set.anchored:
+            raise RelationGateRefused("relation_gate_base_sample_needs_anchored")
+        scored = np.asarray(scored_rows, dtype=float)
+        if scored.ndim != 2:
+            raise gl.GateRefused("scored_inputs", None)
+        chosen = sampled_bases(seed, scored.shape[0], sample)
+        made = gr.plan(
             gate_set.gates,
-            scored_rows,
+            scored[chosen],
             gate_set.box,
             seed,
-            gate_set.count,
+            len(chosen),
             input_dtype,
-            anchored=gate_set.anchored,
+            anchored=True,
         )
     except gl.GateRefused as refused:
         raise RelationGateRefused("relation_gate_refused_" + refused.code) from None
+    return dataclasses.replace(
+        made,
+        graded=int(scored.shape[0]),
+        gates=tuple(
+            dataclasses.replace(
+                part,
+                base_index=(
+                    None
+                    if part.base_index is None
+                    else tuple(int(chosen[i]) for i in part.base_index)
+                ),
+            )
+            for part in made.gates
+        ),
+    )
 
 
 def representable(plan_, input_dtype):

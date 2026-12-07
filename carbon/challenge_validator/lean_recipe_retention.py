@@ -1750,6 +1750,16 @@ def _subset_repeat_version(adapter) -> bool:
     )
 
 
+def _rowcheck_repeat_version(adapter) -> bool:
+    """Whether this receiver's version takes its repeat from its row check, with no pair (`pool_subset_repeat`)."""
+    from carbon.scoring import pool_subset_repeat
+
+    return pool_subset_repeat.is_routed_version(
+        getattr(adapter, "challenge_id", None),
+        getattr(adapter, "challenge_version", None),
+    )
+
+
 def subset_repeat_serve_check(
     challenge_id,
     version,
@@ -1767,9 +1777,24 @@ def subset_repeat_serve_check(
     exactly the version's strata, each row in at least one (`subset_repeat_evidence.bank_strata`), and its pinned producer must bind the producer recomputed
     now, exactly or through the version's ONE successor row (else `producer_successor_mismatch`). Returns the successor row it names (or the exact
     binding), so the start-up log says which row the door grades under."""
-    from carbon.scoring import physical_dual_pack, producer_successor
+    from carbon.scoring import (
+        physical_dual_pack,
+        pool_subset_repeat,
+        producer_successor,
+    )
     from carbon.scoring import subset_repeat_evidence as subset
 
+    if pool_subset_repeat.is_routed_version(challenge_id, version):
+        # a row-check-repeat version runs no pair (no promise, no key of its own): the start-up line names the module
+        # that grades its repeat, which no producer digest covers
+        return {
+            "challenge": challenge_id,
+            "version": version,
+            "rowcheck_repeat": True,
+            "repeat_module_sha256": physical_dual_pack.sha(
+                Path(pool_subset_repeat.__file__).read_bytes().replace(b"\r\n", b"\n")
+            ),
+        }
     if not subset.is_subset_version(challenge_id, version):
         return None
     try:
@@ -3280,17 +3305,21 @@ def _retain_selected_pack_evaluation(
         # missing or failed pair leaves the evaluation UNAVAILABLE with a typed reason.
         # A subset version (Motor 1.8) runs ONE keyed subset repeat instead of the pair: its side file rides in the same
         # repeat-evidence slot, read only by that version's own producer (`subset_repeat_produce`).
+        # A ROW-CHECK-REPEAT version (owner hot fixes, 7 Dec 2026: Motor 1.10, Ribbed Bracket 2.1, AI Chip Cooling 1.1)
+        # runs no pair at all: its repeat is its row check's fresh keyed re-check (below), read by `pool_subset_repeat`.
+        rowcheck_repeat = _rowcheck_repeat_version(adapter)
         subset_repeat = _subset_repeat_version(adapter)
-        pair_raw = (_subset_repeat_raw if subset_repeat else _inference_pair_raw)(
-            adapter,
-            submission_id,
-            result,
-            artifacts,
-            registered["entry"],
-            regrade,
-        )
-        originals["inference_pair_raw"] = pair_raw
-        originals["inference_pair_sha256"] = _sha(pair_raw)
+        if not rowcheck_repeat:
+            pair_raw = (_subset_repeat_raw if subset_repeat else _inference_pair_raw)(
+                adapter,
+                submission_id,
+                result,
+                artifacts,
+                registered["entry"],
+                regrade,
+            )
+            originals["inference_pair_raw"] = pair_raw
+            originals["inference_pair_sha256"] = _sha(pair_raw)
         # A pool-graded pack also grades the SPEED of single-design calls: its evidence is the receiver's own
         # side file, kept beside the dual measurement and read by the producer only (a missing one leaves the
         # evaluation UNAVAILABLE, typed).
@@ -3320,7 +3349,14 @@ def _retain_selected_pack_evaluation(
 
         # (a menu-D version's re-check is staged for the measure, never passed through a producer file: None stages
         # nothing for every other version)
-        if subset_repeat:
+        if rowcheck_repeat:
+            if menu_rowcheck is None:
+                # the row check IS this version's repeat: none ran, so nothing can be graded (Carbon's gap)
+                raise RetentionUnavailable("rowcheck_repeat_unavailable")
+            from carbon.scoring.pool_subset_repeat import (
+                produce_registered_dual_measurement,
+            )
+        elif subset_repeat:
             from carbon.scoring.subset_repeat_produce import (
                 produce_registered_dual_measurement,
             )
@@ -3876,7 +3912,11 @@ def _write_exam_se(
                 )
             bank, module = sealed[0], sealed[1]
             measure = pool_exam_se.bootstrap_total_se
-            if _subset_repeat_version(adapter):
+            if _rowcheck_repeat_version(adapter):
+                from carbon.scoring import pool_subset_repeat
+
+                measure = pool_subset_repeat.bootstrap_total_se
+            elif _subset_repeat_version(adapter):
                 from carbon.scoring import subset_repeat_produce
 
                 measure = subset_repeat_produce.bootstrap_total_se

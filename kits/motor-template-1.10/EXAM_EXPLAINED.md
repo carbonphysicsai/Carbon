@@ -268,7 +268,7 @@ Fail any gate and there is no score, however good the rest is. You are told whic
 | `physics_pool` (motoring mean) | the mean torque is not meaningfully below zero (a small tolerance applies) |
 | `physics_laws` | the three laws below hold, and no other physics check on your answers fails |
 | in-range accuracy | on hidden familiar cases your error stays within the registered limit for every output; a failure names the output |
-| repeat agreement | the same case asked twice gets the same answer |
+| repeat agreement | on a keyed sample of 48 designs, the same design asked again gets the same answer |
 | row independence | a case is answered the same way whatever else is asked with it |
 | speed | one design takes at most 3.3 seconds, measured on the validator's machine, one design per call, after one untimed warm-up call on a public design (loading and compile are not timed) |
 
@@ -292,7 +292,7 @@ The checks that run on every exam:
 |---|---|---|
 | `physics_pool`: finite | The answer has the whole 246 numbers and the torque curve is 60 finite values. | exact |
 | `physics_pool`: motoring mean | Where `current_density_a_mm2` is above 0, the mean of the torque curve is not negative. | The mean may be below 0 by at most 0.1 percent of the curve's largest absolute torque plus 0.001 N.m. A row with `current_density_a_mm2` exactly 0 is not checked. |
-| `pool_repeat_agreement` | The same design asked again gives the same torque curve. | Each torque value within 3.8147e-06 x max(1, \|value\|) N.m (32 float32 steps) |
+| `pool_repeat_agreement` | On a keyed sample of 48 designs, the same design asked again gives the same torque curve. Every other design is graded in one pass. | Each torque value within 3.8147e-06 x max(1, \|value\|) N.m (32 float32 steps) |
 | `physics_laws` | On designs Carbon keeps private, on average over those designs: the mean torque is positive; raising the current density raises the mean torque; raising the current angle lowers it. | signs only, no numeric tolerance |
 | `speed` | median of 20 single-design calls | at most 3.3 s per design |
 

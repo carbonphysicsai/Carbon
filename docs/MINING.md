@@ -318,7 +318,7 @@ Motor 1.8's own lines are in `kits/motor/HOW_YOURE_TESTED.md`: its score is accu
 - **Outside the training range.** Some exam questions lie just outside the range your training data covers. They count: accuracy there, inverse-design picks there, and the physics gates there. How far that range extends, and where its questions are, is not published.
 - **Physics gates.** The physics gates that check a single answer run on every answer your model gives, inside and outside the range. Failing any gate means no score at all, however good the rest. You are told which gate failed, never which design. The in-range accuracy gate is checked per hidden in-range class and per output, and one invalid answer fails that class. When it fails, the grade names each failing output and why: over the limit, or an invalid answer. It never shows the error values, the class or the cases.
 - **Speed.** Your model must answer each design in at most 1/500 of the time the reference solver needs for one design. The time is measured on the validator's machine as the median time of single-design calls, each a separate call. Carbon first makes one untimed warm-up call on a public design, so the model's loading and compile are not timed. Failing it is a failed gate (speed), and no score. Some versions have their own registered ceiling instead of the 1/500 rule: AI chip cooling 1.0 and 1.1, 3.3 s. The ceilings per design are: Ribbed Bracket 2.0 and 2.1 2.08 s, AI chip cooling 1.0 and 1.1 3.3 s, Motor 1.9 and 1.10 3.3 s (older versions: Burst Thermal 0.38 s, Cooling 2.84 s).
-- **Repeat tolerance.** On Ribbed Bracket 2.1, AI chip cooling 1.1 and Motor 1.10 (and the earlier 2.0, 1.0 and 1.9) a repeated run must give each answer within 1e-6 of the larger of the two values (a graded 0 needs an exact 0). A difference beyond that fails the row check.
+- **Repeat tolerance.** On Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9 a repeated run must give each answer within 1e-6 of the larger of the two values (a graded 0 needs an exact 0). A difference beyond that fails the row check. Ribbed Bracket 2.1, AI chip cooling 1.1 and Motor 1.10 are graded in one pass, with no full repeat run. Then a fresh copy of your model re-answers a keyed sample of 48 designs, and each re-answer must match the graded answer within the row check's tolerance; on Motor 1.10 each torque value must also agree within 3.8147e-06 x max(1, |value|) N.m (32 float32 steps). Any mismatch fails the grade.
 
   | Challenge | Repeat tolerance |
   |---|---|
@@ -559,8 +559,10 @@ do, and what stays the same.
   registration, crown, score, submission or frontier standing. Test network
   results are rehearsal only.
 - **The validator machine.** The official grade rebuilds your model on an
-  NVIDIA RTX A6000. A repeated answer must match within 1e-6 of the larger of
-  the two values, per value (a graded 0 needs an exact 0).
+  NVIDIA RTX A6000. On Ribbed Bracket 2.0, AI chip cooling 1.0 and Motor 1.9 a repeated answer
+  must match within 1e-6 of the larger of the two values, per value (a graded
+  0 needs an exact 0). Ribbed Bracket 2.1, AI chip cooling 1.1 and Motor 1.10 are
+  graded in one pass, then a keyed sample of 48 designs is re-asked on a fresh copy.
 
 **What stays the same**
 
