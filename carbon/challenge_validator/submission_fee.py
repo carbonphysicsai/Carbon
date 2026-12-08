@@ -1796,6 +1796,119 @@ class FeeLedger:
                 out.append(str(ext_id))
             return out
 
+    def public_burn_totals(
+        self,
+        *,
+        netuid: int,
+        challenge_id: str,
+        receiver: str,
+        exam_min_block: int = 0,
+        policy: FeePolicy | None = None,
+    ) -> dict[str, object]:
+        """Read-only aggregate of finalized paid on-chain burns for ``(netuid, challenge_id, receiver)``.
+
+        Counts ONLY verified ``observed_burns`` rows whose ``remark_hash`` matches
+        ``fee_remark_hash(netuid, challenge_id, receiver, hotkey)`` and whose ``amount_rao``
+        meets the door's required burn amount (preventing sub-fee dust burns from inflating
+        public dashboard counts). Never returns any hotkey, coldkey, or extrinsic id.
+        """
+        floor_rao = MIN_SUBTENSOR_BURN_RAO
+        if policy is not None and policy.ready and policy.amount_rao is not None:
+            floor_rao = min(
+                [policy.amount_rao, *(amt for _, amt in policy.grace_tiers)]
+            )
+        exam_floor = max(0, int(exam_min_block))
+
+        with closing(self._connect()) as db:
+            rows = db.execute(
+                """SELECT block, hotkey, remark_hash, amount_rao, alpha_burned_rao
+                   FROM observed_burns
+                   WHERE netuid = ? AND amount_rao >= ?""",
+                (int(netuid), int(floor_rao)),
+            ).fetchall()
+            meta_row = db.execute(
+                "SELECT value FROM fee_ledger_meta WHERE key = ?",
+                (f"baseline_burns:{challenge_id}",),
+            ).fetchone()
+
+        expected_by_hotkey: dict[str, str] = {}
+        all_burns = 0
+        all_tao_rao = 0
+        all_alpha_rao = 0
+        all_hotkeys: set[str] = set()
+        exam_burns = 0
+        exam_tao_rao = 0
+        exam_alpha_rao = 0
+        exam_hotkeys: set[str] = set()
+        latest_block: int | None = None
+        earliest_matched_block: int | None = None
+
+        for blk_raw, hk_raw, rhash_raw, amt_raw, alpha_raw in rows:
+            hk = str(hk_raw)
+            expected = expected_by_hotkey.get(hk)
+            if expected is None:
+                expected = fee_remark_hash(int(netuid), challenge_id, receiver, hk)
+                expected_by_hotkey[hk] = expected
+            if str(rhash_raw) != expected:
+                continue
+            blk = int(blk_raw)
+            amt = int(amt_raw)
+            if (
+                policy is not None
+                and policy.ready
+                and amt < policy.required_amount_at_block(blk)
+            ):
+                continue
+            alpha = int(alpha_raw)
+            all_burns += 1
+            all_tao_rao += amt
+            all_alpha_rao += alpha
+            all_hotkeys.add(hk)
+            if latest_block is None or blk > latest_block:
+                latest_block = blk
+            if earliest_matched_block is None or blk < earliest_matched_block:
+                earliest_matched_block = blk
+            if blk >= exam_floor:
+                exam_burns += 1
+                exam_tao_rao += amt
+                exam_alpha_rao += alpha
+                exam_hotkeys.add(hk)
+
+        all_unique = len(all_hotkeys)
+        if meta_row is not None and type(meta_row[0]) is str:
+            base = json.loads(meta_row[0])
+            base_max_blk = int(base.get("max_block", 0))
+            if earliest_matched_block is None or base_max_blk < earliest_matched_block:
+                b_paid = int(base.get("paid_burns", 0))
+                b_miners = int(base.get("unique_miners", 0))
+                b_tao = int(base.get("tao_burned_rao", 0))
+                b_alpha = int(base.get("alpha_burned_rao", 0))
+                if b_paid > 0:
+                    all_burns += b_paid
+                    all_unique = max(all_unique, b_miners)
+                    all_unique = min(all_burns, all_unique)
+                    all_tao_rao += b_tao
+                    all_alpha_rao += b_alpha
+                    if latest_block is None or base_max_blk > latest_block:
+                        latest_block = base_max_blk
+
+        return {
+            "netuid": int(netuid),
+            "all_time": {
+                "paid_burns": all_burns,
+                "unique_miners": all_unique,
+                "tao_burned_rao": all_tao_rao,
+                "alpha_burned_rao": all_alpha_rao,
+            },
+            "exam": {
+                "paid_burns": exam_burns,
+                "unique_miners": len(exam_hotkeys),
+                "tao_burned_rao": exam_tao_rao,
+                "alpha_burned_rao": exam_alpha_rao,
+            },
+            "latest_burn_block": latest_block if all_burns > 0 else None,
+        }
+
     def open_settlements(self, hotkey: str) -> list[dict[str, object]]:
         """`ADMITTED` settlements for ``hotkey`` awaiting terminal classification (never rescans `CONSUMED_TERMINAL`)."""
         with closing(self._connect()) as db:
@@ -4075,6 +4188,84 @@ class LiveFeePolicySource:
                         ready=False if loaded is None else loaded.ready,
                     )
             return self._cached
+
+
+PUBLIC_FEES_CACHE_S = 30.0
+
+
+class PublicBurnView:
+    """Read-only `fees_public` snapshot reader over this door's `FeeLedger`, cached for `PUBLIC_FEES_CACHE_S`."""
+
+    def __init__(
+        self,
+        intake,
+        *,
+        netuid: int,
+        cache_s: float = PUBLIC_FEES_CACHE_S,
+    ) -> None:
+        self._intake = intake
+        self._netuid = int(netuid)
+        self._cache_s = max(0.0, float(cache_s))
+        self._lock = threading.Lock()
+        self._cached_at = -1e9
+        self._cached_key: tuple[object, ...] | None = None
+        self._cached_doc: dict[str, object] | None = None
+
+    def snapshot(self) -> dict[str, object] | str | None:
+        source = getattr(self._intake, "fee_policy_source", None)
+        if source is not None and callable(getattr(source, "current", None)):
+            source.current()
+        policy = getattr(self._intake, "submission_fee", None)
+        ledger = getattr(self._intake, "fee_ledger", None)
+        receiver = getattr(self._intake, "receiver", None)
+        challenge = getattr(self._intake, "challenge", None)
+        cid = getattr(challenge, "challenge_id", None)
+        cver = getattr(challenge, "version", None)
+
+        if policy is None and ledger is None:
+            return "NOT_SERVED"
+        if policy is not None and not policy.ready:
+            return None
+        if ledger is None or type(receiver) is not str or type(cid) is not str:
+            return None
+
+        exam_min_block = (
+            int(policy.min_block)
+            if policy is not None and policy.min_block is not None
+            else 0
+        )
+        key = (
+            str(getattr(ledger, "path", "")),
+            self._netuid,
+            cid,
+            cver,
+            receiver,
+            exam_min_block,
+            None if policy is None else policy.policy_version,
+            None if policy is None else policy.amount_rao,
+        )
+        now_mono = time.monotonic()
+        with self._lock:
+            if (
+                self._cached_doc is not None
+                and self._cached_key == key
+                and (now_mono - self._cached_at) < self._cache_s
+            ):
+                return dict(self._cached_doc)
+
+        totals = ledger.public_burn_totals(
+            netuid=self._netuid,
+            challenge_id=cid,
+            receiver=receiver,
+            exam_min_block=exam_min_block,
+            policy=policy,
+        )
+        totals["as_of"] = _utc_now()
+        with self._lock:
+            self._cached_key = key
+            self._cached_at = time.monotonic()
+            self._cached_doc = dict(totals)
+        return totals
 
 
 @contextlib.contextmanager

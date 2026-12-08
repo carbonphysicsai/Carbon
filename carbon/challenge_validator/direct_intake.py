@@ -53,8 +53,8 @@ from carbon.transport.models import (
     refusal_status,
 )
 
+from . import fees_public, koth_public, queue_public, submission_terms
 from . import funder_map as funder_maps
-from . import koth_public, queue_public, submission_terms
 from .dispatch import Adapters, Validator
 from .interface import Submission, Unavailable
 from .lean_recipe import LeanRecipeAdapter
@@ -340,6 +340,8 @@ class DirectRecipeIntake(BatteryIntake):
         self.koth_view = None
         #: The public queue view (`queue_public`, `queue_view.QueueView`); None when this door does not grade.
         self.queue_view = None
+        #: The public burn aggregate view (`fees_public`); None when this door serves no burn aggregate.
+        self.fees_view = None
         #: The signed launch board's reader (`launch_board_file.read_board` bound to the
         #: configured file), or None when this receiver serves no board.
         self.board_feed = None
@@ -708,6 +710,8 @@ class DirectRecipeIntake(BatteryIntake):
             return self._koth(path)
         if method == "GET" and path.startswith(queue_public.PATH):
             return self._queue(path)
+        if method == "GET" and path.startswith(fees_public.PATH):
+            return self._fees(path)
         if method == "GET" and path == FEED_PATH + self.challenge.challenge_id:
             return self._board()
         if method == "GET" and DirectRecipeIntake._terms_path(self) == path:
@@ -766,6 +770,7 @@ class DirectRecipeIntake(BatteryIntake):
                 queue_public.V4_SUFFIX,
             )
         )
+        known.add(fees_public.PATH + challenge)
         return asked if asked in known else None
 
     def _public_answer(self, key):
@@ -776,6 +781,8 @@ class DirectRecipeIntake(BatteryIntake):
             return self._koth(key)
         if key.startswith(queue_public.PATH):
             return self._queue(key)
+        if key.startswith(fees_public.PATH):
+            return self._fees(key)
         if key == DirectRecipeIntake._terms_path(self):
             return DirectRecipeIntake._terms_text(self)
         return self._board()
@@ -896,6 +903,16 @@ class DirectRecipeIntake(BatteryIntake):
         if asked != self.challenge.challenge_id:
             return _refused(404, "not_found")
         status, body = serve(self.queue_view, self.challenge)
+        return Answer(status, body)
+
+    def _fees(self, path):
+        """The public burn aggregate document of this receiver's one Challenge (`fees_public`); any other id is 404."""
+        from urllib.parse import unquote
+
+        asked = unquote(path[len(fees_public.PATH) :])
+        if asked != self.challenge.challenge_id:
+            return _refused(404, "not_found")
+        status, body = fees_public.serve(self.fees_view, self.challenge)
         return Answer(status, body)
 
     async def _post(self, headers, body):

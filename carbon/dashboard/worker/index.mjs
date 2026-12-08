@@ -31,6 +31,8 @@ import {FETCH_HEADERS, FeedRefused, aliasSlugs, boardSlug, entry, panelSummary, 
 import {liveNetwork} from "./snapshot.mjs";
 // The door queue panel: /data/queue/<slug>.json from each door's public, unsigned queue document (queue.mjs).
 import {doorPanels, queueUrl} from "./queue.mjs";
+// Public submission buyback & burn panels: /data/fees.json and /data/fees/<slug>.json (fees.mjs).
+import {DASHBOARD_FEES_SCHEMA, doorFees, feesUrl, liveFees, taoUsdSpot} from "./fees.mjs";
 
 const INDEX_SCHEMA = "carbon.dashboard.index.v1";
 const MAX_FEED_BYTES = 16 * 2 ** 20;
@@ -219,6 +221,28 @@ export default {
       if (!feed || !queueUrl(feed)) return plain("No such board", 404);
       // v4 (counts of what actually runs + rows) when the door serves it; else the v1 counts and the v3 rows, each failing on its own
       return json(await doorPanels(feed, fetch, FETCH_HEADERS, cfg.seconds), 200, cfg.seconds);
+    }
+    if (url.pathname === "/data/fees.json") {
+      let cfg;
+      let site;
+      try { cfg = config(env); site = await liveSite(env, request); } catch (error) { return plain("Feed not configured: " + (error.code || "error"), 503); }
+      const ttl = cfg.seconds ? Math.min(30, cfg.seconds) : 0;
+      return json(await liveFees(site, fetch, FETCH_HEADERS, cfg.seconds, env), 200, ttl);
+    }
+    if (url.pathname.startsWith("/data/fees/")) {
+      let cfg;
+      let site;
+      try { cfg = config(env); site = await liveSite(env, request); } catch (error) { return plain("Feed not configured: " + (error.code || "error"), 503); }
+      const slug = decodeURIComponent(url.pathname.slice("/data/fees/".length)).replace(/\.json$/, "");
+      const key = site.resolve(slug);
+      const feed = key ? site.feeds.get(key) : undefined;
+      if (!feed || !feesUrl(feed)) return plain("No such board", 404);
+      const [tao_usd, panel] = await Promise.all([
+        taoUsdSpot(fetch, FETCH_HEADERS, Math.max(60, cfg.seconds), env.TAO_USD_URL || null),
+        doorFees(feed, fetch, FETCH_HEADERS, cfg.seconds),
+      ]);
+      const ttl = cfg.seconds ? Math.min(30, cfg.seconds) : 0;
+      return json({schema: DASHBOARD_FEES_SCHEMA, tao_usd, panel}, 200, ttl);
     }
     if (url.pathname.startsWith("/data/")) return plain("Not found", 404);
     return withHeaders(await env.ASSETS.fetch(request));

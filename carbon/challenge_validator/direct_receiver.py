@@ -4280,6 +4280,9 @@ def serve(
                     path=_fee_reg,
                     log_fn=log,
                 )
+                intake.fees_view = submission_fee.PublicBurnView(
+                    intake, netuid=network.context.netuid
+                )
                 if intake.submission_fee is not None:
                     log(
                         "receiver_submission_fee",
