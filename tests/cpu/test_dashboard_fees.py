@@ -277,6 +277,10 @@ def test_worker_fees_reader_parity_and_refusals():
             ],
             "tickers": [
                 {
+                    "name": "coingecko",
+                    "text": json.dumps({"bittensor": {"usd": 153.02}}),
+                },
+                {
                     "name": "kraken",
                     "text": json.dumps(
                         {"error": [], "result": {"TAOUSD": {"c": ["151.5000", "1.2"]}}}
@@ -305,12 +309,18 @@ def test_worker_fees_reader_parity_and_refusals():
     for name, _, expected_code in bad_cases:
         assert res["checked"][name] == {"ok": False, "code": expected_code}, name
 
-    assert res["tickers"] == {"kraken": 151.5, "coinbase": 152.25, "broken": None}
+    assert res["tickers"] == {
+        "coingecko": 153.02,
+        "kraken": 151.5,
+        "coinbase": 152.25,
+        "broken": None,
+    }
     assert res["urls"][
         f"https://motor-door-116.carbonphysics.ai/carbon/v1/feed/{MOTOR}"
     ] == {
         "url": f"https://motor-door-116.carbonphysics.ai/carbon/v1/fees/{MOTOR}",
         "challengeId": MOTOR,
+        "host": "motor-door-116.carbonphysics.ai",
     }
     assert res["urls"][f"http://insecure.example/carbon/v1/feed/{MOTOR}"] is None
 
