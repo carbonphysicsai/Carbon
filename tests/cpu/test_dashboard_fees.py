@@ -506,7 +506,7 @@ def test_dashboard_ui_renders_all_time_default_exam_toggle_and_null_usd_fallback
     # 1. Overview page defaults to All-Time (241 subs, 6.025 τ, $913, per-Challenge rows)
     assert "SN116 Buyback & Burn" in ui["homeAll"]
     assert "241" in ui["homeAll"]
-    assert "195 since open · 3 challenges" in ui["homeAll"]
+    assert "195 since open · 3 boards" in ui["homeAll"]
     assert "6.025" in ui["homeAll"]
     assert "$913" in ui["homeAll"]
     assert "$348.45" in ui["homeAll"]

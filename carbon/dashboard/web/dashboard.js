@@ -459,7 +459,7 @@
     const active = isAll ? sub.all_time : sub.exam;
     const other = isAll ? sub.exam : sub.all_time;
     const nBoards = Number.isSafeInteger(sub.boards_counted) && sub.boards_counted > 0 ? sub.boards_counted : 0;
-    const boardsWord = nBoards ? " · " + nBoards + (nBoards === 1 ? " challenge" : " challenges") : "";
+    const boardsWord = nBoards ? " · " + nBoards + (nBoards === 1 ? " board" : " boards") : "";
     const sub1 = (isAll ? other.paid_burns.toLocaleString("en-US") + " since open" : other.paid_burns.toLocaleString("en-US") + " all-time") + boardsWord;
     const usdActive = taoUsd !== null ? (active.tao_burned_rao / 1e9) * taoUsd : null;
     const usdOther = taoUsd !== null ? (other.tao_burned_rao / 1e9) * taoUsd : null;
