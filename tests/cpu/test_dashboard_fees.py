@@ -707,3 +707,24 @@ def test_direct_recipe_intake_routes_public_fees_document(tmp_path: Path):
     assert DirectRecipeIntake._public_key(door, f"/carbon/v1/fees/{RB}") is None
     miss = DirectRecipeIntake._fees(door, f"/carbon/v1/fees/{RB}")
     assert miss.status == 404
+
+
+def test_miner_bonus_and_buyback_burn_coexist_in_web_and_worker():
+    """Regression guard: `#/miner-bonus` (`/api/miner-bonus.json`) and Buyback & Burn
+    (`/data/fees.json`) must both remain present in the dashboard shell and Worker."""
+    root = HERE.parents[1] / "carbon" / "dashboard"
+    html = (root / "web" / "index.html").read_text(encoding="utf-8")
+    js = (root / "web" / "dashboard.js").read_text(encoding="utf-8")
+    css = (root / "web" / "style.css").read_text(encoding="utf-8")
+    worker = (root / "worker" / "index.mjs").read_text(encoding="utf-8")
+
+    assert 'href="#/miner-bonus" data-view="miner-bonus">Miner Bonus</a>' in html
+    assert "minerBonusPage" in js
+    assert "/api/miner-bonus.json" in js
+    assert "SN116 Buyback & Burn" in js
+    assert "data/fees.json" in js
+    assert ".mb-hero" in css
+    assert ".burn-panel" in css
+    assert "/api/miner-bonus.json" in worker
+    assert "/data/loyalty.json" in worker
+    assert "/data/fees.json" in worker

@@ -150,14 +150,14 @@
     return Math.min(6, most);
   }
   function fmt(v, digits) {
-    if (!isNum(v)) return "—";
+    if (!isNum(v)) return "\u2014";
     return v.toFixed(digits === undefined ? places([v]) : digits);
   }
   // Totals show 3 decimals, or 2 where the board's unit says so (set per page).
   let PLACES = 3;
   const unitOf = board => board && board.ranking_section && board.ranking_section.unit || "";
   function setPlaces(board) { PLACES = / 2 dec/.test(unitOf(board)) ? 2 : 3; }
-  const atPlaces = (round, v) => isNum(v) ? (round(v * 10 ** PLACES) / 10 ** PLACES).toFixed(PLACES) : "—";
+  const atPlaces = (round, v) => isNum(v) ? (round(v * 10 ** PLACES) / 10 ** PLACES).toFixed(PLACES) : "\u2014";
   // ROUNDED UP, never below the real bar; a total is TRUNCATED. 1e-9 absorbs float noise.
   function toBeat(v) { return atPlaces(x => Math.ceil(x - 1e-9), v); }
   function total(v) { return atPlaces(x => Math.floor(x + 1e-9), v); }
@@ -166,7 +166,7 @@
     return new Set((classes || []).filter(Boolean)).size > 1;
   }
   function signed(v, digits) {
-    if (!isNum(v)) return "—";
+    if (!isNum(v)) return "\u2014";
     return (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toFixed(digits === undefined ? places([v]) : digits);
   }
   function plain(v) {
@@ -183,7 +183,7 @@
     const text = String(digest || "");
     return text.startsWith("sha256:") ? text.slice(7, 15) : text.slice(0, 8);
   }
-  function block(n) { return isNum(n) ? "#" + n.toLocaleString("en-US") : "—"; }
+  function block(n) { return isNum(n) ? "#" + n.toLocaleString("en-US") : "\u2014"; }
   function words(v) { return String(v ?? "").replaceAll("_", " ").toLowerCase(); }
   function utcSeconds(text) {
     const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/.exec(String(text || ""));
@@ -192,11 +192,11 @@
     return Number.isFinite(ms) ? Math.floor(ms / 1000) : null;
   }
   function utc(seconds) {
-    if (!isNum(seconds)) return "—";
+    if (!isNum(seconds)) return "\u2014";
     return new Date(seconds * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
   }
   function span(seconds) {
-    if (!isNum(seconds)) return "—";
+    if (!isNum(seconds)) return "\u2014";
     const s = Math.max(0, Math.round(seconds));
     const d = Math.floor(s / 86400), hr = Math.floor(s % 86400 / 3600), mi = Math.floor(s % 3600 / 60);
     if (d) return d + " d" + (hr ? " " + hr + " h" : "");
@@ -205,7 +205,7 @@
     return s + " s";
   }
   function countdown(seconds) {
-    if (!isNum(seconds)) return "—";
+    if (!isNum(seconds)) return "\u2014";
     if (seconds <= 0) return "due now";
     const s = Math.floor(seconds);
     const d = Math.floor(s / 86400);
@@ -229,6 +229,7 @@
     if (parts[0] === "b" && parts[1] && parts[2] === "m" && parts[3]) return {view: "miner", slug: parts[1], hotkey: parts[3]};
     if (parts[0] === "b" && parts[1]) return {view: "board", slug: parts[1]};
     if (parts[0] === "mine") return {view: "mine"};
+    if (parts[0] === "miner-bonus" || parts[0] === "waterfall") return {view: "miner-bonus"};
     if (parts[0] === "updates") return {view: "updates"};
     if (parts[0] === "showcase") return {view: "showcase", file: parts[1] || null};
     return parts[0] === "testnet" ? {view: "home", net: "testnet"} : {view: "home"};
@@ -1325,6 +1326,940 @@
       part("faq", "Questions", objects(u.faq).filter(f => typeof f.q === "string").map(f => [h("h3", null, f.q), texts(f.a).map(s => h("p", null, s))])));
   }
 
+  // Dedicated Greek Alpha glyph wrapper so bold Montreal and uppercase labels never render Latin `a`/`A`.
+  function alphaSym() { return h("span", {class: "alpha-sym"}, "α"); }
+  function alphaQty(prefix, suffix) {
+    return suffix ? [String(prefix) + " ", alphaSym(), String(suffix)] : [String(prefix) + " ", alphaSym()];
+  }
+  function wrapAlpha(text) {
+    const parts = String(text || "").split("\u03b1");
+    return parts.length === 1 ? parts[0] : parts.reduce((acc, p, i) => (i ? acc.concat([alphaSym(), p]) : [p]), []);
+  }
+  function fmtComma(v, digits) {
+    const d = digits === undefined ? 2 : digits;
+    return (Number(v) || 0).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
+  }
+
+  // ---- Miner Hold Bonus & Day-90 Holdernomics Graduation (#/miner-bonus) ----
+  // Verified against carbon/rewards/waterfall.py + mainnet-winner-v8.json (hold_mode: "lot_vest_v1"):
+  //   - Stage 1 (Prove): prove_lock_epochs = 600 (Days 1–30, 0 bonus drip while base staking yield accrues)
+  //   - Stage 2 (Drip): drip_epochs = 1200 (Days 31–90, +50% bonus α streamed every ~72m; unpaid capped balance carries over)
+  //   - Stage 3 (Graduate): hold_window_epochs = 1800 (Day 90+, retained Crown α >= 50 α graduates into Permanent Holdernomics up to 3.3×)
+  //   - 20% Penalty-Free GPU Cost Allowance: free_sell_bps = 2000 (0–20% sold keeps full +50% rate on held Crown),
+  //     linear taper (50% - S) / 30% from 20% to 50% sold, 0% (forfeited) at >= 50% sold; no clawback of prior paid drips
+  //   - Chronological LIFO + Option A bonus harvest: paid Hold Bonus harvests first penalty-free; reign_gap_epochs = 40 (~48h)
+  //   - Hold Bonus epoch cap: 40% of anchored challenge pool (funded from active-King post-24h decay; overflow -> Treasury/Holders, 0% burn)
+  const MINER_BONUS_CONFIG = {
+    netuid: 116,
+    holdMode: "lot_vest_v1",
+    blocksPerEpoch: 360,
+    epochsPerDay: 20,
+    proveLockEpochs: 600,
+    proveLockDays: 30,
+    dripEpochs: 1200,
+    dripDays: 60,
+    holdWindowEpochs: 1800,
+    holdWindowDays: 90,
+    holdEpochCapPct: 40,
+    windowBonusRateBps: 5000,
+    freeSellBps: 2000,
+    zeroBonusSoldBps: 5000,
+    reignGapEpochs: 40,
+    graduationDays: 90,
+    treasuryCapAlpha: 50000,
+    minHoldernomicsAlpha: 50,
+    holdernomicsMultLabel: "3.3×",
+    holdersRootUrl: "https://holders.carbonphysics.ai/",
+    holdersStreakUrl: "https://holders.carbonphysics.ai/#streak",
+    rewardsSourceUrl: "https://github.com/carbonphysicsai/Carbon/tree/main/carbon/rewards",
+    // Protocol ceiling at 1.0 α/block SN116 emission & 41% miner share (overridden live by /api/miner-bonus.json).
+    defaultMaxDailyPoolAlpha: 1180.8,
+    baseDailyPer1kAlpha: 3.20,
+    loyalty1xDailyPer1kAlpha: 5.00,
+    loyaltyMaxDailyPer1kAlpha: 7.50,
+  };
+
+  // Shared single-source-of-truth Miner Hold Bonus & Day-90 Graduation calculator (matches waterfall.py lot_vest_v1 100%).
+  function computeMinerHoldMetrics(raw) {
+    const cfg = MINER_BONUS_CONFIG;
+    const crownAlpha = Math.max(0, Number(raw && raw.crownEarnedAlpha) || 0);
+    const soldPct = Math.max(0, Math.min(100, Number(raw && raw.soldPct) || 0));
+    const epochs = Math.max(0, Math.min(cfg.holdWindowEpochs, Math.round(Number(raw && raw.epochsCompleted) || 0)));
+    const proveEpochsDone = Math.min(cfg.proveLockEpochs, epochs);
+    const proveEpochsLeft = cfg.proveLockEpochs - proveEpochsDone;
+    const dripEpochsDone = Math.max(0, Math.min(cfg.dripEpochs, epochs - cfg.proveLockEpochs));
+    const dripEpochsLeft = cfg.dripEpochs - dripEpochsDone;
+    const proveDaysDone = Math.min(cfg.proveLockDays, Math.floor(proveEpochsDone / cfg.epochsPerDay));
+    const proveDaysLeft = Math.max(0, cfg.proveLockDays - proveDaysDone);
+    const dripDaysDone = Math.min(cfg.dripDays, Math.floor(dripEpochsDone / cfg.epochsPerDay));
+    const dripDaysLeft = Math.max(0, cfg.dripDays - dripDaysDone);
+    const remainingEpochs = cfg.holdWindowEpochs - epochs;
+    const minDays = Math.floor(epochs / cfg.epochsPerDay);
+    const holdDays = Math.max(minDays, Math.round(Number(raw && raw.holdDays) || minDays));
+    const windowDay = Math.min(cfg.holdWindowDays, holdDays);
+    const freePct = cfg.freeSellBps / 100;
+    const cutoffPct = cfg.zeroBonusSoldBps / 100;
+    const maxBonusPct = cfg.windowBonusRateBps / 100;
+    const retainedRatio = 1 - soldPct / 100;
+    const inGpuAllowance = soldPct > 0 && soldPct <= freePct;
+    const rateKeepRatio = soldPct >= cutoffPct
+      ? 0
+      : soldPct <= freePct
+        ? 1
+        : Math.max(0, (cutoffPct - soldPct) / (cutoffPct - freePct));
+    const payoutKeepRatio = retainedRatio * rateKeepRatio;
+    const effectiveRateOnHeldPct = maxBonusPct * rateKeepRatio;
+    const maxWindowBonusAlpha = crownAlpha * (maxBonusPct / 100);
+    const retainedCrownAlpha = crownAlpha * retainedRatio;
+    const eligibleMaxBonusAlpha = retainedCrownAlpha * (maxBonusPct / 100);
+    const totalKeptBonusAlpha = maxWindowBonusAlpha * payoutKeepRatio;
+    const ratePenaltyAlpha = Math.max(0, eligibleMaxBonusAlpha - totalKeptBonusAlpha);
+    const forfeitedAlpha = maxWindowBonusAlpha - totalKeptBonusAlpha;
+    const dripFrac = cfg.dripEpochs > 0 ? dripEpochsDone / cfg.dripEpochs : 0;
+    const dumped = soldPct >= cutoffPct;
+    const bankedBonusAlpha = dumped ? 0 : totalKeptBonusAlpha * dripFrac;
+    const pendingBonusAlpha = dumped ? 0 : totalKeptBonusAlpha * (1 - dripFrac);
+    const retainedBonusAlpha = bankedBonusAlpha;
+    const retainedStakeAlpha = retainedCrownAlpha + retainedBonusAlpha;
+    const fullFinishStakeAlpha = retainedCrownAlpha + totalKeptBonusAlpha;
+    const daysToGraduation = Math.max(0, cfg.graduationDays - holdDays);
+    const daysToDripStart = Math.max(0, cfg.proveLockDays - holdDays);
+    const dripDone = !dumped && epochs >= cfg.holdWindowEpochs;
+    const graduated = !dumped && holdDays >= cfg.graduationDays && retainedCrownAlpha >= cfg.minHoldernomicsAlpha;
+    const phase = dumped
+      ? "forfeited"
+      : graduated
+        ? "graduated"
+        : epochs < cfg.proveLockEpochs
+          ? "proving"
+          : epochs < cfg.holdWindowEpochs
+            ? "dripping"
+            : "completed";
+    const scale1k = retainedCrownAlpha / 1000;
+    const day90BaseDaily = (fullFinishStakeAlpha / 1000) * cfg.baseDailyPer1kAlpha;
+    const day90Loyalty1xDaily = retainedCrownAlpha >= cfg.minHoldernomicsAlpha ? scale1k * cfg.loyalty1xDailyPer1kAlpha : 0;
+    const day90LoyaltyMaxDaily = retainedCrownAlpha >= cfg.minHoldernomicsAlpha ? scale1k * cfg.loyaltyMaxDailyPer1kAlpha : 0;
+    const day90TotalMaxDaily = day90BaseDaily + day90LoyaltyMaxDaily;
+    return {
+      id: String(raw && raw.id || raw && raw.hotkey || ""),
+      uid: isNum(raw && raw.uid) ? Number(raw.uid) : null,
+      presetOrder: Number(raw && raw.presetOrder) || 99,
+      presetLabel: raw && raw.presetLabel ? String(raw.presetLabel) : null,
+      hotkey: String(raw && raw.hotkey || ""),
+      coldkey: String(raw && raw.coldkey || ""),
+      challenge: String(raw && raw.challenge || "Motor Magnetics"),
+      isCrown: Boolean(raw && raw.isCrown),
+      crownEarnedAlpha: crownAlpha,
+      liveStakeAlpha: isNum(raw && raw.liveStakeAlpha) ? Number(raw.liveStakeAlpha) : retainedStakeAlpha,
+      incentivePct: isNum(raw && raw.incentivePct) ? Number(raw.incentivePct) : null,
+      emissionPerEpochAlpha: isNum(raw && raw.emissionPerEpochAlpha) ? Number(raw.emissionPerEpochAlpha) : null,
+      soldPct,
+      inGpuAllowance,
+      epochsCompleted: epochs,
+      proveEpochsDone,
+      proveEpochsLeft,
+      dripEpochsDone,
+      dripEpochsLeft,
+      proveDaysDone,
+      proveDaysLeft,
+      dripDaysDone,
+      dripDaysLeft,
+      remainingEpochs,
+      holdDays,
+      windowDay,
+      daysToDripStart,
+      phase,
+      dripDone,
+      retainedRatio,
+      rateKeepRatio,
+      rateKeepPct: rateKeepRatio * 100,
+      payoutKeepPct: payoutKeepRatio * 100,
+      effectiveBonusPct: effectiveRateOnHeldPct,
+      maxWindowBonusAlpha,
+      eligibleMaxBonusAlpha,
+      totalKeptBonusAlpha,
+      ratePenaltyAlpha,
+      bankedBonusAlpha,
+      pendingBonusAlpha,
+      forfeitedAlpha,
+      retainedCrownAlpha,
+      retainedBonusAlpha,
+      retainedStakeAlpha,
+      fullFinishStakeAlpha,
+      daysToGraduation,
+      graduated,
+      day90BaseDaily,
+      day90Loyalty1xDaily,
+      day90LoyaltyMaxDaily,
+      day90TotalMaxDaily,
+    };
+  }
+
+  function buildMinerBonusModel(doc) {
+    const liveBlock = isObject(doc) && isObject(doc.minerBonus) && Array.isArray(doc.minerBonus.miners) ? doc.minerBonus : null;
+    const sourceRows = liveBlock ? liveBlock.miners.filter(isObject) : [];
+    const rows = sourceRows.map(computeMinerHoldMetrics);
+    const presets = rows.map(r => ({
+      ...r,
+      presetLabel: r.presetLabel || (r.challenge + (r.uid !== null ? " · UID " + r.uid : "") + " (" + fmt(r.soldPct, 0) + "% sold)"),
+    }));
+    const freePct = MINER_BONUS_CONFIG.freeSellBps / 100;
+    const derivedForfeited = rows.reduce((acc, r) => acc + r.forfeitedAlpha, 0);
+    const derivedFullRateCount = rows.filter(r => r.soldPct <= freePct).length;
+    const dailyPoolAlpha = liveBlock && isNum(liveBlock.dailyBonusPoolAlpha) ? liveBlock.dailyBonusPoolAlpha : null;
+    const maxDailyBonusCeilingAlpha = liveBlock && isNum(liveBlock.maxDailyBonusCeilingAlpha)
+      ? liveBlock.maxDailyBonusCeilingAlpha
+      : MINER_BONUS_CONFIG.defaultMaxDailyPoolAlpha;
+    const forfeitedAlpha = liveBlock && isNum(liveBlock.forfeitedTotalAlpha) ? liveBlock.forfeitedTotalAlpha : derivedForfeited;
+    const fullRateMiners = liveBlock && Number.isInteger(liveBlock.minersAtFullRate)
+      ? liveBlock.minersAtFullRate
+      : liveBlock && Number.isInteger(liveBlock.minersAtFullHold)
+        ? liveBlock.minersAtFullHold
+        : derivedFullRateCount;
+    const snapshotBlock = isObject(doc) && isNum(doc.snapshotBlock) ? doc.snapshotBlock : null;
+    const currentEpoch = isObject(doc) && isNum(doc.currentEpoch) ? doc.currentEpoch : null;
+    const livePollOk = Boolean(isObject(doc) && (doc.livePollOk || liveBlock));
+    const loyaltyVaultAlpha = isObject(doc) && isObject(doc.vaults) && isNum(doc.vaults.loyaltyVaultAlpha)
+      ? doc.vaults.loyaltyVaultAlpha
+      : null;
+    return {
+      livePollOk,
+      snapshotBlock,
+      currentEpoch,
+      dailyPoolAlpha,
+      maxDailyBonusCeilingAlpha,
+      loyaltyVaultAlpha,
+      forfeitedAlpha,
+      fullHoldMiners: fullRateMiners,
+      rows,
+      presets,
+    };
+  }
+
+  function minerMilestoneBar(m) {
+    const cfg = MINER_BONUS_CONFIG;
+    const units = Math.max(0, Math.min(900, Math.round((m.epochsCompleted / cfg.holdWindowEpochs) * 900)));
+    const dumped = m.soldPct >= 50;
+    const fillCls = dumped
+      ? "mb-ms-muted"
+      : (m.graduated || m.dripDone)
+        ? "mb-ms-green"
+        : m.phase === "proving"
+          ? "mb-ms-prove"
+          : "mb-ms-red";
+    const stops = [
+      m.crownEarnedAlpha > 0,
+      !dumped && m.epochsCompleted >= cfg.proveLockEpochs,
+      !dumped && m.epochsCompleted >= (cfg.proveLockEpochs + cfg.dripEpochs / 2),
+      !dumped && (m.graduated || m.dripDone),
+    ];
+    const leadMain = m.phase === "proving"
+      ? "DAY " + m.proveDaysDone + " / 30 PROVING"
+      : m.phase === "forfeited"
+        ? "DAY " + m.holdDays + " / 90 FORFEITED"
+        : m.graduated
+          ? "DAY " + m.holdDays + " / 90 GRADUATED"
+          : "DAY " + m.holdDays + " / 90 DRIPPING";
+    const leadSec = m.phase === "proving"
+      ? " (" + m.proveDaysLeft + "d until 60-day drip starts)"
+      : m.phase === "forfeited"
+        ? " (>=50% sold)"
+        : " (Day " + m.dripDaysDone + " / 60 of bonus drip" + (m.dripDaysLeft > 0 ? " · " + m.dripDaysLeft + "d left" : " · +50% paid") + ")";
+    const rightNote = dumped
+      ? "0% bonus (>=50% sold)"
+      : m.soldPct === 0
+        ? "◆ 100% bonus rate (+50% over Days 31–90)"
+        : m.inGpuAllowance
+          ? "◆ 100% rate (within 20% GPU allowance)"
+          : fmt(m.rateKeepPct, 0) + "% rate (+" + fmt(m.effectiveBonusPct, 0) + "% on held crown)";
+    return h("div", {class: "mb-ms-wrap"},
+      h("div", {class: "mb-ms-head"},
+        h("span", {class: "mb-ms-lead"},
+          h("b", null, leadMain),
+          h("span", {class: "mb-ms-sec"}, leadSec)),
+        h("span", null, rightNote)),
+      h("div", {class: "mb-ms-coord"},
+        h("div", {class: "mb-ms-rail-wrap"},
+          h("svg", {viewBox: "0 0 900 4", preserveAspectRatio: "none", class: "mb-ms-svg", "aria-hidden": "true"},
+            h("rect", {x: 0, y: 0, width: 900, height: 4, class: "mb-ms-rail"}),
+            h("rect", {x: 0, y: 0, width: units, height: 4, class: fillCls})),
+          stops.map((done, idx) => h("span", {
+            class: "mb-diamond mb-pos-" + idx + (done ? ((idx === 3 && m.soldPct <= 20) ? " is-green" : " is-done") : ""),
+            "aria-hidden": "true",
+          }))),
+        h("div", {class: "mb-ms-labels"},
+          h("span", {class: "mb-ms-lbl mb-pos-0"}, "Crown Won"),
+          h("span", {class: "mb-ms-lbl mb-pos-1"}, h("b", null, "Day 30 (Drip Starts)")),
+          h("span", {class: "mb-ms-lbl mb-pos-2"}, "Day 60 (50% Paid)"),
+          h("span", {class: "mb-ms-lbl mb-pos-3"}, h("b", null, "Day 90 (Holdernomics)")))));
+  }
+
+  function copyIconButton(value, label) {
+    return h("button", {
+      type: "button",
+      class: "mb-copy-icon",
+      "data-copy-icon": value,
+      "aria-label": "Copy " + label,
+      title: "Copy " + label,
+    }, h("svg", {viewBox: "0 0 16 16", class: "mb-copy-svg", "aria-hidden": "true"},
+      h("rect", {x: 5, y: 5, width: 9, height: 9}),
+      h("path", {d: "M3 11H2V2h9v1"})));
+  }
+
+  function findMinerMatch(model, rawQuery, presetId) {
+    const q = String(rawQuery || "").trim();
+    if (q) {
+      const low = q.toLowerCase();
+      const hit = model.rows.find(r => r.hotkey.toLowerCase().includes(low) || r.coldkey.toLowerCase().includes(low)
+        || shortKey(r.hotkey).toLowerCase() === low || shortKey(r.coldkey).toLowerCase() === low);
+      return {query: q, match: hit || null};
+    }
+    const preset = model.presets.find(p => p.id === presetId) || model.rows.find(r => r.id === presetId) || model.presets[0] || model.rows[0];
+    return {query: "", match: preset || null};
+  }
+
+  function minerRetentionStrip(m) {
+    if (m.graduated) {
+      return h("div", {class: "mb-retention is-grad"},
+        h("span", null, "◆ Day-90 Holdernomics active (+", fmtComma(m.bankedBonusAlpha, 2), " ", alphaSym(), " 60-day Miner Hold Bonus paid)."),
+        h("a", {class: "mb-ret-link", href: MINER_BONUS_CONFIG.holdersStreakUrl, rel: "noopener noreferrer"}, "Open Holdernomics ↗"));
+    }
+    const simLink = h("button", {
+      type: "button",
+      class: "mb-ret-link",
+      "data-mb-sim-from-miner": m.hotkey,
+    }, "Simulate a sale →");
+    if (m.soldPct <= 20 && m.pendingBonusAlpha > 0) {
+      const sim35 = computeMinerHoldMetrics({
+        crownEarnedAlpha: m.crownEarnedAlpha,
+        soldPct: 35,
+        epochsCompleted: m.epochsCompleted,
+        holdDays: m.holdDays,
+      });
+      const lostPending = Math.max(0, m.pendingBonusAlpha - sim35.pendingBonusAlpha);
+      return h("div", {class: "mb-retention"},
+        h("span", {class: "mb-ret-warn"},
+          "Up to 20% sold is GPU-cost penalty-free. Selling 35% today cuts bonus rate by 50% (−" + fmtComma(lostPending, 2) + " ", alphaSym(), " pending lost) and delays Day-90 graduation."),
+        simLink);
+    }
+    if (m.soldPct < 50) {
+      return h("div", {class: "mb-retention"},
+        h("span", {class: "mb-ret-warn"},
+          "Above 20% GPU allowance (" + fmt(m.soldPct, 0) + "% sold). Selling to 50%+ forfeits remaining bonus (−" + fmtComma(m.pendingBonusAlpha, 2) + " ", alphaSym(), ") with zero clawback of paid drips."),
+        simLink);
+    }
+    return h("div", {class: "mb-retention"},
+      h("span", {class: "mb-ret-warn"},
+        "Reign bonus forfeited at >= 50% sold (−" + fmtComma(m.forfeitedAlpha, 2) + " ", alphaSym(), " routed to Holders & Treasury). Future Crown Reigns start clean."),
+      simLink);
+  }
+
+  function minerCheckResultCard(model, rawQuery, presetId, liveLookup) {
+    const {query, match} = findMinerMatch(model, rawQuery, presetId);
+    if (query && !match) {
+      const validKey = /^[1-9A-HJ-NP-Za-km-z]{46,50}$/.test(query) || /^0x[0-9a-fA-F]{64}$/.test(query);
+      if (liveLookup && liveLookup.query === query && liveLookup.registeredOnSn116) {
+        return h("div", {class: "card mb-card"},
+          h("div", {class: "mb-card-head"},
+            h("div", {class: "chips"},
+              h("span", {class: "mb-key-pill", title: liveLookup.hotkey}, "Hotkey " + shortKey(liveLookup.hotkey), copyIconButton(liveLookup.hotkey, "hotkey")),
+              h("span", {class: "mb-key-pill", title: liveLookup.coldkey}, "Coldkey " + shortKey(liveLookup.coldkey), copyIconButton(liveLookup.coldkey, "coldkey")),
+              chip("SN116 UID " + liveLookup.uid, "chip-plain")),
+            chip(liveLookup.isExcludedProtocolKey ? "Protocol Vault Key" : "No Active Crown Reign", "chip-plain")),
+          h("p", {class: "notice"},
+            "Live Finney SN116 stake: ", h("strong", null, alphaQty(fmtComma(liveLookup.liveStakeAlpha, 2))),
+            " · Incentive: ", fmt(liveLookup.incentivePct, 2), "%. ",
+            "No active Challenge Crown Hold Bonus Reign is recorded for this key yet. Switch to Sell-Impact Simulator above to model a Crown position, or check 90-day holder standings on ",
+            h("a", {href: MINER_BONUS_CONFIG.holdersStreakUrl, rel: "noopener noreferrer"}, "Holdernomics ↗"), "."));
+      }
+      return h("div", {class: "card"},
+        h("p", {class: "notice"},
+          h("strong", null, validKey ? "No active or recent 90-day Crown bonus record for this key. " : "Enter a valid SS58 hotkey or coldkey (5...). "),
+          "Switch to Sell-Impact Simulator above to model any Crown position, or check 90-day holder standings on ",
+          h("a", {href: MINER_BONUS_CONFIG.holdersStreakUrl, rel: "noopener noreferrer"}, "Holdernomics ↗"), "."));
+    }
+    if (!match) {
+      return h("div", {class: "card"},
+        h("p", {class: "notice"},
+          h("strong", null, model.livePollOk ? "No active Challenge Crown Hold Bonus positions on Subnet 116 yet. " : "Connecting to live Finney SN116 telemetry… "),
+          "Use the Sell-Impact Simulator tab above to model any Crown position, or inspect 90-day holder standings on ",
+          h("a", {href: MINER_BONUS_CONFIG.holdersStreakUrl, rel: "noopener noreferrer"}, "Holdernomics ↗"), "."));
+    }
+    const m = match;
+    const statusChip = m.graduated
+      ? chip("◆ Holdernomics Active", "chip-green")
+      : m.soldPct >= 50
+        ? chip("Bonus Forfeited (>=50% Sold)", "chip-warn")
+        : m.phase === "proving"
+          ? chip("◆ Proving 30d (+" + fmt(m.effectiveBonusPct, 0) + "% Queued)", "chip-plain")
+          : m.dripDone
+            ? chip("◆ +50% Paid · Day " + m.holdDays + " / 90", "chip-green")
+            : chip("◆ Dripping +" + fmt(m.effectiveBonusPct, 0) + "% Bonus", "chip-label");
+    const pendingSub = m.phase === "proving"
+      ? ["Drip starts Day 31 (" + m.proveDaysLeft + "d left · 0 ", alphaSym(), " paid yet)"]
+      : m.phase === "dripping"
+        ? [m.dripDaysLeft + "d left · +" + fmtComma(m.bankedBonusAlpha, 2) + " ", alphaSym(), " paid"]
+        : m.soldPct >= 50
+          ? "Reign forfeited at >= 50% sold"
+          : "60-day drip completed (Days 31–90)";
+    const forfeitCls = m.forfeitedAlpha > 0 ? "text-red" : "mb-muted-zero";
+    const forfeitSub = m.soldPct === 0
+      ? "◆ 0% sold · Full +50% bonus rate"
+      : m.inGpuAllowance
+        ? fmt(m.soldPct, 1) + "% sold · Within 20% GPU allowance (+50% on held)"
+        : fmt(m.soldPct, 1) + "% sold · Tapered / routed to Holders & Treasury";
+    return h("div", {class: "card mb-card mb-hero-right"},
+      h("div", {class: "mb-card-head"},
+        h("div", {class: "chips"},
+          h("span", {class: "mb-key-pill", title: m.hotkey}, "Hotkey " + shortKey(m.hotkey), copyIconButton(m.hotkey, "hotkey")),
+          h("span", {class: "mb-key-pill", title: m.coldkey}, "Coldkey " + shortKey(m.coldkey), copyIconButton(m.coldkey, "coldkey")),
+          m.isCrown ? chip("Active Crown", "chip-live") : chip(m.challenge, "chip-plain")),
+        h("div", {class: "chips"},
+          statusChip,
+          h("button", {type: "button", class: "mb-btn-sm", "data-mb-share": m.hotkey}, "Share card"))),
+      minerMilestoneBar(m),
+      h("dl", {class: "mb-grid-4"},
+        h("div", {class: "mb-cell"},
+          h("dt", null, "Pending bonus"),
+          h("dd", {class: (m.pendingBonusAlpha > 0 || (m.soldPct < 50 && m.bankedBonusAlpha > 0)) ? "status-green" : "mb-muted-zero"},
+            m.pendingBonusAlpha > 0
+              ? alphaQty("+" + fmtComma(m.pendingBonusAlpha, 2))
+              : m.soldPct >= 50
+                ? alphaQty("0.00")
+                : alphaQty("+" + fmtComma(m.bankedBonusAlpha, 2), " paid")),
+          h("dd", {class: "note"}, pendingSub)),
+        h("div", {class: "mb-cell"},
+          h("dt", null, "Bonus forfeited"),
+          h("dd", {class: forfeitCls},
+            m.forfeitedAlpha > 0 ? alphaQty("−" + fmtComma(m.forfeitedAlpha, 2)) : alphaQty("0.00")),
+          h("dd", {class: "note"}, forfeitSub)),
+        h("div", {class: "mb-cell"},
+          h("dt", null, "Holdernomics graduation"),
+          h("dd", {class: m.graduated ? "status-green" : null}, m.graduated ? "◆ Graduated" : "Graduates in " + m.daysToGraduation + "d"),
+          h("dd", {class: "note"},
+            "Day " + m.holdDays + " / 90 · ",
+            h("a", {href: MINER_BONUS_CONFIG.holdersStreakUrl, rel: "noopener noreferrer"}, "Up to " + MINER_BONUS_CONFIG.holdernomicsMultLabel + " at Day 90"))),
+        h("div", {class: "mb-cell"},
+          h("dt", null, "Retained mined stake"),
+          h("dd", null, alphaQty(fmtComma(m.retainedStakeAlpha, 2))),
+          h("dd", {class: "note"}, [
+            fmtComma(m.retainedCrownAlpha, 2) + " ", alphaSym(), " crown + " + fmtComma(m.retainedBonusAlpha, 2) + " ", alphaSym(), " paid bonus · " + m.challenge,
+          ]))),
+      minerRetentionStrip(m));
+  }
+
+  function minerCheckPanel(model, st) {
+    const query = String(st.query || "");
+    const activePreset = query.trim() ? "" : (st.presetId || (model.presets[0] && model.presets[0].id) || "");
+    return h("div", {class: "mb-inspector"},
+      h("div", {class: "mb-lookup-row"},
+        h("label", {for: "mb-lookup-input", class: "sr-only"}, "Paste miner SS58 hotkey or coldkey"),
+        h("input", {
+          id: "mb-lookup-input",
+          type: "search",
+          class: "mb-lookup-input",
+          value: query || null,
+          placeholder: "Paste miner SS58 hotkey or coldkey (5...) · read-only, no wallet connect",
+          autocomplete: "off",
+          spellcheck: "false",
+          "data-mb-lookup": "1",
+        }),
+        h("button", {type: "button", class: "btn btn-primary mb-check-btn", "data-mb-check-submit": "1"}, "Check")),
+      model.presets.length ? h("div", {class: "mb-examples", role: "group", "aria-label": "Active Subnet 116 Crown miners"},
+        h("span", {class: "mb-examples-lbl"}, "Active Crowns:"),
+        model.presets.map(p => h("button", {
+          type: "button",
+          class: "mb-ex-chip",
+          "data-mb-preset": p.id,
+          "aria-pressed": p.id === activePreset ? "true" : "false",
+        }, p.presetLabel))) : null,
+      h("div", {id: "mb-check-result"}, minerCheckResultCard(model, query, activePreset, st.liveLookup || null)));
+  }
+
+  function minerSimResultCard(crownAlpha, soldPct, epochsCompleted) {
+    const cfg = MINER_BONUS_CONFIG;
+    const ep = Math.max(0, Math.min(cfg.holdWindowEpochs, Number(epochsCompleted) || 0));
+    const baseFull = computeMinerHoldMetrics({crownEarnedAlpha: crownAlpha, soldPct: 0, epochsCompleted: ep, holdDays: 90});
+    const sim = computeMinerHoldMetrics({crownEarnedAlpha: crownAlpha, soldPct, epochsCompleted: ep, holdDays: 90});
+    const keptWidth = Math.max(0, Math.min(100, Math.round(sim.payoutKeepPct)));
+    const lostWidth = 100 - keptWidth;
+    const remainingKept = sim.pendingBonusAlpha;
+    const remainingForfeited = Math.max(0, baseFull.pendingBonusAlpha - sim.pendingBonusAlpha);
+    const showKept = ep > 0 ? remainingKept : sim.totalKeptBonusAlpha;
+    const showLost = ep > 0 ? remainingForfeited : sim.forfeitedAlpha;
+    const rateCls = sim.soldPct <= 20 ? "status-green" : "text-red";
+    const lostCls = showLost > 0 ? "text-red" : "mb-muted-zero";
+    const simHead = ep > 0
+      ? "MID-SCHEDULE SALE IMPACT (" + (sim.phase === "proving"
+        ? sim.proveDaysLeft + "D PROVE + 60D DRIP LEFT"
+        : sim.dripDaysLeft + "D DRIP LEFT · NO CLAWBACK") + ")"
+      : "PROVE 30 -> DRIP 60 & DAY-90 HOLDERNOMICS PROJECTION";
+    return h("div", {class: "card mb-card mb-hero-left"},
+      h("div", {class: "mb-card-head"},
+        h("span", {class: "eyebrow"}, simHead),
+        h("div", {class: "chips"},
+          ep > 0 ? h("button", {type: "button", class: "mb-btn-sm", "data-mb-sim-reset-ep": "1"}, "Full 90d schedule") : null,
+          chip("20% GPU allowance · 0% burn", "chip-plain"))),
+      h("div", {class: "mb-split-box"},
+        h("svg", {viewBox: "0 0 100 10", preserveAspectRatio: "none", class: "mb-split-svg", role: "img", "aria-label": "Kept vs forfeited Miner Hold Bonus"},
+          h("rect", {x: 0, y: 0, width: keptWidth, height: 10, class: "mb-split-kept"}),
+          h("rect", {x: keptWidth, y: 0, width: lostWidth, height: 10, class: "mb-split-lost"})),
+        h("div", {class: "mb-split-meta"},
+          h("span", null, "◆ 60d bonus kept (Days 31–90): " + fmt(sim.payoutKeepPct, 1) + "% (+" + fmtComma(showKept, 2) + " ", alphaSym(), ")"),
+          h("span", null, (sim.inGpuAllowance ? "Unearned on sold crown: " : "Forfeited to Holders & Treasury: ") + fmt(100 - sim.payoutKeepPct, 1) + "% (−" + fmtComma(showLost, 2) + " ", alphaSym(), ")"))),
+      h("dl", {class: "mb-grid-4"},
+        h("div", {class: "mb-cell"},
+          h("dt", null, "Bonus rate on held"),
+          h("dd", {class: rateCls}, "+" + fmt(sim.effectiveBonusPct, 1) + "%"),
+          h("dd", {class: "note"}, sim.soldPct === 0
+            ? "0% sold · Full +50% rate"
+            : sim.inGpuAllowance
+              ? fmt(sim.soldPct, 0) + "% sold · Within 20% GPU allowance (0% taper)"
+              : sim.soldPct < 50
+                ? fmt(sim.soldPct, 0) + "% sold · " + fmt(sim.rateKeepPct, 0) + "% rate (linear taper)"
+                : ">=50% sold · Reign forfeited")),
+        h("div", {class: "mb-cell"},
+          h("dt", null, ep > 0 ? "Pending bonus kept" : "60d bonus kept"),
+          h("dd", {class: showKept > 0 ? "status-green" : "mb-muted-zero"}, alphaQty("+" + fmtComma(showKept, 2))),
+          h("dd", {class: "note"}, [fmtComma(sim.retainedCrownAlpha, 2) + " ", alphaSym(), " held crown · Paid Days 31–90"])),
+        h("div", {class: "mb-cell"},
+          h("dt", null, "Bonus forfeited"),
+          h("dd", {class: lostCls},
+            showLost > 0 ? alphaQty("−" + fmtComma(showLost, 2)) : alphaQty("0.00")),
+          h("dd", {class: "note"}, sim.soldPct === 0
+            ? "◆ Zero forfeiture at 0% sold"
+            : sim.inGpuAllowance
+              ? "0% taper penalty · Sold crown earns no bonus"
+              : ["Incl. −" + fmtComma(sim.ratePenaltyAlpha, 2) + " ", alphaSym(), " taper penalty · Routed to Holders"])),
+        h("div", {class: "mb-cell"},
+          h("dt", null, "Day-90 Holdernomics"),
+          h("dd", {class: sim.retainedCrownAlpha >= cfg.minHoldernomicsAlpha ? "status-green" : null},
+            sim.retainedCrownAlpha >= cfg.minHoldernomicsAlpha
+              ? alphaQty("Up to +" + fmtComma(sim.day90TotalMaxDaily, 2), "/d")
+              : ["Below 50 ", alphaSym(), " floor"]),
+          h("dd", {class: "note"}, sim.retainedCrownAlpha >= cfg.minHoldernomicsAlpha
+            ? ["Up to " + cfg.holdernomicsMultLabel + " yield on ", h("a", {href: cfg.holdersStreakUrl, rel: "noopener noreferrer"}, "Holdernomics ↗")]
+            : ["Hold >= 50 ", alphaSym(), " crown through Day 90"]))),
+      h("div", {class: "mb-card-foot"},
+        h("button", {type: "button", class: "mb-link-btn", "data-mb-modal": "rules"}, "Full rules & math (20% GPU allowance · 40% cap · LIFO) ↗")));
+  }
+
+  function minerSimPanel(st) {
+    const crownAlpha = isNum(st.simCrownAlpha) ? st.simCrownAlpha : 1000;
+    const soldPct = isNum(st.simSoldPct) ? st.simSoldPct : 35;
+    const simEpochs = isNum(st.simEpochs) ? st.simEpochs : 0;
+    const crownPresets = [500, 1000, 2500, 5000];
+    const soldPresets = [[0, "0% Sold"], [20, "20% GPU Free"], [35, "35% Sold"], [50, "50%+ Sold"]];
+    return h("div", {class: "mb-inspector"},
+      h("div", {class: "mb-sim-bar"},
+        h("label", {for: "mb-sim-crown", class: "eyebrow"}, "Crown earned:"),
+        h("div", {class: "mb-sim-group"},
+          h("input", {
+            id: "mb-sim-crown",
+            type: "number",
+            min: "50",
+            max: "100000",
+            step: "50",
+            value: String(crownAlpha),
+            class: "mb-sim-num",
+            "data-mb-sim-crown": "1",
+          }),
+          alphaSym()),
+        h("div", {class: "chips"}, crownPresets.map(amt => h("button", {
+          type: "button",
+          class: "mb-ex-chip",
+          "data-mb-crown-preset": String(amt),
+          "aria-pressed": amt === crownAlpha ? "true" : "false",
+        }, fmtComma(amt, 0), " ", alphaSym()))),
+        h("div", {class: "mb-slider-wrap"},
+          h("label", {for: "mb-sim-slider", class: "eyebrow"}, "Sold:"),
+          h("input", {
+            id: "mb-sim-slider",
+            type: "range",
+            min: "0",
+            max: "60",
+            step: "1",
+            value: String(soldPct),
+            "data-mb-sim-slider": "1",
+          }),
+          h("span", {id: "mb-sim-sold-lbl", class: "mb-slider-val"}, (soldPct >= 50 ? ">=50" : String(soldPct)) + "% sold")),
+        h("div", {class: "chips"}, soldPresets.map(([pct, label]) => h("button", {
+          type: "button",
+          class: "mb-ex-chip",
+          "data-mb-sold-preset": String(pct),
+          "aria-pressed": (pct === 50 ? soldPct >= 50 : soldPct === pct) ? "true" : "false",
+        }, label)))),
+      h("div", {id: "mb-sim-result"}, minerSimResultCard(crownAlpha, soldPct, simEpochs)));
+  }
+
+  function minerInspectorSection(model, st) {
+    const tab = st.tab === "sim" ? "sim" : "check";
+    return section("miner-inspector", {class: "block", id: "mb-inspector-wrap", "aria-labelledby": "mb-insp-title"},
+      h("div", {class: "block-head"},
+        h("h2", {id: "mb-insp-title"}, "Check a Miner Bonus"),
+        h("div", {class: "mb-seg", role: "tablist", "aria-label": "Inspector mode"},
+          h("button", {type: "button", role: "tab", class: "mb-seg-btn", "data-mb-tab": "check", "aria-selected": tab === "check" ? "true" : "false"}, "Check Miner Bonus"),
+          h("button", {type: "button", role: "tab", class: "mb-seg-btn", "data-mb-tab": "sim", "aria-selected": tab === "sim" ? "true" : "false"}, "Sell-Impact Simulator"))),
+      tab === "check" ? minerCheckPanel(model, st) : minerSimPanel(st));
+  }
+
+  function sortMinerRows(rows, sortBy) {
+    const copy = rows.slice();
+    copy.sort((a, b) => {
+      if (sortBy === "held") {
+        if (b.rateKeepRatio !== a.rateKeepRatio) return b.rateKeepRatio - a.rateKeepRatio;
+        if (a.soldPct !== b.soldPct) return a.soldPct - b.soldPct;
+        return (b.pendingBonusAlpha + b.bankedBonusAlpha) - (a.pendingBonusAlpha + a.bankedBonusAlpha);
+      }
+      if (sortBy === "day90") {
+        if (b.holdDays !== a.holdDays) return b.holdDays - a.holdDays;
+        return b.retainedStakeAlpha - a.retainedStakeAlpha;
+      }
+      if (sortBy === "forfeited") {
+        if (b.forfeitedAlpha !== a.forfeitedAlpha) return b.forfeitedAlpha - a.forfeitedAlpha;
+        return b.soldPct - a.soldPct;
+      }
+      if (b.pendingBonusAlpha !== a.pendingBonusAlpha) return b.pendingBonusAlpha - a.pendingBonusAlpha;
+      return b.bankedBonusAlpha - a.bankedBonusAlpha;
+    });
+    return copy;
+  }
+
+  function minerLeaderboardBlock(model, st) {
+    const cfg = MINER_BONUS_CONFIG;
+    const sortBy = st.sortBy || "pending";
+    const sorted = sortMinerRows(model.rows, sortBy);
+    const ranked = sorted.map((row, idx) => ({row, globalRank: idx + 1}));
+    let pinnedEntry = null;
+    if (!st.pinnedCleared) {
+      if (st.pinnedHotkey) {
+        pinnedEntry = ranked.find(x => x.row.hotkey === st.pinnedHotkey) || null;
+      } else {
+        const loaded = findMinerMatch(model, st.query, st.presetId).match;
+        if (loaded) pinnedEntry = ranked.find(x => x.row.hotkey === loaded.hotkey) || null;
+      }
+    }
+    const sortOptions = [
+      ["pending", "Pending Bonus"],
+      ["held", "Full +50% Rate"],
+      ["day90", "Nearest Day 90"],
+      ["forfeited", "Most Forfeited"],
+    ];
+    const rows = ranked.map(({row: r, globalRank}) => {
+      const dumped = r.soldPct >= 50;
+      const pct = dumped
+        ? 0
+        : r.dripDone
+          ? 100
+          : r.phase === "proving"
+            ? Math.min(100, Math.round((r.proveEpochsDone / cfg.proveLockEpochs) * 100))
+            : Math.min(100, Math.round((r.dripEpochsDone / cfg.dripEpochs) * 100));
+      const progLabel = dumped
+        ? "Forfeited"
+        : r.dripDone
+          ? "60 / 60d"
+          : r.phase === "proving"
+            ? "Prove " + r.proveDaysDone + "/30d"
+            : "Drip " + r.dripDaysDone + "/60d";
+      const progCls = dumped
+        ? "mb-ms-muted"
+        : (r.graduated || r.dripDone)
+          ? "mb-ms-green"
+          : r.phase === "proving"
+            ? "mb-ms-prove"
+            : "mb-ms-red";
+      const isPin = Boolean(pinnedEntry && pinnedEntry.row.hotkey === r.hotkey);
+      const rowCls = [globalRank === 1 ? "is-king" : "", isPin ? "is-mb-pin" : ""].filter(Boolean).join(" ") || null;
+      const soldCls = r.soldPct === 0 ? "status-green" : "text-red";
+      const soldRateSub = r.soldPct >= 50
+        ? "0% rate (forfeited)"
+        : r.soldPct === 0
+          ? "+50% bonus rate"
+          : r.inGpuAllowance
+            ? "+50% (GPU free)"
+            : "+" + fmt(r.effectiveBonusPct, 0) + "% (" + fmt(r.rateKeepPct, 0) + "% rate)";
+      return h("tr", {class: rowCls, "data-mb-pick": r.hotkey},
+        h("td", {class: "num rank"}, "#" + globalRank),
+        h("td", null,
+          h("span", {class: "key", title: r.hotkey}, shortKey(r.hotkey)),
+          r.isCrown ? h("span", {class: "crown-tag"}, "crown") : null,
+          h("span", {class: "mb-subline key", title: r.coldkey}, "CK " + shortKey(r.coldkey))),
+        h("td", null,
+          h("span", null, r.challenge),
+          h("span", {class: "mb-subline"}, fmtComma(r.crownEarnedAlpha, 0) + " ", alphaSym(), " crown")),
+        h("td", null,
+          h("span", {class: soldCls},
+            r.soldPct === 0 ? "◆ 0.0% sold" : fmt(r.soldPct, 1) + "% sold"),
+          h("span", {class: "mb-subline"}, soldRateSub)),
+        h("td", {class: "mb-prog-cell"},
+          h("div", {class: "mb-prog-meta"}, h("b", null, progLabel), h("span", null, pct + "%")),
+          h("svg", {viewBox: "0 0 100 6", preserveAspectRatio: "none", class: "mb-prog-svg", "aria-hidden": "true"},
+            h("rect", {x: 0, y: 0, width: pct, height: 6, class: progCls}))),
+        h("td", {class: "num"},
+          r.pendingBonusAlpha > 0
+            ? h("strong", {class: "mono status-green"}, alphaQty("+" + fmtComma(r.pendingBonusAlpha, 2)))
+            : h("span", {class: r.soldPct >= 50 ? "mono mb-muted-zero" : "mono status-green"}, r.soldPct >= 50 ? alphaQty("0.00") : alphaQty("+" + fmtComma(r.bankedBonusAlpha, 2), " paid")),
+          h("span", {class: "mb-subline"}, r.phase === "proving"
+            ? "Drip in " + r.proveDaysLeft + "d"
+            : r.phase === "dripping"
+              ? r.dripDaysLeft + "d left"
+              : r.soldPct >= 50
+                ? "Forfeited"
+                : "60d paid")),
+        h("td", {class: "num"},
+          h("span", {class: r.forfeitedAlpha > 0 ? "mono text-red" : "mono mb-muted-zero"},
+            r.forfeitedAlpha > 0 ? alphaQty("−" + fmtComma(r.forfeitedAlpha, 2)) : alphaQty("0.00"))),
+        h("td", {class: "num"},
+          h("a", {
+            href: cfg.holdersStreakUrl,
+            rel: "noopener noreferrer",
+            class: r.graduated ? "mb-grad-link is-grad" : "mb-grad-link",
+          }, r.graduated ? "◆ Graduated" : "In " + r.daysToGraduation + "d"),
+          h("span", {class: "mb-subline"}, "Day " + r.holdDays + " / 90")));
+    });
+
+    return section("miner-leaderboard", {class: "block", id: "mb-leaderboard-wrap", "aria-labelledby": "mb-lb-title"},
+      h("div", {class: "block-head"},
+        h("h2", {id: "mb-lb-title"}, "Miner Hold & Graduation Leaderboard"),
+        h("div", {class: "mb-seg mb-seg-compact", role: "group", "aria-label": "Sort miner leaderboard"},
+          sortOptions.map(([key, label]) => h("button", {
+            type: "button",
+            class: "mb-seg-btn",
+            "data-mb-sort": key,
+            "aria-pressed": sortBy === key ? "true" : "false",
+          }, label)))),
+      pinnedEntry ? h("div", {class: "mb-pin-bar"},
+        h("span", null,
+          h("b", null, "◆ Pinned miner: "),
+          shortKey(pinnedEntry.row.hotkey),
+          " · Rank #" + pinnedEntry.globalRank + " · ",
+          pinnedEntry.row.pendingBonusAlpha > 0
+            ? alphaQty("+" + fmtComma(pinnedEntry.row.pendingBonusAlpha, 2), " pending")
+            : (pinnedEntry.row.graduated ? "◆ Day-90 Graduated" : "In " + pinnedEntry.row.daysToGraduation + "d to Day 90"),
+          " · Day " + pinnedEntry.row.holdDays + " / 90"),
+        h("button", {type: "button", class: "mb-btn-sm", "data-mb-clear": "1"}, "Clear")) : null,
+      rows.length
+        ? table("Subnet 116 Miner Hold Bonus & Day-90 Holdernomics Standings", [
+          ["Rank", "num"],
+          ["Miner"],
+          ["Challenge"],
+          ["Sold / Rate"],
+          ["Prove / Drip"],
+          ["Pending Bonus", "num"],
+          ["Forfeited", "num"],
+          ["Day-90 Status", "num"],
+        ], rows, {id: "mb-table"})
+        : h("p", {class: "empty"}, model.livePollOk
+          ? "No active Challenge Crown Hold Bonus reigns on Subnet 116 yet. Active winners appear here automatically from live Finney state."
+          : "Loading live Subnet 116 on-chain standings from Finney…"),
+      h("p", {class: "hint"},
+        "Forfeited bonuses route to Community Treasury & Holders (0% burn). Click any miner row to inspect its Prove 30 -> Drip 60 schedule above; chronological LIFO blocks market-bought ",
+        alphaSym(),
+        " from masking sales while paid Hold Bonus harvests penalty-free."));
+  }
+
+  function minerRulesModalTree(focusTopic) {
+    const cfg = MINER_BONUS_CONFIG;
+    const sim20 = computeMinerHoldMetrics({crownEarnedAlpha: 1000, soldPct: 20, epochsCompleted: 0, holdDays: 90});
+    const sim35 = computeMinerHoldMetrics({crownEarnedAlpha: 1000, soldPct: 35, epochsCompleted: 0, holdDays: 90});
+    const isRouting = focusTopic === "routing";
+    return h("div", {
+      id: "mb-modal-backdrop",
+      class: "mb-modal-backdrop",
+      role: "dialog",
+      "aria-modal": "true",
+      "aria-labelledby": "mb-modal-title",
+      "data-mb-backdrop": "1",
+    },
+      h("div", {class: "mb-modal-card"},
+        h("div", {class: "mb-card-head"},
+          h("div", null,
+            eyebrow(isRouting ? "Subnet 116 · Forfeiture & Overflow Routing" : "Subnet 116 · Verified Settlement Mechanics (lot_vest_v1)"),
+            h("h2", {id: "mb-modal-title"}, isRouting ? "How forfeiture routing works" : "Full rules & math")),
+          h("button", {type: "button", class: "mb-btn-sm", "data-mb-modal-close": "1", "aria-label": "Close modal"}, "Close ✕")),
+        h("div", {class: "mb-rules-grid"},
+          h("section", {class: !isRouting ? "mb-rule-box is-focus" : "mb-rule-box"},
+            h("span", {class: "mb-rule-kicker"}, "01 · PROVE 30 -> DRIP 60"),
+            h("h3", null, "+50% Over 1,200 Drip Epochs (Days 31–90)"),
+            h("p", null,
+              "Each epoch's Crown credit creates a dated lot. ",
+              h("b", null, "Days 1–30 (" + cfg.proveLockEpochs + " epochs)"),
+              " prove conviction at 0 bonus drip while base staking yield accrues. Starting Day 31, surviving lots stream ",
+              h("b", null, "+50% bonus ", alphaSym()),
+              " over ",
+              h("b", null, "60 days (" + fmtComma(cfg.dripEpochs, 0) + " epochs)"),
+              " at ~72m per epoch. Bonus ",
+              alphaSym(),
+              " never compounds into Hold Bonus principal, and unpaid capped drips carry forward past Day 90 until 100% paid.")),
+          h("section", {class: !isRouting ? "mb-rule-box is-focus" : "mb-rule-box"},
+            h("span", {class: "mb-rule-kicker"}, "02 · 20% GPU ALLOWANCE & LIFO"),
+            h("h3", null, "0–20% Penalty-Free · 20–50% Linear Taper"),
+            h("p", null,
+              "Consecutive wins within " + cfg.reignGapEpochs + " epochs (~48h) share one Crown Reign with a ",
+              h("b", null, "20% GPU Cost Allowance"),
+              ". Selling 0–20% keeps the full +50% rate on retained Crown (20% sold of 1,000 ",
+              alphaSym(),
+              " keeps +" + fmtComma(sim20.totalKeptBonusAlpha, 2) + " ",
+              alphaSym(),
+              " on " + fmtComma(sim20.retainedCrownAlpha, 0) + " ",
+              alphaSym(),
+              " held). Above 20%, rate tapers linearly to 0% at >= 50% sold (35% sold cuts rate to +" + fmt(sim35.effectiveBonusPct, 0) + "%: +" + fmtComma(sim35.totalKeptBonusAlpha, 2) + " ",
+              alphaSym(),
+              " kept, −" + fmtComma(sim35.forfeitedAlpha, 2) + " ",
+              alphaSym(),
+              " forfeited). Paid bonus harvests first penalty-free; remaining sells use chronological LIFO.")),
+          h("section", {class: isRouting ? "mb-rule-box is-focus" : "mb-rule-box"},
+            h("span", {class: "mb-rule-kicker"}, "03 · 40% EPOCH CAP & FORFEITURE ROUTING"),
+            h("h3", null, "Community Treasury & Holder Loyalty Pool"),
+            h("p", null,
+              "Miner Hold Bonus has first claim on post-24h active-King decay up to ",
+              h("b", null, cfg.holdEpochCapPct + "% of the challenge pool"),
+              " each epoch (scaling pro-rata if oversubscribed, with unpaid balance carrying forward). Unused decay and forfeited bonuses route to the Community Treasury (up to its " + fmtComma(cfg.treasuryCapAlpha, 0) + " ",
+              alphaSym(),
+              " cap; dialed to 0% during launch pre-fill) and the Holder Loyalty Pool (",
+              h("b", null, "100% to Holders"),
+              " during pre-fill and once capped) with ",
+              h("b", null, "0% burn"),
+              ".")),
+          h("section", {class: "mb-rule-box"},
+            h("span", {class: "mb-rule-kicker"}, "04 · DAY-90 HOLDERNOMICS GRADUATION"),
+            h("h3", null, "Miner-to-Holder Path (Up to " + cfg.holdernomicsMultLabel + ")"),
+            h("p", null,
+              "Retained mined Crown ",
+              alphaSym(),
+              " (>= " + cfg.minHoldernomicsAlpha + " ",
+              alphaSym(),
+              ") held on the winning coldkey through ",
+              h("b", null, "Day 90"),
+              " completes its 60-day Hold Bonus drip and graduates directly into Permanent Holdernomics (",
+              h("b", null, "Up to " + cfg.holdernomicsMultLabel),
+              " base staking yield), with zero overlap and zero gap. Switching SN116 validators preserves your streak."))),
+        h("div", {class: "mb-modal-foot"},
+          h("div", {class: "chips"},
+            h("a", {class: "mb-btn-sm", href: cfg.holdersStreakUrl, rel: "noopener noreferrer"}, "Holdernomics Board ↗"),
+            h("a", {class: "mb-btn-sm", href: cfg.rewardsSourceUrl, rel: "noopener noreferrer"}, "Settlement Source ↗")),
+          h("span", null, "Press Esc or click outside to close"))));
+  }
+
+  function minerBonusPage(doc, state) {
+    const st = isObject(state) ? state : {};
+    const model = buildMinerBonusModel(doc);
+    const livePill = model.snapshotBlock
+      ? chip("Live Finney " + block(model.snapshotBlock), "chip-live")
+      : chip("Live Finney SN116", "chip-live");
+    const poolVal = model.dailyPoolAlpha !== null
+      ? ["Up to " + fmtComma(model.dailyPoolAlpha, 0) + " ", alphaSym(), "/d"]
+      : ["Up to " + fmtComma(model.maxDailyBonusCeilingAlpha, 0) + " ", alphaSym(), "/d"];
+    const poolSub = model.dailyPoolAlpha !== null
+      ? ["Live 40% decay pool (max " + fmtComma(model.maxDailyBonusCeilingAlpha, 0) + " ", alphaSym(), "/d)"]
+      : ["Daily ", alphaSym(), " available for holding winners"];
+    const forfeitSub = model.forfeitedAlpha > 0
+      ? "From miner sales (0% burn)"
+      : model.loyaltyVaultAlpha !== null
+        ? ["0 early exits · Loyalty Pool: " + fmtComma(model.loyaltyVaultAlpha, 2) + " ", alphaSym(), " live"]
+        : "0 early exits · 0% burn";
+
+    return h("div", {class: "page"},
+      h("section", {class: "intro"},
+        h("div", {class: "mb-head-top"},
+          h("p", {class: "eyebrow section-label"}, "Subnet 116 · Miner Hold Bonus"),
+          h("div", {class: "chips"},
+            livePill,
+            chip("0% burn", "chip-plain"))),
+        h("h1", {class: "mb-h1"}, "Win the crown. Retain Alpha. Earn +50% more."),
+        h("p", {class: "lede mb-lede"},
+          "Hold your mined Subnet 116 Crown ",
+          alphaSym(),
+          " for 30 days to activate a +50% bonus paid over Days 31–90, then graduate into Holdernomics. Zero lockups.")),
+
+      h("dl", {class: "mb-kpi-strip", "aria-label": "Miner Hold Bonus telemetry"},
+        h("div", {class: "mb-kpi-cell"},
+          h("dt", null, "Active miner bonus pool"),
+          h("dd", {class: "mb-kpi-val"}, poolVal),
+          h("dd", {class: "mb-kpi-sub"}, poolSub)),
+        h("div", {class: "mb-kpi-cell"},
+          h("dt", null, "Max hold bonus"),
+          h("dd", {class: "mb-kpi-val display-red"}, alphaQty("+50% Bonus")),
+          h("dd", {class: "mb-kpi-sub"}, "Prove 30d · Paid over 60d (Days 31–90)")),
+        h("div", {class: "mb-kpi-cell"},
+          h("dt", null, "Forfeited to holders & council"),
+          h("dd", {class: "mb-kpi-val"}, model.forfeitedAlpha > 0 ? alphaQty("+" + fmtComma(model.forfeitedAlpha, 2)) : alphaQty("0.00")),
+          h("dd", {class: "mb-kpi-sub"}, forfeitSub)),
+        h("div", {class: "mb-kpi-cell"},
+          h("dt", null, "Miners at full +50% rate"),
+          h("dd", {class: "mb-kpi-val status-green"}, "◆ " + model.fullHoldMiners + (model.fullHoldMiners === 1 ? " miner" : " miners")),
+          h("dd", {class: "mb-kpi-sub"}, "Within 0–20% GPU allowance · full rate"))),
+
+      h("div", {class: "mb-duo"},
+        h("article", {class: "card mb-hero-card mb-hero-left"},
+          h("div", {class: "mb-card-head"},
+            eyebrow("Miner Hold Incentive"),
+            chip("Zero lockups · Self-custody", "chip-plain")),
+          h("h2", null, "The +50% Miner Hold Edge"),
+          h("div", {class: "mb-yield-box"},
+            h("div", {class: "mb-mult-col"},
+              h("span", {class: "mb-mult-num"}, "+50%"),
+              h("span", {class: "mb-mult-sub"}, "Extra mined ", alphaSym(), " · Paid Days 31–90")),
+            h("div", {class: "mb-rates-col"},
+              h("div", {class: "mb-rate-row is-primary"},
+                h("span", null, "0–20% Sold (GPU Allowance)"),
+                h("span", {class: "mb-rate-val status-green"}, "◆ 100% Bonus Rate")),
+              h("div", {class: "mb-rate-row is-base"},
+                h("span", null, "20–50% Sold"),
+                h("span", {class: "mb-rate-val"}, "Linear Taper")),
+              h("div", {class: "mb-rate-row is-base"},
+                h("span", null, ">= 50% Sold"),
+                h("span", {class: "mb-rate-val mb-forfeit-pill"}, "0% Bonus (Forfeited)")))),
+          h("ul", {class: "mb-perk-row", "aria-label": "Miner custody perks"},
+            h("li", null, "Prove 30d"),
+            h("li", {class: "mb-perk-sep", "aria-hidden": "true"}, "·"),
+            h("li", null, "Paid Days 31–90 (~72m)"),
+            h("li", {class: "mb-perk-sep", "aria-hidden": "true"}, "·"),
+            h("li", null, "Bonus harvest penalty-free")),
+          h("div", {class: "mb-card-foot"},
+            h("button", {type: "button", class: "mb-link-btn", "data-mb-modal": "rules"},
+              "Full rules & math (20% GPU allowance · 40% cap · LIFO) ↗"))),
+
+        h("article", {class: "card mb-hero-card mb-hero-right"},
+          h("div", {class: "mb-card-head"},
+            eyebrow("Miner-to-Holder Path"),
+            h("a", {class: "chip chip-green", href: MINER_BONUS_CONFIG.holdersStreakUrl, rel: "noopener noreferrer"},
+              "◆ Up to " + MINER_BONUS_CONFIG.holdernomicsMultLabel + " at Day 90 ↗")),
+          h("h2", null, "Keep Holding to Day 90"),
+          h("ol", {class: "mb-stages"},
+            h("li", {class: "mb-stage is-stage0"},
+              h("div", {class: "mb-stage-top"}, h("b", null, "Stage 1 · Days 1–30"), h("span", null, "30 Days · Prove")),
+              h("p", {class: "mb-stage-desc"},
+                "Hold mined Crown ", alphaSym(), " (up to 20% GPU allowance) to prove conviction; 0 bonus drips while base staking yield accrues.")),
+            h("li", {class: "mb-stage is-stage1"},
+              h("div", {class: "mb-stage-top"}, h("b", null, "Stage 2 · Days 31–90"), h("span", null, "60 Days · +50% Drip")),
+              h("p", {class: "mb-stage-desc"},
+                "Stream +50% bonus ", alphaSym(), " every ~72m over 60 days; paid Hold Bonus harvests penalty-free and capped drips carry over.")),
+            h("li", {class: "mb-stage is-stage2"},
+              h("div", {class: "mb-stage-top"}, h("b", null, "Stage 3 · Day 90+"), h("span", null, "Graduate")),
+              h("p", {class: "mb-stage-desc"},
+                "Retained Crown ",
+                alphaSym(),
+                " graduates into Permanent ",
+                h("a", {href: MINER_BONUS_CONFIG.holdersRootUrl, rel: "noopener noreferrer"}, "Holdernomics ↗"),
+                " (up to " + MINER_BONUS_CONFIG.holdernomicsMultLabel + " base staking yield)."))),
+          h("div", {class: "mb-card-foot"},
+            h("button", {type: "button", class: "mb-link-btn", "data-mb-modal": "routing"},
+              "How forfeiture routing works ↗")))),
+
+      minerInspectorSection(model, st),
+      minerLeaderboardBlock(model, st),
+
+      h("div", {class: "mb-route-bar"},
+        h("span", null,
+          "Forfeited Miner Hold Bonuses route to the Community Treasury (up to its 50,000 ",
+          alphaSym(),
+          " cap; 0% during launch pre-fill) and the Holder Loyalty Pool (100% to Holders during pre-fill and once capped) with 0% burn."),
+        h("div", {class: "chips"},
+          h("button", {type: "button", class: "btn", "data-mb-modal": "rules"}, "Full rules & math"),
+          h("a", {class: "btn btn-primary", href: MINER_BONUS_CONFIG.holdersStreakUrl, rel: "noopener noreferrer"}, "Holdernomics Board ↗"))));
+  }
+
   function keyShort(board) {
     const key = board && board.feed && board.feed.public_key;
     return typeof key === "string" && key.length > 12 ? key.slice(0, 8) + "…" + key.slice(-4) : null;
@@ -1338,7 +2273,8 @@
   const api = {setBeat: on => { BEAT = on; }, nameOf, setNames, sparkFigure, sectionShort, SVG_NS, LINKS, ELIGIBLE, RULES_LINE, MORE, EMPTY_EPOCH, LADDER, REFUSALS, SEALED_GRAIN, PHASES,
     KING_FIELDS, TARGET_FIELDS, RELEASE_FIELDS, ENTRY_FIELDS, NETWORK_FIELDS, keyShort, rotationText, kingMissing, guardText, POSTED,
     h, walk, textOf, mount, places, fmt, toBeat, total, setPlaces, classChipShown, signed, block, shortKey, shortDigest, utcSeconds, utc, span, countdown, parseRoute, boardHref, minerHref, aliasEntry, uniqueDesigns, labelsOf,
-    queueBlock, inQueueText, rulesOk, sectionLabel, sparkline, targetCard, historySpec, finds, rowShown, pagerText, QUEUE_PAGE, boardPage, minerPage, homePage, minePage, updatesPage, networkStrip, footerStamp,
+    queueBlock, inQueueText, rulesOk, sectionLabel, sparkline, targetCard, historySpec, finds, rowShown, pagerText, QUEUE_PAGE, boardPage, minerPage, homePage, minePage, updatesPage,
+    alphaSym, MINER_BONUS_CONFIG, computeMinerHoldMetrics, buildMinerBonusModel, minerRulesModalTree, minerBonusPage, minerCheckPanel, minerSimPanel, minerLeaderboardBlock, networkStrip, footerStamp,
     subnetBurnPanel, challengeBurnPanel, setBurnScope: s => { if (s === "all_time" || s === "exam") BURN_SCOPE = s; }};
   if (typeof module === "object" && module.exports) module.exports = api;
   if (typeof document === "undefined") return;
@@ -1348,6 +2284,277 @@
   const cache = new Map();
   const CACHE_MS = 60000;
   let ticker = null;
+  let currentLoyalty = null;
+  const minerBonusState = {
+    tab: "check",
+    presetId: "",
+    query: "",
+    liveLookup: null,
+    pinnedHotkey: null,
+    pinnedCleared: false,
+    simCrownAlpha: 1000,
+    simSoldPct: 35,
+    simEpochs: 0,
+    sortBy: "pending",
+  };
+  async function lookupMinerKeyLive(rawKey) {
+    const q = String(rawKey || "").trim();
+    if (!/^[1-9A-HJ-NP-Za-km-z]{46,50}$/.test(q)) {
+      minerBonusState.liveLookup = null;
+      return;
+    }
+    const model = buildMinerBonusModel(currentLoyalty);
+    if (findMinerMatch(model, q, "").match) {
+      minerBonusState.liveLookup = null;
+      return;
+    }
+    try {
+      const resp = await fetch("api/miner-bonus.json?key=" + encodeURIComponent(q), {cache: "no-store"});
+      if (!resp.ok) return;
+      const doc = await resp.json();
+      if (minerBonusState.query.trim() === q && doc && doc.keyLookup) {
+        minerBonusState.liveLookup = doc.keyLookup;
+        const resBox = document.getElementById("mb-check-result");
+        if (resBox) resBox.replaceChildren(mount(minerCheckResultCard(buildMinerBonusModel(currentLoyalty), minerBonusState.query, minerBonusState.presetId, minerBonusState.liveLookup), document));
+      }
+    } catch { /* ignore transient lookup failure */ }
+  }
+
+  let activeModalReturnFocus = null;
+  function closeMinerModal() {
+    const el = document.getElementById("mb-modal-backdrop");
+    if (el) el.remove();
+    document.removeEventListener("keydown", onMinerModalKey);
+    if (activeModalReturnFocus && typeof activeModalReturnFocus.focus === "function") {
+      activeModalReturnFocus.focus();
+    }
+    activeModalReturnFocus = null;
+  }
+  function onMinerModalKey(e) {
+    if (e.key === "Escape") { e.preventDefault(); closeMinerModal(); }
+  }
+  function attachModalShell(domBackdrop, trigger) {
+    closeMinerModal();
+    activeModalReturnFocus = trigger || document.activeElement;
+    domBackdrop.addEventListener("click", ev => {
+      if (ev.target === domBackdrop || (ev.target.closest && ev.target.closest("[data-mb-modal-close]"))) {
+        closeMinerModal();
+      }
+    });
+    document.addEventListener("keydown", onMinerModalKey);
+    document.body.appendChild(domBackdrop);
+    const closeBtn = domBackdrop.querySelector("[data-mb-modal-close]");
+    if (closeBtn) closeBtn.focus();
+  }
+  function openMinerRulesModal(topic, trigger) {
+    attachModalShell(mount(minerRulesModalTree(topic), document), trigger);
+  }
+
+  function openMinerShareModal(m, trigger) {
+    let showFullKeys = false;
+    let darkCard = true;
+    const tree = h("div", {
+      id: "mb-modal-backdrop",
+      class: "mb-modal-backdrop",
+      role: "dialog",
+      "aria-modal": "true",
+      "aria-label": "Share Subnet 116 Miner Hold Bonus card",
+    },
+      h("div", {class: "mb-modal-card"},
+        h("div", {class: "mb-card-head"},
+          eyebrow("Share Subnet 116 Miner Position"),
+          h("button", {type: "button", class: "mb-btn-sm", "data-mb-modal-close": "1"}, "Close ✕")),
+        h("canvas", {width: "1200", height: "675", class: "mb-share-canvas", id: "mb-share-canvas"}),
+        h("div", {class: "mb-modal-foot"},
+          h("div", {class: "chips"},
+            h("button", {type: "button", class: "mb-btn-sm", "data-mb-share-mask": "1"}, "Show full keys"),
+            h("button", {type: "button", class: "mb-btn-sm", "data-mb-share-theme": "1"}, "Mineral light card")),
+          h("button", {type: "button", class: "mb-btn-sm is-solid", "data-mb-share-dl": "1"}, "Download 1200×675 PNG"))));
+    const dom = mount(tree, document);
+    const canvas = dom.querySelector("#mb-share-canvas");
+    const maskBtn = dom.querySelector("[data-mb-share-mask]");
+    const themeBtn = dom.querySelector("[data-mb-share-theme]");
+    const dlBtn = dom.querySelector("[data-mb-share-dl]");
+
+    function drawCard() {
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const bg = darkCard ? "#121212" : "#F5F5F0";
+      const cardBg = darkCard ? "#1A1A1D" : "#FFFFFF";
+      const fg = darkCard ? "#F5F5F0" : "#121212";
+      const muted = darkCard ? "#D8D9D4" : "#454547";
+      const border = darkCard ? "#2F3035" : "#D8D9D4";
+      const red = "#F04F34";
+      const green = darkCard ? "#34D399" : "#187A55";
+
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1200, 675);
+      ctx.fillStyle = cardBg;
+      ctx.fillRect(44, 44, 1112, 587);
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(44, 44, 1112, 587);
+      ctx.fillStyle = red;
+      ctx.fillRect(44, 44, 1112, 6);
+
+      ctx.fillStyle = red;
+      ctx.beginPath();
+      ctx.moveTo(80, 114);
+      ctx.lineTo(114, 114);
+      ctx.lineTo(111, 90);
+      ctx.lineTo(103, 99);
+      ctx.lineTo(97, 85);
+      ctx.lineTo(91, 99);
+      ctx.lineTo(83, 90);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = fg;
+      ctx.font = "600 30px Montreal, Arial, sans-serif";
+      ctx.fillText("CARBON", 128, 112);
+      ctx.fillStyle = muted;
+      ctx.font = "16px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText("SUBNET 116 · MINER HOLD BONUS", 280, 109);
+
+      const badgeTxt = (m.isCrown ? "ACTIVE CROWN · " : "") + m.challenge.toUpperCase();
+      ctx.font = "600 14px ui-monospace, SFMono-Regular, Menlo, monospace";
+      const bw = ctx.measureText(badgeTxt).width + 32;
+      ctx.strokeStyle = m.isCrown ? red : fg;
+      ctx.strokeRect(1116 - bw, 82, bw, 38);
+      ctx.fillStyle = fg;
+      ctx.fillText(badgeTxt, 1116 - bw + 16, 106);
+
+      ctx.fillStyle = border;
+      ctx.fillRect(80, 146, 1040, 1);
+
+      ctx.fillStyle = muted;
+      ctx.font = "13px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText(showFullKeys ? "HOTKEY / COLDKEY" : "MASKED MINER KEYS", 80, 180);
+      ctx.fillStyle = fg;
+      if (showFullKeys) {
+        ctx.font = "15px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillText("HK " + m.hotkey, 80, 206);
+        ctx.fillText("CK " + m.coldkey, 80, 230);
+      } else {
+        ctx.font = "22px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillText("Hotkey " + shortKey(m.hotkey) + "  ·  Coldkey " + shortKey(m.coldkey), 80, 216);
+      }
+
+      ctx.fillStyle = border;
+      ctx.fillRect(80, 250, 1040, 1);
+
+      ctx.fillStyle = muted;
+      ctx.font = "14px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText("HOLD STREAK", 80, 290);
+      ctx.fillStyle = m.soldPct === 0 ? green : red;
+      ctx.font = "600 56px Montreal, Arial, sans-serif";
+      ctx.fillText(m.soldPct === 0 ? "0% Sold" : (fmt(m.soldPct, 0) + "% Sold"), 80, 354);
+      ctx.fillStyle = muted;
+      ctx.font = "15px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText(m.soldPct >= 50 ? "Bonus forfeited" : (m.inGpuAllowance ? "20% GPU allowance (+50%)" : ("+" + fmt(m.effectiveBonusPct, 0) + "% bonus rate")), 80, 384);
+
+      ctx.fillText("DAY PROGRESS", 430, 290);
+      ctx.fillStyle = fg;
+      ctx.font = "600 56px Montreal, Arial, sans-serif";
+      ctx.fillText("Day " + m.holdDays + " / 90", 430, 354);
+      ctx.fillStyle = muted;
+      ctx.font = "15px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText(m.graduated
+        ? "◆ Holdernomics Active (Up to 3.3×)"
+        : m.phase === "proving"
+          ? ("Proving " + m.proveDaysDone + " / 30d · Drip starts Day 31")
+          : ("Dripping " + m.dripDaysDone + " / 60d (Days 31–90)"), 430, 384);
+
+      ctx.fillText("RETAINED MINED STAKE", 790, 290);
+      ctx.fillStyle = fg;
+      const stakeStr = fmtComma(m.retainedStakeAlpha, 2);
+      ctx.font = "600 52px Montreal, Arial, sans-serif";
+      ctx.fillText(stakeStr, 790, 354);
+      const sw = ctx.measureText(stakeStr).width;
+      ctx.font = "42px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText(" α", 790 + sw, 354);
+      ctx.fillStyle = muted;
+      ctx.font = "15px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText("+" + fmtComma(m.bankedBonusAlpha + m.pendingBonusAlpha, 2) + " α 60d bonus target", 790, 384);
+
+      const trackX = 80, trackY = 448, trackW = 1040;
+      ctx.fillStyle = border;
+      ctx.fillRect(trackX, trackY, trackW, 6);
+      const prog = Math.min(1, m.epochsCompleted / MINER_BONUS_CONFIG.holdWindowEpochs);
+      ctx.fillStyle = m.soldPct >= 50 ? muted : ((m.graduated || m.dripDone) ? green : m.phase === "proving" ? fg : red);
+      ctx.fillRect(trackX, trackY, Math.round(trackW * prog), 6);
+
+      const stops = [
+        [trackX + 8, true, false, "CROWN WON", 80],
+        [trackX + Math.round(trackW * 0.3333), m.soldPct < 50 && m.epochsCompleted >= 600, false, "DAY 30 (DRIP STARTS)", 350],
+        [trackX + Math.round(trackW * 0.6667), m.soldPct < 50 && m.epochsCompleted >= 1200, false, "DAY 60 (50% PAID)", 705],
+        [trackX + trackW - 8, m.soldPct < 50 && (m.graduated || m.dripDone), true, "DAY 90 (3.3× HOLDERNOMICS)", 912],
+      ];
+      for (const [sx, done, isGrn, lbl, lx] of stops) {
+        ctx.beginPath();
+        ctx.moveTo(sx, trackY - 8);
+        ctx.lineTo(sx + 10, trackY + 3);
+        ctx.lineTo(sx, trackY + 14);
+        ctx.lineTo(sx - 10, trackY + 3);
+        ctx.closePath();
+        ctx.fillStyle = done ? (isGrn ? green : fg) : cardBg;
+        ctx.fill();
+        ctx.strokeStyle = done ? fg : muted;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = done ? fg : muted;
+        ctx.font = "13px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillText(lbl, lx, 490);
+      }
+
+      ctx.fillStyle = border;
+      ctx.fillRect(80, 540, 1040, 1);
+      ctx.fillStyle = muted;
+      ctx.font = "15px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText("ZERO LOCKUPS · SELF-CUSTODY · 0% BURN", 80, 584);
+      ctx.fillStyle = fg;
+      ctx.fillText("dashboard.carbonphysics.ai", 882, 584);
+    }
+
+    maskBtn.addEventListener("click", () => {
+      showFullKeys = !showFullKeys;
+      maskBtn.textContent = showFullKeys ? "Mask keys" : "Show full keys";
+      drawCard();
+    });
+    themeBtn.addEventListener("click", () => {
+      darkCard = !darkCard;
+      themeBtn.textContent = darkCard ? "Mineral light card" : "Carbon dark card";
+      drawCard();
+    });
+    dlBtn.addEventListener("click", () => {
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "carbon-sn116-miner-bonus.png";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+      }, "image/png");
+    });
+
+    drawCard();
+    attachModalShell(dom, trigger);
+  }
+
+  function redrawMinerBonusParts(inspectorToo, boardToo) {
+    const model = buildMinerBonusModel(currentLoyalty);
+    if (inspectorToo) {
+      const insp = document.getElementById("mb-inspector-wrap");
+      if (insp) insp.replaceWith(mount(minerInspectorSection(model, minerBonusState), document));
+    }
+    if (boardToo) {
+      const lb = document.getElementById("mb-leaderboard-wrap");
+      if (lb) lb.replaceWith(mount(minerLeaderboardBlock(model, minerBonusState), document));
+    }
+  }
 
   function show(tree) {
     app.replaceChildren(mount(tree, document));
@@ -1415,13 +2622,25 @@
     try { await navigator.clipboard.writeText(value); button.textContent = "Copied"; } catch { button.textContent = "Select and copy"; }
     setTimeout(() => { button.textContent = "Copy"; }, 1600);
   }
+  async function copyIcon(button) {
+    const value = button.getAttribute("data-copy-icon");
+    try { await navigator.clipboard.writeText(value); } catch { /* clipboard unavailable */ }
+    button.textContent = "✓";
+    setTimeout(() => {
+      button.replaceChildren(mount(h("svg", {viewBox: "0 0 16 16", class: "mb-copy-svg", "aria-hidden": "true"},
+        h("rect", {x: 5, y: 5, width: 9, height: 9}),
+        h("path", {d: "M3 11H2V2h9v1"})), document));
+    }, 1200);
+  }
   app.addEventListener("click", event => {
     const button = event.target.closest && event.target.closest("[data-copy]");
-    if (button) copy(button);
-    if (event.target.closest && event.target.closest("[data-retry]")) { cache.clear(); render(); }
+    if (button) { copy(button); return; }
+    const iconBtn = event.target.closest && event.target.closest("[data-copy-icon]");
+    if (iconBtn) { copyIcon(iconBtn); return; }
+    if (event.target.closest && event.target.closest("[data-retry]")) { cache.clear(); render(); return; }
     const step = event.target.closest && event.target.closest("[data-step]");
     const table = step && document.getElementById("queue-rows");
-    if (table) { table.setAttribute("data-at", Math.max(0, +table.getAttribute("data-at") + +step.getAttribute("data-step"))); showRows(table, table.getAttribute("data-query") || ""); }
+    if (table) { table.setAttribute("data-at", Math.max(0, +table.getAttribute("data-at") + +step.getAttribute("data-step"))); showRows(table, table.getAttribute("data-query") || ""); return; }
     const scopeBtn = event.target.closest && event.target.closest("[data-burn-scope]");
     if (scopeBtn) {
       const nextScope = scopeBtn.getAttribute("data-burn-scope");
@@ -1430,11 +2649,156 @@
         const y = window.scrollY;
         render().then(() => window.scrollTo(0, y));
       }
+      return;
+    }
+    if (!event.target.closest) return;
+    const modalBtn = event.target.closest("[data-mb-modal]");
+    if (modalBtn) {
+      openMinerRulesModal(modalBtn.getAttribute("data-mb-modal") || "rules", modalBtn);
+      return;
+    }
+    const shareBtn = event.target.closest("[data-mb-share]");
+    if (shareBtn) {
+      const hk = shareBtn.getAttribute("data-mb-share") || "";
+      const model = buildMinerBonusModel(currentLoyalty);
+      const hit = model.rows.find(r => r.hotkey === hk) || findMinerMatch(model, minerBonusState.query, minerBonusState.presetId).match;
+      if (hit) openMinerShareModal(hit, shareBtn);
+      return;
+    }
+    const checkBtn = event.target.closest("[data-mb-check-submit]");
+    if (checkBtn) {
+      const inp = document.getElementById("mb-lookup-input");
+      minerBonusState.query = inp ? inp.value : minerBonusState.query;
+      minerBonusState.liveLookup = null;
+      minerBonusState.pinnedHotkey = null;
+      minerBonusState.pinnedCleared = false;
+      redrawMinerBonusParts(true, true);
+      lookupMinerKeyLive(minerBonusState.query);
+      return;
+    }
+    const simFromMiner = event.target.closest("[data-mb-sim-from-miner]");
+    if (simFromMiner) {
+      const hk = simFromMiner.getAttribute("data-mb-sim-from-miner") || "";
+      const model = buildMinerBonusModel(currentLoyalty);
+      const hit = model.rows.find(r => r.hotkey === hk) || findMinerMatch(model, minerBonusState.query, minerBonusState.presetId).match;
+      if (hit) {
+        minerBonusState.tab = "sim";
+        minerBonusState.simCrownAlpha = Math.max(50, Math.round(hit.crownEarnedAlpha));
+        minerBonusState.simSoldPct = hit.soldPct <= 20 ? 35 : 50;
+        minerBonusState.simEpochs = hit.epochsCompleted < MINER_BONUS_CONFIG.holdWindowEpochs ? hit.epochsCompleted : 0;
+        redrawMinerBonusParts(true, false);
+      }
+      return;
+    }
+    const resetEpBtn = event.target.closest("[data-mb-sim-reset-ep]");
+    if (resetEpBtn) {
+      minerBonusState.simEpochs = 0;
+      redrawMinerBonusParts(true, false);
+      return;
+    }
+    const mbTab = event.target.closest("[data-mb-tab]");
+    if (mbTab) {
+      minerBonusState.tab = mbTab.getAttribute("data-mb-tab") === "sim" ? "sim" : "check";
+      redrawMinerBonusParts(true, false);
+      return;
+    }
+    const mbPreset = event.target.closest("[data-mb-preset]");
+    if (mbPreset) {
+      minerBonusState.presetId = mbPreset.getAttribute("data-mb-preset") || "unbeaten";
+      minerBonusState.query = "";
+      minerBonusState.pinnedCleared = false;
+      const model = buildMinerBonusModel(currentLoyalty);
+      const hit = model.rows.find(r => r.id === minerBonusState.presetId);
+      minerBonusState.pinnedHotkey = hit ? hit.hotkey : null;
+      redrawMinerBonusParts(true, true);
+      return;
+    }
+    const mbCrown = event.target.closest("[data-mb-crown-preset]");
+    if (mbCrown) {
+      minerBonusState.simCrownAlpha = Math.max(50, Number(mbCrown.getAttribute("data-mb-crown-preset")) || 1000);
+      minerBonusState.simEpochs = 0;
+      redrawMinerBonusParts(true, false);
+      return;
+    }
+    const mbSold = event.target.closest("[data-mb-sold-preset]");
+    if (mbSold) {
+      minerBonusState.simSoldPct = Math.max(0, Math.min(60, Number(mbSold.getAttribute("data-mb-sold-preset")) || 0));
+      redrawMinerBonusParts(true, false);
+      return;
+    }
+    const mbSort = event.target.closest("[data-mb-sort]");
+    if (mbSort) {
+      minerBonusState.sortBy = mbSort.getAttribute("data-mb-sort") || "pending";
+      redrawMinerBonusParts(false, true);
+      return;
+    }
+    const mbClear = event.target.closest("[data-mb-clear]");
+    if (mbClear) {
+      minerBonusState.pinnedHotkey = null;
+      minerBonusState.pinnedCleared = true;
+      minerBonusState.query = "";
+      redrawMinerBonusParts(true, true);
+      return;
+    }
+    if (event.target.closest("a")) return;
+    const mbPick = event.target.closest("[data-mb-pick]");
+    if (mbPick) {
+      const hk = mbPick.getAttribute("data-mb-pick") || "";
+      minerBonusState.tab = "check";
+      minerBonusState.query = hk;
+      minerBonusState.pinnedHotkey = hk;
+      minerBonusState.pinnedCleared = false;
+      redrawMinerBonusParts(true, true);
+      const insp = document.getElementById("mb-inspector-wrap");
+      if (insp && insp.scrollIntoView) insp.scrollIntoView({behavior: "smooth", block: "nearest"});
+    }
+  });
+  app.addEventListener("keydown", event => {
+    if (event.key === "Enter" && event.target && event.target.hasAttribute && event.target.hasAttribute("data-mb-lookup")) {
+      event.preventDefault();
+      minerBonusState.query = event.target.value;
+      minerBonusState.liveLookup = null;
+      minerBonusState.pinnedHotkey = null;
+      minerBonusState.pinnedCleared = false;
+      redrawMinerBonusParts(true, true);
+      lookupMinerKeyLive(minerBonusState.query);
     }
   });
   app.addEventListener("input", event => {
     const input = event.target;
-    if (!input.hasAttribute || !input.hasAttribute("data-filter")) return;
+    if (!input.hasAttribute) return;
+    if (input.hasAttribute("data-mb-lookup")) {
+      minerBonusState.query = input.value;
+      minerBonusState.liveLookup = null;
+      minerBonusState.pinnedHotkey = null;
+      minerBonusState.pinnedCleared = false;
+      const model = buildMinerBonusModel(currentLoyalty);
+      const resBox = document.getElementById("mb-check-result");
+      if (resBox) resBox.replaceChildren(mount(minerCheckResultCard(model, minerBonusState.query, minerBonusState.presetId, null), document));
+      for (const b of app.querySelectorAll("[data-mb-preset]")) {
+        b.setAttribute("aria-pressed", !minerBonusState.query.trim() && b.getAttribute("data-mb-preset") === minerBonusState.presetId ? "true" : "false");
+      }
+      redrawMinerBonusParts(false, true);
+      if (/^[1-9A-HJ-NP-Za-km-z]{46,50}$/.test(minerBonusState.query.trim())) lookupMinerKeyLive(minerBonusState.query);
+      return;
+    }
+    if (input.hasAttribute("data-mb-sim-crown") || input.hasAttribute("data-mb-sim-slider")) {
+      if (input.hasAttribute("data-mb-sim-crown")) minerBonusState.simCrownAlpha = Math.max(0, Number(input.value) || 0);
+      if (input.hasAttribute("data-mb-sim-slider")) minerBonusState.simSoldPct = Math.max(0, Math.min(60, Number(input.value) || 0));
+      const lbl = document.getElementById("mb-sim-sold-lbl");
+      if (lbl) lbl.textContent = (minerBonusState.simSoldPct >= 50 ? ">=50" : String(minerBonusState.simSoldPct)) + "% sold";
+      for (const b of app.querySelectorAll("[data-mb-crown-preset]")) {
+        b.setAttribute("aria-pressed", Number(b.getAttribute("data-mb-crown-preset")) === minerBonusState.simCrownAlpha ? "true" : "false");
+      }
+      for (const b of app.querySelectorAll("[data-mb-sold-preset]")) {
+        const p = Number(b.getAttribute("data-mb-sold-preset"));
+        b.setAttribute("aria-pressed", (p === 50 ? minerBonusState.simSoldPct >= 50 : minerBonusState.simSoldPct === p) ? "true" : "false");
+      }
+      const simBox = document.getElementById("mb-sim-result");
+      if (simBox) simBox.replaceChildren(mount(minerSimResultCard(minerBonusState.simCrownAlpha, minerBonusState.simSoldPct, minerBonusState.simEpochs), document));
+      return;
+    }
+    if (!input.hasAttribute("data-filter")) return;
     const query = input.value.trim().toLowerCase();
     for (const id of input.getAttribute("data-filter").split(" ")) {
       const target = document.getElementById(id);
@@ -1448,18 +2812,30 @@
       app.setAttribute("aria-busy", "true");
       used = new Set();
       failed = false;
-      const index = await getJson("data/index.json");
-      setNames(await optional("data/names.json"));
-      SHOWCASE = index.showcase !== false;
-      const nav = document.querySelector(".topnav [data-view=showcase]");
-      if (nav) nav.hidden = !SHOWCASE;
       const route = parseRoute(location.hash);
       for (const a of document.querySelectorAll(".topnav a")) {
         const current = a.dataset.view === (route.view === "miner" ? "board" : route.view === "home" ? "board" : route.view);
         if (current) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
       }
-      const now = Math.floor(Date.now() / 1000);
       document.title = "Carbon Leaderboard";
+      if (route.view === "miner-bonus") {
+        const nav = document.querySelector(".topnav [data-view=showcase]");
+        if (nav) nav.hidden = true;
+        setLabels(["MAINNET", "SN116"]);
+        document.title = "Miner Bonus · Carbon Leaderboard";
+        currentLoyalty = await optional("api/miner-bonus.json") || await optional("data/loyalty.json");
+        const model = buildMinerBonusModel(currentLoyalty);
+        setStamp(model.snapshotBlock
+          ? "Live Finney SN116 on-chain state · block " + block(model.snapshotBlock)
+          : "Live Finney SN116 on-chain telemetry");
+        return show(minerBonusPage(currentLoyalty, minerBonusState));
+      }
+      const index = await getJson("data/index.json");
+      setNames(await optional("data/names.json"));
+      SHOWCASE = index.showcase !== false;
+      const nav = document.querySelector(".topnav [data-view=showcase]");
+      if (nav) nav.hidden = !SHOWCASE;
+      const now = Math.floor(Date.now() / 1000);
       if (route.view === "showcase") {
         if (!SHOWCASE) return show(h("p", {class: "notice"}, "There is no design showcase on this site. ", h("a", {href: "#/"}, "All boards")));
         if (!root.CarbonShowcase) throw new Error("showcase unavailable");
@@ -1535,7 +2911,7 @@
     paintTheme(next);
   });
   paintTheme();
-  window.addEventListener("hashchange", () => { render().then(() => { window.scrollTo(0, 0); app.focus({preventScroll: true}); }); });
+  window.addEventListener("hashchange", () => { closeMinerModal(); render().then(() => { window.scrollTo(0, 0); app.focus({preventScroll: true}); }); });
   if (!ticker) ticker = setInterval(tick, 1000);
   async function refreshFees() {
     const field = document.activeElement;

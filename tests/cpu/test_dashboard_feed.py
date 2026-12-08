@@ -306,9 +306,14 @@ def test_page_text_makes_no_qualification_claims():
 
 def test_page_loads_nothing_from_the_internet():
     """The only absolute URLs are the SVG namespace and links (never loads) to
-    Carbon's own public repository: the "How to mine" docs and the source.
-    The CSP (test_dashboard_web.py) blocks any load from another origin."""
-    allowed = r"www\.w3\.org/2000/svg|github\.com/carbonphysicsai/Carbon(?![\w-])"
+    Carbon's own public repository and Holdernomics portal: the "How to mine"
+    docs, the source, and the Miner Bonus graduation links. The CSP
+    (test_dashboard_web.py) blocks any load from another origin."""
+    allowed = (
+        r"www\.w3\.org/2000/svg"
+        r"|github\.com/carbonphysicsai/Carbon(?![\w-])"
+        r"|holders\.carbonphysics\.ai(?![\w-])"
+    )
     for path in sorted((PACKAGE / "web").glob("*")):
         text = path.read_text(encoding="utf-8")
         assert not re.search(rf"https?://(?!{allowed})", text), path.name

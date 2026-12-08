@@ -33,6 +33,14 @@ import {liveNetwork} from "./snapshot.mjs";
 import {doorPanels, queueUrl} from "./queue.mjs";
 // Public submission buyback & burn panels: /data/fees.json and /data/fees/<slug>.json (fees.mjs).
 import {DASHBOARD_FEES_SCHEMA, doorFeesWithFallback, feesUrl, liveFees, taoUsdSpot} from "./fees.mjs";
+// Live Finney SN116 Miner Hold Bonus & Holdernomics endpoint: /api/miner-bonus.json (miner_bonus.mjs).
+import {buildLiveMinerBonusPayload} from "./miner_bonus.mjs";
+
+const CORS_API_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+  "Access-Control-Allow-Headers": "Accept, Content-Type",
+};
 
 const INDEX_SCHEMA = "carbon.dashboard.index.v1";
 const MAX_FEED_BYTES = 16 * 2 ** 20;
@@ -179,11 +187,24 @@ export async function liveSite(env, request, fetcher = fetch, now = Math.floor(D
 
 export default {
   async fetch(request, env, ctx) {
-    if (request.method !== "GET" && request.method !== "HEAD") return plain("Method not allowed", 405);
     const url = new URL(request.url);
+    if (url.pathname === "/api/miner-bonus.json" && request.method === "OPTIONS") {
+      return withHeaders(new Response(null, {status: 204}), {...CORS_API_HEADERS, "Cache-Control": "public, max-age=600"});
+    }
+    if (request.method !== "GET" && request.method !== "HEAD") return plain("Method not allowed", 405);
     const built = await asset(env, request, "/data/index.json");
     if (!built || built.fixture !== false) {
       return plain("This build is not servable: it carries fixture data or no production index.", 503);
+    }
+    if (url.pathname === "/api/miner-bonus.json") {
+      const seconds = Math.max(0, Math.min(300, Number(env.CACHE_SECONDS ?? 60) || 0));
+      const keeperDoc = await asset(env, request, "/data/loyalty.json");
+      const queryKey = url.searchParams.get("key") || "";
+      const payload = await buildLiveMinerBonusPayload(env, {keeperDoc, queryKey});
+      return withHeaders(
+        new Response(JSON.stringify(payload) + "\n", {status: 200, headers: {"Content-Type": "application/json; charset=utf-8"}}),
+        {...CORS_API_HEADERS, "Cache-Control": queryKey ? "no-store" : seconds ? `public, max-age=${seconds}` : "no-store"},
+      );
     }
     const v2 = url.pathname.startsWith("/data/v2/");
     if (url.pathname === "/data/index.json" || url.pathname.startsWith("/data/boards/") || v2) {
@@ -204,6 +225,10 @@ export default {
     if (url.pathname === "/data/names.json") {
       const names = liveNames(env) ?? await asset(env, request, "/data/names.json");
       return names ? json(names, 200, Math.max(0, Math.min(600, Number(env.CACHE_SECONDS ?? 60) || 0))) : plain("No display names", 404);
+    }
+    if (url.pathname === "/data/loyalty.json") {
+      const loyalty = await asset(env, request, "/data/loyalty.json");
+      return loyalty ? json(loyalty, 200, Math.max(0, Math.min(600, Number(env.CACHE_SECONDS ?? 60) || 0))) : plain("No loyalty snapshot", 404);
     }
     if (url.pathname === "/data/network.json") {
       let network;
