@@ -1,0 +1,180 @@
+{
+ "inputs": [
+  {
+   "lower": 160.0,
+   "name": "length_mm",
+   "source": "RB 2.2 public box (widened for Path B)",
+   "upper": 260.0
+  },
+  {
+   "lower": 40.0,
+   "name": "width_mm",
+   "source": "RB 2.2 public box (widened below 60 mm for narrow multi-rib and above 100 mm)",
+   "upper": 110.0
+  },
+  {
+   "lower": 2.0,
+   "name": "thickness_mm",
+   "source": "RB 2.2 public box (widened down to 2.0 mm thin-web regime)",
+   "upper": 8.0
+  },
+  {
+   "lower": 8.0,
+   "name": "rib_height_mm",
+   "source": "RB 2.2 public box",
+   "upper": 18.0
+  },
+  {
+   "lower": 2.5,
+   "name": "rib_thickness_mm",
+   "source": "RB 2.2 public box",
+   "upper": 5.5
+  },
+  {
+   "lower": 0.0,
+   "name": "relief_length_mm",
+   "source": "RB 2.2 public box (includes 0.0 for 3-rib and 0 < lr < 6.0 small slots)",
+   "upper": 60.0
+  },
+  {
+   "lower": 0.5,
+   "name": "fillet_radius_mm",
+   "source": "RB 2.2 public box",
+   "upper": 2.5
+  },
+  {
+   "lower": 0.0,
+   "name": "alloy_index",
+   "source": "kit alloys ALLOY_IDS (0, 1, 2)",
+   "upper": 2.0
+  },
+  {
+   "lower": 0.05,
+   "name": "payload_mass_kg",
+   "source": "RB 2.2 public box",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "load_angle_deg",
+   "source": "RB 2.2 public box",
+   "upper": 45.0
+  },
+  {
+   "lower": -1.0,
+   "name": "load_position_in_gap",
+   "source": "RB 2.2 public box",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.005,
+   "name": "damping_ratio",
+   "source": "RB 2.2 public box",
+   "upper": 0.02
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_00",
+   "source": "RB 2.2 public box",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_01",
+   "source": "RB 2.2 public box",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_02",
+   "source": "RB 2.2 public box",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_03",
+   "source": "RB 2.2 public box",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_04",
+   "source": "RB 2.2 public box",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_05",
+   "source": "RB 2.2 public box",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_06",
+   "source": "RB 2.2 public box",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_07",
+   "source": "RB 2.2 public box",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_08",
+   "source": "RB 2.2 public box",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_09",
+   "source": "RB 2.2 public box",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_10",
+   "source": "RB 2.2 public box",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_11",
+   "source": "RB 2.2 public box",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_12",
+   "source": "RB 2.2 public box",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_13",
+   "source": "RB 2.2 public box",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_14",
+   "source": "RB 2.2 public box",
+   "upper": 1.0
+  },
+  {
+   "lower": 0.0,
+   "name": "map_share_15",
+   "source": "RB 2.2 public box",
+   "upper": 1.0
+  },
+  {
+   "lower": 2.0,
+   "name": "rib_count",
+   "source": "RB 2.2 supports both 2 and 3 ribs",
+   "upper": 3.0
+  }
+ ],
+ "ruling": "RB 2.2 Path B public gate box",
+ "schema": "carbon.rb22.gate-box.v1"
+}

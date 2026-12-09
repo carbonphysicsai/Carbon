@@ -232,9 +232,16 @@ class ConstructionRecipe:
 
 
 def _version_offers_self_trust(challenge_id: str, challenge_version: str) -> bool:
-    """Whether the registered graph route v2 Spec of this version offers a trust interface. Fail closed: a process that
-    does not carry the adapter registry (a bundle build container) or a version it does not list offers none.
+    """Whether the registered graph route v2/v3 Spec of this version offers a trust interface. Fail closed: a process
+    that does not carry the adapter registry (a bundle build container) or a version it does not list offers none.
     """
+    try:
+        from carbon.development_session import graph_adapters
+
+        if graph_adapters.serves_v3(challenge_id, challenge_version):
+            return True
+    except ImportError:
+        pass
     try:
         from carbon.development_session import physical_graph_adapter_v2 as v2
     except ImportError:
@@ -388,6 +395,10 @@ def graph_envelope_from_workspace(
         "loss",
         "init",
         "init_spec",
+        "init_state",
+        "step",
+        "init_policy",
+        "act",
     }:
         raise RecipeRefused("construction_recipe_graph_manifest_invalid")
     files = {}
@@ -402,3 +413,57 @@ def graph_envelope_from_workspace(
             raise RecipeRefused("construction_recipe_graph_workspace_missing") from None
     graph_workspace(recipe, raw_manifest, files, max_bytes=bounds["submission_bytes"])
     return _canonical(staging.envelope(raw_manifest, files))
+
+
+def _pack_inputs_npz(x: object) -> bytes:
+    """Canonical NPZ serialization for ComponentSpec (`inputs`), StateSpaceSpec (`theta`, `obs_0`, `u_seq`), and PolicySpec (`theta`, `obs_0`, `ref_seq`)."""
+    import numpy as np
+
+    from .bundle_construction_worker import _tensors
+
+    if type(x) is np.ndarray:
+        return _tensors(inputs=x)
+    if getattr(x, "_fields", None) == ("theta", "obs_0", "ref_seq"):
+        return _tensors(theta=x[0], obs_0=x[1], ref_seq=x[2])
+    if isinstance(x, tuple) and len(x) == 3:
+        return _tensors(theta=x[0], obs_0=x[1], u_seq=x[2])
+    if isinstance(x, dict) and {"theta", "obs_0", "ref_seq"} <= set(x):
+        return _tensors(theta=x["theta"], obs_0=x["obs_0"], ref_seq=x["ref_seq"])
+    if isinstance(x, dict) and {"theta", "obs_0", "u_seq"} <= set(x):
+        return _tensors(theta=x["theta"], obs_0=x["obs_0"], u_seq=x["u_seq"])
+    raise RecipeRefused("bundle_tensor_invalid")
+
+
+def _unpack_inputs_arc(loaded) -> object:
+    files = set(loaded.files)
+    if files == {"inputs"}:
+        return loaded["inputs"].copy()
+    if files == {"theta", "obs_0", "ref_seq"}:
+        from carbon.jax_exam_v3.contract_v3 import PolicyInputs
+
+        return PolicyInputs(
+            loaded["theta"].copy(),
+            loaded["obs_0"].copy(),
+            loaded["ref_seq"].copy(),
+        )
+    if files == {"theta", "obs_0", "u_seq"}:
+        return (
+            loaded["theta"].copy(),
+            loaded["obs_0"].copy(),
+            loaded["u_seq"].copy(),
+        )
+    raise ValueError("input archive members differ")
+
+
+def _inputs_equal(a: object, b: object) -> bool:
+    import numpy as np
+
+    if isinstance(a, tuple) and isinstance(b, tuple):
+        return (
+            getattr(a, "_fields", None) == getattr(b, "_fields", None)
+            and len(a) == len(b)
+            and all(np.array_equal(x, y) for x, y in zip(a, b))
+        )
+    if isinstance(a, np.ndarray) and isinstance(b, np.ndarray):
+        return bool(np.array_equal(a, b))
+    return False

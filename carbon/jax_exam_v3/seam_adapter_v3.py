@@ -43,13 +43,17 @@ def is_v3_recipe(challenge_id: str, version: str, recipe: Any) -> bool:
 
 def build_audit_and_infer_v3(challenge_id: str, version: str, cfg: Mapping[str, Any], documents: Mapping[str, bytes], manifest_bytes: bytes, *, train_inputs: np.ndarray, train_targets: np.ndarray, infer_inputs: Any, seed: int = 0, extra_manifest: Mapping[str, Any] | None = None) -> dict[str, Any]:
     import jax
+    from carbon.level4.graph import GraphRefused
 
     spec, doc_map = spec_for(challenge_id, version), json.loads(manifest_bytes.decode("utf-8")).get("documents", {})
     l4_docs = {f"{k}_graph.json": json.loads(documents[dig].decode("utf-8")) for k, dig in doc_map.items() if k in ("forward", "init_state", "step", "init_policy", "act") and dig in documents}
     sf = np.asarray(spec.sigma_floor if spec.sigma_floor is not None else 0.0, np.float64)
-    with _c.enable_x64(spec.dtype == "float64"):
-        model = train_v3(spec, l4_docs, train_inputs, train_targets, seed=seed, config_override=dict(cfg), sigma_floor=sf)
-        audit = audit_model(spec, model, train_inputs); preds, sigs = model.predict_batched(infer_inputs)
+    try:
+        with _c.enable_x64(spec.dtype == "float64"):
+            model = train_v3(spec, l4_docs, train_inputs, train_targets, seed=seed, config_override=dict(cfg), sigma_floor=sf)
+            audit = audit_model(spec, model, train_inputs); preds, sigs = model.predict_batched(infer_inputs)
+    except GraphRefused as exc:
+        raise ContractV3Refused("v3_graph_op_not_allowlisted", str(exc)) from exc
     with tempfile.TemporaryDirectory() as td: save_v3_state(model, td); raw_state = (Path(td) / "v3_state.npz").read_bytes()
     if extra_manifest:
         with np.load(io.BytesIO(raw_state), allow_pickle=False) as arc: arrs = {k: arc[k].copy() for k in arc.files}

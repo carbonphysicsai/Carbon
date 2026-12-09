@@ -75,7 +75,9 @@ _FIELDS = {
     "error_scale",
     "train_format",
 }
-_OPTIONAL = {"pool", "trust", "unit_labels", "practice_measurement"}
+_OPTIONAL = {"pool", "trust", "unit_labels", "practice_measurement", "state_space", "policy"}
+_STATESPACE = {"kind", "d_theta", "d_obs0", "d_u", "d_y", "horizon", "dt_s"}
+_POLICY = {"kind", "d_theta", "d_obs", "d_ref", "d_u", "d_y", "horizon", "dt_s"}
 #: The keys of a facts file's optional pinned practice measurement (`practice_summary`).
 _MEASUREMENT = {"module", "sha256", "components"}
 _SCHEMAS = {"interface", "limits", "resources"}
@@ -148,6 +150,153 @@ def _canonical(value: str) -> bool:
     return True
 
 
+def _is_statespace_facts(facts: dict) -> bool:
+    return isinstance(facts.get("state_space"), dict)
+
+
+def _is_policy_facts(facts: dict) -> bool:
+    return isinstance(facts.get("policy"), dict)
+
+
+def _check_policy(pol: dict, n_in: int, n_out: int) -> None:
+    _need(
+        type(pol) is dict and _POLICY <= set(pol) <= (_POLICY | {"d_xi"}),
+        "facts_policy",
+    )
+    _need(pol["kind"] == "policy", "facts_policy")
+    for k in ("d_theta", "d_obs", "d_ref", "d_u", "d_y", "horizon"):
+        _need(type(pol[k]) is int and pol[k] > 0, "facts_policy")
+    if "d_xi" in pol:
+        _need(type(pol["d_xi"]) is int and pol["d_xi"] >= 0, "facts_policy")
+    dt = pol["dt_s"]
+    _need(
+        type(dt) in (int, float)
+        and not isinstance(dt, bool)
+        and np.isfinite(dt)
+        and dt > 0,
+        "facts_policy",
+    )
+    _need(
+        n_in == pol["d_theta"] + pol["d_obs"] + pol["d_ref"] and n_out == pol["d_y"],
+        "facts_policy_dims",
+    )
+
+
+def _arrays_policy(raw: bytes, target_keys: tuple[str, ...], name: str) -> tuple:
+    from carbon.jax_exam_v3.contract_v3 import PolicyInputs
+
+    try:
+        with np.load(io.BytesIO(raw), allow_pickle=False) as found:
+            files = set(found.files)
+            tkey = next((k for k in target_keys if k in files), None)
+            _need(
+                tkey is not None and files == {"theta", "obs_0", "ref_seq", tkey},
+                f"facts_{name}_members",
+            )
+            return PolicyInputs(found["theta"], found["obs_0"], found["ref_seq"]), found[tkey]
+    except (ValueError, OSError) as error:
+        raise DataFamilyRefused(f"facts_{name}_npz") from error
+
+
+def _shaped_policy(
+    inputs: tuple,
+    targets: np.ndarray,
+    pol: dict,
+    dtype: str,
+    name: str,
+    *,
+    allow_nan_rows: bool,
+) -> None:
+    _shaped_statespace(
+        inputs,
+        targets,
+        {
+            "d_theta": pol["d_theta"],
+            "d_obs0": pol["d_obs"],
+            "d_u": pol["d_ref"],
+            "d_y": pol["d_y"],
+            "horizon": pol["horizon"],
+        },
+        dtype,
+        name,
+        allow_nan_rows=allow_nan_rows,
+    )
+
+
+def _check_statespace(ss: dict, n_in: int, n_out: int) -> None:
+    _need(type(ss) is dict and set(ss) == _STATESPACE, "facts_state_space")
+    _need(ss["kind"] == "state_space", "facts_state_space")
+    for k in ("d_theta", "d_obs0", "d_u", "d_y", "horizon"):
+        _need(type(ss[k]) is int and ss[k] > 0, "facts_state_space")
+    dt = ss["dt_s"]
+    _need(
+        type(dt) in (int, float)
+        and not isinstance(dt, bool)
+        and np.isfinite(dt)
+        and dt > 0,
+        "facts_state_space",
+    )
+    _need(
+        n_in == ss["d_theta"] + ss["d_obs0"] + ss["d_u"] and n_out == ss["d_y"],
+        "facts_state_space_dims",
+    )
+
+
+def _arrays_statespace(raw: bytes, target_keys: tuple[str, ...], name: str) -> tuple:
+    try:
+        with np.load(io.BytesIO(raw), allow_pickle=False) as found:
+            files = set(found.files)
+            tkey = next((k for k in target_keys if k in files), None)
+            _need(
+                tkey is not None and files == {"theta", "obs_0", "u_seq", tkey},
+                f"facts_{name}_members",
+            )
+            return (found["theta"], found["obs_0"], found["u_seq"]), found[tkey]
+    except (ValueError, OSError) as error:
+        raise DataFamilyRefused(f"facts_{name}_npz") from error
+
+
+def _shaped_statespace(
+    inputs: tuple,
+    targets: np.ndarray,
+    ss: dict,
+    dtype: str,
+    name: str,
+    *,
+    allow_nan_rows: bool,
+) -> None:
+    th, ob, us = inputs
+    n = th.shape[0] if th.ndim >= 1 else 0
+    _need(
+        th.ndim == 2
+        and ob.ndim == 2
+        and us.ndim == 3
+        and targets.ndim == 3
+        and n > 0
+        and ob.shape == (n, ss["d_obs0"])
+        and th.shape == (n, ss["d_theta"])
+        and us.shape == (n, ss["horizon"], ss["d_u"])
+        and targets.shape == (n, ss["horizon"], ss["d_y"])
+        and th.dtype.str == dtype
+        and ob.dtype.str == dtype
+        and us.dtype.str == dtype
+        and targets.dtype.str == dtype
+        and np.all(np.isfinite(th))
+        and np.all(np.isfinite(ob))
+        and np.all(np.isfinite(us)),
+        f"facts_{name}_shape",
+    )
+    if np.all(np.isfinite(targets)):
+        return
+    _need(allow_nan_rows, f"facts_{name}_shape")
+    finite = np.isfinite(targets)
+    present = finite.all(axis=(1, 2))
+    _need(
+        not (finite.any(axis=(1, 2)) != present).any() and present.any(),
+        f"facts_{name}_shape",
+    )
+
+
 def _arrays(raw: bytes, first: str, second: str, name: str) -> tuple:
     try:
         with np.load(io.BytesIO(raw), allow_pickle=False) as found:
@@ -213,17 +362,35 @@ def _read(path: str, sha256: str) -> dict:
     )
     _need(train["dtype"] in _DTYPES, "facts_train_dtype")
     train_raw = _pinned_bytes(base, train, "train")
-    x, y = _arrays(train_raw, "inputs", "targets", "train")
-    _shaped(x, y, len(inputs), len(outputs), train["dtype"], "train")
     practice = facts["practice"]
     _need(
         type(practice) is dict and set(practice) == {"path", "sha256"},
         "facts_practice_block",
     )
-    px, py = _arrays(
-        _pinned_bytes(base, practice, "practice"), "inputs", "references", "practice"
+    practice_raw = _pinned_bytes(base, practice, "practice")
+    _need(
+        not (_is_statespace_facts(facts) and _is_policy_facts(facts)),
+        "facts_fields",
     )
-    _shaped(px, py, len(inputs), len(outputs), train["dtype"], "practice")
+    if _is_statespace_facts(facts):
+        ss = facts["state_space"]
+        _check_statespace(ss, len(inputs), len(outputs))
+        x, y = _arrays_statespace(train_raw, ("targets", "y_seq"), "train")
+        _shaped_statespace(x, y, ss, train["dtype"], "train", allow_nan_rows=False)
+        px, py = _arrays_statespace(practice_raw, ("references",), "practice")
+        _shaped_statespace(px, py, ss, train["dtype"], "practice", allow_nan_rows=True)
+    elif _is_policy_facts(facts):
+        pol = facts["policy"]
+        _check_policy(pol, len(inputs), len(outputs))
+        x, y = _arrays_policy(train_raw, ("targets", "y_seq"), "train")
+        _shaped_policy(x, y, pol, train["dtype"], "train", allow_nan_rows=False)
+        px, py = _arrays_policy(practice_raw, ("references",), "practice")
+        _shaped_policy(px, py, pol, train["dtype"], "practice", allow_nan_rows=True)
+    else:
+        x, y = _arrays(train_raw, "inputs", "targets", "train")
+        _shaped(x, y, len(inputs), len(outputs), train["dtype"], "train")
+        px, py = _arrays(practice_raw, "inputs", "references", "practice")
+        _shaped(px, py, len(inputs), len(outputs), train["dtype"], "practice")
     evidence = facts["solver_evidence"]
     _need(
         type(evidence) is dict and set(evidence) == {"path", "sha256"},
@@ -349,13 +516,69 @@ def _of(challenge_id: str, version: str) -> dict:
     spec = block["graph_spec"]
     if spec is not None:
         x, y = found["train"]
-        _need(
-            spec["train_sha256"] == facts["train"]["sha256"]
-            and (spec["rows"], spec["inputs"], spec["outputs"])
-            == (x.shape[0], x.shape[1], y.shape[1])
-            and spec["dtype"] == _DTYPES[facts["train"]["dtype"]],
-            "facts_differ_from_graph_spec",
-        )
+        if _is_statespace_facts(facts):
+            ss = facts["state_space"]
+            _need(
+                spec.get("kind") == "state_space"
+                and spec["train_sha256"] == facts["train"]["sha256"]
+                and (
+                    spec["rows"],
+                    spec["d_theta"],
+                    spec["d_obs0"],
+                    spec["d_u"],
+                    spec["d_y"],
+                    spec["horizon"],
+                    float(spec["dt_s"]),
+                )
+                == (
+                    x[0].shape[0],
+                    ss["d_theta"],
+                    ss["d_obs0"],
+                    ss["d_u"],
+                    ss["d_y"],
+                    ss["horizon"],
+                    float(ss["dt_s"]),
+                )
+                and spec["dtype"] == _DTYPES[facts["train"]["dtype"]],
+                "facts_differ_from_graph_spec",
+            )
+        elif _is_policy_facts(facts):
+            pol = facts["policy"]
+            _need(
+                spec.get("kind") == "policy"
+                and spec["train_sha256"] == facts["train"]["sha256"]
+                and (
+                    spec["rows"],
+                    spec["d_theta"],
+                    spec["d_obs"],
+                    spec["d_ref"],
+                    spec["d_u"],
+                    spec["d_y"],
+                    spec["horizon"],
+                    float(spec["dt_s"]),
+                )
+                == (
+                    x[0].shape[0],
+                    pol["d_theta"],
+                    pol["d_obs"],
+                    pol["d_ref"],
+                    pol["d_u"],
+                    pol["d_y"],
+                    pol["horizon"],
+                    float(pol["dt_s"]),
+                )
+                and spec["dtype"] == _DTYPES[facts["train"]["dtype"]],
+                "facts_differ_from_graph_spec",
+            )
+        else:
+            _need(
+                spec.get("kind") not in ("state_space", "policy")
+                and spec["train_sha256"] == facts["train"]["sha256"]
+                and (spec["rows"], spec["inputs"], spec["outputs"])
+                == (x.shape[0], x.shape[1], y.shape[1])
+                and spec["dtype"] == _DTYPES[facts["train"]["dtype"]],
+                "facts_differ_from_graph_spec",
+            )
     trust = facts.get("trust")
     trust_outputs = 0 if spec is None else spec["trust_outputs"]
     _need(
@@ -373,11 +596,21 @@ def _train_digest(found) -> str:
 def load_public_train(challenge_id: str, version: str) -> dict:
     found = _of(challenge_id, version)
     inputs, targets = found["train"]
+    if isinstance(inputs, tuple):
+        copied = (
+            type(inputs)(*(a.copy() for a in inputs))
+            if hasattr(inputs, "_fields")
+            else tuple(a.copy() for a in inputs)
+        )
+        n_rows = inputs[0].shape[0]
+    else:
+        copied = inputs.copy()
+        n_rows = inputs.shape[0]
     return {
         "train": found["train_raw"],
-        "inputs": inputs.copy(),
+        "inputs": copied,
         "targets": targets.copy(),
-        "case_ids": tuple(f"train-{index:04d}" for index in range(inputs.shape[0])),
+        "case_ids": tuple(f"train-{index:04d}" for index in range(n_rows)),
         "provenance": {"train_sha256": _train_digest(found)},
     }
 
@@ -424,7 +657,13 @@ def construction_limits_document(challenge_id: str, version: str) -> dict:
         "schema": facts["schemas"]["limits"],
         "scope": facts["scope"],
         "challenge": {"id": challenge_id, "version": version},
-        "train_cases": int(found["train"][0].shape[0]),
+        "train_cases": int(
+            (
+                found["train"][0][0]
+                if isinstance(found["train"][0], tuple)
+                else found["train"][0]
+            ).shape[0]
+        ),
         "train_dtype": facts["train"]["dtype"],
         "reconstruction_resource_policy": {
             "schema": facts["schemas"]["resources"],
@@ -478,11 +717,20 @@ def trusted_material(challenge_id: str, version: str) -> dict:
 def development_bank(challenge_id: str, version: str) -> dict:
     found = _of(challenge_id, version)
     inputs, references = found["practice"]
-    rows = inputs.shape[0]
+    if isinstance(inputs, tuple):
+        copied = (
+            type(inputs)(*(a.copy() for a in inputs))
+            if hasattr(inputs, "_fields")
+            else tuple(a.copy() for a in inputs)
+        )
+        rows = inputs[0].shape[0]
+    else:
+        copied = inputs.copy()
+        rows = inputs.shape[0]
     return {
         "case_ids": tuple(f"practice-{index:04d}" for index in range(rows)),
         "cohorts": ("practice",) * rows,
-        "inputs": inputs.copy(),
+        "inputs": copied,
         "references": references.copy(),
         "reference_records": [{"status": "OK"}] * rows,
         "solver_evidence": found["solver_evidence"],
@@ -521,7 +769,13 @@ def train_facts(challenge_id: str, version: str) -> dict:
     found = _of(challenge_id, version)
     facts = found["facts"]
     return {
-        "train_cases": int(found["train"][0].shape[0]),
+        "train_cases": int(
+            (
+                found["train"][0][0]
+                if isinstance(found["train"][0], tuple)
+                else found["train"][0]
+            ).shape[0]
+        ),
         "train_dtype": facts["train"]["dtype"],
         "train_provenance_sha256": _train_digest(found),
         "file": "train.npz",

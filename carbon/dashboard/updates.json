@@ -1,114 +1,89 @@
 {
  "schema": "carbon.dashboard.updates.v1",
- "intro": "What each Challenge runs now, which version comes next, and what changes in it. Every change ships as a new version with its own board and its own crown. Nothing already graded is rescored. Mainnet started clean: no testnet registration, score or crown carries over.",
+ "intro": "What each Challenge runs now, which version comes next, and what changes in it. Every change ships as a new version with its own board and its own crown. Nothing already graded is rescored. Sitting kings on prior mainnet versions remain payable under handover until the new board crowns its first king.",
  "next_label": "Planned; final rules and values are published with each version, on its How you're tested page.",
  "challenges": [
   {
-   "id": "electric-motor-magnetics",
-   "next": [
-    {
-     "version": "1.9",
-     "changes": [
-      "Motor 1.8 is retired and closed to new submissions; its board stands as it was. Motor 1.9 is the next version; its opening is announced when it is set, and its rules are published on its How you're tested page then."
-     ]
-    }
-   ]
+   "id": "ai-coldplate-nextstate-twin",
+   "next": []
   },
   {
-   "id": "chip-cold-plate",
+   "id": "coupled-actuator-nextstate-twin",
    "next": []
   },
   {
    "id": "f08-ribbed-bracket",
-   "next": [
-    {
-     "version": "2.0",
-     "changes": [
-      "Ribbed Bracket joins mainnet at this version once it passes its checks; its opening is announced when it is set, and its rules are published on its How you're tested page then. The testnet Ribbed Bracket is rehearsal only."
-     ]
-    }
-   ]
+   "next": []
   },
   {
-   "id": "f02",
-   "next": [
-    {
-     "version": "3.2",
-     "changes": [
-      "Burst Thermal joins mainnet at this version once it passes its checks; its opening is announced when it is set, and its rules are published on its How you're tested page then."
-     ]
-    }
-   ]
+   "id": "electric-motor-magnetics",
+   "next": []
   }
  ],
  "every_version": [
   "Score: each version's How you're tested page says how it is scored. Gates come first: a failed gate means no score.",
-  "Physics: your model is scored on hidden cases, many of them outside the training data.",
-  "Every output that Carbon can solve for reference and that passes its pre-registered checks is graded.",
-  "Accuracy inside the training range is a gate: pass or fail, never points. Your model must clear it to be scored at all, but a smaller error there earns nothing extra.",
-  "Design value (only where the score line counts it): for each design task Carbon solves many candidate designs in advance and keeps them sealed. Your model predicts each one on its own; a sample of them then counts. Your top five picks in it are checked against the solved answers. Zero means no better than Carbon's classical picks on that sample.",
-  "If your model's predictions change with the batch it is shown, design value is zero for that grade; on Motor 1.8 that grade is not ranked.",
-  "The crown is decided on the official grade: a submission takes it when its official score beats the king's by the published margin and it passes every gate. Submissions are decided in queue order, and a tie keeps the king. There is no repeated rebuild before a crown changes hands.",
-  "On mainnet, Carbon builds your model on its own data-center GPU and grades it on its own machines. Timings close to a limit can differ from your own machine, so leave some headroom.",
-  "You see your total and status. Results per case or per part are not shown.",
-  "Data kits replace the shared practice banks: you generate your own practice data with Carbon's solver, and the training set is published as soon as it is frozen and checked, before the version opens."
+  "Smooth pure-JAX surrogates: every Challenge runs on Carbon-JAX v3, requiring infinitely differentiable physics operators and causal state-space twins with nonzero input sensitivity and separate uncertainty heads.",
+  "Physics: your model is scored on hidden cases across interior, hard, extreme-limit and out-of-distribution transfer regimes.",
+  "Every output channel that passes Carbon's pre-registered solver convergence and physical-law checks is graded against classical analytical baselines.",
+  "In-range fidelity, physical laws and self-trust uncertainty calibration are mandatory gates: your model must clear every gate to earn a ranked score.",
+  "The crown is decided on the official grade: a submission takes it when its official score beats the king's by the published margin and it passes every gate. Submissions are decided in queue order, and a tie keeps the king.",
+  "On mainnet, Carbon rebuilds your model from scratch on dedicated data-center GPUs using only the published training set, then grades the frozen state on its sealed validator pack.",
+  "Static contract or physical-law build refusals are released cleanly and do not consume your daily exam allowance.",
+  "You see your total and status. Results per case or per part are not shown."
  ],
  "fixes": [
-  "Uploads to Motor on mainnet could time out while the validator was busy grading. A fix is live and uploads complete again. If an upload of yours failed, submit it again.",
-  "A graded model that ran out of a limit on the validator showed as not graded yet. It now shows as a candidate failure, naming the step that failed and the limit it hit. Update your install to see it."
+  "AI Cold-Plate Twin, Coupled Actuator Twin, Ribbed Bracket and Motor now run on mainnet under Carbon-JAX v3 with starter templates and local preflight checks published in the Carbon repository.",
+  "Validator builds now run on isolated data-center GPU worker lanes with strict timeout enforcement and clean refusal reporting, preventing noisy builds from delaying official grading.",
+  "Static smooth-Jaxpr, allowlist and physical-law refusals settle immediately as candidate refusals instead of unresolved infrastructure retries."
  ],
  "known_issues": [
-  "Motor 1.8 on mainnet (subnet 116) is closed to new submissions, and the test network's Motor door is closed. Cooling, Burst Thermal and Ribbed Bracket on the test network are rehearsal only; each joins mainnet at its new version. Miner files are not carried across a version or a network change: please re-upload (the app uploads your graph files from your project when you submit).",
-  "An older install shows a submission waiting for the validator as Refused: evaluation queued. Nothing was refused: it is queued, so don't submit again. Update your install and it reads Submitted, waiting for the validator's verdict.",
-  "Where a door publishes it, the dashboard shows that Challenge's queue: how many submissions are waiting and the typical wait. An updated install also shows your own place in line, the validator's state (up, paused, updating) and the typical wait in the Launchpad (Your place in line).",
-  "A build that runs out of time while the validator machine is busy can still count against the model. That is our fault, not yours, and it is being changed so such a run is retried. Until then, leave some headroom on time.",
-  "A catalog practice runs on the CPU, even on a GPU machine: catalog entries have no GPU build yet. Start from your own graph to practise on the GPU.",
-  "Close to a physics check, a practice that ran on the CPU can differ from the official grade, which always builds your model on the validator's GPU.",
-  "A 16 GB machine cannot run practice: Docker must see at least 17 GiB of memory."
+  "Legacy piecewise v2 doors on mainnet are closed to new submissions. Sitting Ribbed Bracket and Motor kings from the prior mainnet versions carry over under handover until a v3 submission claims the new board's first crown.",
+  "Piecewise operations such as hard clamps, comparisons, rounding or lookup branches are refused by the smooth-Jaxpr static audit; replace them with smooth softplus, sigmoid or softmax operators as shown in the starter kits.",
+  "Where a door publishes it, the dashboard shows that Challenge's queue: how many submissions are waiting and the typical wait.",
+  "Close to a latency or gradient check, a local CPU run can differ slightly from the official validator GPU build, so leave comfortable headroom during local preflight."
  ],
  "faq": [
   {
-   "q": "Does anything from testnet carry over to mainnet?",
+   "q": "What happens to sitting kings when a Challenge upgrades to a new version?",
    "a": [
-    "No. Mainnet starts clean: registrations, scores, crowns and submissions all start fresh. Testnet results are rehearsal only.",
-    "Your wallet works on both networks, but you register again on mainnet."
+    "Sitting kings on an upgraded mainnet Challenge remain eligible under handover until the first king is crowned on the new version's board, preserving existing winner decay clocks.",
+    "Once a submission clears every mandatory gate and claims the crown on the new version, emissions for that Challenge slot switch immediately to the new king."
    ]
   },
   {
    "q": "Can I use constants learned from the training set?",
    "a": [
-    "Yes. What your model learns from the training set inside Carbon's build is not charged against the size budget on the graph route; the budget covers the graph itself and the constants you write into it.",
-    "There are no trained starting weights: everything trainable trains from scratch in Carbon's build, on the published training set only.",
-    "A branch that looks up stored answers for training rows is not allowed: it would make Carbon's own checks report a table instead of your model, and it gains no exam score."
+    "Yes. Parameters trained inside Carbon's build on the published training set and fixed physical constants in your kit must stay within each Challenge's published parameter and kit budgets.",
+    "Everything trainable fits from scratch inside Carbon's validator build on the published training set only.",
+    "A branch or table that memorizes training rows is refused by smooth-Jaxpr and physical-law audits and gains no score on hidden out-of-distribution regimes."
    ]
   },
   {
    "q": "Why does my result show no total?",
    "a": [
-    "A result that does not count shows no total and says why. Not admitted: an invalid result, an ineligible design decision, or a score part below its required minimum. Not graded: an infrastructure problem or indeterminate evidence, which doesn't use your allowance.",
-    "On a board, a hotkey whose latest result does not count is in the Not scored count."
+    "A result that does not clear every gate shows no total and names the reason. Build or contract refusals release cleanly without using your daily allowance; failed exam gates such as out-of-distribution uncertainty miscalibration consume an exam try and appear as not scored.",
+    "On a board, a hotkey whose latest result failed a gate appears under Failed a gate while retaining any earlier ranked best score."
    ]
   },
   {
-   "q": "Can I compare my practice total with my official grade?",
+   "q": "Can I compare my local preflight metrics with my official grade?",
    "a": [
-    "No. Practice runs on your own data and kit cases; the official grade runs on hidden cases you never see, many of them outside the training range. A practice total is never an exam score or grade."
+    "No. Local preflight checks budgets, smoothness, gradients, physical laws and out-of-fold calibration on the public training set, while the official grade evaluates hidden 3D PDE reference packs across unseen regimes."
    ]
   },
   {
    "q": "How do I read the ladder?",
    "a": [
-    "Rank is the board's order: the leader first, then by exact score.",
+    "Rank is the board's order: the leader first, then by exact official score.",
     "An = before a rank means those hotkeys share that rank.",
-    "Totals are shown rounded down to the Ladder step, so totals within one step show the same number.",
-    "Failed a gate lists hotkeys whose latest result failed a mandatory gate. A hotkey with an earlier scored result keeps its rank on that best result; the failed result is not scored."
+    "Failed a gate lists hotkeys whose latest result failed a mandatory gate. A hotkey with an earlier scored result keeps its rank on that best result."
    ]
   },
   {
    "q": "What is the score to beat?",
    "a": [
     "Beat the king's official score by the margin, passing every gate and minimum, to take the crown.",
-    "With no king yet, you need to beat Carbon's baseline by the margin."
+    "With no king yet on a new board, clear every mandatory gate and the first-crown minimum to claim the opening crown."
    ]
   }
  ]

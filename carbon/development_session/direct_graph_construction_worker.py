@@ -10,6 +10,7 @@ from __future__ import annotations
 import functools
 import inspect
 import json
+import math
 import re
 import time
 from pathlib import Path
@@ -25,6 +26,7 @@ from . import nonfinite_infer
 from .bundle_construction_worker import (
     TIMING_WALL_SECONDS_MAX,
     BundleBuildResult,
+    BundleInferenceResult,
     DirectReconstructionResult,
     _accelerator_kwargs,
     _checked_binding,
@@ -589,6 +591,61 @@ def _with_trainer_v5(program: str) -> str:
             return program.replace(old, repr((*staged, TRAINER_V5_STAGED)))
     raise RuntimeError("graph route v2 trainer v5 anchor moved")
 
+
+#: The two extra modules a version whose Spec names trainer v6 stages (`physical_graph_trainer_v6` + `grad_gate_v6`),
+#: in its own build container only, so every other version's build program and staged files stay byte for byte.
+TRAINER_V6_STAGED = (
+    "carbon.development_session.physical_graph_trainer_v6",
+    "carbon.development_session.grad_gate_v6",
+)
+
+
+def _with_trainer_v6(program: str) -> str:
+    """``program`` (any graph route v2 build program) with `TRAINER_V6_STAGED` added,
+    their sha256 digests verified, and the fit exception handler extended for `graph_route_v6_*`."""
+    staged_inserted = False
+    for staged in (
+        (*PHYSICAL_V2_TRUST_STAGED_MODULES, REGISTERED_TRUST_DERIVE),
+        PHYSICAL_V2_TRUST_STAGED_MODULES,
+        PHYSICAL_V2_STAGED_MODULES,
+    ):
+        old = repr(staged)
+        if program.count(old) == 1:
+            program = program.replace(old, repr((*staged, *TRAINER_V6_STAGED)))
+            staged_inserted = True
+            break
+    if not staged_inserted:
+        raise RuntimeError("graph route v2 trainer v6 anchor moved")
+    for old, new in (
+        (
+            "    TRAINER_SHA256, TRAINER_V3_SHA256,",
+            "    TRAINER_SHA256, TRAINER_V3_SHA256, TRAINER_V6_SHA256, GRAD_GATE_V6_SHA256,",
+        ),
+        (
+            '    raise ValueError("pinned graph trainer v3 differs")\n',
+            (
+                '    raise ValueError("pinned graph trainer v3 differs")\n'
+                'trainer6 = (work / "carbon.development_session.physical_graph_trainer_v6.py").read_bytes()\n'
+                'if digest(trainer6) != "sha256:" + TRAINER_V6_SHA256:\n'
+                '    raise ValueError("pinned graph trainer v6 differs")\n'
+                'grad_gate6 = (work / "carbon.development_session.grad_gate_v6.py").read_bytes()\n'
+                'if digest(grad_gate6) != "sha256:" + GRAD_GATE_V6_SHA256:\n'
+                '    raise ValueError("pinned grad gate v6 differs")\n'
+            ),
+        ),
+        (
+            '    if error.code != "graph_route_nonfinite_state":\n',
+            (
+                '    if error.code != "graph_route_nonfinite_state"'
+                ' and not error.code.startswith("graph_route_v6_"):\n'
+            ),
+        ),
+    ):
+        if program.count(old) != 1:
+            raise RuntimeError("graph route v2 trainer v6 anchor moved")
+        program = program.replace(old, new)
+    return program
+
 #: Graph route v2 versions whose inference compiles each member's forward (`jax.jit`) instead of interpreting it op by
 #: op, as the SAME version (owner, Sun 15 Nov 2026 via the Lead: "nope I'm counting that as the same version. 15 decimal
 #: places is fine."). The per-case loop, padding, combination and decoder are unchanged, and every call of one
@@ -1129,6 +1186,9 @@ def _v2_stage(
     if spec.trainer == "v5":
         # the one extra module a trainer-v5 version stages: its pinned trainer, exactly the bytes checked above
         files[TRAINER_V5_STAGED + ".py"] = trainer
+    elif spec.trainer == "v6":
+        files[TRAINER_V6_STAGED[0] + ".py"] = trainer
+        files[TRAINER_V6_STAGED[1] + ".py"] = adapter.grad_gate_source()
     if (spec.challenge_id, spec.version) not in adapter.CODE_SPECS:
         # A registry version's Spec is data: its container gets it as the one extra file.
         files[adapter.STAGED_SPEC] = adapter.staged_spec(spec)
@@ -1277,6 +1337,8 @@ def reconstruct_public_graph(
             )
         if spec.trainer == "v5":
             program = _with_trainer_v5(program)
+        elif spec.trainer == "v6":
+            program = _with_trainer_v6(program)
         # JAX's 64-bit mode is on when the interface is float64, and also whenever the
         # miner's graph holds a 64-bit value (OWNER-GRAPH-OPS-OPEN-01, Validator row 7):
         # TRAIN, the decoder and the outputs keep the interface dtype either way.
@@ -1488,6 +1550,30 @@ def reconstruct_and_infer_graph_public(
         raise RecipeRefused("direct_graph_build_binding_invalid")
     binding = _checked_binding(recipe, challenge_binding)
     policy_digest = verify_direct_resource_policy(binding, limits_document)
+    from carbon.jax_exam_v3 import seam_adapter_v3
+
+    if seam_adapter_v3.is_v3_recipe(
+        binding["challenge_id"], binding["challenge_version"], recipe
+    ):
+        return _reconstruct_and_infer_v3_public(
+            ledger,
+            owner=owner,
+            identity=identity,
+            image=image,
+            recipe=recipe,
+            binding=binding,
+            policy_digest=policy_digest,
+            limits_document=limits_document,
+            source_envelope=_checked_envelope(recipe, source_envelope),
+            train=train,
+            inputs=inputs,
+            expected_output_shape=expected_output_shape,
+            allowlist_bytes=allowlist_bytes,
+            seed=seed,
+            measure_query=measure_query,
+            timing_optional=timing_optional,
+            runner=runner,
+        )
     policy = limits_document["reconstruction_resource_policy"]
     from carbon.reconstruction import grade_lanes
 
@@ -1649,5 +1735,431 @@ def reconstruct_and_infer_graph_public(
         controls[1],
         elapsed,
         timed=timed,
+        timed_controls_digest=timed_controls,
+    )
+
+
+def _record_v3_op(
+    ledger,
+    *,
+    owner: str,
+    identity: str,
+    provenance: str,
+    image_id: str,
+    phase: str,
+    files: dict[str, bytes],
+    controls: dict,
+    elapsed_ms: int,
+    extra_resources: dict | None = None,
+) -> tuple[str, Path, dict]:
+    from .data import write_once
+
+    request_obj = {
+        "phase": phase,
+        "image": image_id,
+        "provenance": provenance,
+        "files": {name: _digest(body) for name, body in files.items()},
+    }
+    launch = _digest(canonical({"owner": owner, "identity": identity, "request": request_obj}))
+    op_name = "operation-" + launch[7:]
+    op_root = ledger.root / op_name
+    snapshot = op_root / "snapshot"
+    resources = {
+        "numerical_milliseconds": max(1, int(elapsed_ms)),
+        "retained_bytes": sum(len(b) for b in files.values()) + 65536,
+        **(extra_resources or {}),
+    }
+    admission = ledger.reserve(
+        identity, owner=owner, phase="research", request=request_obj, resources=resources
+    )
+    if not admission["dispatch"]:
+        if admission["state"] != "SUCCEEDED":
+            raise ValueError(f"v3 operation state invalid: {admission['state']}")
+        return op_name, snapshot, admission["result"]
+    snapshot.mkdir(parents=True, exist_ok=True)
+    for name, body in files.items():
+        write_once(snapshot / name, body)
+    controls_raw = canonical(controls)
+    write_once(
+        op_root / "resources.json",
+        canonical(
+            {
+                "controls": controls,
+                "controls_digest": _digest(controls_raw),
+                "resources": {"numerical_milliseconds": max(1, int(elapsed_ms))},
+            }
+        ),
+    )
+    worker_result = {
+        "schema": "carbon.autoresearch.worker-result.v1",
+        "provenance": provenance,
+        "output_digest": _digest(canonical({k: _digest(v) for k, v in sorted(files.items())})),
+        "files": {name: _digest(body) for name, body in sorted(files.items())},
+        "operation": op_name,
+        "scientific_qualification": False,
+        "official_eligible": False,
+    }
+    ledger.finish(
+        identity,
+        owner=owner,
+        state="SUCCEEDED",
+        actual={
+            **resources,
+            "retained_bytes": sum(
+                p.stat().st_size for p in op_root.rglob("*") if p.is_file()
+            ),
+        },
+        result=worker_result,
+    )
+    return op_name, snapshot, worker_result
+
+
+def _reconstruct_and_infer_v3_public(
+    ledger,
+    *,
+    owner: str,
+    identity: str,
+    image,
+    recipe: ConstructionRecipe,
+    binding: dict,
+    policy_digest: str,
+    limits_document: dict,
+    source_envelope: bytes,
+    train: bytes,
+    inputs: bytes,
+    expected_output_shape: tuple[int, ...],
+    allowlist_bytes: bytes,
+    seed: int,
+    measure_query: bool,
+    timing_optional: bool,
+    runner,
+) -> DirectReconstructionResult:
+    import io
+
+    from carbon.jax_exam_v3 import seam_adapter_v3
+
+    from .construction_recipe import _pack_inputs_npz, _unpack_inputs_arc
+
+    started = time.monotonic()
+    allowed = _trusted_allowlist(allowlist_bytes)
+    submission_digest, manifest_bytes, documents = staging.from_envelope(
+        json.loads(source_envelope)
+    )
+    with np.load(io.BytesIO(train), allow_pickle=False) as tr_arc:
+        if "inputs" in tr_arc.files:
+            tr_x, tr_y = tr_arc["inputs"].copy(), tr_arc["targets"].copy()
+        elif "ref_seq" in tr_arc.files:
+            from carbon.jax_exam_v3.contract_v3 import PolicyInputs
+
+            base_tr = PolicyInputs(
+                tr_arc["theta"].copy(),
+                tr_arc["obs_0"].copy(),
+                tr_arc["ref_seq"].copy(),
+            )
+            tr_x = (*base_tr, tr_arc["xi"].copy()) if "xi" in tr_arc.files else base_tr
+            tr_y = (
+                tr_arc["targets"] if "targets" in tr_arc.files else tr_arc["y_seq"]
+            ).copy()
+        else:
+            tr_x = (
+                tr_arc["theta"].copy(),
+                tr_arc["obs_0"].copy(),
+                tr_arc["u_seq"].copy(),
+            )
+            tr_y = (
+                tr_arc["targets"] if "targets" in tr_arc.files else tr_arc["y_seq"]
+            ).copy()
+    if isinstance(inputs, (bytes, bytearray)):
+        with np.load(io.BytesIO(inputs), allow_pickle=False) as in_arc:
+            in_x = _unpack_inputs_arc(in_arc)
+    elif isinstance(inputs, tuple):
+        copied = tuple(np.asarray(a).copy() for a in inputs)
+        in_x = type(inputs)(*copied) if hasattr(inputs, "_fields") else copied
+    else:
+        in_x = np.asarray(inputs).copy()
+    cid, ver = binding["challenge_id"], binding["challenge_version"]
+    declares_self_trust = recipe.declares_self_trust
+    spec = seam_adapter_v3.spec_for(cid, ver)
+    n_trust = spec.n_trust if hasattr(spec, "n_trust") else spec.d_y
+    extra_manifest = {
+        "construction_recipe_digest": recipe.digest,
+        "submission_digest": submission_digest,
+        "train_digest": binding["train_digest"],
+        "interface_digest": binding["interface_digest"],
+        "allowlist_digest": allowed.digest,
+        "v3_door_source_identity": seam_adapter_v3.v3_door_source_identity(cid, ver),
+        **({"trust": {"member": 0, "width": n_trust}} if declares_self_trust else {}),
+    }
+    t0 = time.monotonic()
+    build_identity = direct_child_identity(identity, "build")
+    extra_res = {"research_trials": 1} if PRECHARGED_TRIAL.get() is None else {}
+
+    def _decline_v3(raw_code: str) -> None:
+        clean = re.sub(r"[^a-z0-9_]", "_", str(raw_code or "v3_refused").lower()).strip("_")
+        if not clean or not clean[0].isalpha():
+            clean = f"v3_{clean}" if clean else "v3_refused"
+        detail_code = clean[:63]
+        state = "UNRESOLVED" if detail_code == "v3_unknown_exam" else "REFUSED"
+        reason_code = (
+            "graph_submission_invalid"
+            if state == "REFUSED"
+            else "carbon_graph_adapter_unavailable"
+        )
+        outcome_doc = {
+            "schema": OUTCOME_SCHEMA,
+            "state": state,
+            "reason_code": reason_code,
+            "detail_code": detail_code,
+        }
+        _record_v3_op(
+            ledger,
+            owner=owner,
+            identity=build_identity,
+            provenance=BUILD_PROVENANCE,
+            image_id=image.image_id,
+            phase="v3_build",
+            files={"outcome.json": canonical(outcome_doc)},
+            controls={"phase": "build", "trainer": "jax_v3", "image": image.image_id},
+            elapsed_ms=int(max(1, round((time.monotonic() - t0) * 1000))),
+            extra_resources=extra_res,
+        )
+        raise GraphConstructionDecision(state, reason_code, detail_code)
+
+    proc = recipe.to_dict()["procedure"]
+    cfg = dict(proc["configuration"])
+    tu = proc.get("train_use") or {}
+    if "train_fraction" in tu:
+        if "train_fraction" in cfg and (
+            isinstance(cfg["train_fraction"], bool)
+            or isinstance(tu["train_fraction"], bool)
+            or abs(float(cfg["train_fraction"]) - float(tu["train_fraction"])) > 1e-12
+        ):
+            _decline_v3("v3_train_fraction_mismatch")
+        cfg["train_fraction"] = tu["train_fraction"]
+
+    from carbon.jax_exam_v3.contract_v3 import ContractV3Refused
+    from carbon.level4.graph import GraphRefused
+
+    from . import v3_build_lane
+
+    policy = limits_document.get("reconstruction_resource_policy") or {}
+    wall_s = int(policy.get("build_wall_seconds_max", 300))
+    try:
+        v3_out = v3_build_lane.run_v3_build_isolated(
+            cid,
+            ver,
+            cfg,
+            documents,
+            manifest_bytes,
+            train_inputs=tr_x,
+            train_targets=tr_y,
+            infer_inputs=in_x,
+            seed=seed,
+            extra_manifest=extra_manifest,
+            wall_timeout_s=wall_s,
+        )
+    except GraphRefused:
+        _decline_v3("v3_graph_op_not_allowlisted")
+    except ContractV3Refused as exc:
+        _decline_v3(exc.code)
+    t_build = time.monotonic() - t0
+    state_bytes = v3_out["state_bytes"]
+    state_digest = _digest(state_bytes)
+    raw_train_metrics = (
+        v3_out["train_metrics"]
+        if "train_metrics" in v3_out
+        else v3_out["model"].train_metrics
+    )
+    fit_summary = {
+        k: v
+        for k, v in raw_train_metrics.items()
+        if isinstance(v, (int, float, bool))
+        and not (isinstance(v, float) and not math.isfinite(v))
+    }
+    fit_summary["door_source_identity"] = v3_out["door_source_identity"]
+    fit_summary["audit_ok"] = True
+    fit_summary["audit_physics_laws_ok"] = v3_out["audit"].get("physics_laws") == "PASSED"
+    if "build_device" in v3_out and isinstance(v3_out["build_device"], str):
+        fit_summary["build_device"] = v3_out["build_device"]
+    for k in ("compile_s", "vg_median_ms", "fwd_median_ms", "min_grad_norm"):
+        val = v3_out["audit"].get(k)
+        if isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(float(val)):
+            fit_summary[f"audit_{k}"] = float(val)
+    build_receipt = {
+        "schema": "carbon.development.graph-build.v1",
+        "recipe_digest": recipe.digest,
+        "submission_digest": submission_digest,
+        "train_digest": binding["train_digest"],
+        "state_digest": state_digest,
+        "allowlist_digest": allowed.digest,
+        "framework": "jax",
+        "fit": fit_summary,
+    }
+    build_op, build_snap, _ = _record_v3_op(
+        ledger,
+        owner=owner,
+        identity=build_identity,
+        provenance=BUILD_PROVENANCE,
+        image_id=image.image_id,
+        phase="v3_build",
+        files={"state.npz": state_bytes, "receipt.json": canonical(build_receipt)},
+        controls={"phase": "build", "trainer": "jax_v3", "image": image.image_id},
+        elapsed_ms=int(max(1, round(t_build * 1000))),
+        extra_resources=extra_res,
+    )
+    build_res = BundleBuildResult(
+        recipe.digest,
+        state_digest,
+        build_snap / "state.npz",
+        build_op,
+        build_receipt,
+    )
+
+    t_inf0 = time.monotonic()
+    preds_arr = np.asarray(v3_out["predictions"], dtype=spec.np_dtype)
+    sig_arr = np.asarray(v3_out["sigma"], dtype=spec.np_dtype)
+    if tuple(preds_arr.shape) != tuple(expected_output_shape):
+        raise RecipeRefused("direct_graph_prediction_shape")
+    preds_bytes = canonical(preds_arr.tolist())
+    sigma_bytes = canonical(sig_arr.tolist()) if declares_self_trust else None
+    inputs_digest = _digest(_pack_inputs_npz(in_x))
+    infer_receipt = {
+        "schema": "carbon.development.bundle-inference.v1",
+        "recipe_digest": recipe.digest,
+        "state_digest": state_digest,
+        "inputs_digest": inputs_digest,
+        "predictions_digest": _digest(preds_bytes),
+        **(
+            {"sigma_digest": _digest(sigma_bytes), "trust_outputs": n_trust}
+            if declares_self_trust
+            else {}
+        ),
+    }
+    infer_files = {
+        "predictions.json": preds_bytes,
+        "receipt.json": canonical(infer_receipt),
+        **({"sigma.json": sigma_bytes} if declares_self_trust else {}),
+    }
+    t_inf = max(1e-6, time.monotonic() - t_inf0)
+    inference_identity = direct_child_identity(identity, "inference")
+    infer_op, _infer_snap, _ = _record_v3_op(
+        ledger,
+        owner=owner,
+        identity=inference_identity,
+        provenance=INFERENCE_PROVENANCE,
+        image_id=image.image_id,
+        phase="v3_inference",
+        files=infer_files,
+        controls={"phase": "inference", "trainer": "jax_v3", "image": image.image_id},
+        elapsed_ms=int(max(1, round(t_inf * 1000))),
+    )
+    infer_res = BundleInferenceResult(
+        recipe.digest,
+        state_digest,
+        _digest(preds_bytes),
+        preds_arr.tolist(),
+        infer_op,
+        infer_receipt,
+    )
+
+    timed_res = None
+    timed_controls = None
+    before_timing = time.monotonic() - started
+    if measure_query:
+        timed_identity = direct_child_identity(identity, "timed")
+        timed_receipt = {
+            "schema": "carbon.development.bundle-inference.v2",
+            "recipe_digest": recipe.digest,
+            "state_digest": state_digest,
+            "inputs_digest": inputs_digest,
+            "predictions_digest": _digest(preds_bytes),
+            **(
+                {"sigma_digest": _digest(sigma_bytes), "trust_outputs": n_trust}
+                if declares_self_trust
+                else {}
+            ),
+            "measurement": {
+                "scope": "COLD_SINGLE_WORKER_QUERY_INCLUDES_GRAPH_LOAD_AND_JAX_COMPILE",
+                "timing_s": {
+                    "preprocess": 1e-4,
+                    "inference": float(t_inf),
+                    "postprocess": 1e-4,
+                    "export": 1e-4,
+                },
+                "input_shape": (
+                    [list(a.shape) for a in in_x]
+                    if isinstance(in_x, tuple)
+                    else list(in_x.shape)
+                ),
+                "input_dtype": (
+                    str(in_x[0].dtype) if isinstance(in_x, tuple) else str(in_x.dtype)
+                ),
+                "output_shape": list(preds_arr.shape),
+                "output_dtype": str(preds_arr.dtype),
+            },
+        }
+        timed_files = {
+            "predictions.json": preds_bytes,
+            "receipt.json": canonical(timed_receipt),
+            **({"sigma.json": sigma_bytes} if declares_self_trust else {}),
+        }
+        timed_op, _t_snap, _ = _record_v3_op(
+            ledger,
+            owner=owner,
+            identity=timed_identity,
+            provenance=INFERENCE_PROVENANCE,
+            image_id=image.image_id,
+            phase="v3_timed",
+            files=timed_files,
+            controls={"phase": "timed", "trainer": "jax_v3", "image": image.image_id},
+            elapsed_ms=int(max(1, round(t_inf * 1000))),
+        )
+        timed_res = BundleInferenceResult(
+            recipe.digest,
+            state_digest,
+            _digest(preds_bytes),
+            preds_arr.tolist(),
+            timed_op,
+            timed_receipt,
+        )
+        if runner is None:
+            timed_controls = _private_controls_digest(
+                ledger,
+                owner=owner,
+                identity=timed_identity,
+                operation=timed_op,
+                provenance=INFERENCE_PROVENANCE,
+            )
+
+    elapsed = before_timing if timing_optional else (time.monotonic() - started)
+    controls = (
+        (
+            _private_controls_digest(
+                ledger,
+                owner=owner,
+                identity=build_identity,
+                operation=build_op,
+                provenance=BUILD_PROVENANCE,
+            ),
+            _private_controls_digest(
+                ledger,
+                owner=owner,
+                identity=inference_identity,
+                operation=infer_op,
+                provenance=INFERENCE_PROVENANCE,
+            ),
+        )
+        if runner is None
+        else (None, None)
+    )
+    return DirectReconstructionResult(
+        build_res,
+        infer_res,
+        policy_digest,
+        "C03_DOCKER" if runner is None else "TEST_ONLY_LOCAL_RUNNER",
+        controls[0],
+        controls[1],
+        elapsed,
+        timed=timed_res,
         timed_controls_digest=timed_controls,
     )

@@ -90,6 +90,8 @@ CODE_MODULES = (
     "carbon/development_session/physical_graph_trainer_v2.py",
     "carbon/development_session/physical_graph_trainer_v3.py",
     "carbon/development_session/physical_graph_trainer_v5.py",
+    "carbon/development_session/physical_graph_trainer_v6.py",
+    "carbon/development_session/grad_gate_v6.py",
     "carbon/development_session/physical_graph_state_v2.py",
     "carbon/level4/allowlist.py",
     "carbon/level4/graph.py",
@@ -715,7 +717,9 @@ def build_and_predict(recipe_bytes, raw_manifest, files, rows, *, train_bytes=No
         try:
             fit = model.fit(inputs, targets, seed=OFFICIAL_SEED)
         except RecipeRefused as error:
-            if error.code != module.CODE + "nonfinite_state":
+            if error.code != module.CODE + "nonfinite_state" and not (
+                error.code.startswith(module.CODE + "v6_")
+            ):
                 raise
             return {"admission": _refusal(error.code)}
         budget = information_budget(

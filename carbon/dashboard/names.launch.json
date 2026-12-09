@@ -1,6 +1,30 @@
 {
- "electric-motor-magnetics": "Motor",
- "chip-cold-plate": "Cooling",
- "f08-ribbed-bracket": "Ribbed Bracket",
- "f02": "Burst Thermal"
+ "ai-coldplate-nextstate-twin": {
+  "name": "AI Cold-Plate Twin",
+  "status": "Open: crowns live",
+  "door": "https://coldplate-1-0.carbonphysics.ai",
+  "about": "Transient 4-rail conjugate microchannel cold-plate state-space twin (v1.0).",
+  "order": 1
+ },
+ "coupled-actuator-nextstate-twin": {
+  "name": "Coupled Actuator Twin",
+  "status": "Open: crowns live",
+  "door": "https://actuator-1-0.carbonphysics.ai",
+  "about": "Coupled 8p/24s PM motor EM-thermal, QDD gearbox, and modal bracket twin (v1.0).",
+  "order": 2
+ },
+ "f08-ribbed-bracket": {
+  "name": "Ribbed Bracket",
+  "status": "Open: crowns live",
+  "door": "https://rb-2-2.carbonphysics.ai",
+  "about": "Cantilever ribbed bracket static, modal, harmonic, and strain-gauge physics (v2.2).",
+  "order": 3
+ },
+ "electric-motor-magnetics": {
+  "name": "Motor",
+  "status": "Open: crowns live",
+  "door": "https://motor-1-11.carbonphysics.ai",
+  "about": "2D 8-pole 24-slot PM motor magnetics, eddy/hysteresis loss, and thermal (v1.11).",
+  "order": 4
+ }
 }

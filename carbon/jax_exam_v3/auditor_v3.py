@@ -237,6 +237,20 @@ def _run_grad_and_latency(
     return {"compile_s": float(compile_s), "vg_median_ms": vg_med, "fwd_median_ms": fwd_med, "min_grad_norm": float(min_gn), "zero_grad_coords": zero_coords, "nonfinite_grad_coords": nf_coords, "synth": synth, "errors": errs}
 
 
+def audit_laws_only(spec: V3Spec, model: _t.V3TrainedModel, train_inputs: Any) -> dict[str, Any]:
+    if isinstance(spec, ComponentSpec):
+        synth = _component_probes(spec)[0]
+        if spec.law_check is not None: spec.law_check(spec, model, synth)
+    elif isinstance(spec, PolicySpec):
+        synth = _statespace_probe_inputs(spec, train_inputs)
+        _call_policy_law(spec, model, synth)
+    else:
+        th_arr, ob_arr, _ = _statespace_probe_inputs(spec, train_inputs)
+        if spec.law_check is not None: spec.law_check(spec, model, th_arr, ob_arr)
+        elif spec.physics_law_id == "passive_decay": _audit_passive_decay(spec, model, th_arr, ob_arr)
+    return {"physics_laws": "PASSED"}
+
+
 def audit_model(
     spec: V3Spec, model: _t.V3TrainedModel, train_inputs: Any,
     *, allow_compile_s: float = MAX_JIT_COMPILE_S, allow_vg_ms: float = MAX_VALUE_AND_GRAD_MS, allow_fwd_ms: float | None = None,

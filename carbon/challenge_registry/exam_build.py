@@ -61,6 +61,25 @@ SPEC_FIELDS = (
     "layout",
     "trust_outputs",
 )
+_STATESPACE_FIELDS = (
+    "kind",
+    "d_theta",
+    "d_obs0",
+    "d_u",
+    "d_y",
+    "horizon",
+    "dt_s",
+)
+_POLICY_FIELDS = (
+    "kind",
+    "d_theta",
+    "d_obs",
+    "d_ref",
+    "d_u",
+    "d_y",
+    "horizon",
+    "dt_s",
+)
 _BLOCK = {"module", "sha256", "graph_spec", "inference_program"}
 _OPTIONAL = {"total_wall_seconds", "nonfinite_rule", "trust", "facts"}
 #: The shared build module of a family registered by data: it reads the row's ``facts`` and nothing else serves them.
@@ -84,19 +103,102 @@ def _count(value, low=1):
 
 
 def _check_spec(spec) -> None:
-    if type(spec) is not dict or set(spec) != set(SPEC_FIELDS):
+    if type(spec) is not dict:
+        raise ExamBuildRefused("build_graph_spec_fields")
+    if spec.get("kind") == "policy":
+        required = (set(SPEC_FIELDS) - {"inputs", "outputs"}) | set(_POLICY_FIELDS)
+        allowed = set(SPEC_FIELDS) | {"discrete_inputs", "d_xi"} | set(_POLICY_FIELDS)
+        if not (required <= set(spec) <= allowed):
+            raise ExamBuildRefused("build_graph_spec_fields")
+        if (
+            type(spec["train_sha256"]) is not str
+            or not _SHA.fullmatch(spec["train_sha256"])
+            or not all(
+                _count(spec[name])
+                for name in ("rows", "d_theta", "d_obs", "d_ref", "d_u", "d_y", "horizon")
+            )
+            or ("d_xi" in spec and not _count(spec["d_xi"], 0))
+            or not (_number(spec["dt_s"]) and spec["dt_s"] > 0)
+            or spec["dtype"] not in ("float32", "float64")
+            or spec["trainer"] not in ("v2", "v3", "v5", "v6")
+            or not (spec["layout"] is None or type(spec["layout"]) is dict)
+            or (spec["layout"] is not None and spec["trainer"] not in ("v3", "v5", "v6"))
+            or not _count(spec["trust_outputs"], 0)
+        ):
+            raise ExamBuildRefused("build_graph_spec_value")
+        n_in = spec["d_theta"] + spec["d_obs"] + spec["d_ref"]
+        n_out = spec["d_y"]
+        if "inputs" in spec and spec["inputs"] != n_in:
+            raise ExamBuildRefused("build_graph_spec_value")
+        if "outputs" in spec and spec["outputs"] != n_out:
+            raise ExamBuildRefused("build_graph_spec_value")
+        if "discrete_inputs" in spec:
+            disc = spec["discrete_inputs"]
+            if (
+                type(disc) is not list
+                or any(type(idx) is not int or not (0 <= idx < n_in) for idx in disc)
+                or len(set(disc)) != len(disc)
+            ):
+                raise ExamBuildRefused("build_graph_spec_value")
+        return
+    if spec.get("kind") == "state_space":
+        required = (set(SPEC_FIELDS) - {"inputs", "outputs"}) | set(_STATESPACE_FIELDS)
+        allowed = set(SPEC_FIELDS) | {"discrete_inputs"} | set(_STATESPACE_FIELDS)
+        if not (required <= set(spec) <= allowed):
+            raise ExamBuildRefused("build_graph_spec_fields")
+        if (
+            type(spec["train_sha256"]) is not str
+            or not _SHA.fullmatch(spec["train_sha256"])
+            or not all(
+                _count(spec[name])
+                for name in ("rows", "d_theta", "d_obs0", "d_u", "d_y", "horizon")
+            )
+            or not (_number(spec["dt_s"]) and spec["dt_s"] > 0)
+            or spec["dtype"] not in ("float32", "float64")
+            or spec["trainer"] not in ("v2", "v3", "v5", "v6")
+            or not (spec["layout"] is None or type(spec["layout"]) is dict)
+            or (spec["layout"] is not None and spec["trainer"] not in ("v3", "v5", "v6"))
+            or not _count(spec["trust_outputs"], 0)
+        ):
+            raise ExamBuildRefused("build_graph_spec_value")
+        n_in = spec["d_theta"] + spec["d_obs0"] + spec["d_u"]
+        n_out = spec["d_y"]
+        if "inputs" in spec and spec["inputs"] != n_in:
+            raise ExamBuildRefused("build_graph_spec_value")
+        if "outputs" in spec and spec["outputs"] != n_out:
+            raise ExamBuildRefused("build_graph_spec_value")
+        if "discrete_inputs" in spec:
+            disc = spec["discrete_inputs"]
+            if (
+                type(disc) is not list
+                or any(type(idx) is not int or not (0 <= idx < n_in) for idx in disc)
+                or len(set(disc)) != len(disc)
+            ):
+                raise ExamBuildRefused("build_graph_spec_value")
+        return
+    if not (set(SPEC_FIELDS) <= set(spec) <= set(SPEC_FIELDS) | {"discrete_inputs"}):
         raise ExamBuildRefused("build_graph_spec_fields")
     if (
         type(spec["train_sha256"]) is not str
         or not _SHA.fullmatch(spec["train_sha256"])
         or not all(_count(spec[name]) for name in ("rows", "inputs", "outputs"))
         or spec["dtype"] not in ("float32", "float64")
-        or spec["trainer"] not in ("v2", "v3", "v5")
+        or spec["trainer"] not in ("v2", "v3", "v5", "v6")
         or not (spec["layout"] is None or type(spec["layout"]) is dict)
-        or (spec["layout"] is not None and spec["trainer"] not in ("v3", "v5"))
+        or (spec["layout"] is not None and spec["trainer"] not in ("v3", "v5", "v6"))
         or not _count(spec["trust_outputs"], 0)
     ):
         raise ExamBuildRefused("build_graph_spec_value")
+    if "discrete_inputs" in spec:
+        disc = spec["discrete_inputs"]
+        if (
+            type(disc) is not list
+            or any(
+                type(idx) is not int or not (0 <= idx < spec["inputs"]) for idx in disc
+            )
+            or len(set(disc)) != len(disc)
+        ):
+            raise ExamBuildRefused("build_graph_spec_value")
 
 
 def _number(value) -> bool:
@@ -310,10 +412,58 @@ def trust_derive(challenge_id: str, version: str):
         raise ExamBuildRefused(str(error)) from error
 
 
+def _project_graph_spec(spec: dict) -> dict:
+    kind = spec.get("kind")
+    if kind not in ("state_space", "policy"):
+        return spec
+    n_in = (
+        spec["d_theta"] + spec["d_obs"] + spec["d_ref"]
+        if kind == "policy"
+        else spec["d_theta"] + spec["d_obs0"] + spec["d_u"]
+    )
+    out = {
+        "train_sha256": spec["train_sha256"],
+        "rows": spec["rows"],
+        "inputs": n_in,
+        "outputs": spec["d_y"],
+        "dtype": spec["dtype"],
+        "trainer": spec["trainer"],
+        "layout": spec["layout"],
+        "trust_outputs": spec["trust_outputs"],
+    }
+    if "discrete_inputs" in spec:
+        out["discrete_inputs"] = spec["discrete_inputs"]
+    return out
+
+
 def graph_specs():
     """``{(challenge id, version): graph_spec}`` of every build row that has one."""
     found = {key: block(*key)["graph_spec"] for key in keys()}
-    return MappingProxyType({k: v for k, v in found.items() if v is not None})
+    return MappingProxyType(
+        {k: _project_graph_spec(v) for k, v in found.items() if v is not None}
+    )
+
+
+def statespace_spec(challenge_id: str, version: str) -> dict | None:
+    """Full state-space ``graph_spec`` copy for `(challenge_id, version)`, or None."""
+    found = block(challenge_id, version)
+    if found is None:
+        return None
+    spec = found.get("graph_spec")
+    if type(spec) is not dict or spec.get("kind") != "state_space":
+        return None
+    return dict(spec)
+
+
+def policy_spec(challenge_id: str, version: str) -> dict | None:
+    """Full policy ``graph_spec`` copy for `(challenge_id, version)`, or None."""
+    found = block(challenge_id, version)
+    if found is None:
+        return None
+    spec = found.get("graph_spec")
+    if type(spec) is not dict or spec.get("kind") != "policy":
+        return None
+    return dict(spec)
 
 
 def versions_running(*programs) -> frozenset:

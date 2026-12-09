@@ -484,11 +484,26 @@ class DirectFixtureDiscovery:
         present = material.get("reference_present") if battery_v2 else None
         from carbon.scoring import dev_grid, probe_design
 
+        from .construction_recipe import _inputs_equal
+
         physical = physical_material.is_registered(key.challenge_id, key.version)
         expected_dtype = _practice_dtype(
             key, float64_family=battery or battery_v2 or physical
         )
-        if type(practice) is not np.ndarray or type(reference) is not np.ndarray:
+        is_ss_practice = (
+            physical
+            and isinstance(practice, tuple)
+            and len(practice) == 3
+            and all(type(a) is np.ndarray for a in practice)
+        )
+        practice_rows = (
+            practice[0].shape[0]
+            if is_ss_practice
+            else (practice.shape[0] if type(practice) is np.ndarray and practice.ndim >= 1 else 0)
+        )
+        if type(reference) is not np.ndarray or (
+            not is_ss_practice and type(practice) is not np.ndarray
+        ):
             practice_shape_invalid = True
         elif battery:
             practice_shape_invalid = practice.shape != (
@@ -506,18 +521,38 @@ class DirectFixtureDiscovery:
                 or len(present) != practice.shape[0]
                 or not all(type(p) is bool for p in present)
             )
+        elif is_ss_practice:
+            practice_shape_invalid = (
+                practice[0].ndim != 2
+                or practice[1].ndim != 2
+                or practice[2].ndim != 3
+                or reference.ndim != 3
+                or any(a.shape[0] != practice_rows for a in practice)
+                or reference.shape[0] != practice_rows
+                or practice[2].shape[1] != reference.shape[1]
+            )
         elif physical:
             practice_shape_invalid = practice.shape[:1] != reference.shape[:1]
         else:
             practice_shape_invalid = practice.shape != reference.shape
+        practice_arrays_ok = (
+            all(
+                a.dtype == expected_dtype and np.isfinite(a).all()
+                for a in practice
+            )
+            if is_ss_practice
+            else (
+                type(practice) is np.ndarray
+                and practice.dtype == expected_dtype
+                and practice.ndim >= 2
+                and np.isfinite(practice).all()
+            )
+        )
         if (
-            type(practice) is not np.ndarray
+            not practice_arrays_ok
             or type(reference) is not np.ndarray
-            or practice.dtype != expected_dtype
             or reference.dtype != expected_dtype
             or practice_shape_invalid
-            or practice.ndim < 2
-            or not np.isfinite(practice).all()
             or not (
                 all(
                     np.isfinite(row).all() if p else np.isnan(row).all()
@@ -525,22 +560,31 @@ class DirectFixtureDiscovery:
                 )
                 if battery_v2
                 else (
-                    # A dev-grid version's practice bank also carries probe
-                    # rows, which have no reference: only a row of the probe
-                    # cohort may be wholly NaN; every other row must be wholly
-                    # finite, so a cell missing its reference still refuses.
                     all(
-                        np.isfinite(row).all()
-                        or (np.isnan(row).all() and probe_design.is_probe_id(case_id))
-                        for row, case_id in zip(reference, practice_ids, strict=False)
+                        np.isfinite(row).all() or np.isnan(row).all()
+                        for row in reference
                     )
-                    if dev_grid.kind(key.challenge_id, key.version) is not None
-                    else np.isfinite(reference).all()
+                    and any(np.isfinite(row).all() for row in reference)
+                    if is_ss_practice
+                    else (
+                        all(
+                            np.isfinite(row).all()
+                            or (
+                                np.isnan(row).all()
+                                and probe_design.is_probe_id(case_id)
+                            )
+                            for row, case_id in zip(
+                                reference, practice_ids, strict=False
+                            )
+                        )
+                        if dev_grid.kind(key.challenge_id, key.version) is not None
+                        else np.isfinite(reference).all()
+                    )
                 )
             )
             or type(train_ids) is not tuple
             or type(practice_ids) is not tuple
-            or len(practice_ids) != practice.shape[0]
+            or len(practice_ids) != practice_rows
         ):
             raise ValueError("direct public practice bytes or case IDs differ")
         registered_material = (
@@ -607,14 +651,15 @@ class DirectFixtureDiscovery:
             or material.get("allowlist_digest") != registered["allowlist_digest"]
             or train_ids != registered["train_case_ids"]
             or practice_ids != registered["practice_case_ids"]
-            or not np.array_equal(material.get("example"), registered["example"])
-            or not np.array_equal(practice, registered["practice_inputs"])
+            or not _inputs_equal(material.get("example"), registered["example"])
+            or not _inputs_equal(practice, registered["practice_inputs"])
             # Battery 2.0's absent references are NaN in the same rows, under
             # the same authoritative mask.
             or not np.array_equal(
                 reference,
                 registered["practice_reference"],
                 equal_nan=battery_v2
+                or is_ss_practice
                 or dev_grid.kind(key.challenge_id, key.version) is not None,
             )
             or (
@@ -639,6 +684,14 @@ class DirectFixtureDiscovery:
             self._pack_check(material)
 
         def array_digest(array):
+            if isinstance(array, tuple):
+                return digest(
+                    canonical([
+                        {"dtype": str(a.dtype), "shape": list(a.shape)}
+                        for a in array
+                    ])
+                    + b"".join(a.tobytes(order="C") for a in array)
+                )
             return digest(
                 canonical({"dtype": str(array.dtype), "shape": list(array.shape)})
                 + array.tobytes(order="C")

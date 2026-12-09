@@ -29,6 +29,17 @@ _REFUSED_SUFFIXES = (
     "training_field_invalid",
     "training_value_invalid",
     "untrained",
+    "v6_forward_latency_exceeded",
+    "v6_grad_latency_exceeded",
+    "v6_grad_nonfinite",
+    "v6_grad_zero",
+    "v6_insufficient_calibration_rows",
+    "v6_invalid_learning_rate",
+    "v6_invalid_steps",
+    "v6_jit_compile_timeout",
+    "v6_non_float_const_budget_exceeded",
+    "v6_param_budget_exceeded",
+    "v6_zero_param_movement",
 )
 _GAP_SUFFIXES = ("challenge_version_unregistered", "surface_unserved")
 CODES = {

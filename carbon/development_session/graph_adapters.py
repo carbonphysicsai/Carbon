@@ -236,3 +236,42 @@ def practise(
         **({} if accelerator is None else {"accelerator": accelerator}),
     )
     return result, {"kind": "C03_DOCKER", "adapter": spec.adapter_id}
+
+
+def v3_adapter():
+    """Return the Carbon-JAX v3 adapter module without mutating legacy `modules()`."""
+    from carbon.jax_exam_v3 import adapter_v3
+
+    return adapter_v3
+
+
+def serves_v3(challenge_id: str, version: str) -> bool:
+    """Whether `(challenge_id, version)` is served natively on Carbon-JAX v3."""
+    return v3_adapter().serves_v3(challenge_id, version)
+
+
+def v3_spec(challenge_id: str, version: str):
+    """Return the Carbon-JAX v3 `ComponentSpec` or `StateSpaceSpec` for `(challenge_id, version)`."""
+    return v3_adapter().spec_for(challenge_id, version)
+
+
+def build_and_audit_v3(
+    challenge_id: str,
+    version: str,
+    recipe_source,
+    *,
+    train_inputs=None,
+    train_targets=None,
+    seed: int = 0,
+    out_dir=None,
+):
+    """Train, statically audit, and gate a Carbon-JAX v3 recipe."""
+    return v3_adapter().build_and_audit_v3(
+        challenge_id,
+        version,
+        recipe_source,
+        train_inputs=train_inputs,
+        train_targets=train_targets,
+        seed=seed,
+        out_dir=out_dir,
+    )

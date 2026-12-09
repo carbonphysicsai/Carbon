@@ -49,11 +49,17 @@ secrets="$config/dashboard-secrets.json"
 python - "$config" "$secrets" <<'PY'
 import json, os, pathlib, sys
 config, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+names_text = json.dumps(
+    json.loads(pathlib.Path("carbon/dashboard/names.launch.json").read_text(encoding="utf-8")),
+    sort_keys=True,
+    separators=(",", ":"),
+)
 fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
 with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
     json.dump({
         "FEED_URLS": (config / "dashboard-feed-urls").read_text(encoding="utf-8").strip(),
         "FEED_KEYS": (config / "dashboard-feed-keys").read_text(encoding="utf-8").strip(),
+        "CHALLENGE_NAMES": names_text,
     }, handle)
 PY
 $wrangler secret bulk "$secrets" --config "$toml"

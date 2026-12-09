@@ -86,11 +86,8 @@ def test_the_updates_name_exactly_the_launch_challenges_in_order():
     names = json.loads(NAMES.read_text(encoding="utf-8"))
     ids = [c["id"] for c in _updates()["challenges"]]
     assert ids == sorted(names, key=lambda i: names[i]["order"])
-    # Cooling has no next version announced since Cooling 1.8 retired (v2 9467);
-    # every other Challenge names one.
     for challenge in _updates()["challenges"]:
-        no_next = challenge["id"] == "chip-cold-plate"
-        assert bool(challenge["next"]) != no_next, challenge["id"]
+        assert isinstance(challenge["next"], list), challenge["id"]
 
 
 def test_the_build_writes_the_updates_and_refuses_anything_else(tmp_path):
@@ -104,9 +101,9 @@ def test_the_build_writes_the_updates_and_refuses_anything_else(tmp_path):
         lambda d: d["faq"][0]["a"].append("two\nlines"),
         lambda d: d.update(extra=[]),
         lambda d: d.update(schema="carbon.dashboard.updates.v0"),
-        lambda d: d["challenges"][0]["next"][0].update(version="next"),
+        lambda d: d["challenges"][0].update(next=[{"version": "next", "changes": ["x"]}]),
         lambda d: d["challenges"][0].update(live="1.5"),
-        lambda d: d["challenges"][0]["next"][0].update(changes=[]),
+        lambda d: d["challenges"][0].update(next=[{"version": "2.0", "changes": []}]),
         lambda d: d.update(challenges=[]),
     ):
         doc = copy.deepcopy(_updates())

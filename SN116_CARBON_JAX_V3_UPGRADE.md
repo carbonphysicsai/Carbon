@@ -41,6 +41,16 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/dev/export_submission_envelope_v3.p
   --kit kits/coldplate-twin-template-1.0 --out-dir /tmp/coldplate10_submit --write-submission-dir
 ```
 
+### Submitting to the Live SN116 Validator Door
+
+Once `/tmp/coldplate10_submit` contains `recipe.json` and `source-envelope.json`, sign and submit to the Challenge's HTTPS door (`https://coldplate-1-0.carbonphysics.ai`, `https://actuator-1-0.carbonphysics.ai`, `https://rb-2-2.carbonphysics.ai`, or `https://motor-1-11.carbonphysics.ai`) using your registered SN116 hotkey via Carbon Launchpad / `carbon.direct_campaign`:
+
+```bash
+# Check live door intake status, served contract digest & KOTH target (`to_beat`):
+curl -fsSL https://coldplate-1-0.carbonphysics.ai/carbon/v1/construction/intake | python3 -m json.tool
+curl -fsSL https://coldplate-1-0.carbonphysics.ai/carbon/v1/koth/ai-coldplate-nextstate-twin/v3 | python3 -m json.tool
+```
+
 ---
 
 ## 3. Exact Pure-JAX Function Contracts
@@ -108,9 +118,9 @@ Because `Carbon-JAX v3` surrogates are differentiated directly inside downstream
 - **Zero-Panel Log-Headroom $F_1$ Score (`[0.000, 1.000]`):**
   Each admitted `(stratum, class, output_j)` cell across hidden `hard`, `limit`, and `transfer` OOD regimes is anchored against classical 1D/lumped analytical baselines ($A_c \ge 2.25\,U_j$) with floor $f_u = 0.03\,U_j$:
   $$S_c = \operatorname{clip}\!\left(\frac{\ln(A_c / e_c)}{\ln(A_c / f_u)},\; -1.0,\; 1.0\right)$$
-- **First-Crown Minimum:** `0.050` (public starter kits score `~0.08 – 0.18`, leaving `>80%` of the scoreboard open).
-- **Takeover Margin:** `+0.0086` above the sitting King's quantized public score (`to_beat` on `/carbon/v1/koth/<challenge>`).
-- **Fair Quotas:** Build or static-contract refusals are marked **`RELEASED`** and do not consume your daily exam cap.
+- **First-Crown Minimum:** `0.050` (public starter kits score `~0.141 – 0.229`, leaving `>77%` of the `[0.000, 1.000]` scoreboard open).
+- **Takeover Margin:** `+0.0086` above the sitting King's official score (`to_beat` on `/carbon/v1/koth/<challenge>/v3`).
+- **Fair Quotas:** Build, Smooth-Jaxpr, allowlist, or physical-law refusals settle as **`REFUSED` / `RELEASED`** and consume **`0`** daily exam tries.
 
 ---
 
@@ -125,7 +135,7 @@ Because `Carbon-JAX v3` surrogates are differentiated directly inside downstream
 
 ### Door 2: `coupled-actuator-nextstate-twin` `1.0` (`StateSpaceSpec`, `embedded` Tier)
 - **System:** 50-step (`dt = 0.05 s`, `2.5 s`, `float64`) coupled QDD robotics actuator (`9:1` gear stage, `8`-pole/`24`-slot PMSM bolted to a ribbed structural limb bracket).
-- **Budgets:** `params <= 128 KiB`, `kit <= 4 KiB`, `1 <= d_z <= 64`, warm `step <= 0.31 ms` CPU.
+- **Budgets:** `params <= 128 KiB`, `kit <= 4 KiB`, `1 <= d_z <= 64`, warm `step <= 3.1 ms` CPU.
 - **Inputs:** `theta (16,)` (7 motor geometry/magnet params + 9 bracket geometry/alloy/rib params), `obs_0 (5,)` (`omega_rpm_0`, `t_stator_ntc_0_c`, `t_housing_0_c`, `gauge1_root_exx_0`, `gauge2_rib_exx_0`), `u_t (5,)` (`j_cmd_a_mm2_t`, `gamma_deg_t`, `tau_ext_nm_t`, `load_angle_deg_t`, `housing_temp_c_t`).
 - **Outputs `y_t` & `log_sigma_t` `(8,)`:** `torque_mean_nm`, `omega_rpm`, `t_winding_peak_c`, `t_magnet_peak_c`, `magnet_b5_derated_t`, `tip_dynamic_disp_mm`, `fillet_dynamic_vm_mpa`, `gauge1_root_exx`.
 - **Audited Laws:** Non-negative dynamic displacement & stress, winding/magnet thermal lower bound vs housing, zero-drive dissipative passivity, `j_cmd = 0` exact `gamma_deg` invariance, current-to-torque & copper-heating monotonicity, hot field-weakening demagnetization monotonicity, and `4130 < 6061-T6` tip compliance ordering.

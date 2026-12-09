@@ -34,6 +34,7 @@ LIVE authority; the values are DEVELOPMENT values.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import io
 import json
@@ -76,20 +77,31 @@ TRAINER_V5_MODULE = "carbon.development_session.physical_graph_trainer_v5"
 TRAINER_V5_PATH = "carbon/development_session/physical_graph_trainer_v5.py"
 TRAINER_V5_SHA256 = "66bac61e3485725195511d434b2cc107c981c1c9d9dcc188ef90989c508539e6"
 TRAINER_V5_PIN = (TRAINER_V5_PATH, TRAINER_V5_SHA256)
+#: The v6 trainer (`physical_graph_trainer_v6`) and differentiability gate (`grad_gate_v6`), pinned only by versions
+#: whose Spec names trainer "v6".
+TRAINER_V6_MODULE = "carbon.development_session.physical_graph_trainer_v6"
+TRAINER_V6_PATH = "carbon/development_session/physical_graph_trainer_v6.py"
+TRAINER_V6_SHA256 = "eba862f387433f75744ac3102762411c545b914e2bd088e54e7ff1499e7022b3"
+TRAINER_V6_PIN = (TRAINER_V6_PATH, TRAINER_V6_SHA256)
+GRAD_GATE_V6_MODULE = "carbon.development_session.grad_gate_v6"
+GRAD_GATE_V6_PATH = "carbon/development_session/grad_gate_v6.py"
+GRAD_GATE_V6_SHA256 = "1a254b435f26fdc399a32f1885945caca5a8b594cbf28bfb8bd821a4d7a969f3"
 #: Every trainer a Spec may pin: ``{name: (module, path, sha256)}``.
 TRAINERS = {
     "v2": (TRAINER_MODULE, TRAINER_PATH, TRAINER_SHA256),
     "v3": (TRAINER_V3_MODULE, TRAINER_V3_PATH, TRAINER_V3_SHA256),
     "v5": (TRAINER_V5_MODULE, TRAINER_V5_PATH, TRAINER_V5_SHA256),
+    "v6": (TRAINER_V6_MODULE, TRAINER_V6_PATH, TRAINER_V6_SHA256),
 }
-#: The trainers with v3's surfaces and row layout (v5 is v3 plus the fill-only rule).
-V3_TRAINERS = ("v3", "v5")
+#: The trainers with v3's surfaces and row layout (v5/v6 extend v3).
+V3_TRAINERS = ("v3", "v5", "v6")
 #: What the limits say each trainer standardises targets over: v2 and v3 the seed-dependent selected rows (their text,
-#: unchanged), v5 every public TRAIN row (fixed, so a graph can standardise with the same public constants).
+#: unchanged), v5 and v6 every public TRAIN row (fixed, so a graph can standardise with the same public constants).
 TARGET_STANDARDISATION = {
     "v2": "per_column_selected_train_rows",
     "v3": "per_column_selected_train_rows",
     "v5": "per_column_all_train_rows",
+    "v6": "per_column_all_train_rows",
 }
 CODE = "graph_route_"
 #: A graph recipe may carry a loss graph over the whole training batch with the
@@ -153,6 +165,12 @@ TRAIN_SURFACES_V3_ADDED = {
     "important_region_band": ("range", (0.0, 1.0), 0.1),
 }
 TRAIN_SURFACES_V3 = {**TRAIN_SURFACES, **TRAIN_SURFACES_V3_ADDED}
+TRAIN_SURFACES_V6 = {
+    **TRAIN_SURFACES_V3,
+    "steps": ("uint", 32, 512),
+    "learning_rate": ("range", (1e-5, 0.25), 0.002),
+}
+TRAIN_FRACTION_V6 = ("range", (0.0, 0.85), 0.85)
 #: The knobs that shape the menu loss, so cannot meet a recipe's own loss graph.
 MENU_LOSS_KNOBS = (
     "relative_loss",
@@ -225,6 +243,8 @@ class Spec:
     #: log-sigma column) a TRUST interface of this version adds after the `outputs` physics columns. 0 = the version
     #: offers no trust interface: its interface, adapter block and limits bytes are exactly what they were.
     trust_outputs: int = 0
+    #: Optional integer-coded discrete input column indices (excluded from continuous differentiability probes under v6).
+    discrete_inputs: tuple[int, ...] = ()
 
 
 #: The graph route v2 versions, each its predecessor's TRAIN and interface
@@ -458,8 +478,11 @@ _SPEC_FIELDS = (
 
 def staged_spec(spec: Spec) -> bytes:
     """The bytes a build container of a registry version is staged with: exactly its Spec."""
+    data = {name: getattr(spec, name) for name in _SPEC_FIELDS}
+    if spec.discrete_inputs:
+        data["discrete_inputs"] = list(spec.discrete_inputs)
     return json.dumps(
-        {name: getattr(spec, name) for name in _SPEC_FIELDS},
+        data,
         sort_keys=True,
         separators=(",", ":"),
         allow_nan=False,
@@ -475,8 +498,10 @@ def _registered_specs() -> dict:
         if not staged.is_file():
             return {}
         fields = json.loads(staged.read_bytes())
-        if set(fields) != set(_SPEC_FIELDS):
+        if set(fields) - {"discrete_inputs"} != set(_SPEC_FIELDS):
             raise ValueError("staged graph spec differs")
+        if "discrete_inputs" in fields:
+            fields["discrete_inputs"] = tuple(fields["discrete_inputs"])
         return {(fields["challenge_id"], fields["version"]): Spec(**fields)}
     from carbon.challenge_kit import version_registry
     from carbon.challenge_registry import exam_build
@@ -484,12 +509,15 @@ def _registered_specs() -> dict:
     found = {}
     for key, row in exam_build.graph_specs().items():
         entry = version_registry.entry(*key)
+        row_kwargs = dict(row)
+        if "discrete_inputs" in row_kwargs:
+            row_kwargs["discrete_inputs"] = tuple(row_kwargs["discrete_inputs"])
         found[key] = Spec(
             *key,
             adapter_id=f"{key[0]}-public-jax-graph-v2",
             train_use=entry.train,
             predecessor=entry.predecessor,
-            **row,
+            **row_kwargs,
         )
     return found
 
@@ -520,6 +548,17 @@ REFUSED_SUFFIXES = (
     "training_field_invalid",
     "training_value_invalid",
     "untrained",
+    "v6_forward_latency_exceeded",
+    "v6_grad_latency_exceeded",
+    "v6_grad_nonfinite",
+    "v6_grad_zero",
+    "v6_insufficient_calibration_rows",
+    "v6_invalid_learning_rate",
+    "v6_invalid_steps",
+    "v6_jit_compile_timeout",
+    "v6_non_float_const_budget_exceeded",
+    "v6_param_budget_exceeded",
+    "v6_zero_param_movement",
 )
 GAP_SUFFIXES = ("challenge_version_unregistered", "surface_unserved")
 
@@ -582,7 +621,9 @@ def _admitted(value, surface) -> bool:
 
 
 def surfaces_for(spec: Spec) -> dict:
-    """The training surfaces a version offers: v2's, plus v3's on trainer v3 or v5."""
+    """The training surfaces a version offers: v2's, v3's, or v6's."""
+    if spec.trainer == "v6":
+        return TRAIN_SURFACES_V6
     return TRAIN_SURFACES_V3 if spec.trainer in V3_TRAINERS else TRAIN_SURFACES
 
 
@@ -613,7 +654,8 @@ def _training(selected, base=None, spec=None) -> dict:
     if type(selected) is not dict:
         raise RecipeRefused(CODE + "training_field_invalid")
     v3 = spec is not None and spec.trainer in V3_TRAINERS
-    surfaces = TRAIN_SURFACES_V3 if v3 else TRAIN_SURFACES
+    v6 = spec is not None and spec.trainer == "v6"
+    surfaces = TRAIN_SURFACES_V6 if v6 else (TRAIN_SURFACES_V3 if v3 else TRAIN_SURFACES)
     unserved = UNSERVED_SURFACES_V3 if v3 else UNSERVED_SURFACES
     unknown = set(selected) - set(surfaces)
     if unknown - unserved:
@@ -624,6 +666,13 @@ def _training(selected, base=None, spec=None) -> dict:
         {name: row[2] for name, row in surfaces.items()} if base is None else dict(base)
     )
     values.update(selected)
+    if v6:
+        steps = values["steps"]
+        if type(steps) is int and not (32 <= steps <= 512):
+            raise RecipeRefused(CODE + "v6_invalid_steps")
+        lr = values["learning_rate"]
+        if _number(lr) and not (1e-5 <= lr <= 0.25):
+            raise RecipeRefused(CODE + "v6_invalid_learning_rate")
     if not all(_admitted(values[name], row) for name, row in surfaces.items()):
         raise RecipeRefused(CODE + "training_value_invalid")
     if v3:
@@ -707,6 +756,11 @@ def training_settings(recipe: ConstructionRecipe) -> dict:
     training = _training(config.get("training", {}), None, spec)
     if not _admitted(use["train_fraction"], TRAIN_FRACTION):
         raise RecipeRefused(CODE + "training_value_invalid")
+    if spec.trainer == "v6" and (
+        use["train_fraction"] > 0.85
+        or spec.rows - selected_rows(spec, use["train_fraction"]) < 24
+    ):
+        raise RecipeRefused(CODE + "v6_insufficient_calibration_rows")
     weights = _output_weights(config.get("output_weights"), spec.outputs)
     members = _ensemble(config.get("ensemble"), training, weights, spec.outputs, spec)
     rows = selected_rows(spec, use["train_fraction"])
@@ -789,9 +843,24 @@ class EnsembleGraphModel:
     #: (`carbon.level4.trust_head.check`), all in member 0. None for every other candidate, whose fit, state and prediction are
     #: exactly what they were.
     trust_parameters: tuple | None = None
+    #: Whether the isolated worker enables JAX x64 (float64 interface or wide dtypes in submission files); used for v6.
+    x64: bool | None = None
+
+    def _v6_x64_context(self):
+        if self.spec.trainer != "v6":
+            return contextlib.nullcontext()
+        import jax
+
+        wide = (self.spec.dtype == "float64") if self.x64 is None else self.x64
+        stack = contextlib.ExitStack()
+        stack.enter_context(jax.enable_x64(wide))
+        stack.enter_context(jax.default_matmul_precision(None))
+        return stack
 
     def fit(self, inputs: np.ndarray, targets: np.ndarray, *, seed: int) -> dict:
-        if self.spec.trainer == "v5":
+        if self.spec.trainer == "v6":
+            from . import physical_graph_trainer_v6 as trainer
+        elif self.spec.trainer == "v5":
             from . import physical_graph_trainer_v5 as trainer
         elif self.spec.trainer == "v3":
             from . import physical_graph_trainer_v3 as trainer
@@ -820,24 +889,87 @@ class EnsembleGraphModel:
         ):
             # The menu-loss knobs do not apply to a recipe's own loss graph.
             raise RecipeRefused(CODE + "training_dependency_invalid")
-        if self.trust_parameters is None:
-            fitted = trainer.train(
-                self.prepared, inputs, targets, self.settings, seed=seed
-            )
-        else:
-            fitted = self._fit_trust(trainer, inputs, targets, seed)
-        if fitted["selected_rows"] < 1:
-            raise RecipeRefused(CODE + "train_empty")
-        members = fitted["members"]
-        if len(members) != len(self.settings["ensemble"]) or not all(
-            len(params) == len(self.prepared.parameters)
-            and all(np.isfinite(value).all() for value in params)
-            for params in members
-        ):
-            raise RecipeRefused(CODE + "nonfinite_state")
-        losses = [fitted["train_loss"], *fitted["member_losses"]]
-        if not all(math.isfinite(value) for value in losses):
-            raise RecipeRefused(CODE + "nonfinite_state")
+        with self._v6_x64_context():
+            if self.trust_parameters is None:
+                fitted = trainer.train(
+                    self.prepared, inputs, targets, self.settings, seed=seed
+                )
+            else:
+                fitted = self._fit_trust(trainer, inputs, targets, seed)
+            if fitted["selected_rows"] < 1:
+                raise RecipeRefused(CODE + "train_empty")
+            members = fitted["members"]
+            if len(members) != len(self.settings["ensemble"]) or not all(
+                len(params) == len(self.prepared.parameters)
+                and all(np.isfinite(value).all() for value in params)
+                for params in members
+            ):
+                raise RecipeRefused(CODE + "nonfinite_state")
+            losses = [fitted["train_loss"], *fitted["member_losses"]]
+            if not all(math.isfinite(value) for value in losses):
+                raise RecipeRefused(CODE + "nonfinite_state")
+            grad_gate_report = None
+            if self.spec.trainer == "v6":
+                import jax.numpy as jnp
+
+                from . import grad_gate_v6
+
+                combine_j = jnp.asarray(fitted["combine"])
+                mu_j = jnp.asarray(fitted["mu"])
+                sd_j = jnp.asarray(fitted["sd"])
+                width = self.spec.outputs
+                out_dtype = jnp.dtype(self.spec.dtype)
+                has_trust = self.trust_parameters is not None
+                if len(members) == 1:
+                    theta_for_gate = [jnp.asarray(v) for v in members[0]]
+
+                    def _assembled_forward(theta_one, x_batch):
+                        raw = self.prepared.apply(theta_one, x_batch)[0]
+                        physics = (
+                            raw[..., :width] * combine_j[0] * sd_j + mu_j
+                        ).astype(out_dtype)
+                        if has_trust:
+                            return jnp.concatenate(
+                                [physics, raw[..., width:]], axis=-1
+                            )
+                        return physics
+
+                    check_budgets = True
+                else:
+                    theta_for_gate = [
+                        [jnp.asarray(v) for v in params] for params in members
+                    ]
+
+                    def _assembled_forward(theta_members, x_batch):
+                        total = None
+                        member0_raw = None
+                        for index, params in enumerate(theta_members):
+                            raw = self.prepared.apply(params, x_batch)[0]
+                            if index == 0:
+                                member0_raw = raw
+                            term = raw[..., :width] * combine_j[index]
+                            total = term if total is None else total + term
+                        physics = (total * sd_j + mu_j).astype(out_dtype)
+                        if has_trust:
+                            return jnp.concatenate(
+                                [physics, member0_raw[..., width:]], axis=-1
+                            )
+                        return physics
+
+                    check_budgets = False
+
+                try:
+                    grad_gate_report = grad_gate_v6.verify_differentiability_and_latency(
+                        _assembled_forward,
+                        theta_for_gate,
+                        inputs,
+                        batch_size=self.prepared.batch,
+                        discrete_inputs=self.spec.discrete_inputs,
+                        dtype=self.spec.dtype,
+                        check_budgets=check_budgets,
+                    )
+                except grad_gate_v6.GradGateRefused as refused:
+                    raise RecipeRefused(CODE + refused.code) from None
         self.members, self.combine = members, fitted["combine"]
         self.mu, self.sd = fitted["mu"], fitted["sd"]
         blob = b"".join(
@@ -856,6 +988,11 @@ class EnsembleGraphModel:
             "train_loss": fitted["train_loss"],
             # trainer v3's training curve (DATA D2); a v2-trainer fit record keeps its bytes (no key)
             **({"curve": fitted["curve"]} if "curve" in fitted else {}),
+            **(
+                {"grad_gate": grad_gate_report}
+                if grad_gate_report is not None
+                else {}
+            ),
             "member_losses": fitted["member_losses"],
             "params_sha256": "sha256:" + hashlib.sha256(blob).hexdigest(),
             "recipe_digest": self.recipe.digest,
@@ -913,17 +1050,18 @@ class EnsembleGraphModel:
             or not np.isfinite(inputs).all()
         ):
             raise RecipeRefused(CODE + "input_invalid")
-        x = jnp.asarray(inputs)
-        normalized = sum(
-            np.asarray(
-                self.prepared.predict(
-                    [jnp.asarray(value) for value in params], x, isolated=isolated
-                )[0]
-            )[..., : self.spec.outputs]
-            * self.combine[index]
-            for index, params in enumerate(self.members)
-        )
-        result = (normalized * self.sd + self.mu).astype(self.spec.dtype)
+        with self._v6_x64_context():
+            x = jnp.asarray(inputs)
+            normalized = sum(
+                np.asarray(
+                    self.prepared.predict(
+                        [jnp.asarray(value) for value in params], x, isolated=isolated
+                    )[0]
+                )[..., : self.spec.outputs]
+                * self.combine[index]
+                for index, params in enumerate(self.members)
+            )
+            result = (normalized * self.sd + self.mu).astype(self.spec.dtype)
         if result.shape != (len(inputs), self.spec.outputs) or not (
             np.isfinite(result).all()
         ):
@@ -976,6 +1114,9 @@ def build_forward_mode(challenge_id: str, version: str) -> str:
     if (challenge_id, version) in JIT_BUILD_VERSIONS:
         return FORWARD_JIT
     return forward_mode(challenge_id, version)
+
+
+_WIDE_DTYPES = (b'"float64"', b'"int64"', b'"uint64"', b'"complex128"')
 
 
 def build_validated_graph(
@@ -1050,6 +1191,9 @@ def build_validated_graph(
             )
         except GraphRefused as refused:
             raise RecipeRefused(CODE + refused.code) from None
+    x64 = spec.dtype == "float64" or any(
+        wide in raw for raw in files.values() for wide in _WIDE_DTYPES
+    )
     return EnsembleGraphModel(
         recipe,
         spec,
@@ -1064,6 +1208,7 @@ def build_validated_graph(
         allowed,
         settings,
         trust_parameters=trust_parameters,
+        x64=x64,
     )
 
 
@@ -1093,6 +1238,14 @@ def trust_trainer_source() -> bytes:
     raw = (Path(__file__).resolve().parents[2] / TRAINER_V4_PATH).read_bytes()
     if hashlib.sha256(raw).hexdigest() != TRAINER_V4_SHA256:
         raise ValueError("pinned physical graph trust trainer bytes differ")
+    return raw
+
+
+def grad_gate_source() -> bytes:
+    """The v6 differentiability gate's exact bytes, or ValueError if they moved."""
+    raw = (Path(__file__).resolve().parents[2] / GRAD_GATE_V6_PATH).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != GRAD_GATE_V6_SHA256:
+        raise ValueError("pinned grad gate v6 bytes differ")
     return raw
 
 
@@ -1131,7 +1284,9 @@ def adapter_block(challenge_id: str, version: str) -> dict:
         "train_surfaces": {
             name: _surface(row) for name, row in sorted(surfaces_for(spec).items())
         },
-        "train_fraction": _surface(TRAIN_FRACTION),
+        "train_fraction": _surface(
+            TRAIN_FRACTION_V6 if spec.trainer == "v6" else TRAIN_FRACTION
+        ),
         "batch_size_limit": "selected_train_rows",
         "precision": "the output is the interface dtype; computation is the graph's",
         "output_weights": {

@@ -2093,7 +2093,8 @@ class DirectDevelopmentTasksV3:
         ):
             raise ValueError("retained direct result custody differs")
         if measured:
-            from .bundle_construction_worker import _per_call_ok, _tensors
+            from .bundle_construction_worker import _per_call_ok
+            from .construction_recipe import _pack_inputs_npz
 
             # The graded query runs one case at a time; the measurement belongs
             # to the separate batched cold query kept only for timing.
@@ -2143,6 +2144,8 @@ class DirectDevelopmentTasksV3:
             # interfaces may spell the same dtype "<f8" (F08: "<f4").
             expected_dtype = str(np.dtype(output_dtype(material["interface_document"])))
             practice = material["practice_inputs"]
+            is_ss = isinstance(practice, tuple)
+            practice_len = len(practice[0]) if is_ss else len(practice)
             # The timed child runs the first `rows` practice rows when the
             # exported graph's declared batch is smaller than the practice query
             # (a static-batch graph refuses a larger one), so its receipt
@@ -2152,15 +2155,36 @@ class DirectDevelopmentTasksV3:
             shape = (
                 measurement.get("input_shape") if type(measurement) is dict else None
             )
-            rows = (
-                shape[0]
-                if type(shape) is list
-                and shape
-                and type(shape[0]) is int
-                and 0 < shape[0] <= len(practice)
-                else len(practice)
-            )
-            prefix = practice[:rows]
+            if is_ss:
+                rows = (
+                    shape[0][0]
+                    if type(shape) is list
+                    and shape
+                    and type(shape[0]) is list
+                    and shape[0]
+                    and type(shape[0][0]) is int
+                    and 0 < shape[0][0] <= practice_len
+                    else practice_len
+                )
+                prefix = (
+                    type(practice)(*(a[:rows] for a in practice))
+                    if hasattr(practice, "_fields")
+                    else tuple(a[:rows] for a in practice)
+                )
+                expected_in_shape = [list(a.shape) for a in prefix]
+                expected_in_dtype = str(prefix[0].dtype)
+            else:
+                rows = (
+                    shape[0]
+                    if type(shape) is list
+                    and shape
+                    and type(shape[0]) is int
+                    and 0 < shape[0] <= practice_len
+                    else practice_len
+                )
+                prefix = practice[:rows]
+                expected_in_shape = list(prefix.shape)
+                expected_in_dtype = str(prefix.dtype)
             fields = {
                 "scope",
                 "timing_s",
@@ -2176,9 +2200,9 @@ class DirectDevelopmentTasksV3:
                 or not _per_call_ok(measurement.get("per_call_s"), rows)
                 or measurement["scope"]
                 != "COLD_SINGLE_WORKER_QUERY_INCLUDES_GRAPH_LOAD_AND_JAX_COMPILE"
-                or inference["inputs_digest"] != digest(_tensors(inputs=prefix))
-                or measurement["input_shape"] != list(prefix.shape)
-                or measurement["input_dtype"] != str(prefix.dtype)
+                or inference["inputs_digest"] != digest(_pack_inputs_npz(prefix))
+                or measurement["input_shape"] != expected_in_shape
+                or measurement["input_dtype"] != expected_in_dtype
                 or measurement["output_shape"]
                 != [rows, *list(material["expected_output_shape"])[1:]]
                 or measurement["output_dtype"] != expected_dtype

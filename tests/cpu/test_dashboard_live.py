@@ -31,10 +31,10 @@ OTHER = "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy"
 NOW = datetime.datetime.fromtimestamp(1_800_000_000, datetime.UTC)
 DOOR = "https://door.example/carbon/v1/feed/"
 CHALLENGES = [
-    "electric-motor-magnetics",
-    "chip-cold-plate",
+    "ai-coldplate-nextstate-twin",
+    "coupled-actuator-nextstate-twin",
     "f08-ribbed-bracket",
-    "f02",
+    "electric-motor-magnetics",
 ]
 URLS = [DOOR + c for c in CHALLENGES]
 

@@ -96,6 +96,24 @@ def construction_kit(challenge_id: str, version: str) -> dict:
     return _public(challenge_id, version).construction_kit(challenge_id, version)
 
 
+def _copy_tensors(obj):
+    if isinstance(obj, tuple):
+        if hasattr(obj, "_fields"):
+            return type(obj)(*(a.copy() for a in obj))
+        return tuple(a.copy() for a in obj)
+    if isinstance(obj, dict):
+        return {k: v.copy() for k, v in obj.items()}
+    return obj.copy()
+
+
+def _tensor_nbytes(obj) -> int:
+    if isinstance(obj, tuple):
+        return sum(int(a.nbytes) for a in obj)
+    if isinstance(obj, dict):
+        return sum(int(v.nbytes) for v in obj.values())
+    return int(obj.nbytes)
+
+
 def bundle_material(
     challenge_id: str = motor.CHALLENGE.challenge_id,
     version: str = motor.CHALLENGE.version,
@@ -131,7 +149,7 @@ def bundle_material(
             f"train-{index:04d}" for index in range(len(train_case_ids))
         )
     bank = physical_pack.development_bank(challenge_id, version)
-    inputs, reference = bank["inputs"].copy(), bank["references"].copy()
+    inputs, reference = _copy_tensors(bank["inputs"]), bank["references"].copy()
     kit = public.construction_kit(challenge_id, version)
     interface = public.interface_document(challenge_id, version)
     limits = public.construction_limits_document(challenge_id, version)
@@ -142,7 +160,7 @@ def bundle_material(
         "construction_kit": kit,
         "train": source["train"],
         "train_case_ids": train_case_ids,
-        "example": inputs.copy(),
+        "example": _copy_tensors(inputs),
         "practice_inputs": inputs,
         "practice_case_ids": tuple(bank["case_ids"]),
         "practice_reference": reference,
@@ -155,10 +173,10 @@ def bundle_material(
         "physics_digest": digest(canonical(physics)),
         "resource_facts": {
             "train_archive_bytes": len(source["train"]),
-            "train_tensor_bytes": int(
-                source["inputs"].nbytes + source["targets"].nbytes
+            "train_tensor_bytes": (
+                _tensor_nbytes(source["inputs"]) + int(source["targets"].nbytes)
             ),
-            "practice_input_bytes": int(inputs.nbytes),
+            "practice_input_bytes": _tensor_nbytes(inputs),
             "practice_reference_bytes": int(reference.nbytes),
             "wall_time_seconds": None,
             "provider_spend_usd": None,

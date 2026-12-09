@@ -62,7 +62,7 @@ BASE_SAMPLE_SCHEME = b"carbon.relation-gates.base-sample.v1"
 #: sample of the scored designs, not on every one (owner hot fix REMOVE-REPEAT-PASSES-HOTFIX-NOW, 7 Dec 2026: no full
 #: extra pass; Lead: about 66 designs, the size of the 1.8 keyed repeat). Every law, tol and decoy rule is unchanged; any
 #: law FAIL in the sample fails the gate. Every other version plans on every design.
-BASE_SAMPLE = {("f08-ribbed-bracket", "2.1"): 66}
+BASE_SAMPLE = {("f08-ribbed-bracket", "2.1"): 66, ("f08-ribbed-bracket", "2.2"): 66}
 #: The decoy rule kinds a version may register (`GateSet.decoy_rule`).
 DECOY_RULE_KINDS = ("exact", "u_tolerance")
 
@@ -114,6 +114,13 @@ def _rb_2_1(facts, sampler):
     return rb_2_0_gate_set.build(facts, sampler, version="2.1")
 
 
+def _rb_2_2(facts, sampler):
+    """RB 2.2's builder: 24-output laws (L1 tip + gauges, L3 map-free, L2 report-only)."""
+    from carbon.scoring.gate_laws import rb_2_2_gate_set
+
+    return rb_2_2_gate_set.build(facts, sampler, version="2.2")
+
+
 #: {(challenge id, version): (facts, sampler) -> GateSet}. No version grades multi-row laws until its gates, facts and
 #: tols are registered (registry-a facts head; model-eval tols, owner veto). A builder gets the grade's two SEALED
 #: documents (`pool_version.GATE_FACTS`, `pool_version.GATE_SAMPLER`), each checked against the sha its version's
@@ -123,6 +130,7 @@ def _rb_2_1(facts, sampler):
 REGISTERED: Mapping[tuple, Callable[[dict, dict], GateSet]] = {
     ("f08-ribbed-bracket", "2.0"): _rb_2_0,
     ("f08-ribbed-bracket", "2.1"): _rb_2_1,
+    ("f08-ribbed-bracket", "2.2"): _rb_2_2,
 }
 
 
