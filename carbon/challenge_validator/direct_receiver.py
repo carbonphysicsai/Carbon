@@ -740,7 +740,13 @@ def _pack_check(root, relative_path, digest, public_root, private_root, challeng
                 role,
                 max_bytes=max(65536, 8 * len(canonical(document))),
             )
-            if canonical(observed) != canonical(document):
+            if canonical(observed) != canonical(document) and not (
+                role == "physics_contract"
+                and isinstance(document, dict)
+                and set(document) != {"version", "definition"}
+                and canonical(observed)
+                == canonical({"version": challenge.version, "definition": document})
+            ):
                 raise EvaluationPackUnavailable("evaluation_pack.construction_mismatch")
         if (
             snapshot.read_role(

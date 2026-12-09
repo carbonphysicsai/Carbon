@@ -114,11 +114,12 @@ def _index(out):
 
 def test_the_launch_names_are_plain_labels_for_the_four_challenges():
     names = json.loads(NAMES_FILE.read_text(encoding="utf-8"))
-    assert names == {
-        "electric-motor-magnetics": "Motor",
-        "chip-cold-plate": "Cooling",
+    labels = {k: (v["name"] if isinstance(v, dict) else v) for k, v in names.items()}
+    assert labels == {
+        "ai-coldplate-nextstate-twin": "AI Cold-Plate Twin",
+        "coupled-actuator-nextstate-twin": "Coupled Actuator Twin",
         "f08-ribbed-bracket": "Ribbed Bracket",
-        "f02": "Burst Thermal",
+        "electric-motor-magnetics": "Motor",
     }
 
 
@@ -142,14 +143,15 @@ def test_two_published_boards_build_and_the_rest_wait(tmp_path, monkeypatch, cap
     assert index["fixture"] is False and index["showcase"] is False
     assert [b["state"] for b in index["boards"]] == ["ACCEPTED", "ACCEPTED"]
     assert [b["challenge"]["id"] for b in index["boards"]] == [
+        "ai-coldplate-nextstate-twin",
         "electric-motor-magnetics",
-        "f02",
     ]
     assert not (out / "showcase").exists()
     names = json.loads((out / "data" / "names.json").read_text(encoding="utf-8"))[
         "names"
     ]
-    assert names["chip-cold-plate"] == "Cooling"
+    entry_cp = names["ai-coldplate-nextstate-twin"]
+    assert (entry_cp["name"] if isinstance(entry_cp, dict) else entry_cp) == "AI Cold-Plate Twin"
 
 
 @pytest.mark.parametrize(
@@ -426,8 +428,8 @@ def test_a_retired_doors_saved_board_builds_without_fetching_its_door(
     assert "SAVED " + str(saved) in said
     assert "2 accepted, 0 refused, 0 not fetched, 2 not published yet" in said
     assert sorted(b["challenge"]["id"] for b in _index(out)["boards"]) == [
+        "ai-coldplate-nextstate-twin",
         "electric-motor-magnetics",
-        "f02",
     ]
 
 

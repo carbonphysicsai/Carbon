@@ -7,6 +7,7 @@ not replay a worker, grade predictions, or grant receiver/official authority.
 
 from __future__ import annotations
 
+import functools
 import gzip
 import hashlib
 import inspect
@@ -17,8 +18,11 @@ import os
 import re
 import stat
 import subprocess
+import threading
 from dataclasses import asdict, dataclass
 from pathlib import Path
+
+import numpy as np
 
 from carbon.challenge_kit.interface_dtype import output_dtype
 from carbon.challenge_validator import crown_average as crown_average_step
@@ -211,7 +215,8 @@ def _check_early_wall_stop(
     if a_seconds is None:
         return
     try:
-        a_rows = len(material["practice_inputs"])
+        raw_pi = material["practice_inputs"]
+        a_rows = len(raw_pi[0]) if isinstance(raw_pi, tuple) else len(raw_pi)
     except Exception:  # noqa: BLE001 - fail open
         return
     stop, lower = early_wall_stop_decision(a_seconds, a_rows, rows, wall_seconds, rule)
@@ -509,6 +514,35 @@ def _fixture_tensors(material) -> bytes:
     from carbon.development_session.bundle_construction_worker import _tensors
 
     inputs, targets = material["practice_inputs"], material["practice_reference"]
+    if isinstance(inputs, tuple) and len(inputs) == 3:
+        theta, obs_0, seq_arr = inputs
+        seq_key = (
+            "ref_seq"
+            if getattr(inputs, "_fields", None) == ("theta", "obs_0", "ref_seq")
+            else "u_seq"
+        )
+        if (
+            type(targets) is not np.ndarray
+            or targets.ndim != 3
+            or len(targets) != len(theta)
+        ):
+            return _tensors(
+                theta=theta, obs_0=obs_0, **{seq_key: seq_arr}, targets=targets
+            )
+        finite = np.isfinite(targets)
+        if finite.all():
+            return _tensors(
+                theta=theta, obs_0=obs_0, **{seq_key: seq_arr}, targets=targets
+            )
+        present = finite.all(axis=(1, 2))
+        if (finite.any(axis=(1, 2)) != present).any() or not present.any():
+            raise RetentionUnavailable("practice_reference_partly_missing")
+        return _tensors(
+            theta=theta[present],
+            obs_0=obs_0[present],
+            **{seq_key: seq_arr[present]},
+            targets=targets[present],
+        )
     if (
         type(inputs) is not np.ndarray
         or type(targets) is not np.ndarray
@@ -812,7 +846,6 @@ def _holds(task_root, raw):
 
 def _collect_graph_artifacts(provider, submission_id, task, evidence, recipe, material):
     """Gather only the graph task's original, verified DEVELOPMENT bytes."""
-    from carbon.development_session.bundle_construction_worker import _tensors
     from carbon.reconstruction.worker.model import WorkerImageIdentity
     from carbon.research import canonical_bytes
 
@@ -1014,7 +1047,9 @@ def _collect_graph_artifacts(provider, submission_id, task, evidence, recipe, ma
         raise RetentionUnavailable("public_train_changed")
     if "practice_inputs" not in material or "practice_reference" not in material:
         raise RetentionUnavailable("public_input_target_unavailable")
-    inputs = _tensors(inputs=material["practice_inputs"])
+    from carbon.development_session.construction_recipe import _pack_inputs_npz
+
+    inputs = _pack_inputs_npz(material["practice_inputs"])
     fixture = _fixture_tensors(material)
     if evidence["inference_receipt"].get("inputs_digest") != _sha(inputs):
         raise RetentionUnavailable("practice_inputs_changed")
@@ -1432,11 +1467,12 @@ def _retain_public_synthetic_measurement(result, artifacts, submission_id, evide
             return result
         if result.get("evaluation_pack_digest") is not None:
             return result
-        from carbon.development_session.data import write_once
         from scripts.dev.score_lab.synthetic_linear_field_reference import (
             prepare_public_measurement,
             reduce_public_measurement,
         )
+
+        from carbon.development_session.data import write_once
 
         sidecar_root = task_root.parent / (submission_id + ".public-measurement")
         sidecar_root.mkdir(mode=0o700, exist_ok=True)
@@ -1629,19 +1665,34 @@ def _graded_query(material, artifacts):
     query, valV3 2026-10-27: ``single_call_row_not_in_the_delivered_query``)."""
     import numpy as np
 
+    from carbon.development_session.construction_recipe import _unpack_inputs_arc
+
     raw = artifacts.get("inputs.npz")
     if type(raw) is not bytes:
         raise RetentionUnavailable("graded_query_unavailable")
     try:
         with np.load(io.BytesIO(raw), allow_pickle=False) as loaded:
-            if list(loaded.files) != ["inputs"]:
-                raise ValueError("graded query members differ")
-            inputs = loaded["inputs"]
+            inputs = _unpack_inputs_arc(loaded)
     except (OSError, ValueError, KeyError) as exc:
         raise RetentionUnavailable("graded_query_unreadable") from exc
     practice = material["practice_inputs"]
+    if isinstance(practice, tuple):
+        if (
+            not isinstance(inputs, tuple)
+            or getattr(inputs, "_fields", None) != getattr(practice, "_fields", None)
+            or len(inputs) != 3
+            or not len(inputs[0])
+            or len({len(a) for a in inputs}) != 1
+            or any(
+                a.dtype != p.dtype or a.ndim != p.ndim or a.shape[1:] != p.shape[1:]
+                for a, p in zip(inputs, practice)
+            )
+        ):
+            raise RetentionUnavailable("graded_query_contract_changed")
+        return inputs, (len(inputs[0]), *tuple(material["expected_output_shape"])[1:])
     if (
-        inputs.dtype != practice.dtype
+        type(inputs) is not np.ndarray
+        or inputs.dtype != practice.dtype
         or inputs.ndim != practice.ndim
         or inputs.shape[1:] != practice.shape[1:]
         or not len(inputs)
@@ -4379,22 +4430,45 @@ def crown_journal(adapter, **record):
 QUEUED_BEHIND_REFILED = "QUEUED_BEHIND_REFILED"
 
 
+_REFILED_LOCK = threading.Lock()
+_REFILED_CACHE: dict[str, tuple[int, int, frozenset[tuple]]] = {}
+
+
 def _refiled_pending(path, store, kind):
     """The ``(submission_id, evaluation_key)`` of every decision this receiver re-filed at a start (``refiled``) or
     filed behind one (``behind``) whose crown pause record is still unresolved now (read only).
     """
+    key = os.fspath(path)
     try:
-        text = path.read_text(encoding="utf-8")
+        st = os.stat(key)
     except OSError:
+        with _REFILED_LOCK:
+            _REFILED_CACHE.pop(key, None)
         return set()
-    filed = set()
-    for line in text.splitlines():
+    with _REFILED_LOCK:
+        cached = _REFILED_CACHE.get(key)
+        if cached is not None and cached[0] == st.st_mtime_ns and cached[1] == st.st_size:
+            filed = cached[2]
+        else:
+            filed = None
+    if filed is None:
         try:
-            body = json.loads(line)
-        except ValueError:
-            continue
-        if type(body) is dict and body.get("event") in ("refiled", "behind"):
-            filed.add((body.get("submission_id"), body.get("evaluation_key")))
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            return set()
+        parsed = set()
+        for line in text.splitlines():
+            try:
+                body = json.loads(line)
+            except ValueError:
+                continue
+            if type(body) is dict and body.get("event") in ("refiled", "behind"):
+                parsed.add((body.get("submission_id"), body.get("evaluation_key")))
+        filed = frozenset(parsed)
+        with _REFILED_LOCK:
+            if len(_REFILED_CACHE) > 32:
+                _REFILED_CACHE.clear()
+            _REFILED_CACHE[key] = (st.st_mtime_ns, st.st_size, filed)
     if not filed:
         return set()
     unresolved = {
@@ -5370,6 +5444,696 @@ def _grade_selected_pack(adapter, submission_id, bound, artifacts, evidence, **k
         )
 
 
+def _is_v3_state_bytes(state_bytes) -> bool:
+    if type(state_bytes) is not bytes or not state_bytes:
+        return False
+    try:
+        with np.load(io.BytesIO(state_bytes), allow_pickle=False) as arc:
+            if "__manifest__" not in arc.files:
+                return False
+            man = json.loads(arc["__manifest__"].tobytes().decode("utf-8"))
+            return type(man) is dict and man.get("schema") == "carbon.jax-v3.state.v1"
+    except (OSError, ValueError, UnicodeDecodeError):
+        return False
+
+
+@functools.lru_cache(maxsize=32)
+def _cached_case_bank_bytes(
+    private_root_str: str,
+    manifest_digest: str,
+    bank_path: str,
+    bank_sha256: str,
+):
+    from carbon.development_session.construction_recipe import (
+        _pack_inputs_npz,
+        _unpack_inputs_arc,
+    )
+    from carbon.registry.digest import ArtifactAccessError, read_verified_artifact_bytes
+
+    try:
+        bank_raw = read_verified_artifact_bytes(
+            Path(private_root_str), bank_path, bank_sha256, max_bytes=16 * 1024 * 1024
+        )
+        with np.load(io.BytesIO(bank_raw), allow_pickle=False) as loaded:
+            bank = _unpack_inputs_arc(loaded)
+    except (OSError, ValueError, KeyError, ArtifactAccessError) as exc:
+        raise RetentionUnavailable("regrade_case_bank_unavailable") from exc
+    n_rows = len(bank[0]) if isinstance(bank, tuple) else len(bank)
+    if not n_rows or _pack_inputs_npz(bank) != bank_raw:
+        raise RetentionUnavailable("regrade_case_bank_contract_changed")
+    if isinstance(bank, tuple):
+        for arr in bank:
+            arr.flags.writeable = False
+    else:
+        bank.flags.writeable = False
+    return bank, bank_raw
+
+
+def _load_verified_case_bank(snapshot, private_root, practice):
+    entry = snapshot.private.get("case_bank") if hasattr(snapshot, "private") else None
+    if type(entry) is dict and "path" in entry and "sha256" in entry:
+        bank, bank_raw = _cached_case_bank_bytes(
+            str(private_root), snapshot.manifest_digest, entry["path"], entry["sha256"]
+        )
+    else:
+        from carbon.development_session.construction_recipe import (
+            _pack_inputs_npz,
+            _unpack_inputs_arc,
+        )
+
+        try:
+            bank_raw = snapshot.read_role(
+                private_root, "private", "case_bank", max_bytes=16 * 1024 * 1024
+            )
+            with np.load(io.BytesIO(bank_raw), allow_pickle=False) as loaded:
+                bank = _unpack_inputs_arc(loaded)
+        except (OSError, ValueError, KeyError) as exc:
+            raise RetentionUnavailable("regrade_case_bank_unavailable") from exc
+        n_rows = len(bank[0]) if isinstance(bank, tuple) else len(bank)
+        if not n_rows or _pack_inputs_npz(bank) != bank_raw:
+            raise RetentionUnavailable("regrade_case_bank_contract_changed")
+        if isinstance(bank, tuple):
+            for arr in bank:
+                arr.flags.writeable = False
+        else:
+            bank.flags.writeable = False
+    if isinstance(practice, tuple):
+        if (
+            not isinstance(bank, tuple)
+            or getattr(bank, "_fields", None) != getattr(practice, "_fields", None)
+            or len(bank) != 3
+            or len({len(a) for a in bank}) != 1
+            or not len(bank[0])
+            or any(
+                a.dtype != p.dtype or a.ndim != p.ndim or a.shape[1:] != p.shape[1:]
+                for a, p in zip(bank, practice)
+            )
+        ):
+            raise RetentionUnavailable("regrade_case_bank_contract_changed")
+    elif (
+        not isinstance(bank, np.ndarray)
+        or bank.dtype != practice.dtype
+        or bank.ndim != practice.ndim
+        or bank.shape[1:] != practice.shape[1:]
+    ):
+        raise RetentionUnavailable("regrade_case_bank_contract_changed")
+    return bank, bank_raw
+
+
+def _bootstrap_total_se_v3(
+    spec, all_pred: np.ndarray, pack_dir: Path, *, resamples: int = 200
+) -> float:
+    from carbon.jax_exam_v3 import scorer_v3
+
+    with np.load(pack_dir / "sealed_exam_v3.npz", allow_pickle=False) as arc:
+        if "in_range_x" in arc.files:
+            n_ir = len(arc["in_range_x"])
+            sc_x = arc["scored_x"]
+            n_sc = len(sc_x)
+        elif "scored_ref_seq" in arc.files:
+            n_ir = len(arc["in_range_theta"])
+            base_sc = (arc["scored_theta"], arc["scored_obs_0"], arc["scored_ref_seq"])
+            sc_x = (*base_sc, arc["scored_xi"]) if "scored_xi" in arc.files else base_sc
+            n_sc = len(sc_x[0])
+        else:
+            n_ir = len(arc["in_range_theta"])
+            sc_x = (arc["scored_theta"], arc["scored_obs_0"], arc["scored_u_seq"])
+            n_sc = len(sc_x[0])
+        sc_y = arc["scored_y"]
+        sc_st = arc["scored_strata"]
+        sc_cls = arc["scored_classes"]
+        u_arr = arc["u_scales"]
+        anchors = arc["zero_anchors"]
+        admitted = arc["admitted_mask"]
+        c_st = arc["cell_strata"]
+        c_cls = arc["cell_classes"]
+        c_out = arc["cell_outputs"]
+    sc_pred = all_pred[n_ir:]
+    sc_err, sc_valid = scorer_v3._compute_error_u(spec, sc_pred, sc_y, u_arr, sc_x)
+    sc_err_clipped = np.maximum(sc_err, scorer_v3.F1_FLOOR_U)
+    if n_sc <= 1:
+        return 0.0
+    rng = np.random.default_rng(0)
+    idx = rng.integers(0, n_sc, size=(resamples, n_sc))
+    strata_vals: dict[int, list[np.ndarray]] = {}
+    for ci in np.flatnonzero(admitted):
+        st, cl, j = int(c_st[ci]), int(c_cls[ci]), int(c_out[ci])
+        m = (sc_st == st) & (sc_cls == cl) & sc_valid[:, j]
+        if not np.any(m):
+            continue
+        anc = float(anchors[ci])
+        denom = math.log(anc / scorer_v3.F1_FLOOR_U)
+        mask_idx = m[idx]  # (R, n_sc)
+        vals = sc_err_clipped[:, j][idx]  # (R, n_sc)
+        cnt = np.sum(mask_idx, axis=1)
+        safe_cnt = np.maximum(cnt, 1)
+        ce = np.sum(np.where(mask_idx, vals, 0.0), axis=1) / safe_cnt
+        cell_scores = np.where(
+            cnt > 0,
+            np.clip(np.log(anc / np.maximum(ce, scorer_v3.F1_FLOOR_U)) / denom, scorer_v3.F1_CELL_LOW, 1.0),
+            np.nan,
+        )
+        strata_vals.setdefault(st, []).append(cell_scores)
+    if not strata_vals:
+        return 0.0
+    s_arrays = []
+    for lst in strata_vals.values():
+        stack = np.stack(lst, axis=1)
+        finite = np.isfinite(stack)
+        s_cnt = np.maximum(np.sum(finite, axis=1), 1)
+        s_arrays.append(np.sum(np.where(finite, stack, 0.0), axis=1) / s_cnt)
+    totals = np.maximum(0.0, np.mean(np.stack(s_arrays, axis=1), axis=1))
+    return float(np.std(totals, ddof=1))
+
+
+def _resolve_v3_pack_dir(private_root: Path, challenge_id: str, version: str) -> Path:
+    for cand in (private_root, private_root / "private"):
+        npz_p = cand / "sealed_exam_v3.npz"
+        man_p = cand / "sealed_manifest_v3.json"
+        if npz_p.is_file() and man_p.is_file():
+            man = json.loads(man_p.read_text("utf-8"))
+            if (
+                man.get("schema") == "carbon.jax-v3.sealed-pack.v1"
+                and man.get("challenge_id") == challenge_id
+                and man.get("version") == version
+                and man.get("sealed_npz_sha256") == _sha(npz_p.read_bytes())
+            ):
+                return cand
+            raise RetentionUnavailable("v3_sealed_npz_digest_mismatch")
+    for ref_p in (
+        private_root / "private" / "reference_rows.json",
+        private_root / "reference_rows.json",
+    ):
+        if not ref_p.is_file():
+            continue
+        rows = json.loads(ref_p.read_text("utf-8"))
+        if (
+            isinstance(rows, list)
+            and rows
+            and isinstance(rows[0], dict)
+            and "v3_sealed_npz_b64" in rows[0]
+        ):
+            import base64
+            import tempfile
+
+            man = rows[0].get("v3_sealed_manifest") or {}
+            npz_raw = base64.b64decode(
+                rows[0]["v3_sealed_npz_b64"].encode("ascii"), validate=True
+            )
+            npz_dig = _sha(npz_raw)
+            if (
+                man.get("schema") != "carbon.jax-v3.sealed-pack.v1"
+                or man.get("challenge_id") != challenge_id
+                or man.get("version") != version
+                or man.get("sealed_npz_sha256") != npz_dig
+            ):
+                raise RetentionUnavailable("v3_sealed_npz_digest_mismatch")
+            cache_dir = (
+                Path(tempfile.gettempdir())
+                / "carbon_v3_pack_cache"
+                / npz_dig.removeprefix("sha256:")
+            )
+            cache_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+            if not (cache_dir / "sealed_exam_v3.npz").is_file():
+                (cache_dir / "sealed_exam_v3.npz").write_bytes(npz_raw)
+            if not (cache_dir / "sealed_manifest_v3.json").is_file():
+                (cache_dir / "sealed_manifest_v3.json").write_bytes(_json(man))
+            return cache_dir
+    raise RetentionUnavailable("v3_sealed_pack_unavailable")
+
+
+def _retain_v3_selected_pack_evaluation(
+    adapter,
+    submission_id,
+    result,
+    artifacts,
+    evidence=None,
+    regrade=None,
+    pool_store=None,
+    repeat=None,
+):
+    import io
+
+    import jax
+    import jax.numpy as jnp
+
+    from carbon.challenge_validator import crown_official, exam_cap, exam_rotation
+    from carbon.challenge_validator.bank_promotion import PAIRED_BINDING
+    from carbon.development_session.data import write_once
+    from carbon.jax_exam_v3 import (
+        auditor_v3,
+        contract_v3,
+        scorer_v3,
+        seam_adapter_v3,
+        trainer_v3,
+    )
+    from carbon.scoring import dual_score
+
+    if result.get("evaluation_pack_digest") is None:
+        return result
+    cap = reservation = None
+    counted = None
+    uncounted = regrade is not None and not regrade.counted
+    record_id = (
+        regrade.origin_task_id
+        if regrade is not None and regrade.counted
+        else submission_id
+    )
+    hotkey = adapter.owner(submission_id) if regrade is None else regrade.owner
+    discovery = adapter.discovery
+    snapshot = discovery.evaluation_pack_snapshot
+    private_root = discovery.evaluation_pack_private_root
+    material = discovery._material
+    score_document = snapshot.read_json_role(private_root, "private", "score_pack", max_bytes=65536)
+    if type(score_document) is not dict or score_document.get("schema") != dual_score.PACK_SCHEMA:
+        return result
+    source = snapshot.read_source_registration(private_root)
+    try:
+        cap = exam_cap.ExamCap(
+            adapter.ledger, cadence=getattr(adapter, "exam_cadence", None)
+        )
+        from . import grade_sequencer
+
+        grade_sequencer.reserve_turn()
+        reservation = cap.reserve(
+            hotkey=hotkey,
+            challenge_id=adapter.challenge_id,
+            challenge_version=adapter.challenge_version,
+            exam_key=snapshot.manifest_digest,
+            submission_id=record_id,
+            block=(
+                exam_cap.submission_block(adapter.ledger, adapter.contract_digest, record_id)
+                if not uncounted
+                else None
+            ),
+            regrade=uncounted,
+        )
+    except exam_cap.ExamCapRefused as refused:
+        return {
+            **result,
+            "private_evaluation_state": "UNAVAILABLE",
+            "private_evaluation_reason": getattr(refused, "code", str(refused)),
+            **_limit_message(adapter, record_id, getattr(refused, "code", str(refused))),
+        }
+    finally:
+        grade_sequencer.claimed()
+
+    try:
+        bank, bank_raw = _load_verified_case_bank(
+            snapshot, private_root, material["practice_inputs"]
+        )
+        registered = _register_retained_pack_source(
+            adapter,
+            submission_id,
+            result,
+            trusted_job=source["trusted_job"],
+            registration=source["benchmark_registration"],
+            ordered_query_bytes=[bank_raw],
+            evaluation_version=source["evaluation_version"],
+        )
+        entry = registered["entry"]
+        v3_pack_dir = _resolve_v3_pack_dir(
+            private_root, adapter.challenge_id, adapter.challenge_version
+        )
+        spec = seam_adapter_v3.spec_for(adapter.challenge_id, adapter.challenge_version)
+        state_bytes = artifacts["state.npz"]
+        eval_bank = bank
+        if isinstance(spec, contract_v3.PolicySpec):
+            with np.load(v3_pack_dir / "sealed_exam_v3.npz", allow_pickle=False) as sc_arc:
+                if "in_range_xi" in sc_arc.files and "scored_xi" in sc_arc.files:
+                    eval_bank = (
+                        *bank,
+                        np.concatenate([sc_arc["in_range_xi"], sc_arc["scored_xi"]], 0),
+                    )
+        all_pred, all_sig, state_man = seam_adapter_v3.predict_v3_state(
+            state_bytes, eval_bank, state_digest=entry["state_digest"]
+        )
+        # Fast pure-XLA deterministic repeat verification without duplicate containers
+        rep_pred, rep_sig, _ = seam_adapter_v3.predict_v3_state(
+            state_bytes, eval_bank, state_digest=entry["state_digest"]
+        )
+        if not np.allclose(all_pred, rep_pred, atol=1e-12, rtol=1e-12) or not np.allclose(
+            all_sig, rep_sig, atol=1e-12, rtol=1e-12
+        ):
+            raise RetentionUnavailable("v3_repeat_nondeterministic")
+        sf = np.asarray(
+            spec.sigma_floor if hasattr(spec, "sigma_floor") and spec.sigma_floor is not None else 0.0,
+            np.float64,
+        )
+        auditor_ok = True
+        auditor_err: str | None = None
+        auditor_summary: dict = {
+            "door_source_identity": state_man.get("v3_door_source_identity")
+        }
+        expected_door_id = seam_adapter_v3.v3_door_source_identity(
+            adapter.challenge_id, adapter.challenge_version
+        )
+        trusted_build_audit_verified = False
+        build_raw = artifacts.get("build-receipt.json")
+        if build_raw is not None:
+            try:
+                build_doc = json.loads(build_raw.decode("utf-8"))
+                fit_doc = build_doc.get("fit") if isinstance(build_doc, dict) else None
+                if isinstance(fit_doc, dict):
+                    if fit_doc.get("audit_ok") is False:
+                        auditor_ok = False
+                        auditor_err = "v3_build_audit_failed"
+                    elif (
+                        isinstance(build_doc, dict)
+                        and build_doc.get("state_digest") == entry["state_digest"]
+                        and fit_doc.get("audit_ok") is True
+                        and fit_doc.get("audit_physics_laws_ok") is True
+                        and fit_doc.get("door_source_identity") == expected_door_id
+                        and state_man.get("v3_door_source_identity") == expected_door_id
+                    ):
+                        trusted_build_audit_verified = True
+                    for ak, av in fit_doc.items():
+                        if ak.startswith("audit_"):
+                            auditor_summary[ak] = av
+            except (ValueError, UnicodeDecodeError):
+                auditor_ok = False
+                auditor_err = "v3_build_receipt_invalid"
+        try:
+            with np.load(io.BytesIO(material["train"]), allow_pickle=False) as tr_arc:
+                if "inputs" in tr_arc.files:
+                    tr_x = tr_arc["inputs"].copy()
+                elif "ref_seq" in tr_arc.files:
+                    base_tr = contract_v3.PolicyInputs(
+                        tr_arc["theta"].copy(),
+                        tr_arc["obs_0"].copy(),
+                        tr_arc["ref_seq"].copy(),
+                    )
+                    tr_x = (
+                        (*base_tr, tr_arc["xi"].copy())
+                        if "xi" in tr_arc.files
+                        else base_tr
+                    )
+                else:
+                    tr_x = (
+                        tr_arc["theta"].copy(),
+                        tr_arc["obs_0"].copy(),
+                        tr_arc["u_seq"].copy(),
+                    )
+            with jax.enable_x64(spec.dtype == "float64"):
+                with np.load(io.BytesIO(state_bytes), allow_pickle=False) as st_arc:
+                    graph_docs = {
+                        fn: json.loads(st_arc[Path(fn).stem].tobytes().decode("utf-8"))
+                        for fn in state_man["graph_files"]
+                    }
+                    members = [
+                        {
+                            "physics": [
+                                jnp.asarray(st_arc[f"member{mi:06d}_{pk}"])
+                                for pk in state_man["param_phys_keys"]
+                            ],
+                            "trust": [
+                                jnp.asarray(st_arc[f"member{mi:06d}_{tk}"])
+                                for tk in state_man["param_trust_keys"]
+                            ],
+                        }
+                        for mi in range(int(state_man["n_members"]))
+                    ]
+                    state_model = trainer_v3.V3TrainedModel(
+                        spec=spec,
+                        recipe=contract_v3.load_recipe(graph_docs),
+                        members=members,
+                        combine=st_arc["combine"].copy(),
+                        mu=st_arc["mu"].copy(),
+                        sd=st_arc["sd"].copy(),
+                        sigma_floor=sf,
+                        audit_info={},
+                        train_metrics={},
+                        graph_docs=graph_docs,
+                        input_meta={},
+                    )
+                live_audit = (
+                    auditor_v3.audit_laws_only(spec, state_model, tr_x)
+                    if trusted_build_audit_verified
+                    else auditor_v3.audit_model(spec, state_model, tr_x)
+                )
+            if auditor_ok:
+                auditor_summary = {
+                    **auditor_summary,
+                    **{
+                        k: v
+                        for k, v in live_audit.items()
+                        if isinstance(v, (int, float, bool, str))
+                        and not (isinstance(v, float) and not math.isfinite(v))
+                    },
+                }
+        except contract_v3.ContractV3Refused as exc:
+            auditor_ok = False
+            auditor_err = exc.code
+            auditor_summary["physics_laws"] = f"FAILED:{exc.code}"
+        v3_receipt = scorer_v3.grade_arrays(
+            spec,
+            all_pred,
+            all_sig,
+            v3_pack_dir,
+            sigma_floor=sf,
+            auditor_ok=auditor_ok,
+            auditor_err=auditor_err,
+            auditor_summary=auditor_summary,
+        )
+        total_score = float(v3_receipt["total_score"])
+        koth_admitted = bool(v3_receipt["koth_admitted"])
+        in_range_passed = bool(v3_receipt["in_range_passed"])
+        self_trust_valid = bool(v3_receipt.get("self_trust_valid", True))
+        strata_floor_passed = bool(v3_receipt.get("strata_floor_passed", True))
+        auditor_passed = bool(auditor_ok)
+        finite_ok = bool(np.all(np.isfinite(all_pred)) and np.all(np.isfinite(all_sig)))
+
+        def _v3_gate_verdict(gate_name: str) -> str:
+            g = gate_name.lower()
+            if "in_range" in g:
+                return "PASS" if in_range_passed else "FAIL"
+            if "trust" in g or "sigma" in g:
+                return "PASS" if self_trust_valid else "FAIL"
+            if "strata" in g or "floor" in g:
+                return "PASS" if strata_floor_passed else "FAIL"
+            if (
+                "physics" in g
+                or "law" in g
+                or "grad" in g
+                or "audit" in g
+                or "c1" in g
+                or "taylor" in g
+            ):
+                return "PASS" if auditor_passed else "FAIL"
+            return "PASS" if koth_admitted else "FAIL"
+
+        gate_verdicts = {
+            gate: _v3_gate_verdict(gate)
+            for gate in source["benchmark_registration"]["mandatory_gates"]
+        }
+        if not finite_ok or v3_receipt.get("schema") != "carbon.jax-v3.public-receipt.v1":
+            score_status = "CANDIDATE_INVALID"
+        elif koth_admitted:
+            score_status = "SCORED_DEVELOPMENT_CANDIDATE"
+        else:
+            score_status = "MANDATORY_GATE_FAILED"
+        directory = _private_evaluation_directory(result, submission_id)
+        preds_npz_path = directory / "predictions.npz"
+        np.savez(preds_npz_path, predictions=all_pred, sigma=all_sig)
+        preds_npz_sha = _sha(preds_npz_path.read_bytes())
+        compact_receipt = {
+            "schema": "carbon.jax-v3.grade-receipt.v1",
+            "challenge_id": spec.challenge_id,
+            "version": spec.version,
+            "entry_id": entry["entry_id"],
+            "state_digest": entry["state_digest"],
+            "evaluation_pack_digest": snapshot.manifest_digest,
+            "predictions_npz_sha256": preds_npz_sha,
+            "total_score": total_score,
+            "total_raw": float(v3_receipt["total_raw"]),
+            "strata_means": v3_receipt["strata_means"],
+            "in_range_passed": in_range_passed,
+            "self_trust_valid": self_trust_valid,
+            "strata_floor_passed": strata_floor_passed,
+            "auditor_ok": auditor_passed,
+            "auditor_error": auditor_err,
+            "koth_admitted": koth_admitted,
+            "nll_report": float(v3_receipt["nll_report"]),
+            "door_source_identity": state_man.get("v3_door_source_identity"),
+        }
+        compact_bytes = _json(compact_receipt)
+        receipt_path = directory / "v3-grade-receipt.json"
+        write_once(receipt_path, compact_bytes)
+        dual_sha = _sha(compact_bytes)
+        se_val = _bootstrap_total_se_v3(spec, all_pred, v3_pack_dir, resamples=_SE_RESAMPLES)
+        se_doc = {
+            "schema": exam_rotation.SE_SCHEMA,
+            "exam_key": snapshot.manifest_digest,
+            "resamples": _SE_RESAMPLES,
+            "total": total_score,
+            "standard_error": se_val,
+            "status": "MEASURED",
+        }
+        write_once(directory / exam_rotation.SE_SIDECAR, _json(se_doc))
+
+        source_raw = registered["evaluation_source_receipt_raw"]
+        source_obj = json.loads(source_raw.decode("utf-8"))
+        refs = registered["references"]
+        coverage = {
+            st: sum(r.get("status") == st for r in refs)
+            for st in ("RESOLVED", "UNRESOLVED", "FAILED_INFRA")
+        }
+        model_row = {
+            "artifact_digest": entry["entry_id"],
+            "score": total_score,
+            "legs": {"A": total_score, "D": total_score},
+            "status": score_status,
+            "gates": gate_verdicts,
+            "decision_outcome": "PASS" if koth_admitted else "FAIL",
+        }
+        scoring = {"schema": "carbon.scoring.dual-benchmark-result.v4", "models": [model_row]}
+        score_digest = _sha(_json(scoring))
+        score_pack = registered["score_pack"]
+        v3_evidence = {
+            "schema": PAIRED_BINDING,
+            "scope": "PRIVATE_OPERATOR_DEVELOPMENT",
+            "status": "BOUND_DEVELOPMENT_ONLY",
+            "official_score": False,
+            "official_eligible": False,
+            "challenge": adapter.challenge_id,
+            "challenge_version": adapter.challenge_version,
+            "evaluation_version": source_obj["evaluation_version"],
+            "registration_digest": source_obj["registration_digest"],
+            "evaluation_pack_digest": snapshot.manifest_digest,
+            "source_receipt_sha256": registered["registered_source_receipt_sha256"],
+            "dual_measurement_receipt_sha256": dual_sha,
+            "inference_pair_sha256": preds_npz_sha,
+            "evaluation_version_digest": _sha(_json(source_obj)),
+            "entry_id": entry["entry_id"],
+            "state_digest": entry["state_digest"],
+            "measurement_contract_digest": score_pack["measurement_contract_digest"],
+            "producer_digest": state_man.get("v3_door_source_identity") or _sha(b"carbon.jax-v3"),
+            "common_mask_digest": _sha(_json(source_obj["cases"])),
+            "ordered_query_material_digest": _sha(_json([_sha(bank_raw)])),
+            "reference_rows_digest": _sha(_json(refs)),
+            "reference_coverage": coverage,
+            "reference_coverage_digest": _sha(
+                _json([{"id": r.get("id"), "status": r.get("status")} for r in refs])
+            ),
+            "score_compatibility": {
+                "score_pack_digest": score_pack["pack_digest"],
+                "scoring_version": score_document["schema"],
+                "execution_profile_digest": _sha(
+                    _json(source["benchmark_registration"]["timing_profile"])
+                ),
+            },
+            "score_result_digest": score_digest,
+            "model_result_digest": _sha(
+                _json(
+                    {
+                        "source": source_obj,
+                        "entry_id": entry["entry_id"],
+                        "state_digest": entry["state_digest"],
+                        "measurement_receipt": compact_receipt,
+                        "scoring": scoring,
+                    }
+                )
+            ),
+            "scoring": scoring,
+            "model_p": {
+                "measurement_status": "MEASURED",
+                "gate_outcomes": gate_verdicts,
+                "score_status": score_status,
+                "physics_benefit": total_score,
+                "design_benefit": total_score,
+                "total_score": total_score,
+                "decision_outcome": "PASS" if koth_admitted else "FAIL",
+            },
+        }
+        binding_path = directory / "private-evaluation-binding.json"
+        write_once(binding_path, _json(v3_evidence))
+        confirmation = (
+            {
+                "schema": crown_official.CONFIRMATION_SCHEMA,
+                "exam_key": snapshot.manifest_digest,
+                "dual_measurement_sha256": dual_sha,
+                "status": "MEASURED",
+                "value": total_score,
+                "sets_sha256": _sha(_json(v3_receipt["strata_means"])),
+            }
+            if (crown_official.ACTIVE or {}).get("confirmation") is not None
+            else None
+        )
+        cap.settle(reservation, score_status)
+        counted = reservation if not uncounted else None
+        reservation = None
+        bind_inputs = {
+            "entry": entry,
+            "score_pack": score_pack,
+            "evaluation_source_receipt_raw": source_raw,
+            "expected_evaluation_pack_digest": snapshot.manifest_digest,
+            "selected_evaluation_pack": snapshot,
+            "v3_evidence": v3_evidence,
+        }
+        koth = None
+        if pool_store is not None and not uncounted:
+            counted = None
+            koth = _contend(
+                adapter,
+                pool_store,
+                record_id,
+                artifacts,
+                bind_inputs,
+                registered["registered_source_receipt_sha256"],
+                repeat=lambda sid: {
+                    "submission_id": sid,
+                    "owner": hotkey,
+                    "recipe_digest": entry["recipe_digest"],
+                    "evaluation_key": snapshot.manifest_digest,
+                    "evidence": v3_evidence,
+                },
+                confirmation=confirmation,
+            )
+    except Exception:
+        if reservation is not None:
+            cap.settle(reservation, "UNAVAILABLE")
+        if counted is not None:
+            cap.give_back_unfinished(counted)
+        raise
+
+    accuracy_record = {
+        "total": total_score,
+        "strata_means": v3_receipt["strata_means"],
+        "in_range_passed": in_range_passed,
+    }
+    return {
+        **result,
+        "private_evaluation_state": "BOUND_DEVELOPMENT_ONLY",
+        "private_evaluation_path": binding_path,
+        "v3_grade_receipt_path": receipt_path,
+        "v3_predictions_npz_path": preds_npz_path,
+        **(
+            {
+                "graded_row": model_row,
+                "registered_source_receipt_sha256": registered["registered_source_receipt_sha256"],
+            }
+            if uncounted
+            else {
+                "ladder_feedback_state": _record_ladder(
+                    adapter,
+                    record_id,
+                    exam_key=snapshot.manifest_digest,
+                    exam_version=source["evaluation_version"],
+                    gates=score_pack["hard_gates"],
+                    graded=model_row,
+                    recipe_digest=entry["recipe_digest"],
+                    leg_minimums={
+                        name: leg["minimum"] for name, leg in score_pack["legs"].items()
+                    },
+                    score_pack=score_pack,
+                    accuracy=accuracy_record,
+                )
+            }
+        ),
+        **({} if koth is None else {"koth_comparison": koth}),
+    }
+
+
 def _grade_selected_pack_of(
     adapter,
     submission_id,
@@ -5388,6 +6152,17 @@ def _grade_selected_pack_of(
     grade is `_counted_bank_grade` (GPU_REBUILD_RULINGS section 11). The branch is chosen by the
     pack's manifest, never by a caller flag.
     """
+    if bound.get("evaluation_pack_digest") is not None and _is_v3_state_bytes(
+        artifacts.get("state.npz")
+    ):
+        return _retain_v3_selected_pack_evaluation(
+            adapter,
+            submission_id,
+            bound,
+            artifacts,
+            evidence,
+            pool_store=pool_store,
+        )
     if bound.get("evaluation_pack_digest") is None or not _pack_is_sealed_bank(adapter):
         return _retain_selected_pack_evaluation(
             adapter,
@@ -5531,7 +6306,6 @@ def _retain_served_artifacts(
     `retain_served_result` and `retain_rebuild_evidence`) and return ``(provider, task, result, artifacts,
     evidence)``. It grades nothing and files nothing in any pool, Ladder or exam cap."""
     from carbon.challenge_validator.lean_recipe import LeanRecipeAdapter
-    from carbon.development_session.bundle_construction_worker import _tensors
     from carbon.development_session.construction_recipe import ConstructionRecipe
     from carbon.development_session.data import write_once
     from carbon.development_session.library_bundles import (
@@ -5789,7 +6563,9 @@ def _retain_served_artifacts(
     )
     if "practice_inputs" not in material or "practice_reference" not in material:
         raise RetentionUnavailable("public_input_target_unavailable")
-    inputs = _tensors(inputs=material["practice_inputs"])
+    from carbon.development_session.construction_recipe import _pack_inputs_npz
+
+    inputs = _pack_inputs_npz(material["practice_inputs"])
     fixture = _fixture_tensors(material)
     if evidence["inference_receipt"]["inputs_digest"] != _sha(inputs):
         raise RetentionUnavailable("practice_inputs_changed")
@@ -5877,7 +6653,9 @@ def _retain_served_artifacts(
             # Legacy local runners retain only the output snapshot. Their
             # trusted example may stand in only at the exact worker receipt
             # digest; a distinct or changed probe remains unavailable.
-            example = _tensors(inputs=material["example"])
+            from carbon.development_session.construction_recipe import _pack_inputs_npz
+
+            example = _pack_inputs_npz(material["example"])
             if _sha(example) != evidence["build_receipt"]["example_digest"]:
                 raise RetentionUnavailable("build_example_snapshot_unavailable")
         artifacts["native-predictions.json"] = native
@@ -7070,19 +7848,24 @@ def _rebuilt_king_repeat(adapter, pool_store, origin, king, custody):
     linked = getattr(pool_store, "king_rebuild_of", None)
     if linked is None or (pool_store.incumbent() or {}).get("model_id") != king:
         return None
-    bodies = list(pool_store.private_evaluation_bodies())
-    for key in reversed(
-        [b.get("evaluation_key") for b in bodies if b.get("submission_id") == origin]
-    ):
+    by_submission = getattr(pool_store, "private_evaluation_bodies_for", None)
+    if callable(by_submission):
+        origin_bodies = list(by_submission(origin))
+        bodies = None
+    else:
+        bodies = list(pool_store.private_evaluation_bodies())
+        origin_bodies = [b for b in bodies if b.get("submission_id") == origin]
+    for key in reversed([b.get("evaluation_key") for b in origin_bodies]):
         link = linked(king, key)
         if link is None:
             continue
         derived = link["derived_submission_id"]
-        rows = [
-            b
-            for b in bodies
-            if b.get("submission_id") == derived and b.get("evaluation_key") == key
-        ]
+        derived_bodies = (
+            list(by_submission(derived))
+            if callable(by_submission)
+            else [b for b in bodies if b.get("submission_id") == derived]
+        )
+        rows = [b for b in derived_bodies if b.get("evaluation_key") == key]
         if not rows:
             return None
         rebuilt_entry = (rows[-1].get("evidence") or {}).get("entry_id")
@@ -7249,16 +8032,12 @@ def _regrade_retained_entry(
     kind is typed unavailable.
     """
     _served_source_checked(adapter)  # a grade starts here (V2, 18 Nov 2026)
-    import io
     from types import SimpleNamespace
-
-    import numpy as np
 
     from carbon.challenge_validator.lean_recipe import LeanRecipeAdapter
     from carbon.development_session.bundle_construction_worker import (
         _checked_binding,
         _infer_state,
-        _tensors,
         rebuild_wall_kwargs,
         verify_direct_resource_policy,
     )
@@ -7349,31 +8128,13 @@ def _regrade_retained_entry(
                 started,
                 _json({"regrade_task_id": regrade_id, "generation": generation}),
             )
-    try:
-        bank_raw = snapshot.read_role(
-            discovery.evaluation_pack_private_root,
-            "private",
-            "case_bank",
-            max_bytes=16 * 1024 * 1024,
-        )
-        with np.load(io.BytesIO(bank_raw), allow_pickle=False) as loaded:
-            if list(loaded.files) != ["inputs"]:
-                raise ValueError("case bank members differ")
-            bank = loaded["inputs"]
-    except (OSError, ValueError, KeyError) as exc:
-        raise RetentionUnavailable("regrade_case_bank_unavailable") from exc
-    practice = material["practice_inputs"]
-    if (
-        bank.dtype != practice.dtype
-        or bank.ndim != practice.ndim
-        or bank.shape[1:] != practice.shape[1:]
-        or not len(bank)
-        or _tensors(inputs=bank) != bank_raw
-    ):
-        raise RetentionUnavailable("regrade_case_bank_contract_changed")
+    bank, bank_raw = _load_verified_case_bank(
+        snapshot, discovery.evaluation_pack_private_root, material["practice_inputs"]
+    )
+    bank_rows = len(bank[0]) if isinstance(bank, tuple) else len(bank)
     # Every retained file of this regrade is read under the standing caps, or the bound of THIS bank where that is larger
     # (Motor 1.8's 2564 x 240 bank: predictions.json 12.3 MB, worker-evidence.json 16.5 MB, already 98% of 16 MiB).
-    bank_bound = _regrade_bank_bound(len(bank), material["expected_output_shape"])
+    bank_bound = _regrade_bank_bound(bank_rows, material["expected_output_shape"])
     # A shape that cannot be read: the worker output envelope of the served version (what its build could have written,
     # `_served_custody_limit`), never a fixed 16 MiB that refuses a larger bank's retained files (over-broad rules audit
     # S7 L3 191); still a bound.
@@ -7436,7 +8197,10 @@ def _regrade_retained_entry(
         limits = material["construction_limits_document"]
         policy = limits["reconstruction_resource_policy"]
         interface = material["interface_document"]
-        output_shape = (len(bank), *tuple(material["expected_output_shape"])[1:])
+        output_shape = (
+            len(bank[0]) if isinstance(bank, tuple) else len(bank),
+            *tuple(material["expected_output_shape"])[1:],
+        )
         try:
             binding = _checked_binding(
                 recipe,

@@ -68,7 +68,7 @@
   {
    "q": "Can I compare my local preflight metrics with my official grade?",
    "a": [
-    "No. Local preflight checks budgets, smoothness, gradients, physical laws and out-of-fold calibration on the public training set, while the official grade evaluates hidden 3D PDE reference packs across unseen regimes."
+    "No. Local preflight checks budgets, smoothness, gradients, physical laws and out-of-fold calibration on the public training set, while the official grade evaluates hidden three-dimensional PDE reference packs across unseen regimes."
    ]
   },
   {

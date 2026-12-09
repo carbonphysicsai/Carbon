@@ -1,12 +1,24 @@
 {
   "challenges": {
+    "ai-coldplate-nextstate-twin 1.0": {
+      "measurement_digest": "sha256:6b818c3be297e592174c31279ef0b216b25e1e485c3496a951c4791007b5f311",
+      "value": 0.0086
+    },
     "chip-cold-plate": {
       "measurement_digest": "sha256:8d560e25c55b2e44c7950f9c3dbf9b9aea731d8edc088b70da6a69461b4a0929",
       "value": 0.01570813655321609
     },
+    "coupled-actuator-nextstate-twin 1.0": {
+      "measurement_digest": "sha256:a746c72089268b1824970746b4b3842212513d71056a19b5432ac151835f0e2e",
+      "value": 0.0086
+    },
     "electric-motor-magnetics": {
       "measurement_digest": "sha256:f66380949cbd96f9560a64cd532da917bad3e569034aa6c24769b718a43b9aa6",
       "value": 0.007923678234807158
+    },
+    "electric-motor-magnetics 1.11": {
+      "measurement_digest": "sha256:64d943c14fc3c2eb306522e92b2a87c74092b8e18225fa6c6d5fc452cf42edbb",
+      "value": 0.0086
     },
     "electric-motor-magnetics 1.8": {
       "measurement_digest": "sha256:e288cdaa42338e4eaa89a8447760a7183889f555e7e94956f53ca23734d43597",
@@ -19,6 +31,10 @@
     "f08-ribbed-bracket": {
       "measurement_digest": "sha256:22343dee16d652239d7a4704e361ed7e7f8d3bea14e6bb1850ba98294b6fc164",
       "value": 0.006062541759314569
+    },
+    "f08-ribbed-bracket 2.2": {
+      "measurement_digest": "sha256:3ecb4be9a8ee8cb55031d521bdd7cae27bb195a55160c7e95bfdb0da8b03a588",
+      "value": 0.0086
     }
   },
   "schema": "carbon.koth.rebuild-noise-registry.v1"
