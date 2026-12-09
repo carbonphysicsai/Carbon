@@ -1970,17 +1970,25 @@ def _reconstruct_and_infer_v3_public(
         if "train_metrics" in v3_out
         else v3_out["model"].train_metrics
     )
-    fit_summary = {
-        k: v
-        for k, v in raw_train_metrics.items()
-        if isinstance(v, (int, float, bool))
-        and not (isinstance(v, float) and not math.isfinite(v))
-    }
+    fit_summary: dict[str, Any] = {}
+    for k, v in sorted(raw_train_metrics.items()):
+        if len(fit_summary) >= 20:
+            break
+        if (
+            isinstance(k, str)
+            and k
+            and k[0].islower()
+            and all(ch.islower() or ch.isdigit() or ch == "_" for ch in k)
+            and isinstance(v, (int, float, bool))
+            and not (isinstance(v, float) and not math.isfinite(v))
+        ):
+            fit_summary[k] = v
     fit_summary["door_source_identity"] = v3_out["door_source_identity"]
     fit_summary["audit_ok"] = True
     fit_summary["audit_physics_laws_ok"] = v3_out["audit"].get("physics_laws") == "PASSED"
-    if "build_device" in v3_out and isinstance(v3_out["build_device"], str):
-        fit_summary["build_device"] = v3_out["build_device"]
+    bdev = str(v3_out.get("build_device") or "")
+    fit_summary["build_on_gpu"] = bool(bdev.startswith("GPU"))
+    fit_summary["build_lane_idx"] = 1 if "a6000-1" in bdev else (2 if "a6000-2" in bdev else 0)
     for k in ("compile_s", "vg_median_ms", "fwd_median_ms", "min_grad_norm"):
         val = v3_out["audit"].get(k)
         if isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(float(val)):
