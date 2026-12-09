@@ -32,7 +32,8 @@ import {liveNetwork} from "./snapshot.mjs";
 // The door queue panel: /data/queue/<slug>.json from each door's public, unsigned queue document (queue.mjs).
 import {doorPanels, queueUrl} from "./queue.mjs";
 // Public submission buyback & burn panels: /data/fees.json and /data/fees/<slug>.json (fees.mjs).
-import {DASHBOARD_FEES_SCHEMA, doorFeesWithFallback, feesUrl, liveFees, taoUsdSpot} from "./fees.mjs";
+import {DASHBOARD_FEES_SCHEMA, Sn116BurnLedger, doorFeesWithFallback, feesUrl, liveFees, taoUsdSpot} from "./fees.mjs";
+export {Sn116BurnLedger};
 // Live Finney SN116 Miner Hold Bonus & Holdernomics endpoint: /api/miner-bonus.json (miner_bonus.mjs).
 import {buildLiveMinerBonusPayload} from "./miner_bonus.mjs";
 
@@ -188,7 +189,10 @@ export async function liveSite(env, request, fetcher = fetch, now = Math.floor(D
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/miner-bonus.json" && request.method === "OPTIONS") {
+    if (
+      (url.pathname === "/api/miner-bonus.json" || url.pathname === "/data/fees.json" || url.pathname.startsWith("/data/fees/")) &&
+      request.method === "OPTIONS"
+    ) {
       return withHeaders(new Response(null, {status: 204}), {...CORS_API_HEADERS, "Cache-Control": "public, max-age=600"});
     }
     if (request.method !== "GET" && request.method !== "HEAD") return plain("Method not allowed", 405);
@@ -252,7 +256,11 @@ export default {
       let site;
       try { cfg = config(env); site = await liveSite(env, request); } catch (error) { return plain("Feed not configured: " + (error.code || "error"), 503); }
       const ttl = cfg.seconds ? Math.min(30, cfg.seconds) : 0;
-      return json(await liveFees(site, fetch, FETCH_HEADERS, cfg.seconds, env), 200, ttl);
+      const payload = await liveFees(site, fetch, FETCH_HEADERS, cfg.seconds, env);
+      return withHeaders(
+        new Response(JSON.stringify(payload) + "\n", {status: 200, headers: {"Content-Type": "application/json; charset=utf-8"}}),
+        {...CORS_API_HEADERS, "Cache-Control": ttl ? `public, max-age=${ttl}` : "no-store"},
+      );
     }
     if (url.pathname.startsWith("/data/fees/")) {
       let cfg;
@@ -267,7 +275,10 @@ export default {
         doorFeesWithFallback(feed, fetch, FETCH_HEADERS, cfg.seconds, env),
       ]);
       const ttl = cfg.seconds ? Math.min(30, cfg.seconds) : 0;
-      return json({schema: DASHBOARD_FEES_SCHEMA, tao_usd, panel}, 200, ttl);
+      return withHeaders(
+        new Response(JSON.stringify({schema: DASHBOARD_FEES_SCHEMA, tao_usd, panel}) + "\n", {status: 200, headers: {"Content-Type": "application/json; charset=utf-8"}}),
+        {...CORS_API_HEADERS, "Cache-Control": ttl ? `public, max-age=${ttl}` : "no-store"},
+      );
     }
     if (url.pathname.startsWith("/data/")) return plain("Not found", 404);
     return withHeaders(await env.ASSETS.fetch(request));

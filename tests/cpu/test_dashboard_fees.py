@@ -728,3 +728,67 @@ def test_miner_bonus_and_buyback_burn_coexist_in_web_and_worker():
     assert "/api/miner-bonus.json" in worker
     assert "/data/loyalty.json" in worker
     assert "/data/fees.json" in worker
+    assert "Sn116BurnLedger" in worker
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed here")
+def test_durable_object_burn_ledger_persists_across_cold_restarts():
+    """Verify Sn116BurnLedger persists state in DO storage across cold isolate evictions
+    and refuses stale/lower block writes so totals can never go backwards."""
+    script = """
+    import assert from "node:assert/strict";
+    import {Sn116BurnLedger, sn116ChainState} from "./carbon/dashboard/worker/fees.mjs";
+
+    const disk = new Map();
+    let alarmAt = null;
+    const makeCtx = () => ({
+      storage: {
+        get: async (k) => disk.get(k),
+        put: async (k, v) => { disk.set(k, structuredClone(v)); },
+        setAlarm: async (ts) => { alarmAt = ts; },
+      }
+    });
+
+    // Instance 1 boots from SN116_SEED (>= 9,682,436 / >= 345 burns) and advances +50 blocks
+    const do1 = new Sn116BurnLedger(makeCtx(), {FINNEY_WS_URL: "ws://127.0.0.1:1"});
+    const r1 = await do1.fetch(new Request("https://burn-ledger.internal/state"));
+    const s1 = await r1.json();
+    const seedBlock = s1.last_block;
+    assert.ok(seedBlock >= 9682436);
+
+    const advanced = structuredClone(s1);
+    advanced.last_block = seedBlock + 50;
+    advanced.challenges["electric-motor-magnetics"].all_time.paid_burns += 4;
+    advanced.checked_ms = Date.now();
+    await do1._save(advanced);
+
+    // Attempt to save a stale backwards state must be ignored
+    const stale = structuredClone(s1);
+    stale.last_block = seedBlock + 10;
+    await do1._save(stale);
+    assert.equal(disk.get("sn116_chain_state_v1").last_block, seedBlock + 50);
+
+    // Cold-boot Instance 2 (simulating overnight PoP/isolate eviction) restores seedBlock + 50
+    const do2 = new Sn116BurnLedger(makeCtx(), {FINNEY_WS_URL: "ws://127.0.0.1:1"});
+    const env = {
+      BURN_LEDGER: {
+        idFromName: (name) => name,
+        get: () => ({ fetch: (url) => do2.fetch(new Request(url)) }),
+      },
+    };
+    const readViaEnv = await sn116ChainState(["ws://127.0.0.1:1"], env);
+    assert.equal(readViaEnv.last_block, seedBlock + 50);
+    assert.equal(
+      readViaEnv.challenges["electric-motor-magnetics"].all_time.paid_burns,
+      s1.challenges["electric-motor-magnetics"].all_time.paid_burns + 4,
+    );
+    """
+    proc = subprocess.run(
+        [NODE, "--input-type=module", "-e", script],
+        cwd=HERE.parents[1],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr

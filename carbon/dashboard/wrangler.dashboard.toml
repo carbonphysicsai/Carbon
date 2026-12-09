@@ -29,3 +29,13 @@ custom_domain = true
 CACHE_SECONDS = "60"
 # Optional, set at deploy (`--var`) or in the dashboard, never here: CHALLENGE_NAMES, a JSON
 # object of Challenge id to display name, e.g. {"<challenge id>": "Motor"}.
+
+# Global SQLite-backed Durable Object keeping SN116 finalized AddStakeBurn totals strictly
+# monotonic and non-evictable across all Cloudflare PoPs while doors roll onto /carbon/v1/fees/<id>.
+[[durable_objects.bindings]]
+name = "BURN_LEDGER"
+class_name = "Sn116BurnLedger"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Sn116BurnLedger"]

@@ -27,53 +27,58 @@ const EXAM_OPEN_BLOCK = 9_669_563;
 const SN116_RECEIVER = "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk";
 const REMARK_PREFIX_HEX = "636172626f6e2e6665652e76327c3131367c"; // "carbon.fee.v2|116|"
 const SYSTEM_EVENTS_KEY = "0x26aa394eea5630e07c48ae0c9558cef780d41e5e16056765bc8461851072c9d7";
-const CHAIN_CACHE_KEY = "https://cache.carbon.internal/sn116-chain-burns-v1";
-const CHAIN_REFRESH_MS = 25_000;
-const MAX_CATCHUP_BLOCKS_PER_TICK = 360;
+const CHAIN_CACHE_KEY = "https://cache.carbon.internal/sn116-chain-burns-v2";
+const CHAIN_REFRESH_MS = 20_000;
+const DO_READ_CACHE_MS = 15_000;
+const DO_ALARM_IDLE_MS = 60_000;
+const DO_ALARM_CATCHUP_MS = 2_000;
+const DO_INSTANCE_NAME = "sn116-mainnet-v1";
+const DO_STATE_KEY = "sn116_chain_state_v1";
+const MAX_CATCHUP_BLOCKS_PER_TICK = 600;
 
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/u;
 const VERSION = /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/u;
 const UTC = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/u;
 
-// Archive-verified finalized Finney SN116 checkpoint (block 9,674,749 @ 2026-12-08T03:40:47Z; 12-hex SHA-256 miner fingerprints only).
+// Archive-verified finalized Finney SN116 checkpoint (block 9,682,436 @ 2026-12-09T05:22:47Z; 12-hex SHA-256 miner fingerprints only).
 const SN116_SEED = {
-  last_block: 9674749,
-  as_of: "2026-12-08T03:40:47Z",
+  last_block: 9682436,
+  as_of: "2026-12-09T05:22:47Z",
   challenges: {
     "ai-chip-cooling": {
       challenge_version: "1.1",
-      latest_burn_block: 9674661,
+      latest_burn_block: 9680814,
       all_time: {
-        paid_burns: 82, tao_burned_rao: 2050000000, alpha_burned_rao: 116742379565,
-        miner_fps: ["020dafddab15","04988ca41b83","101611aa4ec3","18f502f25524","19afc446e142","1d13d69373f3","1d5fafd60c2d","1d8f30487230","249f652668c2","29d717772f57","2fdd222fc9e0","30cbd0408a4c","31680faeb4e0","36167519cac8","3e27e55f7899","41c8fe930ba3","446ba90d8fa6","49e3d2e9bfab","4b4f565f491f","5238125aa232","5576f2ebdd14","570441008564","57508cd07b7b","57be4adc00b5","6004995d9d88","61db6fc6258e","694c0af72428","7ae58645615c","7c9935b3db1f","8669cd4869d5","89aff9b48d98","8cea219a4fb2","9065d9204fb2","a6c5b2685c50","aa617ca3198e","ac81f90577be","b02d1a592798","bbd724b94d58","c31874dff6f2","c4ead3425ef7","caace63c974a","d3b777db2269","d6ec1f457718","d7d12877014c","e6e22b2ecde1","e96c425f9d69","e9f05e3af8c3","eebe14b0590e","fa4904e5210d","fb76e6ac69af"],
+        paid_burns: 120, tao_burned_rao: 3000000000, alpha_burned_rao: 162659189686,
+        miner_fps: ["020dafddab15","04988ca41b83","101611aa4ec3","18f502f25524","19afc446e142","1d13d69373f3","1d5fafd60c2d","1d8f30487230","249f652668c2","29d717772f57","2fdd222fc9e0","30cbd0408a4c","31680faeb4e0","36167519cac8","3bf5b1c59412","3e27e55f7899","41c8fe930ba3","446ba90d8fa6","49e3d2e9bfab","4b4f565f491f","5238125aa232","5576f2ebdd14","570441008564","57508cd07b7b","57be4adc00b5","6004995d9d88","61db6fc6258e","61dcae6852bb","694c0af72428","6bdc8565148d","76b4c4995401","7ae58645615c","7c9935b3db1f","8669cd4869d5","89aff9b48d98","8bceb4f6a741","8c85db473a80","8cea219a4fb2","9065d9204fb2","938c83dab27b","a6c5b2685c50","aa617ca3198e","ac81f90577be","b02d1a592798","bbd724b94d58","c31874dff6f2","c4ead3425ef7","caace63c974a","d3b777db2269","d6ec1f457718","d7d12877014c","e6e22b2ecde1","e96c425f9d69","e9f05e3af8c3","eebe14b0590e","fa4904e5210d","fb76e6ac69af"],
       },
       exam: {
-        paid_burns: 72, tao_burned_rao: 1800000000, alpha_burned_rao: 100343350137,
-        miner_fps: ["020dafddab15","04988ca41b83","101611aa4ec3","19afc446e142","1d13d69373f3","1d5fafd60c2d","1d8f30487230","249f652668c2","29d717772f57","2fdd222fc9e0","30cbd0408a4c","31680faeb4e0","36167519cac8","3e27e55f7899","41c8fe930ba3","446ba90d8fa6","49e3d2e9bfab","5238125aa232","5576f2ebdd14","570441008564","57be4adc00b5","6004995d9d88","61db6fc6258e","694c0af72428","7ae58645615c","7c9935b3db1f","8669cd4869d5","89aff9b48d98","8cea219a4fb2","9065d9204fb2","a6c5b2685c50","aa617ca3198e","ac81f90577be","b02d1a592798","bbd724b94d58","c31874dff6f2","c4ead3425ef7","caace63c974a","d6ec1f457718","d7d12877014c","e6e22b2ecde1","e9f05e3af8c3","eebe14b0590e","fa4904e5210d","fb76e6ac69af"],
+        paid_burns: 110, tao_burned_rao: 2750000000, alpha_burned_rao: 146260160258,
+        miner_fps: ["020dafddab15","04988ca41b83","101611aa4ec3","19afc446e142","1d13d69373f3","1d5fafd60c2d","1d8f30487230","249f652668c2","29d717772f57","2fdd222fc9e0","30cbd0408a4c","31680faeb4e0","36167519cac8","3bf5b1c59412","3e27e55f7899","41c8fe930ba3","446ba90d8fa6","49e3d2e9bfab","5238125aa232","5576f2ebdd14","570441008564","57be4adc00b5","6004995d9d88","61db6fc6258e","61dcae6852bb","694c0af72428","6bdc8565148d","76b4c4995401","7ae58645615c","7c9935b3db1f","8669cd4869d5","89aff9b48d98","8bceb4f6a741","8c85db473a80","8cea219a4fb2","9065d9204fb2","938c83dab27b","a6c5b2685c50","aa617ca3198e","ac81f90577be","b02d1a592798","bbd724b94d58","c31874dff6f2","c4ead3425ef7","caace63c974a","d6ec1f457718","d7d12877014c","e6e22b2ecde1","e9f05e3af8c3","eebe14b0590e","fa4904e5210d","fb76e6ac69af"],
       },
     },
     "electric-motor-magnetics": {
       challenge_version: "1.10",
-      latest_burn_block: 9674717,
+      latest_burn_block: 9682424,
       all_time: {
-        paid_burns: 95, tao_burned_rao: 2375000000, alpha_burned_rao: 138042318402,
-        miner_fps: ["10eca1c602f4","130fd73a1935","15ec88db9710","19eaf4ca03df","22e43b323cf8","28a83880d88a","2d3b83214ea2","30cb3e89eb2a","338aac9b6b89","35f8f86d41c4","397d0d15cf77","3b3c03987e3b","40a4be085874","41300dbb7905","4fc2c11f2e57","50d9485deed0","511dd2ccb61a","53fee394b3e7","55689ed2f379","5e56826f31d7","62a9cb0e8699","62c2ec381aa6","668f6724a6a5","68217c6c265b","6d4ab847002b","6e60bfc46d0d","7181ffe3d5b9","789364604324","7994899f8a8a","7999c7bfb441","7a3d6180e0c4","7f28186fc4c2","81ef416d2766","92167aefd586","93618c2c7314","93fd5f8c7540","993ccb4543a0","a31f7a63b231","a3c6113fb9f8","abe4ef0de153","ac1653c90880","ac9b0b68fa81","b636da1046fa","b974aa06cbe6","bc2eba59177c","bd4f29e51a3d","c04c87c5390f","c129b170ec25","c5670f720268","cfe6636551ee","da7cf8004454","daf6a7e200ee","dba4ffb73e7a","de14aeb1a3ce","e099f674a8c5","e1cb3f79ce08","e36c5f6369f6","f26df7097fb3"],
+        paid_burns: 130, tao_burned_rao: 3250000000, alpha_burned_rao: 179625903218,
+        miner_fps: ["023b531cbd27","10eca1c602f4","130fd73a1935","156af0172205","15ec88db9710","19eaf4ca03df","22e43b323cf8","28854d701389","28a83880d88a","2d3b83214ea2","30cb3e89eb2a","338aac9b6b89","35f8f86d41c4","397d0d15cf77","3b3c03987e3b","40a4be085874","41300dbb7905","47f0ddea668c","4fc2c11f2e57","50d9485deed0","511dd2ccb61a","53fee394b3e7","54623b7870a8","55689ed2f379","5e56826f31d7","62a9cb0e8699","62c2ec381aa6","668f6724a6a5","68217c6c265b","6d4ab847002b","6e60bfc46d0d","7181ffe3d5b9","789364604324","7994899f8a8a","7999c7bfb441","7a3bba5290fb","7a3d6180e0c4","7f28186fc4c2","81ef416d2766","92167aefd586","93618c2c7314","93fd5f8c7540","955961cec35f","993ccb4543a0","9b8ea9a36133","a31f7a63b231","a3c6113fb9f8","abe4ef0de153","ac1653c90880","ac9b0b68fa81","b636da1046fa","b974aa06cbe6","bc2eba59177c","bd4f29e51a3d","c04c87c5390f","c129b170ec25","c5670f720268","cfe6636551ee","da7cf8004454","daf6a7e200ee","dba4ffb73e7a","de14aeb1a3ce","e099f674a8c5","e1cb3f79ce08","e1df40a22ad6","e25874c0b473","e36c5f6369f6","f26df7097fb3","fc7b49f102c3","fe5d891a9465"],
       },
       exam: {
-        paid_burns: 73, tao_burned_rao: 1825000000, alpha_burned_rao: 101971758052,
-        miner_fps: ["130fd73a1935","15ec88db9710","19eaf4ca03df","22e43b323cf8","28a83880d88a","2d3b83214ea2","30cb3e89eb2a","338aac9b6b89","35f8f86d41c4","397d0d15cf77","40a4be085874","41300dbb7905","4fc2c11f2e57","50d9485deed0","511dd2ccb61a","55689ed2f379","5e56826f31d7","62a9cb0e8699","62c2ec381aa6","668f6724a6a5","68217c6c265b","6d4ab847002b","6e60bfc46d0d","7181ffe3d5b9","789364604324","7994899f8a8a","7999c7bfb441","7a3d6180e0c4","7f28186fc4c2","81ef416d2766","92167aefd586","93618c2c7314","93fd5f8c7540","a31f7a63b231","a3c6113fb9f8","abe4ef0de153","ac1653c90880","ac9b0b68fa81","b636da1046fa","b974aa06cbe6","bc2eba59177c","bd4f29e51a3d","c04c87c5390f","cfe6636551ee","da7cf8004454","daf6a7e200ee","dba4ffb73e7a","de14aeb1a3ce","e1cb3f79ce08","e36c5f6369f6","f26df7097fb3"],
+        paid_burns: 108, tao_burned_rao: 2700000000, alpha_burned_rao: 143555342868,
+        miner_fps: ["023b531cbd27","130fd73a1935","156af0172205","15ec88db9710","19eaf4ca03df","22e43b323cf8","28854d701389","28a83880d88a","2d3b83214ea2","30cb3e89eb2a","338aac9b6b89","35f8f86d41c4","397d0d15cf77","40a4be085874","41300dbb7905","47f0ddea668c","4fc2c11f2e57","50d9485deed0","511dd2ccb61a","54623b7870a8","55689ed2f379","5e56826f31d7","62a9cb0e8699","62c2ec381aa6","668f6724a6a5","68217c6c265b","6d4ab847002b","6e60bfc46d0d","7181ffe3d5b9","789364604324","7994899f8a8a","7999c7bfb441","7a3bba5290fb","7a3d6180e0c4","7f28186fc4c2","81ef416d2766","92167aefd586","93618c2c7314","93fd5f8c7540","955961cec35f","9b8ea9a36133","a31f7a63b231","a3c6113fb9f8","abe4ef0de153","ac1653c90880","ac9b0b68fa81","b636da1046fa","b974aa06cbe6","bc2eba59177c","bd4f29e51a3d","c04c87c5390f","cfe6636551ee","da7cf8004454","daf6a7e200ee","dba4ffb73e7a","de14aeb1a3ce","e1cb3f79ce08","e1df40a22ad6","e25874c0b473","e36c5f6369f6","f26df7097fb3","fc7b49f102c3","fe5d891a9465"],
       },
     },
     "f08-ribbed-bracket": {
       challenge_version: "2.1",
-      latest_burn_block: 9674524,
+      latest_burn_block: 9680329,
       all_time: {
-        paid_burns: 72, tao_burned_rao: 1800000000, alpha_burned_rao: 104884746146,
-        miner_fps: ["01e6107878df","05f149c5f2fd","0771f80344ee","090797fd4710","0c0b41b92779","0f2132013b49","10b12b00dedb","11356baf6aa6","200f5b0f52a1","245fb9b044d1","25d053b34e17","28f20662347e","338252facd20","3415ca20c8a0","399d06e75638","3c751042e9cb","3ec94e04823f","4273ba0276e6","494164db34cc","4bad027e3d18","4c0660e811b2","504252c65a62","551558bb2b1a","5c45dc41eb27","62f8d6f7ed1f","631092f4d8b4","6e23303f11a2","6e967fd0b241","78cce4dfd94b","7977e7838d3f","825d17058b99","8ad3cefd0ae8","987100d76a70","9e101f289792","a829d862d481","acb41b5b92ad","ace7a128cd55","b0c1db859cfe","b48bdebc8721","b65815d39327","c41c537ce6ad","c9ec6a942eaf","cdcecac15b23","d1ac53987d0a","dcf5657187eb","e08be70ccbac","e4b1d45a672a","f3a20f535e21","f3b36d92f55e","f6c779436f46","fa037754e711"],
+        paid_burns: 95, tao_burned_rao: 2375000000, alpha_burned_rao: 133502752757,
+        miner_fps: ["01e6107878df","05f149c5f2fd","0771f80344ee","090797fd4710","0a893fac5612","0c0b41b92779","0f2132013b49","10b12b00dedb","11356baf6aa6","200f5b0f52a1","245fb9b044d1","25d053b34e17","28f20662347e","298833dd782e","338252facd20","3415ca20c8a0","399d06e75638","3bae68edf462","3c751042e9cb","3ec94e04823f","3f53a3cca139","4273ba0276e6","494164db34cc","4bad027e3d18","4c0660e811b2","4f393a6b1308","504252c65a62","551558bb2b1a","5c45dc41eb27","5d7562847750","614da9e33666","62f8d6f7ed1f","631092f4d8b4","6e23303f11a2","6e967fd0b241","78cce4dfd94b","7977e7838d3f","825d17058b99","8ad3cefd0ae8","987100d76a70","9e101f289792","a829d862d481","acb41b5b92ad","ace7a128cd55","b0c1db859cfe","b48bdebc8721","b65815d39327","c41c537ce6ad","c9ec6a942eaf","cdcecac15b23","d1ac53987d0a","d38a7881b1cd","dcf5657187eb","e08be70ccbac","e4b1d45a672a","f16be7270ca3","f3a20f535e21","f3b36d92f55e","f6c779436f46","fa037754e711"],
       },
       exam: {
-        paid_burns: 58, tao_burned_rao: 1450000000, alpha_burned_rao: 81917161883,
-        miner_fps: ["01e6107878df","05f149c5f2fd","0771f80344ee","090797fd4710","0c0b41b92779","0f2132013b49","10b12b00dedb","11356baf6aa6","245fb9b044d1","25d053b34e17","28f20662347e","338252facd20","3415ca20c8a0","399d06e75638","3ec94e04823f","4273ba0276e6","494164db34cc","4bad027e3d18","4c0660e811b2","504252c65a62","62f8d6f7ed1f","631092f4d8b4","6e23303f11a2","6e967fd0b241","78cce4dfd94b","825d17058b99","8ad3cefd0ae8","9e101f289792","a829d862d481","ace7a128cd55","b0c1db859cfe","b65815d39327","c9ec6a942eaf","cdcecac15b23","d1ac53987d0a","dcf5657187eb","e08be70ccbac","e4b1d45a672a","f3a20f535e21","f3b36d92f55e","f6c779436f46","fa037754e711"],
+        paid_burns: 81, tao_burned_rao: 2025000000, alpha_burned_rao: 110535168494,
+        miner_fps: ["01e6107878df","05f149c5f2fd","0771f80344ee","090797fd4710","0a893fac5612","0c0b41b92779","0f2132013b49","10b12b00dedb","11356baf6aa6","245fb9b044d1","25d053b34e17","28f20662347e","298833dd782e","338252facd20","3415ca20c8a0","399d06e75638","3bae68edf462","3ec94e04823f","3f53a3cca139","4273ba0276e6","494164db34cc","4bad027e3d18","4c0660e811b2","4f393a6b1308","504252c65a62","5d7562847750","614da9e33666","62f8d6f7ed1f","631092f4d8b4","6e23303f11a2","6e967fd0b241","78cce4dfd94b","825d17058b99","8ad3cefd0ae8","9e101f289792","a829d862d481","ace7a128cd55","b0c1db859cfe","b65815d39327","c9ec6a942eaf","cdcecac15b23","d1ac53987d0a","d38a7881b1cd","dcf5657187eb","e08be70ccbac","e4b1d45a672a","f16be7270ca3","f3a20f535e21","f3b36d92f55e","f6c779436f46","fa037754e711"],
       },
     },
   },
@@ -266,6 +271,12 @@ function openWsRpc(wsUrl, timeoutMs = 5500) {
   });
 }
 
+let MEM_DO_READ = {state: null, at_ms: 0};
+
+function isValidChainState(parsed) {
+  return isDict(parsed) && Number.isSafeInteger(parsed.last_block) && parsed.last_block >= SN116_SEED.last_block && isDict(parsed.challenges);
+}
+
 async function loadCachedChainState() {
   if (MEM_CHAIN_STATE && MEM_CHAIN_STATE.last_block >= SN116_SEED.last_block) return MEM_CHAIN_STATE;
   try {
@@ -273,7 +284,7 @@ async function loadCachedChainState() {
       const hit = await caches.default.match(CHAIN_CACHE_KEY);
       if (hit && hit.ok) {
         const parsed = await hit.json();
-        if (isDict(parsed) && Number.isSafeInteger(parsed.last_block) && parsed.last_block >= SN116_SEED.last_block && isDict(parsed.challenges)) {
+        if (isValidChainState(parsed)) {
           MEM_CHAIN_STATE = parsed;
           return parsed;
         }
@@ -285,6 +296,7 @@ async function loadCachedChainState() {
 }
 
 async function saveCachedChainState(state) {
+  if (MEM_CHAIN_STATE && state.last_block < MEM_CHAIN_STATE.last_block) return;
   MEM_CHAIN_STATE = state;
   try {
     if (typeof caches !== "undefined" && caches.default) {
@@ -298,35 +310,37 @@ async function saveCachedChainState(state) {
   } catch { /* ignore Cache API unavailability in Node */ }
 }
 
-async function syncSn116ChainState(wsUrls = FINNEY_WS_URLS) {
-  const state = await loadCachedChainState();
+// Advance `state` monotonically against finalized Finney blocks up to MAX_CATCHUP_BLOCKS_PER_TICK.
+// Calls `onCheckpoint(state)` periodically and on completion so progress is persisted durably.
+export async function advanceSn116ChainState(state, wsUrls = FINNEY_WS_URLS, onCheckpoint = null) {
   const nowMs = Date.now();
-  if (nowMs - (state.checked_ms || 0) < CHAIN_REFRESH_MS) return state;
-
   let client = null;
   for (const u of wsUrls) {
     try { client = await openWsRpc(u, 4500); break; } catch { client = null; }
   }
-  if (!client) return state;
+  if (!client) return {state, head: null};
 
   let archClient = null;
+  let head = null;
   try {
     const headHash = await client.call("chain_getFinalizedHead", []);
     const hdr = await client.call("chain_getHeader", [headHash]);
-    const head = hdr && typeof hdr.number === "string" ? parseInt(hdr.number, 16) : NaN;
-    if (!Number.isSafeInteger(head) || head <= state.last_block) {
+    const parsedHead = hdr && typeof hdr.number === "string" ? parseInt(hdr.number, 16) : NaN;
+    if (!Number.isSafeInteger(parsedHead)) return {state, head: null};
+    head = parsedHead;
+    if (head <= state.last_block) {
       state.checked_ms = nowMs;
       state.as_of = new Date(nowMs).toISOString().slice(0, 19) + "Z";
-      await saveCachedChainState(state);
-      return state;
+      if (onCheckpoint) await onCheckpoint(state);
+      return {state, head};
     }
 
     const endBlock = Math.min(head, state.last_block + MAX_CATCHUP_BLOCKS_PER_TICK);
     const blocks = [];
     for (let b = state.last_block + 1; b <= endBlock; b++) blocks.push(b);
 
-    for (let i = 0; i < blocks.length; i += 25) {
-      const chunk = blocks.slice(i, i + 25);
+    for (let i = 0; i < blocks.length; i += 30) {
+      const chunk = blocks.slice(i, i + 30);
       const hashes = await Promise.all(chunk.map(b => client.call("chain_getBlockHash", [b])));
       const bodies = await Promise.all(hashes.map(bh => client.call("chain_getBlock", [bh])));
       for (let j = 0; j < chunk.length; j++) {
@@ -379,21 +393,137 @@ async function syncSn116ChainState(wsUrls = FINNEY_WS_URLS) {
         }
       }
       state.last_block = chunk[chunk.length - 1];
+      if (onCheckpoint && ((i + 30) % 150 === 0)) {
+        state.checked_ms = Date.now();
+        state.as_of = new Date(state.checked_ms).toISOString().slice(0, 19) + "Z";
+        await onCheckpoint(state);
+      }
     }
 
     state.checked_ms = Date.now();
     state.as_of = new Date(state.checked_ms).toISOString().slice(0, 19) + "Z";
-    await saveCachedChainState(state);
+    if (onCheckpoint) await onCheckpoint(state);
   } catch {
-    // Keep last verified checkpoint on transient RPC timeout
+    // Keep last verified checkpoint on transient RPC timeout; flush any completed chunks
+    if (onCheckpoint && state.last_block > SN116_SEED.last_block) {
+      try { await onCheckpoint(state); } catch { /* ignore */ }
+    }
   } finally {
     client.close();
     if (archClient) archClient.close();
   }
-  return state;
+  return {state, head};
 }
 
-export async function sn116ChainState(wsUrls = FINNEY_WS_URLS) {
+// Global SQLite-backed Durable Object (`env.BURN_LEDGER`): single planet-wide monotonic burn ledger
+// persisted on disk so idle overnight eviction or cold edge PoPs can never roll the counter backwards.
+export class Sn116BurnLedger {
+  constructor(ctx, env = {}) {
+    this.ctx = ctx;
+    this.env = env || {};
+    this.mem = null;
+    this.inflight = null;
+  }
+
+  async _load() {
+    if (this.mem && this.mem.last_block >= SN116_SEED.last_block) return this.mem;
+    const stored = await this.ctx.storage.get(DO_STATE_KEY);
+    if (isValidChainState(stored)) {
+      this.mem = stored;
+      return this.mem;
+    }
+    this.mem = cloneSeed();
+    await this.ctx.storage.put(DO_STATE_KEY, this.mem);
+    return this.mem;
+  }
+
+  async _save(next) {
+    if (!isValidChainState(next)) return;
+    if (this.mem && next.last_block < this.mem.last_block) return;
+    this.mem = JSON.parse(JSON.stringify(next));
+    await this.ctx.storage.put(DO_STATE_KEY, this.mem);
+  }
+
+  async _scheduleNext(behind) {
+    try {
+      if (typeof this.ctx.storage.setAlarm === "function") {
+        await this.ctx.storage.setAlarm(Date.now() + (behind ? DO_ALARM_CATCHUP_MS : DO_ALARM_IDLE_MS));
+      }
+    } catch { /* ignore in test stubs without alarm support */ }
+  }
+
+  async sync(force = false) {
+    if (this.inflight) return this.inflight;
+    this.inflight = (async () => {
+      const current = await this._load();
+      if (!force && Date.now() - (current.checked_ms || 0) < CHAIN_REFRESH_MS) {
+        return current;
+      }
+      const wsList = this.env.FINNEY_WS_URL ? [this.env.FINNEY_WS_URL, ...FINNEY_WS_URLS] : FINNEY_WS_URLS;
+      const working = JSON.parse(JSON.stringify(current));
+      const {state, head} = await advanceSn116ChainState(working, wsList, s => this._save(s));
+      const behind = Number.isSafeInteger(head) && state.last_block < head;
+      await this._scheduleNext(behind);
+      return this.mem || state;
+    })().finally(() => {
+      this.inflight = null;
+    });
+    return this.inflight;
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    const force = url.searchParams.get("force") === "1";
+    const state = await this.sync(force);
+    return new Response(JSON.stringify(state), {
+      status: 200,
+      headers: {"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store"},
+    });
+  }
+
+  async alarm() {
+    try {
+      await this.sync(true);
+    } catch {
+      await this._scheduleNext(false);
+    }
+  }
+}
+
+async function syncSn116ChainState(wsUrls = FINNEY_WS_URLS) {
+  const state = await loadCachedChainState();
+  if (Date.now() - (state.checked_ms || 0) < CHAIN_REFRESH_MS) return state;
+  const {state: updated} = await advanceSn116ChainState(state, wsUrls, s => saveCachedChainState(s));
+  return updated;
+}
+
+export async function sn116ChainState(wsUrls = FINNEY_WS_URLS, env = {}) {
+  if (env && env.BURN_LEDGER && typeof env.BURN_LEDGER.idFromName === "function") {
+    const nowMs = Date.now();
+    if (
+      MEM_DO_READ.state &&
+      MEM_DO_READ.state.last_block >= SN116_SEED.last_block &&
+      nowMs - MEM_DO_READ.at_ms < DO_READ_CACHE_MS
+    ) {
+      return MEM_DO_READ.state;
+    }
+    try {
+      const stub = env.BURN_LEDGER.get(env.BURN_LEDGER.idFromName(DO_INSTANCE_NAME));
+      const res = await stub.fetch("https://burn-ledger.internal/state");
+      if (res && res.ok) {
+        const parsed = await res.json();
+        if (isValidChainState(parsed)) {
+          if (!MEM_DO_READ.state || parsed.last_block >= MEM_DO_READ.state.last_block) {
+            MEM_DO_READ = {state: parsed, at_ms: Date.now()};
+          }
+          await saveCachedChainState(MEM_DO_READ.state);
+          return MEM_DO_READ.state;
+        }
+      }
+    } catch {
+      if (MEM_DO_READ.state && MEM_DO_READ.state.last_block >= SN116_SEED.last_block) return MEM_DO_READ.state;
+    }
+  }
   if (!INFLIGHT_CHAIN_SYNC) {
     INFLIGHT_CHAIN_SYNC = syncSn116ChainState(wsUrls).finally(() => { INFLIGHT_CHAIN_SYNC = null; });
   }
@@ -440,7 +570,7 @@ export async function doorFeesWithFallback(feedUrl, fetcher, headers, ttl, env =
   const target = feesUrl(feedUrl);
   if (!isLiveSn116Door(target, env)) return panel;
   const wsList = env.FINNEY_WS_URL ? [env.FINNEY_WS_URL, ...FINNEY_WS_URLS] : FINNEY_WS_URLS;
-  const state = await sn116ChainState(wsList);
+  const state = await sn116ChainState(wsList, env);
   return panelFromChainState(state, target.challengeId) || panel;
 }
 
@@ -524,7 +654,7 @@ export async function liveFees(site, fetcher, headers, ttl, env = {}) {
   const needsFallback = entries.some(([, feedUrl], idx) => rawPanels[idx].state === "NOT_SERVED" && isLiveSn116Door(feesUrl(feedUrl), env));
   if (needsFallback) {
     const wsList = env.FINNEY_WS_URL ? [env.FINNEY_WS_URL, ...FINNEY_WS_URLS] : FINNEY_WS_URLS;
-    chainState = await sn116ChainState(wsList);
+    chainState = await sn116ChainState(wsList, env);
   }
 
   const boards = {};
