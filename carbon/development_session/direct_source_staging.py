@@ -55,7 +55,17 @@ def _verify_complete(name: str, body: bytes, fingerprint: str) -> None:
     documents = manifest.get("documents") if type(manifest) is dict else None
     if (
         type(documents) is not dict
-        or not set(documents) <= {"forward", "loss", "init", "init_spec"}
+        or not set(documents)
+        <= {
+            "forward",
+            "loss",
+            "init",
+            "init_spec",
+            "init_state",
+            "step",
+            "init_policy",
+            "act",
+        }
         or any(
             type(document) is not str
             or len(document) != 71

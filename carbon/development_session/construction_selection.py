@@ -84,6 +84,10 @@ def candidate(ledger, owner, found, strategy, reason, used_feedback):
                 "loss",
                 "init",
                 "init_spec",
+                "init_state",
+                "step",
+                "init_policy",
+                "act",
             }:
                 raise ValueError("graph document names are malformed")
             files = {}

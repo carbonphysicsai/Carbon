@@ -61,14 +61,12 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("Pass exactly one of --kit or --envelope-dir.")
 
     from carbon.chain import networks
-    from carbon.chain.auth import BittensorMessageSigner
     from carbon.chain.external_signer import connect_signer
     from carbon.chain.models import CARBON_NETUID, CARBON_NETWORK, ChainContext
     from carbon.development_session.construction_recipe import ConstructionRecipe
     from carbon.development_session.direct_source_submission import stage_graph_source
     from carbon.development_session.direct_submission import read_exam_feedback, read_intake, submit_and_wait
-    from carbon.development_session.research_control import CampaignControl
-    from carbon.development_session.research_ledger import PRACTICE_ADMISSION, PRODUCT, CampaignLedger
+    from carbon.development_session.research_ledger import CampaignLedger
     from carbon.development_session.research_workspace import ResearchWorkspace
     from carbon.level4 import staging
     from carbon.reconstruction.served_recipe_contract import registered
@@ -103,8 +101,7 @@ def main(argv: list[str] | None = None) -> int:
     if intake_facts.get("closed_to_new_submissions"):
         raise SystemExit(f"Door {door_url} currently has closed_to_new_submissions=true")
 
-    ext_signer = connect_signer(args.hotkey, socket_path=args.signer_socket)
-    signer = BittensorMessageSigner(ext_signer)
+    signer = connect_signer(args.hotkey, socket_path=args.signer_socket)
     bound = networks.BOUND
     context = ChainContext(
         network=CARBON_NETWORK,
@@ -115,26 +112,7 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     ledger_dir = work_root / "ledger"
-    ident = hashlib.sha256(args.hotkey.encode("utf-8")).hexdigest()
     ledger = CampaignLedger(ledger_dir, generation=0)
-    CampaignControl(ledger)
-    if ledger.frozen() is None:
-        ledger.freeze({
-            "schema": PRODUCT,
-            "campaign_id": f"v3-{slug[:24]}",
-            "principal": f"practice:{ident}",
-            "owner": args.hotkey,
-            "runtime": {"kind": "v3_cpu"},
-            "admission": {"admission": PRACTICE_ADMISSION, "network": args.network, "identity": ident},
-            "receiver_binding": {"intake_url": door_url},
-            "implementation": {"kind": "v3"},
-            "objective": "v3 mainnet submission",
-            "sampling": "fixed",
-            "control": "direct",
-            "selection": "recipe",
-            "replica_policy": "one",
-            "provider": "direct_v3",
-        })
 
     ws = ResearchWorkspace(ledger, args.hotkey)
     inv = {e["name"]: e["digest"] for e in ws.inventory()}
