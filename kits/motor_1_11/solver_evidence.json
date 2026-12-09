@@ -1,0 +1,12 @@
+{
+  "challenge": "electric-motor-magnetics",
+  "gap_model": "becker_kaye",
+  "kind": "pre_burst_dev_fixture",
+  "practice_rows": 48,
+  "practice_sha256": "7826be32514836a433c656364449644f73536938d13f64c663bdc59fd003b9b4",
+  "schema": "carbon.motor.solver-evidence.111.v1",
+  "solver_tar_sha256": "79ec5a8fc7de0961797db630298cab8cc872d6bf56aab60c6e38568622fb42c7",
+  "train_rows": 240,
+  "train_sha256": "9af190ffd4d4c3200cb1a7203ef39290c439214d76069d62f5d23520ee29c68d",
+  "version": "1.11"
+}

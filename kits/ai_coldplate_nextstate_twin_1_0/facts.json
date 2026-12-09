@@ -1,0 +1,150 @@
+{
+  "challenge": "ai-coldplate-nextstate-twin",
+  "design_objective": {
+    "primary": "predict causal 50-step junction peak, die mean, edge diode, outlet temperature, pressure drop, and leakage power under spatial 4-rail transients"
+  },
+  "error_scale": {
+    "record": "public_fixture_std",
+    "scales": {
+      "delta_p_kpa": {
+        "unit": "kilopascal",
+        "value": 1.2
+      },
+      "p_leakage_w": {
+        "unit": "watt",
+        "value": 0.8
+      },
+      "t_die_mean_c": {
+        "unit": "celsius",
+        "value": 2.0
+      },
+      "t_edge_diode_c": {
+        "unit": "celsius",
+        "value": 1.8
+      },
+      "t_junction_peak_c": {
+        "unit": "celsius",
+        "value": 2.5
+      },
+      "t_outlet_c": {
+        "unit": "celsius",
+        "value": 0.6
+      }
+    }
+  },
+  "important_limit_definition": {
+    "coolant_regime": "PG25 W35-W42",
+    "junction_limit_c": 95.0,
+    "pressure_drop_limit_kpa": 48.0
+  },
+  "inputs": {
+    "names": [
+      "channel_width_mm",
+      "fin_width_mm",
+      "channel_depth_mm",
+      "base_thickness_mm",
+      "tim_thickness_mm",
+      "header_area_ratio",
+      "ambient_rack_c",
+      "split_flow_topology",
+      "t_edge_diode_0_c",
+      "t_inlet_0_c",
+      "t_outlet_0_c",
+      "delta_p_0_kpa",
+      "p_total_0_w",
+      "flow_lpm_t",
+      "inlet_c_t",
+      "p_rail0_w_t",
+      "p_rail1_w_t",
+      "p_rail2_w_t",
+      "p_rail3_w_t"
+    ],
+    "units": [
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "dimensionless",
+      "celsius",
+      "index",
+      "celsius",
+      "celsius",
+      "celsius",
+      "kilopascal",
+      "watt",
+      "litre_per_minute",
+      "celsius",
+      "watt",
+      "watt",
+      "watt",
+      "watt"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "t_junction_peak_c",
+      "t_die_mean_c",
+      "t_edge_diode_c",
+      "t_outlet_c",
+      "delta_p_kpa",
+      "p_leakage_w"
+    ],
+    "units": [
+      "celsius",
+      "celsius",
+      "celsius",
+      "celsius",
+      "kilopascal",
+      "watt"
+    ]
+  },
+  "physics_contract": {
+    "exact_outputs": [],
+    "gates": [
+      "coldplate_nonnegative_delta_p_and_leakage",
+      "coldplate_thermal_hierarchy",
+      "coldplate_zero_power_passivity",
+      "coldplate_flow_and_power_monotonicity",
+      "coldplate_split_flow_hydraulic_drop"
+    ],
+    "summary": "4-rail transient conjugate microchannel cold plate (35x35 mm Cu base, TIM, 20x20x0.775 mm Si die with signed BT3.1 exponential leakage, PG25 coolant, split/straight flow topology) across 50 x 0.10 s steps."
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "e1c188d9c5c3560065a66a4da716a976e9b24ca807de48b884cfd46379a82d53"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.coldplate10.interface.v1",
+    "limits": "carbon.coldplate10.limits.v1",
+    "resources": "carbon.coldplate10.resources.v1"
+  },
+  "scope": "PUBLIC_COLDPLATE_10_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "08dd78d40087e425135642cec966bf8c2dd87b97c4c42926b7683596cb9a2ab5"
+  },
+  "state_space": {
+    "d_obs0": 5,
+    "d_theta": 8,
+    "d_u": 6,
+    "d_y": 6,
+    "dt_s": 0.1,
+    "horizon": 50,
+    "kind": "state_space"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "dev-fixture.npz",
+    "sha256": "0f5a478a8c6c29326b2ef957c75db98f7962499a1c1548a3f48c1031682fa779"
+  },
+  "train_format": "npz(theta: float64[N,8], obs_0: float64[N,5], u_seq: float64[N,50,6], targets: float64[N,50,6])",
+  "unit_labels": {
+    "celsius": "celsius",
+    "kilopascal": "kilopascal",
+    "litre_per_minute": "litre_per_minute",
+    "watt": "watt"
+  },
+  "version": "1.0"
+}

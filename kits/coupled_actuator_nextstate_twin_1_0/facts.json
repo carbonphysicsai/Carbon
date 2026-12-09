@@ -1,0 +1,186 @@
+{
+  "challenge": "coupled-actuator-nextstate-twin",
+  "design_objective": {
+    "objective": "Predict 50-step (dt=0.05 s) coupled electromagnetic, thermal, and modal structural state trajectories for hardware-in-the-loop actuator co-design and Carbon-RT Simplex safety shielding.",
+    "primary": "minimize multi-step trajectory error across torque, speed, winding/magnet hotspots, B5 demag, dynamic displacement, fillet stress, and root strain"
+  },
+  "error_scale": {
+    "record": "public_fixture_std",
+    "scales": {
+      "fillet_dynamic_vm_mpa": {
+        "unit": "megapascal",
+        "value": 56.99814441854791
+      },
+      "gauge1_root_exx": {
+        "unit": "dimensionless",
+        "value": 5.835450580276561e-05
+      },
+      "magnet_b5_derated_t": {
+        "unit": "tesla",
+        "value": 0.1063876308171366
+      },
+      "omega_rpm": {
+        "unit": "revolution_per_minute",
+        "value": 1549.4213242021833
+      },
+      "t_magnet_peak_c": {
+        "unit": "degree_celsius",
+        "value": 26.137430198280438
+      },
+      "t_winding_peak_c": {
+        "unit": "degree_celsius",
+        "value": 26.561126057408742
+      },
+      "tip_dynamic_disp_mm": {
+        "unit": "millimetre",
+        "value": 0.37534867736117616
+      },
+      "torque_mean_nm": {
+        "unit": "newton_metre",
+        "value": 1.7068995861769198
+      }
+    }
+  },
+  "important_limit_definition": {
+    "demag_knee_t": 0.25,
+    "magnet_peak_limit_c": 150.0,
+    "structural_limit": "alloy_yield_mpa",
+    "winding_peak_limit_c": 180.0
+  },
+  "inputs": {
+    "names": [
+      "magnet_mm",
+      "embrace",
+      "airgap_mm",
+      "tooth_mm",
+      "slot_bottom_mm",
+      "br_t",
+      "min_pole_br_scale",
+      "length_mm",
+      "width_mm",
+      "thickness_mm",
+      "rib_height_mm",
+      "rib_thickness_mm",
+      "relief_length_mm",
+      "fillet_radius_mm",
+      "alloy_index",
+      "rib_count",
+      "omega_rpm_0",
+      "t_stator_ntc_0_c",
+      "t_housing_0_c",
+      "gauge1_root_exx_0",
+      "gauge2_rib_exx_0",
+      "j_cmd_a_mm2_t",
+      "gamma_deg_t",
+      "tau_ext_nm_t",
+      "load_angle_deg_t",
+      "housing_temp_c_t"
+    ],
+    "units": [
+      "millimetre",
+      "dimensionless",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "tesla",
+      "dimensionless",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "index",
+      "count",
+      "revolution_per_minute",
+      "degree_celsius",
+      "degree_celsius",
+      "dimensionless",
+      "dimensionless",
+      "ampere_per_square_millimetre",
+      "degree",
+      "newton_metre",
+      "degree",
+      "degree_celsius"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "torque_mean_nm",
+      "omega_rpm",
+      "t_winding_peak_c",
+      "t_magnet_peak_c",
+      "magnet_b5_derated_t",
+      "tip_dynamic_disp_mm",
+      "fillet_dynamic_vm_mpa",
+      "gauge1_root_exx"
+    ],
+    "units": [
+      "newton_metre",
+      "revolution_per_minute",
+      "degree_celsius",
+      "degree_celsius",
+      "tesla",
+      "millimetre",
+      "megapascal",
+      "dimensionless"
+    ]
+  },
+  "physics_contract": {
+    "conservation": "Substepped dt_sub=0.25 ms symplectic Newmark-beta + trapezoidal rotor/thermal balance < 1e-4",
+    "laws": [
+      "j_cmd_0_exact_gamma_invariance",
+      "zero_drive_dissipative_passivity",
+      "thermal_hierarchy_above_housing",
+      "current_torque_and_copper_heating_monotonicity",
+      "thermal_field_weakening_demag_monotonicity",
+      "alloy_4130_stiffer_than_6061_tip_disp"
+    ],
+    "summary": "Coupled 8-pole/24-slot PM motor EM-thermal + QDD gearbox + RB 2.2 modal bracket state-space twin (horizon=50, dt_s=0.05)."
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "1dc1be5fbed8b4b21992e70acfa21d00af626f2303b4738688a5adade5a12230"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.actuator-1p0.interface.v1",
+    "limits": "carbon.actuator-1p0.limits.v1",
+    "resources": "carbon.actuator-1p0.resources.v1"
+  },
+  "scope": "PUBLIC_COUPLED_ACTUATOR_10_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "258eb9c71634fee1c1e62b6f0e07580c490ac051d11160c8f52f05ade04d2262"
+  },
+  "state_space": {
+    "d_obs0": 5,
+    "d_theta": 16,
+    "d_u": 5,
+    "d_y": 8,
+    "dt_s": 0.05,
+    "horizon": 50,
+    "kind": "state_space"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "dev-fixture.npz",
+    "sha256": "0e6ae75aa3093b9537a9a3d53d0f783cc2c25445ddc1716fb1d430073de26418"
+  },
+  "train_format": "npz(theta: float64[N,16], obs_0: float64[N,5], u_seq: float64[N,50,5], targets: float64[N,50,8])",
+  "unit_labels": {
+    "ampere_per_square_millimetre": "ampere_per_square_millimetre",
+    "count": "count",
+    "degree": "degree",
+    "degree_celsius": "degree_celsius",
+    "dimensionless": "dimensionless",
+    "index": "index",
+    "megapascal": "megapascal",
+    "millimetre": "millimetre",
+    "newton_metre": "newton_metre",
+    "revolution_per_minute": "revolution_per_minute",
+    "tesla": "tesla"
+  },
+  "version": "1.0"
+}

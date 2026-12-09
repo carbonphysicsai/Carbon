@@ -1,0 +1,77 @@
+{
+  "schema": "carbon.jax-v3.exam.v1",
+  "challenge_id": "coupled-actuator-nextstate-twin",
+  "version": "1.0",
+  "status": "open",
+  "kind": "state_space",
+  "tier": "embedded",
+  "dtype": "float64",
+  "d_theta": 16,
+  "d_obs0": 5,
+  "d_u": 5,
+  "d_y": 8,
+  "d_z_max": 64,
+  "horizon": 50,
+  "dt_s": 0.05,
+  "latency_cpu_ms": 3.1,
+  "theta_bounds": [
+    [1.5, 4.0],
+    [0.62, 0.88],
+    [0.3, 1.0],
+    [2.5, 4.8],
+    [35.0, 43.0],
+    [1.05, 1.4],
+    [0.75, 1.03],
+    [160.0, 260.0],
+    [40.0, 110.0],
+    [2.0, 8.0],
+    [8.0, 18.0],
+    [2.5, 5.5],
+    [0.0, 58.0],
+    [0.5, 2.4],
+    [0.0, 2.0],
+    [2.0, 3.0]
+  ],
+  "obs0_bounds": [
+    [0.0, 6000.0],
+    [20.0, 180.0],
+    [25.0, 85.0],
+    [-0.005, 0.005],
+    [-0.005, 0.005]
+  ],
+  "u_bounds": [
+    [0.0, 24.0],
+    [-5.0, 48.0],
+    [-12.0, 12.0],
+    [0.0, 45.0],
+    [25.0, 85.0]
+  ],
+  "kit_tensors": {
+    "alloy_table": {
+      "dtype": "float64",
+      "data": [
+        [68260.0, 0.33, 2712.6, 167.0],
+        [199950.0, 0.32, 7833.4, 42.7],
+        [110320.0, 0.31, 4428.8, 6.7]
+      ]
+    },
+    "motor_dims": {
+      "dtype": "float64",
+      "data": [8.0, 24.0, 25.6, 0.5, 1.0, 35.0, 24.0]
+    },
+    "thermal_tcr_consts": {
+      "dtype": "float64",
+      "data": [25.0, 0.00393, -0.0011, 180.0, 150.0, 0.25]
+    },
+    "qdd_inertia_consts": {
+      "dtype": "float64",
+      "data": [9.0, 0.94, 0.045, 0.035, 0.45, 0.056]
+    }
+  },
+  "train_npz": "dev-fixture.npz",
+  "sigma_floor": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+  "physics_law_id": "coupled_actuator_nextstate",
+  "plugins": {
+    "law_check": "carbon.scoring.v3_plugins.actuator_twin_1_0_v3:check_actuator_laws_v3"
+  }
+}

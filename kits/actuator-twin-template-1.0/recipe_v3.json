@@ -1,0 +1,15 @@
+{
+  "schema": "carbon.jax-v3.recipe.v1",
+  "challenge_id": "coupled-actuator-nextstate-twin",
+  "version": "1.0",
+  "entrypoint": "recipe_v3.py",
+  "training": {
+    "steps": 64,
+    "learning_rate": 0.00005,
+    "polish_lbfgs_steps": 0,
+    "train_fraction": 0.85,
+    "optimizer": "adamw",
+    "weight_decay": 0.01,
+    "batch_size": 64
+  }
+}

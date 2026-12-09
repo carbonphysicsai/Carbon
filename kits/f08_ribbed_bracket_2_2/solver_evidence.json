@@ -1,0 +1,17 @@
+{
+  "cad_mass_formula": "carbon.scoring.f08_22_mass.cad_mass_kg",
+  "challenge": "f08-ribbed-bracket",
+  "gauge_locations": {
+    "G1": "(0.25 * L, 0.0, 0.0)",
+    "G2": "(0.25 * L, W / 4, t + hr)"
+  },
+  "gauge_unit": "dimensionless_per_newton",
+  "mesh_strategy": "gmsh-occ-s5-distance-threshold-c3d10",
+  "practice_cases": 24,
+  "practice_status": "OK",
+  "s5_parity_rel_threshold": 0.005,
+  "schema": "carbon.f08.solver-evidence.v1",
+  "solver": "CalculiX-2.21-PaStiX-S5 / SPOOLES-graded",
+  "train_cases": 240,
+  "version": "2.2"
+}

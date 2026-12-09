@@ -146,7 +146,7 @@
       },
       "build": {
         "module": "carbon.challenge_kit.data_family_build",
-        "sha256": "b09db3619d9278f3e3ee2ea6cad5c2b0604bb89d5944099d6b5b5c280e824bee",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
         "graph_spec": {
           "train_sha256": "ca21e44774d406b8e11d3c83a8879c86843b39913503b159e0450ebc4aa0a787",
           "rows": 194,
@@ -219,7 +219,7 @@
       },
       "build": {
         "module": "carbon.challenge_kit.data_family_build",
-        "sha256": "b09db3619d9278f3e3ee2ea6cad5c2b0604bb89d5944099d6b5b5c280e824bee",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
         "graph_spec": {
           "train_sha256": "ef0f76d8de96ae585f487440edba91efaffe0ce6f4a287485bfd4895b16481a4",
           "rows": 37,
@@ -275,7 +275,7 @@
       },
       "build": {
         "module": "carbon.challenge_kit.data_family_build",
-        "sha256": "b09db3619d9278f3e3ee2ea6cad5c2b0604bb89d5944099d6b5b5c280e824bee",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
         "graph_spec": {
           "train_sha256": "ef0f76d8de96ae585f487440edba91efaffe0ce6f4a287485bfd4895b16481a4",
           "rows": 37,
@@ -304,6 +304,367 @@
         "facts": {
           "path": "kits/ai_chip_cooling/facts_1_1.json",
           "sha256": "fc70d255ac3f908cb0b9aa706b9675b31a262a6696470568ee146107ca449b57"
+        }
+      }
+    },
+    "f08-ribbed-bracket 2.2": {
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "Ribbed Bracket (F08, DEVELOPMENT, pool-graded exam, graph adapter v2, trainer v6, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "train_sha256": "bd2e35e68641bcf1d08a25ba19d5f5205ddc29671b2bcc39ae6c74dcc0f58456",
+          "rows": 240,
+          "inputs": 29,
+          "outputs": 24,
+          "dtype": "float32",
+          "trainer": "v6",
+          "layout": null,
+          "trust_outputs": 24,
+          "discrete_inputs": [
+            7,
+            28
+          ]
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "trust": {
+          "derive": {
+            "module": "carbon.challenge_kit.f08_22_trust_derive",
+            "sha256": "66cf0333be8bbb0d3f6171ee9977012f753fa3a801225934afeb9bba524e3fa5"
+          },
+          "sigma_floor": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "epochs": 256,
+          "learning_rate": 0.002
+        },
+        "facts": {
+          "path": "kits/f08_ribbed_bracket_2_2/facts.json",
+          "sha256": "30d0680985fc57597e89774e8e69aef67b6484ee91abe9399fd088aed0a1b3c2"
+        }
+      }
+    },
+    "electric-motor-magnetics 1.11": {
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "Electric-motor magnetics (DEVELOPMENT periodic cross-section, pool-graded, adapter v2, trainer v6, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "train_sha256": "0a9832caa61683142425c520b8fec0fd748d8af4557a1642d296eb6d5561c828",
+          "rows": 240,
+          "inputs": 20,
+          "outputs": 248,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": {
+            "slices": 4,
+            "steps": 60,
+            "periodic": [
+              0
+            ],
+            "spectral_slice": 0,
+            "limits": {
+              "min_mean_torque_nm": 4.0,
+              "max_ripple_fraction": 0.3
+            }
+          },
+          "trust_outputs": 11,
+          "discrete_inputs": []
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "trust": {
+          "derive": {
+            "module": "carbon.scoring.motor111_curve_trust",
+            "sha256": "1cbdd979d87e4fa28d396fbeef99e6dac41bb1db6c7a6e601cead76e4fb3098f"
+          },
+          "sigma_floor": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "epochs": 512,
+          "learning_rate": 0.002
+        },
+        "facts": {
+          "path": "kits/motor_1_11/facts.json",
+          "sha256": "5a2288d0e7cccfae6ce9aa259c5219c7148de2fb2a220a756647e5eb2dda3416"
+        }
+      }
+    },
+    "ai-coldplate-nextstate-twin 1.0": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.05,
+        "measurement_digest": "sha256:08dd78d40087e425135642cec966bf8c2dd87b97c4c42926b7683596cb9a2ab5"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "AI Coldplate Nextstate Twin (StateSpaceSpec v3, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "kind": "state_space",
+          "d_theta": 8,
+          "d_obs0": 5,
+          "d_u": 6,
+          "d_y": 6,
+          "horizon": 50,
+          "dt_s": 0.1,
+          "train_sha256": "0f5a478a8c6c29326b2ef957c75db98f7962499a1c1548a3f48c1031682fa779",
+          "rows": 240,
+          "inputs": 19,
+          "outputs": 6,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": null,
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "facts": {
+          "path": "kits/ai_coldplate_nextstate_twin_1_0/facts.json",
+          "sha256": "2d4453f7ffb10dc86b0895abf8b221f2b999acd97d207af22d01b1bae171f6f1"
+        }
+      }
+    },
+    "coupled-actuator-nextstate-twin 1.0": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.02,
+        "measurement_digest": "sha256:258eb9c71634fee1c1e62b6f0e07580c490ac051d11160c8f52f05ade04d2262"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "Coupled Actuator Nextstate Twin (StateSpaceSpec v3, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "kind": "state_space",
+          "d_theta": 16,
+          "d_obs0": 5,
+          "d_u": 5,
+          "d_y": 8,
+          "horizon": 50,
+          "dt_s": 0.05,
+          "train_sha256": "0e6ae75aa3093b9537a9a3d53d0f783cc2c25445ddc1716fb1d430073de26418",
+          "rows": 240,
+          "inputs": 26,
+          "outputs": 8,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": null,
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "facts": {
+          "path": "kits/coupled_actuator_nextstate_twin_1_0/facts.json",
+          "sha256": "a3ee27667aaab60e97ac16d200aa272c34cddf3af5f188c7114ec7a2ac32f6dd"
+        }
+      }
+    },
+    "cowos-pinfin-jet-coldplate 1.0": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.02,
+        "measurement_digest": "sha256:424cd2f7798462f7e1f303d83f1e9bfdd4840ead1e8ab9fb52462c9844fa426a"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "CoWoS Logic+HBM4 Pin-Fin Impingement-Jet Cold Plate (ComponentSpec v3, 3D OpenFOAM CHT, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "train_sha256": "bcfa6a676c9ec99136405867579a5c2246e3a534ea66edef8b04585c616a3f0a",
+          "rows": 288,
+          "inputs": 12,
+          "outputs": 10,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": null,
+          "trust_outputs": 0,
+          "discrete_inputs": []
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "facts": {
+          "path": "kits/cowos-pinfin-jet-coldplate-1.0/facts.json",
+          "sha256": "19b9b5ffd2622a730ff466909f0f4f1e42f3a7800a46eae73a0f24026e755f92"
+        }
+      }
+    },
+    "package-warpage-tim-mechanics 1.0": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.02,
+        "measurement_digest": "sha256:e4acdbb68e5eb6f617baa1234bdecd5ec68458f7313ab548a23d2cb4415639ef"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "CoWoS Package Warpage & TIM Void Mechanics (ComponentSpec v3, 3D CalculiX PaStiX C3D10, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "train_sha256": "b14a4604d2c3e012b281852e6ebba580249336dca29c30fc84267995493b7aa1",
+          "rows": 288,
+          "inputs": 11,
+          "outputs": 10,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": null,
+          "trust_outputs": 0,
+          "discrete_inputs": []
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "facts": {
+          "path": "kits/package-warpage-tim-mechanics-1.0/facts.json",
+          "sha256": "75eca80ff34bcbcc28917dfa26d9e1eb17cc624da72b5f8f842352336f116fcc"
+        }
+      }
+    },
+    "qdd-3d-endwinding-and-ac-slot-eddy 1.0": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.02,
+        "measurement_digest": "sha256:328a76d64dbfaa9c951f3bae06f886162ebce4ea4adc21888d9d39371dbaf3da"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "QDD 3D Potted End-Winding & AC Slot Strand Eddy (ComponentSpec v3, 2-Stage GetDP, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "train_sha256": "56b1982fd71f7e9ae00c5801ba7e93ea74b747ce6189fe911e702af67bd93581",
+          "rows": 288,
+          "inputs": 11,
+          "outputs": 10,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": null,
+          "trust_outputs": 0,
+          "discrete_inputs": []
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "facts": {
+          "path": "kits/qdd-3d-endwinding-and-ac-slot-eddy-1.0/facts.json",
+          "sha256": "2b7f2c3b32bb9965882e3946a800000c49586a3266e20312b8901039a1c179ab"
+        }
+      }
+    },
+    "strainwave-flexspline-mechanics 1.0": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.02,
+        "measurement_digest": "sha256:408f7b4fd1eb8320c7183fe779c95c9427102e0d3d03935fe132d385c4191f71"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "Strain-Wave Harmonic Flexspline Cup Mechanics & Buckling (ComponentSpec v3, 3D CalculiX PaStiX, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "train_sha256": "f2f616e82c5188db9cc2cee47d06c8aa59592456883a5bfc26e10795801cba5b",
+          "rows": 288,
+          "inputs": 10,
+          "outputs": 10,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": null,
+          "trust_outputs": 0,
+          "discrete_inputs": []
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "facts": {
+          "path": "kits/strainwave-flexspline-mechanics-1.0/facts.json",
+          "sha256": "87569ee20bfca6d330e8a4a077ccd39011ae26e93929c0335bf02cdc133e779f"
         }
       }
     }

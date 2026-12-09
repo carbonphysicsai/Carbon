@@ -12,7 +12,7 @@ This guide gets you from a clean machine to your first graded model.
 
 > **You need a machine with 32 GB of memory.** With less, the installer stops at step 1 and says so ("This machine has X GiB of memory. Carbon needs 32 GB to install and practise; with less, the install fails partway. Use a machine with 32 GB or more."). An expert can go on anyway with `--allow-low-memory`; the install may fail partway.
 
-> **The three launch exams are on mainnet.** Ribbed Bracket 2.1, AI chip cooling 1.1 and Motor 1.10 run on mainnet (subnet 116), each opening once it passes its checks. Older versions and the test network (subnet 567) are not paid. Mainnet: see *Moving to mainnet*.
+> **SN116 Mainnet `Carbon-JAX v3` Starter Kits (`1/4` equal weight per challenge):** All four active mainnet challenges — **`ai-coldplate-nextstate-twin 1.0`**, **`coupled-actuator-nextstate-twin 1.0`**, **`f08-ribbed-bracket 2.2`**, and **`electric-motor-magnetics 1.11`** — are in **[`kits/README.md`](../kits/README.md)** with full tensor contracts and local `preflight` commands in **[`SN116_CARBON_JAX_V3_UPGRADE.md`](../SN116_CARBON_JAX_V3_UPGRADE.md)**. Sitting `RB 2.1` and `Motor 1.10` Kings remain payable under `Handover` until the first `2.2` / `1.11` King clears `0.050`.
 
 > **Mainnet starts clean.** Nothing from testnet carries over to mainnet: not registrations, scores, submissions, frontier standing or any other record. Plan to register and submit again.
 

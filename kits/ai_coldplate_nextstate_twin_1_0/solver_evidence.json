@@ -1,0 +1,18 @@
+{
+  "challenge": "ai-coldplate-nextstate-twin",
+  "dt_s": 0.1,
+  "dtype": "<f8",
+  "horizon": 50,
+  "max_dual_diagonal_share": 0.6499995805001396,
+  "max_energy_balance_rel": 3.9003102409060445e-05,
+  "max_parser_time_s": 2.215555228991434,
+  "npz_path": "dev-fixture.npz",
+  "npz_sha256": "8201cfd2a68b9da8a684ef6863d7bef74108aba820801e4e8d76ac3cb3ef3a5b",
+  "rows": 240,
+  "schema": "carbon.coldplate10.solver-evidence.v1",
+  "split_topologies": [
+    0,
+    1
+  ],
+  "version": "1.0"
+}

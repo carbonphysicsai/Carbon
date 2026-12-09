@@ -1,0 +1,315 @@
+{
+  "challenge": "f08-ribbed-bracket",
+  "design_objective": {
+    "mass_source": "carbon.scoring.f08_22_mass.cad_mass_kg",
+    "primary": "minimize cad_mass_kg"
+  },
+  "error_scale": {
+    "record": "public_fixture_std",
+    "scales": {
+      "dynamic_fillet_stress_base_mpa_per_g": {
+        "unit": "megapascal_per_g",
+        "value": 9.67514324
+      },
+      "dynamic_fillet_stress_mpa_per_n": {
+        "unit": "megapascal_per_newton",
+        "value": 2.12333894
+      },
+      "first_mode_hz": {
+        "unit": "hertz",
+        "value": 50.19832993
+      },
+      "gauge1_root_plate_exx_per_n": {
+        "unit": "dimensionless_per_newton",
+        "value": 6.9e-07
+      },
+      "gauge2_rib_top_exx_per_n": {
+        "unit": "dimensionless_per_newton",
+        "value": 1.83e-06
+      },
+      "modes_hz_1": {
+        "unit": "hertz",
+        "value": 60.45685959
+      },
+      "modes_hz_10": {
+        "unit": "hertz",
+        "value": 155.51490784
+      },
+      "modes_hz_2": {
+        "unit": "hertz",
+        "value": 72.55667114
+      },
+      "modes_hz_3": {
+        "unit": "hertz",
+        "value": 81.84636688
+      },
+      "modes_hz_4": {
+        "unit": "hertz",
+        "value": 93.04088593
+      },
+      "modes_hz_5": {
+        "unit": "hertz",
+        "value": 103.29941559
+      },
+      "modes_hz_6": {
+        "unit": "hertz",
+        "value": 112.98072815
+      },
+      "modes_hz_7": {
+        "unit": "hertz",
+        "value": 123.80464935
+      },
+      "modes_hz_8": {
+        "unit": "hertz",
+        "value": 133.87211609
+      },
+      "modes_hz_9": {
+        "unit": "hertz",
+        "value": 144.32038879
+      },
+      "patch_dynamic_frequency_hz": {
+        "unit": "hertz",
+        "value": 9.65273094
+      },
+      "patch_dynamic_max_principal_at_vm_frequency": {
+        "unit": "megapascal_per_newton",
+        "value": 1.65620422
+      },
+      "patch_static_max_principal": {
+        "unit": "megapascal_per_newton",
+        "value": 0.53750205
+      },
+      "static_fillet_stress_mpa_per_n": {
+        "unit": "megapascal_per_newton",
+        "value": 0.74653059
+      },
+      "static_tip_mm_per_n": {
+        "unit": "millimetre_per_newton",
+        "value": 0.00491671
+      },
+      "tip_static_displacement_mm_per_n_0": {
+        "unit": "millimetre_per_newton",
+        "value": 0.00196137
+      },
+      "tip_static_displacement_mm_per_n_1": {
+        "unit": "millimetre_per_newton",
+        "value": 0.00448214
+      },
+      "worst_dynamic_base_mm_per_g": {
+        "unit": "millimetre_per_g",
+        "value": 0.06083919
+      },
+      "worst_dynamic_mm_per_n": {
+        "unit": "millimetre_per_newton",
+        "value": 0.01210908
+      }
+    }
+  },
+  "important_limit_definition": {
+    "compliance_limit_mm_per_n": "Worst dynamic and static tip displacement per unit load",
+    "frequency_band_hz": [
+      80.0,
+      600.0
+    ],
+    "stress_limit_mpa_per_n": "Fillet & patch von Mises / principal stress response at critical frequency"
+  },
+  "inputs": {
+    "names": [
+      "length_mm",
+      "width_mm",
+      "thickness_mm",
+      "rib_height_mm",
+      "rib_thickness_mm",
+      "relief_length_mm",
+      "fillet_radius_mm",
+      "alloy_index",
+      "payload_mass_kg",
+      "load_angle_deg",
+      "load_position_in_gap",
+      "damping_ratio",
+      "map_share_00",
+      "map_share_01",
+      "map_share_02",
+      "map_share_03",
+      "map_share_04",
+      "map_share_05",
+      "map_share_06",
+      "map_share_07",
+      "map_share_08",
+      "map_share_09",
+      "map_share_10",
+      "map_share_11",
+      "map_share_12",
+      "map_share_13",
+      "map_share_14",
+      "map_share_15",
+      "rib_count"
+    ],
+    "units": [
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "index",
+      "kilogram",
+      "degree",
+      "dimensionless",
+      "dimensionless",
+      "dimensionless",
+      "dimensionless",
+      "dimensionless",
+      "dimensionless",
+      "dimensionless",
+      "dimensionless",
+      "dimensionless",
+      "dimensionless",
+      "dimensionless",
+      "dimensionless",
+      "dimensionless",
+      "dimensionless",
+      "dimensionless",
+      "dimensionless",
+      "dimensionless",
+      "dimensionless",
+      "count"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "worst_dynamic_mm_per_n",
+      "static_tip_mm_per_n",
+      "static_fillet_stress_mpa_per_n",
+      "dynamic_fillet_stress_mpa_per_n",
+      "first_mode_hz",
+      "worst_dynamic_base_mm_per_g",
+      "dynamic_fillet_stress_base_mpa_per_g",
+      "modes_hz_1",
+      "modes_hz_2",
+      "modes_hz_3",
+      "modes_hz_4",
+      "modes_hz_5",
+      "modes_hz_6",
+      "modes_hz_7",
+      "modes_hz_8",
+      "modes_hz_9",
+      "modes_hz_10",
+      "patch_dynamic_frequency_hz",
+      "patch_dynamic_max_principal_at_vm_frequency",
+      "patch_static_max_principal",
+      "tip_static_displacement_mm_per_n_0",
+      "tip_static_displacement_mm_per_n_1",
+      "gauge1_root_plate_exx_per_n",
+      "gauge2_rib_top_exx_per_n"
+    ],
+    "units": [
+      "millimetre_per_newton",
+      "millimetre_per_newton",
+      "megapascal_per_newton",
+      "megapascal_per_newton",
+      "hertz",
+      "millimetre_per_g",
+      "megapascal_per_g",
+      "hertz",
+      "hertz",
+      "hertz",
+      "hertz",
+      "hertz",
+      "hertz",
+      "hertz",
+      "hertz",
+      "hertz",
+      "hertz",
+      "hertz",
+      "megapascal_per_newton",
+      "megapascal_per_newton",
+      "millimetre_per_newton",
+      "millimetre_per_newton",
+      "dimensionless_per_newton",
+      "dimensionless_per_newton"
+    ]
+  },
+  "physics_contract": {
+    "exact_outputs": [
+      "cad_mass_kg"
+    ],
+    "gates": [
+      "L1_tip_and_gauge_superposition",
+      "L3_load_independence",
+      "G1_G5_physical_validity"
+    ],
+    "summary": "Cantilever 2-rib or 3-rib bracket under static tip load, modal frequencies, harmonic excitation, and root/rib axial strain gauges (raw dimensionless_per_newton)."
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "3100b62fa3f9b1a9f29457154748df606e84fe5d705957677a6091af8520d42a"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.f08-2p2.interface.v1",
+    "limits": "carbon.f08-2p2.limits.v1",
+    "resources": "carbon.f08-2p2.resources.v1"
+  },
+  "scope": "PUBLIC_F08_22_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "59f1e7e6b93d4c0f32c2765b6763c44c40876a0e140707bd53004aff1e16f2e3"
+  },
+  "train": {
+    "dtype": "<f4",
+    "path": "f08-dev-train-2p2-fixture.npz",
+    "sha256": "bd2e35e68641bcf1d08a25ba19d5f5205ddc29671b2bcc39ae6c74dcc0f58456"
+  },
+  "train_format": "npz(inputs: float32[N,29], targets: float32[N,24])",
+  "trust": {
+    "derive": {
+      "module": "carbon.challenge_kit.f08_22_trust_derive",
+      "sha256": "66cf0333be8bbb0d3f6171ee9977012f753fa3a801225934afeb9bba524e3fa5"
+    },
+    "epochs": 256,
+    "learning_rate": 0.002,
+    "sigma_floor": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "unit_labels": {
+    "count": "count",
+    "degree": "degree",
+    "dimensionless": "dimensionless",
+    "dimensionless_per_newton": "dimensionless_per_newton",
+    "hertz": "hertz",
+    "index": "index",
+    "kilogram": "kilogram",
+    "megapascal_per_g": "megapascal_per_g",
+    "megapascal_per_newton": "megapascal_per_newton",
+    "millimetre": "millimetre",
+    "millimetre_per_g": "millimetre_per_g",
+    "millimetre_per_newton": "millimetre_per_newton"
+  },
+  "version": "2.2"
+}

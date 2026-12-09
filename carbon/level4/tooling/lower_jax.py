@@ -55,8 +55,12 @@ def trace(fn, *args):
     # code is not overridden here and is refused as before.
     with jax.default_matmul_precision(None):
         if wide(args):
-            with jax.enable_x64(True):
+            prev_x64 = bool(jax.config.jax_enable_x64)
+            jax.config.update("jax_enable_x64", True)
+            try:
                 return jax.make_jaxpr(fn)(*args)
+            finally:
+                jax.config.update("jax_enable_x64", prev_x64)
         return jax.make_jaxpr(fn)(*args)
 
 

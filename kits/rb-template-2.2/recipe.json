@@ -1,0 +1,36 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:433eec3ae4c91727321a01747d4e1df0d410b81d02b857bdc9d5d4533ca64661",
+    "id": "f08-ribbed-bracket",
+    "interface_digest": "sha256:ee66e379fbbf128c74135c9ed06129db62917b8157a0374c1180d7659d6d4d7c",
+    "train_digest": "sha256:bd2e35e68641bcf1d08a25ba19d5f5205ddc29671b2bcc39ae6c74dcc0f58456",
+    "version": "2.2"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:3c5196ba8bdc1759aec77e6c53d56ab2449d60f2db6c11bcb994533d90ceee75"
+  },
+  "procedure": {
+    "configuration": {
+      "batch_size": 64,
+      "learning_rate": 0.002,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 30,
+      "steps": 256,
+      "train_fraction": 0.85,
+      "trainer": "jax_v3",
+      "weight_decay": 0.002
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.85
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:b2286c86f94a94c9aed1f002a6833195e98a18f24b3552a8a9fbcf1adeab2142"
+  }
+}
