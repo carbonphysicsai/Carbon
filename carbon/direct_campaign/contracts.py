@@ -53,11 +53,14 @@ from .spec import HUMAN_INPUT, key_for, keyed, research_key
 #: not name is refused, never guessed).
 UNIT_LABELS = {
     "mm": "millimetre",
+    "millimetre": "millimetre",
     "mm/N": "millimetre_per_newton",
     "Hz": "hertz",
     "W": "watt",
     "s": "second",
     "degC": "degree_celsius",
+    "dimensionless": "dimensionless",
+    "index": "index",
     # Battery's catalog version (`battery.catalog_version`): the Battery
     # contracts' own unit labels.
     "C-rate": "c_rate",

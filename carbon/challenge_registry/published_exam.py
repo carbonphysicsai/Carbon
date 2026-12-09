@@ -2117,7 +2117,76 @@ def _add_registered_blocks(only=None):
         REFUSED.pop(key, None)
 
 
+_V3_MAINNET_EXAMS = {
+    ("ai-coldplate-nextstate-twin", "1.0"): 3.0,
+    ("coupled-actuator-nextstate-twin", "1.0"): 3.0,
+    ("f08-ribbed-bracket", "2.2"): 3.5,
+    ("electric-motor-magnetics", "1.11"): 3.5,
+}
+
+
+def _add_v3_registered_blocks():
+    """Publish the four active SN116 Carbon-JAX v3 mainnet versions as accuracy-parts exams."""
+    part_words = {
+        "hard": "hard designs inside the public ranges",
+        "limit": "designs near the physical operating limits",
+        "transfer": "transfer designs across held-out operating regimes",
+    }
+    gates = [
+        {
+            "id": "finite_outputs",
+            "passes_when": "every predicted output and self-trust log-sigma is a finite number",
+            "value": None,
+        },
+        {
+            "id": "differentiability_and_laws",
+            "passes_when": (
+                "the smooth Level-4 JAX graph passes static Smooth-Jaxpr audit, C1 Taylor gradient check, "
+                "latency ceiling, physical conservation and monotonicity laws, and self-trust validity"
+            ),
+            "value": None,
+        },
+    ]
+    for key, in_range_u in _V3_MAINNET_EXAMS.items():
+        if key not in _POOL_VERSIONS or key in _BY_VERSION:
+            continue
+        _PART_WORDS[key] = dict(part_words)
+        _REGISTERED_POOL[key] = {
+            "kind": ACCURACY_PARTS,
+            "parts": ("hard", "limit", "transfer"),
+            "a": {
+                "scoring": "headroom",
+                "skill_form": "log",
+                "h_min": 2.25,
+                "h_lo": 2.0,
+                "n_min": 12,
+                "floor_u": 0.03,
+                "cell_low": -1.0,
+            },
+            "gate": {"statistic": "p90", "threshold_u": in_range_u},
+            "row_cap": False,
+            "typed_outputs": (),
+            "report_only_outputs": (),
+            "source": "carbon/jax_exam_v3/scorer_v3.py",
+        }
+        _BY_VERSION[key] = _registry_block(
+            key,
+            {
+                "kind": ACCURACY_PARTS,
+                "sections": {
+                    "minimums": {
+                        "rule": "every gate above must pass; failing any gate gives no score, however good the rest of the answer is"
+                    }
+                },
+                "gates": gates,
+            },
+        )
+        FROM_REGISTRY.add(key)
+        REFUSED.pop(key, None)
+
+
 _add_registered_blocks()
+_add_v3_registered_blocks()
 
 
 def install_constants(path):

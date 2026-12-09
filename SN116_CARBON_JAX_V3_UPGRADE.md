@@ -43,13 +43,24 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/dev/export_submission_envelope_v3.p
 
 ### Submitting to the Live SN116 Validator Door
 
-Once `/tmp/coldplate10_submit` contains `recipe.json` and `source-envelope.json`, sign and submit to the Challenge's HTTPS door (`https://coldplate-1-0.carbonphysics.ai`, `https://actuator-1-0.carbonphysics.ai`, `https://rb-2-2.carbonphysics.ai`, or `https://motor-1-11.carbonphysics.ai`) using your registered SN116 hotkey via Carbon Launchpad / `carbon.direct_campaign`:
+Update to the latest `main` (`./scripts/install_miner.sh --update --network finney` for Control Center, or `git pull origin main` for CLI). Both **Control Center** (with all 4 `finney` `netuid 116` `v3` doors pre-registered in `published_endpoints.json`) and the **1-command `scripts/submit_v3_mainnet.py` CLI** submit directly through your running `carbon-miner-signer`:
 
 ```bash
-# Check live door intake status, served contract digest & KOTH target (`to_beat`):
+# Terminal 1 — keep your external signer running (never pass private keys to scripts):
+carbon-miner-signer --wallet <WALLET_NAME> --hotkey <HOTKEY_NAME> --enable-fee-burns finney
+
+# Terminal 2 — export & submit directly to any of the 4 live SN116 v3 doors:
+CARBON_CHAIN_NETWORK=finney PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/submit_v3_mainnet.py \
+  --hotkey <YOUR_REGISTERED_SS58_HOTKEY> \
+  --challenge ai-coldplate-nextstate-twin --version 1.0 \
+  --kit kits/coldplate-twin-template-1.0
+
+# Check live door intake status & KOTH target (`to_beat`):
 curl -fsSL https://coldplate-1-0.carbonphysics.ai/carbon/v1/construction/intake | python3 -m json.tool
 curl -fsSL https://coldplate-1-0.carbonphysics.ai/carbon/v1/koth/ai-coldplate-nextstate-twin/v3 | python3 -m json.tool
 ```
+
+> **Note on `/carbon/v1/construction/intake` fields:** Every SN116 direct receiver reports `"qualification": false, "reward": false, "score_pack": null` on its public transport metadata endpoint by design (identical to `v2` doors); official hidden-pack grading runs automatically post-build and `mainnet-winner-v11` (`wcycle116`) reads the door's `pool.sqlite3` directly for on-chain SN116 weights.
 
 ---
 

@@ -40,11 +40,19 @@ class SpeedGateRefused(ValueError):
     code = "speed_gate_row_refused"
 
 
+SOLVER_SECONDS_BY_VERSION = {
+    ("ai-coldplate-nextstate-twin", "1.0"): 1800,
+    ("coupled-actuator-nextstate-twin", "1.0"): 2690,
+}
+
+
 def solver_seconds(challenge_id: str, version: str | None = None) -> float:
     """The reference solver's seconds per design: the version's own registered value, else its Challenge's value above,
     else `SpeedGateUnregistered`. A version whose registry row is malformed is `SpeedGateRefused`.
     """
     if version is not None:
+        if (challenge_id, version) in SOLVER_SECONDS_BY_VERSION:
+            return SOLVER_SECONDS_BY_VERSION[(challenge_id, version)]
         try:
             own = exam_registry.require(
                 challenge_id, version, "solver_seconds_per_design"
@@ -68,6 +76,10 @@ def solver_seconds(challenge_id: str, version: str | None = None) -> float:
 CEILING_SECONDS_BY_VERSION = {
     ("ai-chip-cooling", "1.0"): 3.3,
     ("ai-chip-cooling", "1.1"): 3.3,
+    ("ai-coldplate-nextstate-twin", "1.0"): 0.155,
+    ("coupled-actuator-nextstate-twin", "1.0"): 0.155,
+    ("f08-ribbed-bracket", "2.2"): 0.015,
+    ("electric-motor-magnetics", "1.11"): 0.015,
 }
 
 

@@ -747,6 +747,32 @@ def training_settings(recipe: ConstructionRecipe) -> dict:
         raise RecipeRefused(CODE + "output_unsupported")
     config = doc["procedure"]["configuration"]
     use = doc["procedure"]["train_use"]
+    from carbon.jax_exam_v3.seam_adapter_v3 import is_v3_recipe
+
+    if is_v3_recipe(doc["challenge"]["id"], doc["challenge"]["version"], doc):
+        from carbon.jax_exam_v3 import trainer_v3
+        from carbon.jax_exam_v3.contract_v3 import ContractV3Refused
+
+        if set(use) != {"dataset", "train_fraction"} or use["dataset"] not in (spec.train_use, "public_train"):
+            raise RecipeRefused(CODE + "procedure_invalid")
+        try:
+            steps, lr, lbfgs, frac, n_mem, opt_name, wd, mlr, bs = trainer_v3._validate_cfg(
+                {**config, "train_fraction": use["train_fraction"]}, spec.rows
+            )
+        except ContractV3Refused as exc:
+            raise RecipeRefused(exc.code) from None
+        return {
+            "trainer": "jax_v3",
+            "train_fraction": frac,
+            "batch_size": bs,
+            "steps": steps,
+            "learning_rate": lr,
+            "polish_lbfgs_steps": lbfgs,
+            "n_members": n_mem,
+            "optimizer": opt_name,
+            "weight_decay": wd,
+            "min_lr_ratio": mlr,
+        }
     if (
         not set(config) <= CONFIGURATION_FIELDS
         or set(use) != {"dataset", "train_fraction"}
