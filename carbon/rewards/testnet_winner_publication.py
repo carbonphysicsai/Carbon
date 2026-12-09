@@ -1245,7 +1245,10 @@ def _build_cli_waterfall_observer(
             coldkeys=query_coldkeys,
             treasury_coldkeys=sink_coldkeys,
             cadence_blocks=policy.cadence_blocks,
-            include_etao=(wf.challenge_pool_etao_anchor_bps is not None),
+            include_etao=(
+                wf.challenge_pool_etao_anchor_bps is not None
+                or wf.min_miner_subnet_bps is not None
+            ),
             chain_reader=chain_reader,
         )
         if type(state) is not dict:

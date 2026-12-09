@@ -107,6 +107,7 @@ _WATERFALL_OPTIONAL_KEYS = frozenset(
         "treasury_overflow_bps",
         "route_empty_slots_to_overflow",
         "challenge_pool_etao_anchor_bps",
+        "min_miner_subnet_bps",
     }
 )
 _WATERFALL_LOT_VEST_KEYS = frozenset(
@@ -365,6 +366,7 @@ def _parse_waterfall(raw, challenge_count=1):
                 challenge_pool_etao_anchor_bps=raw.get(
                     "challenge_pool_etao_anchor_bps"
                 ),
+                min_miner_subnet_bps=raw.get("min_miner_subnet_bps"),
                 hold_mode=HOLD_MODE_LOT_VEST_V1,
                 free_sell_bps=raw["free_sell_bps"],
                 prove_lock_epochs=raw["prove_lock_epochs"],
@@ -388,6 +390,7 @@ def _parse_waterfall(raw, challenge_count=1):
                 "route_empty_slots_to_overflow", False
             ),
             challenge_pool_etao_anchor_bps=raw.get("challenge_pool_etao_anchor_bps"),
+            min_miner_subnet_bps=raw.get("min_miner_subnet_bps"),
         )
     except Exception:  # noqa: BLE001 - closed policy validation error
         raise RewardFailure("WEIGHT_POLICY_MALFORMED") from None

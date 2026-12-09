@@ -116,6 +116,7 @@ class WaterfallConfig:
     treasury_overflow_bps: int = 10_000
     route_empty_slots_to_overflow: bool = False
     challenge_pool_etao_anchor_bps: int | None = None
+    min_miner_subnet_bps: int | None = None
     hold_mode: str = HOLD_MODE_WINDOW_V1
     free_sell_bps: int = 0
     prove_lock_epochs: int = 0
@@ -197,6 +198,17 @@ class WaterfallConfig:
             or not 1 <= self.challenge_pool_etao_anchor_bps <= 10_000
         ):
             raise RewardFailure("INVALID_ETAO_ANCHOR_BPS")
+        if self.min_miner_subnet_bps is not None and (
+            type(self.min_miner_subnet_bps) is not int
+            or not 1 <= self.min_miner_subnet_bps <= 10_000
+        ):
+            raise RewardFailure("INVALID_MIN_MINER_SUBNET_BPS")
+        if (
+            self.min_miner_subnet_bps is not None
+            and self.challenge_pool_etao_anchor_bps is not None
+            and self.min_miner_subnet_bps > self.challenge_pool_etao_anchor_bps
+        ):
+            raise RewardFailure("MIN_MINER_EXCEEDS_ETAO_ANCHOR")
         if type(self.excluded_coldkeys) is not frozenset:
             raise RewardFailure("INVALID_EXCLUDED_COLDKEYS")
         for ck in self.excluded_coldkeys:
@@ -2149,6 +2161,48 @@ def _distribute_sinks(
     return out
 
 
+def _waterfill_distribute(
+    budget: int, items: list[tuple[int, int, int]]
+) -> dict[int, int]:
+    """Deterministically distribute `budget` across `(idx, weight, cap)` items
+    proportionally to `max(1, weight)`, never exceeding each item's `cap`.
+    Pure integer arithmetic; requires `0 <= budget <= sum(cap for _, _, cap in items)`."""
+    alloc = {idx: 0 for idx, _, _ in items}
+    rem_budget = budget
+    active = [(idx, max(1, w), cap) for idx, w, cap in items if cap > 0]
+    while rem_budget > 0 and active:
+        total_w = sum(w for _, w, _ in active)
+        progressed = False
+        next_active = []
+        grants: list[tuple[int, int, int, int]] = []
+        for idx, w, cap in active:
+            grant = min(cap, (rem_budget * w) // total_w)
+            grants.append((idx, w, cap, grant))
+        granted_sum = sum(g for _, _, _, g in grants)
+        if granted_sum > 0:
+            progressed = True
+            rem_budget -= granted_sum
+            for idx, w, cap, g in grants:
+                alloc[idx] += g
+                if cap - g > 0:
+                    next_active.append((idx, w, cap - g))
+        else:
+            for idx, w, cap in sorted(active, key=lambda t: (-t[1], t[0])):
+                if rem_budget <= 0:
+                    if cap > 0:
+                        next_active.append((idx, w, cap))
+                    continue
+                alloc[idx] += 1
+                rem_budget -= 1
+                progressed = True
+                if cap - 1 > 0:
+                    next_active.append((idx, w, cap - 1))
+        if not progressed:
+            break
+        active = next_active
+    return alloc
+
+
 def compute_waterfall_targets(
     policy: WinnerPolicy,
     waterfall: WaterfallConfig,
@@ -2274,6 +2328,16 @@ def compute_waterfall_targets(
                         raise RewardFailure("INVALID_STAKE_RAO")
 
     # ---------------- Challenge Budget & eTAO Loyalty Delta ----------------
+    min_miner_q12 = 0
+    if waterfall.min_miner_subnet_bps is not None:
+        if miner_etao_bps is None:
+            raise RewardFailure("MINER_ETAO_OBSERVATION_REQUIRED")
+        min_miner_q12 = min(
+            Q12,
+            (Q12 * waterfall.min_miner_subnet_bps + miner_etao_bps - 1)
+            // miner_etao_bps,
+        )
+
     challenge_pool_q12 = Q12
     if waterfall.challenge_pool_etao_anchor_bps is not None:
         if miner_etao_bps is None:
@@ -2282,6 +2346,8 @@ def compute_waterfall_targets(
             challenge_pool_q12 = (
                 Q12 * waterfall.challenge_pool_etao_anchor_bps
             ) // miner_etao_bps
+    if min_miner_q12 > challenge_pool_q12:
+        challenge_pool_q12 = min_miner_q12
     etao_loyalty_delta_q12 = Q12 - challenge_pool_q12
 
     effective_slots = (
@@ -2294,6 +2360,7 @@ def compute_waterfall_targets(
 
     # ---------------- Rung 1: Active Challenge Kings ----------------
     raw_rows = []
+    payable_members: list[Participant | None] = []
     empty_challenge_slots_q12 = 0
     for challenge in policy.challenges:
         w = winners.get(challenge)
@@ -2305,12 +2372,14 @@ def compute_waterfall_targets(
             or member.coldkey in king_excluded_coldkeys
         ):
             raw_rows.append((challenge, 0, None, False))
+            payable_members.append(None)
             empty_challenge_slots_q12 += slot_share_q12
             continue
         amt = slot_share_q12 * winner_fraction(w.clock_ms, snapshot.timestamp_ms) // Q12
         if amt > 0 and waterfall.enforce_king_u16_floor and amt < MIN_POSITIVE_U16_Q12:
             amt = min(slot_share_q12, MIN_POSITIVE_U16_Q12)
         raw_rows.append((challenge, amt, member if amt > 0 else None, True))
+        payable_members.append(member)
 
     challenge_rows = []
     king_aggregate: dict[tuple[str, str, int], int] = {}
@@ -2450,12 +2519,124 @@ def compute_waterfall_targets(
     bonus_total_q12 = sum(bonus_aggregate.values())
     residual_after_bonus_q12 = decayed_from_active_kings_q12 - bonus_total_q12
 
+    # ---------------- Permissionless Miner Floor Guard (`min_miner_subnet_bps`) ----------------
+    unmet_miner_floor_q12 = 0
+    if min_miner_q12 > 0 and (king_total_q12 + bonus_total_q12) < min_miner_q12:
+        shortfall_q12 = min_miner_q12 - (king_total_q12 + bonus_total_q12)
+        payable_indices = [
+            idx
+            for idx, member in enumerate(payable_members)
+            if member is not None
+        ]
+        if payable_indices:
+            # Stage 1: Restore post-bonus decayed headroom on active payable Kings first
+            # (preserving `earned + unearned == allocated` on every challenge row).
+            stage1_budget = min(shortfall_q12, residual_after_bonus_q12)
+            if stage1_budget > 0:
+                s1_items = [
+                    (
+                        idx,
+                        challenge_rows[idx]["earned"],
+                        challenge_rows[idx]["unearned"],
+                    )
+                    for idx in payable_indices
+                    if challenge_rows[idx]["unearned"] > 0
+                ]
+                s1_grants = _waterfill_distribute(stage1_budget, s1_items)
+                s1_applied = sum(s1_grants.values())
+                for idx, add_q12 in s1_grants.items():
+                    if add_q12 > 0:
+                        challenge_rows[idx]["earned"] += add_q12
+                        challenge_rows[idx]["unearned"] -= add_q12
+                residual_after_bonus_q12 -= s1_applied
+                shortfall_q12 -= s1_applied
+
+            # Stage 2: If un-won/reserved slots exist and payable Kings + Hold Bonus are still
+            # below `min_miner_q12`, shift only the remaining shortfall from reserved/empty
+            # challenge capacity onto the payable Kings' `allocated` and `earned`.
+            if shortfall_q12 > 0:
+                empty_indices = [
+                    idx
+                    for idx in range(len(challenge_rows))
+                    if idx not in payable_indices
+                    and challenge_rows[idx]["allocated"] > 0
+                ]
+                empty_capacity = reserved_slots_q12 + sum(
+                    challenge_rows[idx]["allocated"] for idx in empty_indices
+                )
+                stage2_budget = min(shortfall_q12, empty_capacity)
+                if stage2_budget > 0:
+                    from_reserved = min(stage2_budget, reserved_slots_q12)
+                    reserved_slots_q12 -= from_reserved
+                    from_empty_rows = stage2_budget - from_reserved
+                    if from_empty_rows > 0:
+                        ded_items = [
+                            (idx, 1, challenge_rows[idx]["allocated"])
+                            for idx in empty_indices
+                        ]
+                        ded_grants = _waterfill_distribute(from_empty_rows, ded_items)
+                        for idx, sub_q12 in ded_grants.items():
+                            if sub_q12 > 0:
+                                challenge_rows[idx]["allocated"] -= sub_q12
+                                challenge_rows[idx]["unearned"] -= sub_q12
+                        empty_challenge_slots_q12 -= sum(ded_grants.values())
+                    s2_items = [
+                        (idx, challenge_rows[idx]["earned"], stage2_budget)
+                        for idx in payable_indices
+                    ]
+                    s2_grants = _waterfill_distribute(stage2_budget, s2_items)
+                    for idx, add_q12 in s2_grants.items():
+                        if add_q12 > 0:
+                            challenge_rows[idx]["allocated"] += add_q12
+                            challenge_rows[idx]["earned"] += add_q12
+                    shortfall_q12 -= sum(s2_grants.values())
+
+                if shortfall_q12 > 0 and etao_loyalty_delta_q12 > 0:
+                    from_etao = min(shortfall_q12, etao_loyalty_delta_q12)
+                    etao_loyalty_delta_q12 -= from_etao
+                    s2b_items = [
+                        (idx, challenge_rows[idx]["earned"], from_etao)
+                        for idx in payable_indices
+                    ]
+                    s2b_grants = _waterfill_distribute(from_etao, s2b_items)
+                    for idx, add_q12 in s2b_grants.items():
+                        if add_q12 > 0:
+                            challenge_rows[idx]["allocated"] += add_q12
+                            challenge_rows[idx]["earned"] += add_q12
+                    shortfall_q12 -= sum(s2b_grants.values())
+
+            # Rebuild `king_aggregate` & `king_total_q12` so `targets["winners"]` matches
+            # `sum(row["earned"])` identically (`CONFLICTING_WINNER_AGGREGATION` invariant).
+            king_aggregate = {}
+            king_total_q12 = 0
+            for idx, row in enumerate(challenge_rows):
+                e_val = row["earned"]
+                if e_val > 0:
+                    member = payable_members[idx]
+                    assert member is not None
+                    if row["holder"] is None:
+                        row["holder"] = _holder_dict(member)
+                    key = (member.hotkey, member.coldkey, member.registered_at)
+                    king_aggregate[key] = king_aggregate.get(key, 0) + e_val
+                    king_total_q12 += e_val
+
+        # Stage 3: If zero payable Kings exist anywhere (or integer bounds leave any residual
+        # shortfall), withhold `shortfall_q12` from Treasury/Loyalty so it burns on UID 0.
+        if shortfall_q12 > 0:
+            unmet_miner_floor_q12 = shortfall_q12
+
     # In v6 (`has_loyalty_rung == False`), empty slots burn to UID 0 and never enter Rung 3.
     # In v7 (`route_empty_slots_to_overflow == True`), reserved Paid-Pilot slots + unopened Challenge slots
     # join post-bonus overflow so they split cleanly across Treasury (up to 50k cap) and Loyalty.
     shared_overflow_q12 = residual_after_bonus_q12
     if waterfall.route_empty_slots_to_overflow:
         shared_overflow_q12 += reserved_slots_q12 + empty_challenge_slots_q12
+    if unmet_miner_floor_q12 > 0:
+        cut_shared = min(shared_overflow_q12, unmet_miner_floor_q12)
+        shared_overflow_q12 -= cut_shared
+        rem_unmet = unmet_miner_floor_q12 - cut_shared
+        if rem_unmet > 0:
+            etao_loyalty_delta_q12 = max(0, etao_loyalty_delta_q12 - rem_unmet)
 
     # ---------------- Rung 3: Community Treasury Sink(s) ----------------
     treasury_budget_q12 = 0
