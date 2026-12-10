@@ -1047,6 +1047,72 @@ def test_fees_v3_doors_fall_back_on_404_and_include_retired_cooling(tmp_path):
     )
 
 
+def test_fees_relaunch_version_bumps_and_dual_handover_never_break_or_double_count(
+    tmp_path,
+):
+    """Bumping challenge versions (e.g. coldplate-1-1, actuator-1-1, motor-1-12, coldplate-2-0)
+    must keep Buyback & Burn fallback working without hardcoded host lists, reject testnet/staging
+    hosts, stamp the live board version, and never double-count dual-version handovers."""
+    chain_state = _sample_chain_state(last_block=9_692_600)
+    relaunch_doors = [
+        ("coldplate-1-1.carbonphysics.ai", "ai-coldplate-nextstate-twin", "1.1"),
+        ("actuator-1-1.carbonphysics.ai", "coupled-actuator-nextstate-twin", "1.1"),
+        ("rb-2-2.carbonphysics.ai", "f08-ribbed-bracket", "2.2"),
+        ("motor-1-12.carbonphysics.ai", "electric-motor-magnetics", "1.12"),
+        ("coldplate-2-0.carbonphysics.ai", "ai-coldplate-nextstate-twin", "2.0"),
+    ]
+    items = [
+        {"name": f"{cid}-{ver}", "feedUrl": f"https://{host}/carbon/v1/feed/{cid}"}
+        for host, cid, ver in relaunch_doors
+    ] + [
+        {
+            "name": "testnet_host",
+            "feedUrl": "https://testnet-motor-1-12.carbonphysics.ai/carbon/v1/feed/electric-motor-magnetics",
+        },
+        {
+            "name": "rehearsal_host",
+            "feedUrl": "https://rehearsal-coldplate-1-1.carbonphysics.ai/carbon/v1/feed/ai-coldplate-nextstate-twin",
+        },
+        {
+            "name": "staging_host",
+            "feedUrl": "https://staging-rb-2-2.carbonphysics.ai/carbon/v1/feed/f08-ribbed-bracket",
+        },
+    ]
+    door_res = _fees_node(
+        {"mode": "door_fallback", "items": items, "burnLedgerState": chain_state},
+        tmp_path / "relaunch_doors",
+    )
+    for _host, cid, ver in relaunch_doors:
+        got = door_res[f"{cid}-{ver}"]
+        assert got["state"] == "ACCEPTED", (cid, ver)
+        assert got["fees"]["challenge_version"] == ver, (cid, ver)
+    for rejected in ("testnet_host", "rehearsal_host", "staging_host"):
+        assert door_res[rejected]["state"] == "NOT_SERVED", rejected
+
+    # Dual-version handover (motor 1.11 + motor 1.12 both present): both board slugs get ACCEPTED,
+    # while subnet totals count each challenge's chain-fallback burns exactly once.
+    feeds = [
+        ("ai-coldplate-nextstate-twin-1.1--no-class", "https://coldplate-1-1.carbonphysics.ai/carbon/v1/feed/ai-coldplate-nextstate-twin"),
+        ("coupled-actuator-nextstate-twin-1.1--no-class", "https://actuator-1-1.carbonphysics.ai/carbon/v1/feed/coupled-actuator-nextstate-twin"),
+        ("f08-ribbed-bracket-2.2--no-class", "https://rb-2-2.carbonphysics.ai/carbon/v1/feed/f08-ribbed-bracket"),
+        ("electric-motor-magnetics-1.11--no-class", "https://motor-1-11.carbonphysics.ai/carbon/v1/feed/electric-motor-magnetics"),
+        ("electric-motor-magnetics-1.12--no-class", "https://motor-1-12.carbonphysics.ai/carbon/v1/feed/electric-motor-magnetics"),
+    ]
+    payload = _fees_node(
+        {"mode": "live_fees", "feeds": feeds, "burnLedgerState": chain_state},
+        tmp_path / "handover_fees",
+    )
+    assert payload["subnet"]["boards_counted"] == 5
+    assert payload["boards"]["electric-motor-magnetics-1.11--no-class"]["state"] == "ACCEPTED"
+    assert payload["boards"]["electric-motor-magnetics-1.12--no-class"]["state"] == "ACCEPTED"
+    assert payload["boards"]["electric-motor-magnetics-1.12--no-class"]["fees"]["challenge_version"] == "1.12"
+    expected_all = sum(
+        chain_state["challenges"][c]["all_time"]["paid_burns"]
+        for c in SN116_CHALLENGES_V3
+    )
+    assert payload["subnet"]["all_time"]["paid_burns"] == expected_all
+
+
 def test_miner_bonus_serves_v11_loyalty_and_merges_live_metagraph(tmp_path):
     key = Ed25519PrivateKey.generate()
     trust = feed.Trust(keys=frozenset({_public(key)}))
@@ -1272,6 +1338,8 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
             "phase": "LIVE",
             "feed_state": {"state": "ACCEPTED", "code": None},
             "freshness": {"age_seconds": 15},
+            "king": {"hotkey": "5H3gQJ1b" + "A" * 40, "value": 0.65},
+            "eligible_leaderboard": {"section": "total", "entries": []},
             "launch": {
                 "network": "mainnet",
                 "counts": {"graded": 4, "scored": 4, "not_scored": 0},
@@ -1281,16 +1349,77 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
                 "unique_designs": 12,
             },
         }
+    css = (web_dir / "style.css").read_text(encoding="utf-8")
+    assert ".intro-with-burn" in css and ".burn-panel" in css
+    sample_fees = {
+        "schema": "carbon.dashboard.fees.v1",
+        "netuid": 116,
+        "tao_usd": 150.0,
+        "subnet": {
+            "boards_counted": 5,
+            "all_time": {
+                "paid_burns": 500,
+                "tao_burned_rao": 12_500_000_000,
+                "alpha_burned_rao": 680_000_000_000,
+            },
+            "exam": {
+                "paid_burns": 450,
+                "tao_burned_rao": 11_250_000_000,
+                "alpha_burned_rao": 610_000_000_000,
+            },
+            "latest_burn_block": 9_692_623,
+            "as_of": "2026-12-10T15:24:12Z",
+        },
+        "boards": {
+            slug: {
+                "state": "ACCEPTED",
+                "code": None,
+                "fees": {
+                    "netuid": 116,
+                    "challenge_id": cid,
+                    "challenge_version": ver,
+                    "all_time": {
+                        "paid_burns": 100,
+                        "unique_miners": 40,
+                        "tao_burned_rao": 2_500_000_000,
+                        "alpha_burned_rao": 135_000_000_000,
+                    },
+                    "exam": {
+                        "paid_burns": 90,
+                        "unique_miners": 35,
+                        "tao_burned_rao": 2_250_000_000,
+                        "alpha_burned_rao": 120_000_000_000,
+                    },
+                    "latest_burn_block": 9_692_623,
+                    "as_of": "2026-12-10T15:24:12Z",
+                },
+            }
+            for _host, cid, ver in SN116_V3_DOORS
+            for slug in (f"{cid}-{ver}--no-class",)
+        },
+    }
+    first_slug = f"{SN116_V3_DOORS[0][1]}-{SN116_V3_DOORS[0][2]}--no-class"
     rendered = _fees_node(
         {
             "mode": "web_v3",
             "names": names,
             "index": {"fixture": False, "boards": v3_entries},
             "boards": v3_boards,
+            "fees": sample_fees,
+            "boardSlug": first_slug,
+            "boardFees": {
+                "schema": "carbon.dashboard.fees.v1",
+                "tao_usd": 150.0,
+                "panel": sample_fees["boards"][first_slug],
+            },
             "jsText": js,
         },
         tmp_path / "web_v3",
     )
+    assert rendered["hasSubnetBurnPanel"] and rendered["hasChallengeBurnPanel"]
+    assert "SN116 Buyback & Burn" in rendered["homeText"]
+    assert "12.500" in rendered["homeText"]
+    assert "Buyback & Burn" in rendered["boardText"]
     for display_name in (
         "AI Cold-Plate Twin",
         "Coupled Actuator Twin",
@@ -1305,6 +1434,7 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
     )
     assert 'name = "BURN_LEDGER"' in toml
     assert 'class_name = "Sn116BurnLedger"' in toml
+    assert 'new_sqlite_classes = ["Sn116BurnLedger"]' in toml
 
 
 def test_worker_keeps_last_good_board_on_feed_fetch_failure(tmp_path):
