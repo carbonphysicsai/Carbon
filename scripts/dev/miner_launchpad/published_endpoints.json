@@ -38,6 +38,38 @@
       "network": "finney",
       "netuid": 116,
       "challenge": "ai-coldplate-nextstate-twin",
+      "version": "1.1",
+      "intake_url": "https://coldplate-1-1.carbonphysics.ai",
+      "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
+    },
+    {
+      "network": "finney",
+      "netuid": 116,
+      "challenge": "coupled-actuator-nextstate-twin",
+      "version": "1.1",
+      "intake_url": "https://actuator-1-1.carbonphysics.ai",
+      "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
+    },
+    {
+      "network": "finney",
+      "netuid": 116,
+      "challenge": "f08-ribbed-bracket",
+      "version": "2.2",
+      "intake_url": "https://rb-2-2.carbonphysics.ai",
+      "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
+    },
+    {
+      "network": "finney",
+      "netuid": 116,
+      "challenge": "electric-motor-magnetics",
+      "version": "1.12",
+      "intake_url": "https://motor-1-12.carbonphysics.ai",
+      "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
+    },
+    {
+      "network": "finney",
+      "netuid": 116,
+      "challenge": "ai-coldplate-nextstate-twin",
       "version": "1.0",
       "intake_url": "https://coldplate-1-0.carbonphysics.ai",
       "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
@@ -48,14 +80,6 @@
       "challenge": "coupled-actuator-nextstate-twin",
       "version": "1.0",
       "intake_url": "https://actuator-1-0.carbonphysics.ai",
-      "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
-    },
-    {
-      "network": "finney",
-      "netuid": 116,
-      "challenge": "f08-ribbed-bracket",
-      "version": "2.2",
-      "intake_url": "https://rb-2-2.carbonphysics.ai",
       "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
     },
     {

@@ -19,7 +19,6 @@ import urllib.error
 from pathlib import Path
 
 import pytest
-
 from carbon.challenge_validator import launch_board as lb
 from carbon.dashboard import __main__ as cli
 from tests.cpu import test_dashboard_worker as base
@@ -151,7 +150,9 @@ def test_two_published_boards_build_and_the_rest_wait(tmp_path, monkeypatch, cap
         "names"
     ]
     entry_cp = names["ai-coldplate-nextstate-twin"]
-    assert (entry_cp["name"] if isinstance(entry_cp, dict) else entry_cp) == "AI Cold-Plate Twin"
+    assert (
+        entry_cp["name"] if isinstance(entry_cp, dict) else entry_cp
+    ) == "AI Cold-Plate Twin"
 
 
 @pytest.mark.parametrize(
@@ -300,10 +301,13 @@ def test_the_worker_shows_unpublished_challenges_as_launching_soon(
     index, names = serve([URLS[1], URLS[2]])
     boards = json.loads(index["body"])["boards"]
     assert [(b["challenge"]["id"], b["state"]) for b in boards] == [
+        ("ai-coldplate-nextstate-twin", "ACCEPTED"),
         ("electric-motor-magnetics", "ACCEPTED"),
-        ("f02", "ACCEPTED"),
     ]
-    assert json.loads(names["body"])["names"]["chip-cold-plate"] == "Cooling"
+    entry_act = json.loads(names["body"])["names"]["coupled-actuator-nextstate-twin"]
+    assert (
+        entry_act["name"] if isinstance(entry_act, dict) else entry_act
+    ) == "Coupled Actuator Twin"
     # one of those doors is down (502, not 404): shown as refused, never hidden
     index, _ = serve([URLS[2]])
     boards = json.loads(index["body"])["boards"]

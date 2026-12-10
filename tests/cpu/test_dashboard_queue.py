@@ -869,3 +869,97 @@ def test_the_page_shows_how_many_grade_now_and_what_running_counts_mean():
     assert (
         "a build waiting for a machine" not in old
     )  # a v1 door's counts are not described as running counts
+
+
+def test_door_panels_fall_back_to_v1_building_now_under_v3_build_lane():
+    """SPEC §3.1: when v4 reports building_now === 0 && waiting_to_build > 0 (v3_build_lane
+    SSH slot locks), doorPanels fetches v1 and surfaces v1.building_now while subtracting
+    it from v4.waiting_to_build and preserving v4's grading_now and rows_panel. When
+    v4.building_now > 0 or waiting_to_build === 0, v4 remains a single fetch."""
+    v4_zero_building = _v4_doc(building_now=0, waiting_to_build=26, grading_now=3)
+    v4_zero_wait = _v4_doc(building_now=0, waiting_to_build=0, grading_now=2)
+    v1_active = _doc(building_now=5, waiting_to_build=21, grading_now=1)
+    v1_zero = _doc(building_now=0, waiting_to_build=26, grading_now=1)
+    v1_overshoot = _doc(building_now=10, waiting_to_build=0, grading_now=1)
+    got = _run(
+        {
+            "cases": [],
+            "fetches": [],
+            "panel_fetches": [
+                {
+                    "name": "v3_lane_active",
+                    "feed": FEED,
+                    "responses": {
+                        "/v4": {"status": 200, "body": json.dumps(v4_zero_building)},
+                        "": {"status": 200, "body": json.dumps(v1_active)},
+                    },
+                },
+                {
+                    "name": "v3_lane_zero_wait",
+                    "feed": FEED,
+                    "responses": {
+                        "/v4": {"status": 200, "body": json.dumps(v4_zero_wait)},
+                    },
+                },
+                {
+                    "name": "v3_lane_v1_zero",
+                    "feed": FEED,
+                    "responses": {
+                        "/v4": {"status": 200, "body": json.dumps(v4_zero_building)},
+                        "": {"status": 200, "body": json.dumps(v1_zero)},
+                    },
+                },
+                {
+                    "name": "v3_lane_v1_down",
+                    "feed": FEED,
+                    "responses": {
+                        "/v4": {"status": 200, "body": json.dumps(v4_zero_building)},
+                        "": {"status": 503, "body": "{}"},
+                    },
+                },
+                {
+                    "name": "v3_lane_clamp_zero",
+                    "feed": FEED,
+                    "responses": {
+                        "/v4": {
+                            "status": 200,
+                            "body": json.dumps(
+                                _v4_doc(building_now=0, waiting_to_build=4)
+                            ),
+                        },
+                        "": {"status": 200, "body": json.dumps(v1_overshoot)},
+                    },
+                },
+            ],
+        }
+    )["panels"]
+
+    active = got["v3_lane_active"]
+    assert active["state"] == "ACCEPTED" and active["counts"] == "running"
+    assert active["queue"]["building_now"] == 5
+    assert active["queue"]["waiting_to_build"] == 21
+    assert active["queue"]["grading_now"] == 3
+    assert active["rows_panel"]["state"] == "ACCEPTED"
+    assert active["asked"] == [
+        f"https://motor-door.example/carbon/v1/queue/{MOTOR}/v4",
+        f"https://motor-door.example/carbon/v1/queue/{MOTOR}",
+    ]
+
+    zero_wait = got["v3_lane_zero_wait"]
+    assert zero_wait["asked"] == [
+        f"https://motor-door.example/carbon/v1/queue/{MOTOR}/v4"
+    ]
+    assert zero_wait["queue"]["building_now"] == 0
+
+    v1_zero_res = got["v3_lane_v1_zero"]
+    assert v1_zero_res["queue"]["building_now"] == 0
+    assert v1_zero_res["queue"]["waiting_to_build"] == 26
+
+    v1_down = got["v3_lane_v1_down"]
+    assert v1_down["state"] == "ACCEPTED"
+    assert v1_down["queue"]["building_now"] == 0
+    assert v1_down["queue"]["waiting_to_build"] == 26
+
+    clamped = got["v3_lane_clamp_zero"]
+    assert clamped["queue"]["building_now"] == 10
+    assert clamped["queue"]["waiting_to_build"] == 0

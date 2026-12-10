@@ -2,15 +2,15 @@
  "ai-coldplate-nextstate-twin": {
   "name": "AI Cold-Plate Twin",
   "status": "Open: crowns live",
-  "door": "https://coldplate-1-0.carbonphysics.ai",
-  "about": "Transient 4-rail conjugate microchannel cold-plate state-space twin (v1.0).",
+  "door": "https://coldplate-1-1.carbonphysics.ai",
+  "about": "3D conjugate microchannel cold-plate & thermo-elastic TIM bow state-space twin (v1.1).",
   "order": 1
  },
  "coupled-actuator-nextstate-twin": {
   "name": "Coupled Actuator Twin",
   "status": "Open: crowns live",
-  "door": "https://actuator-1-0.carbonphysics.ai",
-  "about": "Coupled 8p/24s PM motor EM-thermal, QDD gearbox, and modal bracket twin (v1.0).",
+  "door": "https://actuator-1-1.carbonphysics.ai",
+  "about": "Coupled EM-thermal PM actuator, compliant QDD stage & ribbed bracket twin (v1.1).",
   "order": 2
  },
  "f08-ribbed-bracket": {
@@ -23,8 +23,8 @@
  "electric-motor-magnetics": {
   "name": "Motor",
   "status": "Open: crowns live",
-  "door": "https://motor-1-11.carbonphysics.ai",
-  "about": "2D 8-pole 24-slot PM motor magnetics, eddy/hysteresis loss, and thermal (v1.11).",
+  "door": "https://motor-1-12.carbonphysics.ai",
+  "about": "8-pole 24-slot PM motor nonlinear magnetics, AC copper loss & hotspot thermal (v1.12).",
   "order": 4
  }
 }

@@ -71,6 +71,48 @@
       },
       "margin": 0.0086,
       "records": "all"
+    },
+    "ai-coldplate-nextstate-twin 1.0": {
+      "baseline_floor": 0.0,
+      "minimum_total": 0.05,
+      "margin": 0.0086,
+      "records": "all"
+    },
+    "ai-coldplate-nextstate-twin 1.1": {
+      "baseline_floor": 0.0,
+      "minimum_total": 0.05,
+      "margin": 0.0086,
+      "records": "all"
+    },
+    "coupled-actuator-nextstate-twin 1.0": {
+      "baseline_floor": 0.0,
+      "minimum_total": 0.05,
+      "margin": 0.0086,
+      "records": "all"
+    },
+    "coupled-actuator-nextstate-twin 1.1": {
+      "baseline_floor": 0.0,
+      "minimum_total": 0.05,
+      "margin": 0.0086,
+      "records": "all"
+    },
+    "electric-motor-magnetics 1.11": {
+      "baseline_floor": 0.0,
+      "minimum_total": 0.05,
+      "margin": 0.0086,
+      "records": "all"
+    },
+    "electric-motor-magnetics 1.12": {
+      "baseline_floor": 0.0,
+      "minimum_total": 0.05,
+      "margin": 0.0086,
+      "records": "all"
+    },
+    "f08-ribbed-bracket 2.2": {
+      "baseline_floor": 0.0,
+      "minimum_total": 0.05,
+      "margin": 0.0086,
+      "records": "all"
     }
   }
 }

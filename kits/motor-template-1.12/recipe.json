@@ -1,0 +1,37 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:e635dd9795033fa0d81615dbe7f4c999c36f54c1153b5b119acfa69a1a8bb190",
+    "id": "electric-motor-magnetics",
+    "interface_digest": "sha256:e3c52f794adaa608602fbe64e772dfa574056fa8da974312b1003a0aea4868fa",
+    "train_digest": "sha256:0a421201e0f993ee5d88cbb5700655f121a1e35d411f3a6c1bc92c7e2f030d4d",
+    "version": "1.12"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:fcb75849f26be8f8cea31a617022f91c081153ec38574c9b67483825c1536d66"
+  },
+  "procedure": {
+    "configuration": {
+      "batch_size": 256,
+      "learning_rate": 0.003,
+      "n_members": 3,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 45,
+      "steps": 400,
+      "train_fraction": 0.85,
+      "trainer": "jax_v3",
+      "weight_decay": 0.002
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.85
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:1d5e1cf38a95ed6ab6df38c3eab9651b74cdcfb2e0f1241afed0f9f51c7be9e8"
+  }
+}

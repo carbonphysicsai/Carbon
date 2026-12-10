@@ -1,0 +1,172 @@
+{
+  "challenge": "ai-coldplate-nextstate-twin",
+  "design_objective": {
+    "primary": "predict causal 50-step junction peak, die mean, worst-starved-channel thermal margin, coolant outlet, pressure drop, leakage power, TIM bow penalty, and Cu perimeter diode temperature"
+  },
+  "error_scale": {
+    "record": "public_fixture_std",
+    "scales": {
+      "delta_p_kpa": {
+        "unit": "kilopascal",
+        "value": 8.255598200598046
+      },
+      "dt_tim_bow_penalty_c": {
+        "unit": "celsius",
+        "value": 0.3272497711502088
+      },
+      "p_leakage_w": {
+        "unit": "watt",
+        "value": 3.598036111133059
+      },
+      "t_channel_margin_min_c": {
+        "unit": "celsius",
+        "value": 7.542178796080228
+      },
+      "t_die_mean_c": {
+        "unit": "celsius",
+        "value": 10.94488416156559
+      },
+      "t_edge_diode_c": {
+        "unit": "celsius",
+        "value": 3.911922029615126
+      },
+      "t_junction_peak_c": {
+        "unit": "celsius",
+        "value": 17.140935206976778
+      },
+      "t_outlet_c": {
+        "unit": "celsius",
+        "value": 3.600177029001222
+      }
+    }
+  },
+  "important_limit_definition": {
+    "channel_wall_limit_c": 95.0,
+    "coolant_regime": "PG25 W35-W42",
+    "junction_limit_c": 95.0,
+    "pressure_drop_limit_kpa": 48.0
+  },
+  "inputs": {
+    "names": [
+      "channel_width_mm",
+      "fin_width_mm",
+      "channel_depth_mm",
+      "base_thickness_mm",
+      "tim_thickness_mm",
+      "header_area_ratio",
+      "ambient_rack_c",
+      "split_flow_topology",
+      "bolt_preload_n",
+      "fouling_skew",
+      "t_edge_diode_0_c",
+      "t_inlet_0_c",
+      "t_outlet_0_c",
+      "delta_p_0_kpa",
+      "p_total_0_w",
+      "flow_lpm_t",
+      "inlet_c_t",
+      "p_rail0_w_t",
+      "p_rail1_w_t",
+      "p_rail2_w_t",
+      "p_rail3_w_t"
+    ],
+    "units": [
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "dimensionless",
+      "celsius",
+      "index",
+      "newton",
+      "dimensionless",
+      "celsius",
+      "celsius",
+      "celsius",
+      "kilopascal",
+      "watt",
+      "litre_per_minute",
+      "celsius",
+      "watt",
+      "watt",
+      "watt",
+      "watt"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "t_junction_peak_c",
+      "t_die_mean_c",
+      "t_channel_margin_min_c",
+      "t_outlet_c",
+      "delta_p_kpa",
+      "p_leakage_w",
+      "dt_tim_bow_penalty_c",
+      "t_edge_diode_c"
+    ],
+    "units": [
+      "celsius",
+      "celsius",
+      "celsius",
+      "celsius",
+      "kilopascal",
+      "watt",
+      "celsius",
+      "celsius"
+    ]
+  },
+  "physics_contract": {
+    "exact_outputs": [],
+    "gates": [
+      "coldplate11_nonnegative_delta_p_leakage_bow",
+      "coldplate11_thermal_hierarchy",
+      "coldplate11_zero_power_passivity",
+      "coldplate11_flow_margin_and_power_monotonicity",
+      "coldplate11_split_flow_hydraulic_drop",
+      "coldplate11_bolt_preload_tim_bow_law"
+    ],
+    "summary": "Coupled 3D continuum microchannel cold plate (35x35 mm Cu base, thermo-elastic bimetallic TIM bow, 20x20x0.775 mm Si die with signed BT3.1 exponential leakage, channel-by-channel PG25 advection, split-header flow maldistribution, perimeter diode at (16.0, 0.0) mm) across 50 x 0.10 s steps."
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "8d6c0170df59b188684799c42ef6312e7855de0615f910803b684cbc2686c02f"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.coldplate11.interface.v1",
+    "limits": "carbon.coldplate11.limits.v1",
+    "resources": "carbon.coldplate11.resources.v1"
+  },
+  "scope": "PUBLIC_COLDPLATE_11_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "b12d5c91bfc5fd51a6a52c6f86a680ac5c3101859b293ac3b708c36942dd1141"
+  },
+  "state_space": {
+    "d_obs0": 5,
+    "d_theta": 10,
+    "d_u": 6,
+    "d_y": 8,
+    "dt_s": 0.1,
+    "horizon": 50,
+    "kind": "state_space"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "dev-fixture.npz",
+    "sha256": "ae4a6a360899470110f59ed7c0b3e427ae58e94b93c896e6ceff49365089cdd0"
+  },
+  "train_format": "npz(theta: float64[N,10], obs_0: float64[N,5], u_seq: float64[N,50,6], targets: float64[N,50,8])",
+  "unit_labels": {
+    "celsius": "celsius",
+    "dimensionless": "dimensionless",
+    "index": "index",
+    "kilopascal": "kilopascal",
+    "litre_per_minute": "litre_per_minute",
+    "millimetre": "millimetre",
+    "newton": "newton",
+    "watt": "watt"
+  },
+  "version": "1.1"
+}

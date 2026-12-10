@@ -4,15 +4,16 @@ All four active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges use the
 
 ## 1. Active Mainnet Starter Kits & Endpoints
 
-| Challenge (`challenge_id` + `version`) | Contract Kind | Starter Kit Directory | Public Spec & 240-Row `train.npz` | Live Validator Door |
+| Challenge (`challenge_id` + `version`) | Contract Kind | Starter Kit Directory | Public Spec & Training Data | Live Validator Door |
 | :--- | :--- | :--- | :--- | :--- |
-| **`ai-coldplate-nextstate-twin` `1.0`** | `StateSpaceSpec` (`50` steps, `dt = 0.10 s`, `float64`) | [`kits/coldplate-twin-template-1.0/`](coldplate-twin-template-1.0/) | [`kits/ai_coldplate_nextstate_twin_1_0/`](ai_coldplate_nextstate_twin_1_0/) | `https://coldplate-1-0.carbonphysics.ai` |
-| **`coupled-actuator-nextstate-twin` `1.0`** | `StateSpaceSpec` (`50` steps, `dt = 0.05 s`, `float64`) | [`kits/actuator-twin-template-1.0/`](actuator-twin-template-1.0/) | [`kits/coupled_actuator_nextstate_twin_1_0/`](coupled_actuator_nextstate_twin_1_0/) | `https://actuator-1-0.carbonphysics.ai` |
+| **`ai-coldplate-nextstate-twin` `1.1`** | `StateSpaceSpec` (`50` steps, `dt = 0.10 s`, `float64`) | [`kits/coldplate-twin-template-1.1/`](coldplate-twin-template-1.1/) | [`kits/ai_coldplate_nextstate_twin_1_1/`](ai_coldplate_nextstate_twin_1_1/) | `https://coldplate-1-1.carbonphysics.ai` |
+| **`coupled-actuator-nextstate-twin` `1.1`** | `StateSpaceSpec` (`50` steps, `dt = 0.10 s`, `float64`) | [`kits/actuator-twin-template-1.1/`](actuator-twin-template-1.1/) | [`kits/coupled_actuator_nextstate_twin_1_1/`](coupled_actuator_nextstate_twin_1_1/) | `https://actuator-1-1.carbonphysics.ai` |
 | **`f08-ribbed-bracket` `2.2`** | `ComponentSpec` (`29 -> 24 + 24`, `float32`) | [`kits/rb-template-2.2/`](rb-template-2.2/) | [`kits/f08_ribbed_bracket_2_2/`](f08_ribbed_bracket_2_2/) | `https://rb-2-2.carbonphysics.ai` |
-| **`electric-motor-magnetics` `1.11`** | `ComponentSpec` (`20 -> 248 + 11`, `float64`) | [`kits/motor-template-1.11/`](motor-template-1.11/) | [`kits/motor_1_11/`](motor_1_11/) | `https://motor-1-11.carbonphysics.ai` |
+| **`electric-motor-magnetics` `1.12`** | `ComponentSpec` (`24 -> 251 + 14`, `float64`) | [`kits/motor-template-1.12/`](motor-template-1.12/) | [`kits/motor_1_12/`](motor_1_12/) | `https://motor-1-12.carbonphysics.ai` |
 
 - **Live Leaderboard & Feeds:** `https://dashboard.carbonphysics.ai`
 - **Full Migration Cookbook & Tensor Contracts:** [`../SN116_CARBON_JAX_V3_UPGRADE.md`](../SN116_CARBON_JAX_V3_UPGRADE.md)
+- **Actionable Refusal & Gate Failure Guide (`cli explain-refusal <CODE>`):** [`../REFUSAL_CODES_V3.md`](../REFUSAL_CODES_V3.md)
 
 ---
 
@@ -23,41 +24,47 @@ Every starter kit contains an editable pure-JAX `recipe_v3.py` plus pre-exported
 ### Step 1 — Run the 15-second local `preflight` audit (checks budgets, Smooth-Jaxpr ops, gradients, latency, physics laws & self-trust)
 
 ```bash
-# Door 1: AI Cold-Plate Next-State Twin 1.0
+# Door 1: AI Cold-Plate Next-State Twin 1.1
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
-  --spec-dir kits --challenge ai-coldplate-nextstate-twin --version 1.0 \
-  --kit kits/coldplate-twin-template-1.0
+  --spec-dir kits --challenge ai-coldplate-nextstate-twin --version 1.1 \
+  --kit kits/coldplate-twin-template-1.1
 
-# Door 2: Coupled Actuator Next-State Twin 1.0
+# Door 2: Coupled Actuator Next-State Twin 1.1
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
-  --spec-dir kits --challenge coupled-actuator-nextstate-twin --version 1.0 \
-  --kit kits/actuator-twin-template-1.0
+  --spec-dir kits --challenge coupled-actuator-nextstate-twin --version 1.1 \
+  --kit kits/actuator-twin-template-1.1
 
 # Door 3: Ribbed Bracket 2.2
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
   --spec-dir kits --challenge f08-ribbed-bracket --version 2.2 \
   --kit kits/rb-template-2.2
 
-# Door 4: Electric Motor Magnetics 1.11
+# Door 4: Electric Motor Magnetics 1.12
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
-  --spec-dir kits --challenge electric-motor-magnetics --version 1.11 \
-  --kit kits/motor-template-1.11
+  --spec-dir kits --challenge electric-motor-magnetics --version 1.12 \
+  --kit kits/motor-template-1.12
 ```
 
 ### Step 2 — Train, audit & export a portable Level-4 submission envelope locally
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli build-and-verify-kit \
-  --spec-dir kits --challenge ai-coldplate-nextstate-twin --version 1.0 \
-  --kit kits/coldplate-twin-template-1.0 \
+  --spec-dir kits --challenge ai-coldplate-nextstate-twin --version 1.1 \
+  --kit kits/coldplate-twin-template-1.1 \
   --out-dir /tmp/my_coldplate_v3_build
 ```
 
 ### Step 3 — Check live intake / KOTH & submit with your SN116 hotkey
 
 ```bash
-curl -fsS https://coldplate-1-0.carbonphysics.ai/carbon/v1/construction/intake | python3 -m json.tool
-curl -fsS https://coldplate-1-0.carbonphysics.ai/carbon/v1/koth/ai-coldplate-nextstate-twin | python3 -m json.tool
+curl -fsS https://coldplate-1-1.carbonphysics.ai/carbon/v1/construction/intake | python3 -m json.tool
+curl -fsS https://coldplate-1-1.carbonphysics.ai/carbon/v1/koth/ai-coldplate-nextstate-twin/v3 | python3 -m json.tool
+
+# Submit via your running carbon-miner-signer (--enable-fee-burns finney):
+CARBON_CHAIN_NETWORK=finney PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/submit_v3_mainnet.py \
+  --hotkey <YOUR_REGISTERED_SS58_HOTKEY> \
+  --challenge ai-coldplate-nextstate-twin --version 1.1 \
+  --kit kits/coldplate-twin-template-1.1
 ```
 
 > **Note:** Build or static-contract refusals on the validator are marked **`RELEASED`** (they do **not** consume your daily exam cap). Always verify `preflight` passes (`PASS errors=[]`) locally before submitting.

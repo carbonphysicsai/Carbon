@@ -1,0 +1,37 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:5c3dd0771a449edc67913508b003a2c3b42a2fd24d94bebb42b7f34a0514e926",
+    "id": "coupled-actuator-nextstate-twin",
+    "interface_digest": "sha256:8be630361cbbf545fccd022dea5ecaf9f8189c8cc2aa68e8a32b2218c0aa23c1",
+    "train_digest": "sha256:4f88a8815e26561c507ac36e4a74eeaf3ce79ce61a0d775250b326892dd9251c",
+    "version": "1.1"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:b2dd24517cf53e391990b624bb22198ed32934d4636fd598179de81bd41cb5f2"
+  },
+  "procedure": {
+    "configuration": {
+      "batch_size": 204,
+      "learning_rate": 0.004,
+      "min_lr_ratio": 0.02,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 15,
+      "steps": 280,
+      "train_fraction": 0.85,
+      "trainer": "jax_v3",
+      "weight_decay": 0.0005
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.85
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:9e012fc374614d816e023e9d6329b8cad60583ababa90db1bea336b117098f4e"
+  }
+}

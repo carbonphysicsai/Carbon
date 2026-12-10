@@ -17,3 +17,8 @@
    - **Damping monotonicity**: Damping `zeta = x_cont[10]` enters strictly via `daf = 1 / (2*zeta + 0.01)` so `y(zeta=0.020) < y(zeta=0.005)` on `[0, 3]` holds unconditionally.
 4. **Disjoint Self-Trust**:
    `params["trust"]` feeds strictly `log_sigma_24`, initialized near native output log-scales (`[-12, +4]`) so 128-step Phase-2 calibration achieves `mean_z2 ~ 0.95` (`CALIBRATED`).
+
+## 3. Official Admission Gates & Limits
+- **`in_range_accuracy`:** `p90(|pred - true| / U) <= 3.0` on every active output (`U` = population std over the `240` public `TRAIN` designs in `facts.json`; `floor_u = 0.03 U`).
+- **`speed`:** Warm single-design `forward` median `<= 15.0 ms` on the reference CPU (`jax.value_and_grad` median `<= 50.0 ms`, `jax.jit` compile `<= 15.0 s`).
+- **`self_trust`:** Positive finite `sigma` with in-range `median(|err|/sigma) in [0.25, 4.0]` (`p90(sigma/U) <= 15.0`) and OOD `median(|err|/sigma) in [0.15, 12.0]` (`p90(sigma/U) <= 25.0`).

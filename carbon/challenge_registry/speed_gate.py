@@ -42,7 +42,9 @@ class SpeedGateRefused(ValueError):
 
 SOLVER_SECONDS_BY_VERSION = {
     ("ai-coldplate-nextstate-twin", "1.0"): 1800,
+    ("ai-coldplate-nextstate-twin", "1.1"): 1800,
     ("coupled-actuator-nextstate-twin", "1.0"): 2690,
+    ("coupled-actuator-nextstate-twin", "1.1"): 2690,
 }
 
 
@@ -77,9 +79,12 @@ CEILING_SECONDS_BY_VERSION = {
     ("ai-chip-cooling", "1.0"): 3.3,
     ("ai-chip-cooling", "1.1"): 3.3,
     ("ai-coldplate-nextstate-twin", "1.0"): 0.155,
+    ("ai-coldplate-nextstate-twin", "1.1"): 0.155,
     ("coupled-actuator-nextstate-twin", "1.0"): 0.155,
+    ("coupled-actuator-nextstate-twin", "1.1"): 0.155,
     ("f08-ribbed-bracket", "2.2"): 0.015,
     ("electric-motor-magnetics", "1.11"): 0.015,
+    ("electric-motor-magnetics", "1.12"): 0.015,
 }
 
 

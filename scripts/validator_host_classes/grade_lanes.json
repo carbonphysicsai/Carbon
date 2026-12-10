@@ -16,6 +16,34 @@
       ],
       "remote_lanes": 8
     },
+    "ai-coldplate-nextstate-twin 1.0": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
+    "ai-coldplate-nextstate-twin 1.1": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
+    "coupled-actuator-nextstate-twin 1.0": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
+    "coupled-actuator-nextstate-twin 1.1": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
     "electric-motor-magnetics 1.10": {
       "lanes": 2,
       "networks": [
@@ -23,6 +51,20 @@
         "finney"
       ],
       "remote_lanes": 8
+    },
+    "electric-motor-magnetics 1.11": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
+    "electric-motor-magnetics 1.12": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
     },
     "electric-motor-magnetics 1.8": {
       "lanes": 2,
@@ -51,6 +93,13 @@
         "finney"
       ],
       "remote_lanes": 8
+    },
+    "f08-ribbed-bracket 2.2": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
     }
   },
   "schema": "carbon.exam.grade-lanes.v1"

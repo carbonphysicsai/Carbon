@@ -2,6 +2,74 @@
   "schema": "carbon.challenge-kit.version-overlay.v1",
   "source": "Host-side registration of NEW Challenge versions (add-only; Validator ruling 2026-11-01). The worker image's version_registry.py does not carry these; the worker reads no per-version fact. An entry's canonical sha256 is bound into that version's pack identity.",
   "versions": {
+    "ai-chip-cooling 1.0": {
+      "challenge_id": "ai-chip-cooling",
+      "version": "1.0",
+      "train": "ai-chip-cooling-train-v1",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "ai-chip-cooling-normal-construction-development-1",
+      "development_evaluation": null,
+      "sealed_evaluation": "ai-chip-cooling-pool-sealed-v1",
+      "campaign": "catalog",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "catalog_entries_from": [],
+      "predecessor": null,
+      "rebuild_wall_seconds": 648
+    },
+    "ai-chip-cooling 1.1": {
+      "challenge_id": "ai-chip-cooling",
+      "version": "1.1",
+      "train": "ai-chip-cooling-train-v1",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "ai-chip-cooling-normal-construction-development-2",
+      "development_evaluation": null,
+      "sealed_evaluation": "ai-chip-cooling-pool-sealed-v1",
+      "campaign": "catalog",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "catalog_entries_from": [],
+      "predecessor": "1.0",
+      "rebuild_wall_seconds": 648
+    },
+    "ai-coldplate-nextstate-twin 1.0": {
+      "challenge_id": "ai-coldplate-nextstate-twin",
+      "version": "1.0",
+      "train": "ai-coldplate-nextstate-twin-train-v1",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "ai-coldplate-nextstate-twin-normal-construction-development-1",
+      "development_evaluation": null,
+      "sealed_evaluation": "ai-coldplate-nextstate-twin-pool-sealed-v1",
+      "campaign": "direct",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "catalog_entries_from": [],
+      "facts": null,
+      "predecessor": null,
+      "rebuild_wall_seconds": 648
+    },
+    "ai-coldplate-nextstate-twin 1.1": {
+      "challenge_id": "ai-coldplate-nextstate-twin",
+      "version": "1.1",
+      "train": "ai-coldplate-nextstate-twin-train-1p1-v1",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "ai-coldplate-nextstate-twin-normal-construction-development-2",
+      "development_evaluation": null,
+      "sealed_evaluation": "ai-coldplate-nextstate-twin-pool-sealed-1p1-v1",
+      "campaign": "direct",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "catalog_entries_from": [],
+      "facts": null,
+      "predecessor": "1.0",
+      "rebuild_wall_seconds": 648
+    },
     "chip-cold-plate 1.7": {
       "challenge_id": "chip-cold-plate",
       "version": "1.7",
@@ -23,6 +91,145 @@
         "1.3"
       ],
       "predecessor": "1.6",
+      "rebuild_wall_seconds": 648
+    },
+    "chip-cold-plate 1.8": {
+      "challenge_id": "chip-cold-plate",
+      "version": "1.8",
+      "train": "cooling-dev-train-1p8-v1-encoded",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "cooling-normal-construction-development-9",
+      "development_evaluation": [
+        "cooling-dual-development-grid-v3",
+        "cooling-development-grid-8x6"
+      ],
+      "sealed_evaluation": "cooling-pool-sealed-v4",
+      "campaign": "catalog",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "output_encoding": "cooling-law-safe-output-encoding",
+      "catalog_entries_from": [],
+      "predecessor": "1.7",
+      "rebuild_wall_seconds": 648,
+      "dispatch": {
+        "module": "carbon.scoring.cooling18_dual_pack",
+        "sha256": "2bb46a0d5262725febec26280a7e50012b43acc6bd2dfec8c98b19dc6a2f8f52",
+        "config": {}
+      }
+    },
+    "coupled-actuator-nextstate-twin 1.0": {
+      "challenge_id": "coupled-actuator-nextstate-twin",
+      "version": "1.0",
+      "train": "coupled-actuator-nextstate-twin-train-v1",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "coupled-actuator-nextstate-twin-normal-construction-development-1",
+      "development_evaluation": null,
+      "sealed_evaluation": "coupled-actuator-nextstate-twin-pool-sealed-v1",
+      "campaign": "direct",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "catalog_entries_from": [],
+      "facts": null,
+      "predecessor": null,
+      "rebuild_wall_seconds": 648
+    },
+    "coupled-actuator-nextstate-twin 1.1": {
+      "challenge_id": "coupled-actuator-nextstate-twin",
+      "version": "1.1",
+      "train": "coupled-actuator-nextstate-twin-1p1-train-v1",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "coupled-actuator-nextstate-twin-1p1-normal-construction-development-1",
+      "development_evaluation": null,
+      "sealed_evaluation": "coupled-actuator-nextstate-twin-1p1-pool-sealed-v1",
+      "campaign": "direct",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "catalog_entries_from": [],
+      "facts": null,
+      "predecessor": "1.0",
+      "rebuild_wall_seconds": 648
+    },
+    "electric-motor-magnetics 1.10": {
+      "challenge_id": "electric-motor-magnetics",
+      "version": "1.10",
+      "train": "motor-dev-train-1p9-v2",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "motor-normal-construction-development-10",
+      "development_evaluation": [
+        "motor-dual-development-grid-v2",
+        "motor-development-grid-8x6"
+      ],
+      "sealed_evaluation": "motor-pool-sealed-v5",
+      "campaign": "catalog",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "catalog_entries_from": [],
+      "predecessor": "1.9",
+      "rebuild_wall_seconds": 648,
+      "dispatch": {
+        "module": "carbon.scoring.motor19_pool_only",
+        "sha256": "6f59a89edd659c24f293bb3fc734623237bfb5edfd4418e364854f98bfbcbb61",
+        "config": {
+          "pool_versions": [
+            "motor-pool-sealed-v5",
+            "motor-sealed-pool-set"
+          ],
+          "version": "1.10"
+        }
+      }
+    },
+    "electric-motor-magnetics 1.11": {
+      "challenge_id": "electric-motor-magnetics",
+      "version": "1.11",
+      "train": "motor-dev-train-1p11-v1",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "motor-normal-construction-development-11",
+      "development_evaluation": [
+        "motor-dual-development-grid-v2",
+        "motor-development-grid-8x6"
+      ],
+      "sealed_evaluation": "motor-111-pool-sealed-v1",
+      "campaign": "catalog",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "catalog_entries_from": [],
+      "predecessor": "1.10",
+      "rebuild_wall_seconds": 648,
+      "dispatch": {
+        "module": "carbon.scoring.motor111_pool",
+        "sha256": "64d943c14fc3c2eb306522e92b2a87c74092b8e18225fa6c6d5fc452cf42edbb",
+        "config": {
+          "pool_versions": [
+            "motor-111-pool-sealed-v1",
+            "motor-sealed-pool-set"
+          ],
+          "version": "1.11"
+        }
+      }
+    },
+    "electric-motor-magnetics 1.12": {
+      "challenge_id": "electric-motor-magnetics",
+      "version": "1.12",
+      "train": "motor-dev-train-1p12-v1",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "motor-normal-construction-development-12",
+      "development_evaluation": null,
+      "sealed_evaluation": "motor-112-pool-sealed-v1",
+      "campaign": "direct",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "catalog_entries_from": [],
+      "facts": null,
+      "predecessor": "1.11",
       "rebuild_wall_seconds": 648
     },
     "electric-motor-magnetics 1.6": {
@@ -90,31 +297,6 @@
         }
       }
     },
-    "chip-cold-plate 1.8": {
-      "challenge_id": "chip-cold-plate",
-      "version": "1.8",
-      "train": "cooling-dev-train-1p8-v1-encoded",
-      "allowlist": "v8",
-      "step_caps": false,
-      "pack_version": "cooling-normal-construction-development-9",
-      "development_evaluation": [
-        "cooling-dual-development-grid-v3",
-        "cooling-development-grid-8x6"
-      ],
-      "sealed_evaluation": "cooling-pool-sealed-v4",
-      "campaign": "catalog",
-      "catalog": true,
-      "graph_adapter": "v2",
-      "output_encoding": "cooling-law-safe-output-encoding",
-      "catalog_entries_from": [],
-      "predecessor": "1.7",
-      "rebuild_wall_seconds": 648,
-      "dispatch": {
-        "module": "carbon.scoring.cooling18_dual_pack",
-        "sha256": "2bb46a0d5262725febec26280a7e50012b43acc6bd2dfec8c98b19dc6a2f8f52",
-        "config": {}
-      }
-    },
     "electric-motor-magnetics 1.8": {
       "challenge_id": "electric-motor-magnetics",
       "version": "1.8",
@@ -137,6 +319,35 @@
         "module": "carbon.scoring.motor18_dual_pack",
         "sha256": "4201348f28cd069b1d1e2aca75aa4a405dbd491f52be21556d5babe20594471e",
         "config": {}
+      }
+    },
+    "electric-motor-magnetics 1.9": {
+      "challenge_id": "electric-motor-magnetics",
+      "version": "1.9",
+      "train": "motor-dev-train-1p9-v2",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "motor-normal-construction-development-9",
+      "development_evaluation": [
+        "motor-dual-development-grid-v2",
+        "motor-development-grid-8x6"
+      ],
+      "sealed_evaluation": "motor-pool-sealed-v4",
+      "campaign": "catalog",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "catalog_entries_from": [],
+      "predecessor": "1.8",
+      "rebuild_wall_seconds": 648,
+      "dispatch": {
+        "module": "carbon.scoring.motor19_pool_only",
+        "sha256": "6f59a89edd659c24f293bb3fc734623237bfb5edfd4418e364854f98bfbcbb61",
+        "config": {
+          "pool_versions": [
+            "motor-pool-sealed-v4",
+            "motor-sealed-pool-set"
+          ]
+        }
       }
     },
     "f08-ribbed-bracket 2.0": {
@@ -196,97 +407,6 @@
         }
       }
     },
-    "electric-motor-magnetics 1.9": {
-      "challenge_id": "electric-motor-magnetics",
-      "version": "1.9",
-      "train": "motor-dev-train-1p9-v2",
-      "allowlist": "v8",
-      "step_caps": false,
-      "pack_version": "motor-normal-construction-development-9",
-      "development_evaluation": [
-        "motor-dual-development-grid-v2",
-        "motor-development-grid-8x6"
-      ],
-      "sealed_evaluation": "motor-pool-sealed-v4",
-      "campaign": "catalog",
-      "catalog": true,
-      "graph_adapter": "v2",
-      "catalog_entries_from": [],
-      "predecessor": "1.8",
-      "rebuild_wall_seconds": 648,
-      "dispatch": {
-        "module": "carbon.scoring.motor19_pool_only",
-        "sha256": "6f59a89edd659c24f293bb3fc734623237bfb5edfd4418e364854f98bfbcbb61",
-        "config": {
-          "pool_versions": [
-            "motor-pool-sealed-v4",
-            "motor-sealed-pool-set"
-          ]
-        }
-      }
-    },
-    "electric-motor-magnetics 1.10": {
-      "challenge_id": "electric-motor-magnetics",
-      "version": "1.10",
-      "train": "motor-dev-train-1p9-v2",
-      "allowlist": "v8",
-      "step_caps": false,
-      "pack_version": "motor-normal-construction-development-10",
-      "development_evaluation": [
-        "motor-dual-development-grid-v2",
-        "motor-development-grid-8x6"
-      ],
-      "sealed_evaluation": "motor-pool-sealed-v5",
-      "campaign": "catalog",
-      "catalog": true,
-      "graph_adapter": "v2",
-      "catalog_entries_from": [],
-      "predecessor": "1.9",
-      "rebuild_wall_seconds": 648,
-      "dispatch": {
-        "module": "carbon.scoring.motor19_pool_only",
-        "sha256": "6f59a89edd659c24f293bb3fc734623237bfb5edfd4418e364854f98bfbcbb61",
-        "config": {
-          "pool_versions": [
-            "motor-pool-sealed-v5",
-            "motor-sealed-pool-set"
-          ],
-          "version": "1.10"
-        }
-      }
-    },
-    "ai-chip-cooling 1.0": {
-      "challenge_id": "ai-chip-cooling",
-      "version": "1.0",
-      "train": "ai-chip-cooling-train-v1",
-      "allowlist": "v8",
-      "step_caps": false,
-      "pack_version": "ai-chip-cooling-normal-construction-development-1",
-      "development_evaluation": null,
-      "sealed_evaluation": "ai-chip-cooling-pool-sealed-v1",
-      "campaign": "catalog",
-      "catalog": true,
-      "graph_adapter": "v2",
-      "catalog_entries_from": [],
-      "predecessor": null,
-      "rebuild_wall_seconds": 648
-    },
-    "ai-chip-cooling 1.1": {
-      "challenge_id": "ai-chip-cooling",
-      "version": "1.1",
-      "train": "ai-chip-cooling-train-v1",
-      "allowlist": "v8",
-      "step_caps": false,
-      "pack_version": "ai-chip-cooling-normal-construction-development-2",
-      "development_evaluation": null,
-      "sealed_evaluation": "ai-chip-cooling-pool-sealed-v1",
-      "campaign": "catalog",
-      "catalog": true,
-      "graph_adapter": "v2",
-      "catalog_entries_from": [],
-      "predecessor": "1.0",
-      "rebuild_wall_seconds": 648
-    },
     "f08-ribbed-bracket 2.2": {
       "challenge_id": "f08-ribbed-bracket",
       "version": "2.2",
@@ -315,72 +435,6 @@
           "version": "2.2"
         }
       }
-    },
-    "electric-motor-magnetics 1.11": {
-      "challenge_id": "electric-motor-magnetics",
-      "version": "1.11",
-      "train": "motor-dev-train-1p11-v1",
-      "allowlist": "v8",
-      "step_caps": false,
-      "pack_version": "motor-normal-construction-development-11",
-      "development_evaluation": [
-        "motor-dual-development-grid-v2",
-        "motor-development-grid-8x6"
-      ],
-      "sealed_evaluation": "motor-111-pool-sealed-v1",
-      "campaign": "catalog",
-      "catalog": true,
-      "graph_adapter": "v2",
-      "catalog_entries_from": [],
-      "predecessor": "1.10",
-      "rebuild_wall_seconds": 648,
-      "dispatch": {
-        "module": "carbon.scoring.motor111_pool",
-        "sha256": "64d943c14fc3c2eb306522e92b2a87c74092b8e18225fa6c6d5fc452cf42edbb",
-        "config": {
-          "pool_versions": [
-            "motor-111-pool-sealed-v1",
-            "motor-sealed-pool-set"
-          ],
-          "version": "1.11"
-        }
-      }
-    },
-    "ai-coldplate-nextstate-twin 1.0": {
-      "challenge_id": "ai-coldplate-nextstate-twin",
-      "version": "1.0",
-      "train": "ai-coldplate-nextstate-twin-train-v1",
-      "allowlist": "v8",
-      "step_caps": false,
-      "pack_version": "ai-coldplate-nextstate-twin-normal-construction-development-1",
-      "development_evaluation": null,
-      "sealed_evaluation": "ai-coldplate-nextstate-twin-pool-sealed-v1",
-      "campaign": "direct",
-      "catalog": true,
-      "graph_adapter": "v2",
-      "output_encoding": null,
-      "catalog_entries_from": [],
-      "facts": null,
-      "predecessor": null,
-      "rebuild_wall_seconds": 648
-    },
-    "coupled-actuator-nextstate-twin 1.0": {
-      "challenge_id": "coupled-actuator-nextstate-twin",
-      "version": "1.0",
-      "train": "coupled-actuator-nextstate-twin-train-v1",
-      "allowlist": "v8",
-      "step_caps": false,
-      "pack_version": "coupled-actuator-nextstate-twin-normal-construction-development-1",
-      "development_evaluation": null,
-      "sealed_evaluation": "coupled-actuator-nextstate-twin-pool-sealed-v1",
-      "campaign": "direct",
-      "catalog": true,
-      "graph_adapter": "v2",
-      "output_encoding": null,
-      "catalog_entries_from": [],
-      "facts": null,
-      "predecessor": null,
-      "rebuild_wall_seconds": 648
     }
   }
 }

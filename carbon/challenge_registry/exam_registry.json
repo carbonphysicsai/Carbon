@@ -2,6 +2,492 @@
   "schema": "carbon.challenge-registry.exam-registry.v1",
   "source": "One row per '<challenge id> <version>' for the facts a version has no code-table row for (owner G-LEAD-61). Every value is the owner's, measured or receipted before it is added; a built-in row in a code table is never repeated here. Read by carbon/challenge_registry/exam_registry.py.",
   "exams": {
+    "ai-chip-cooling 1.0": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.0658,
+        "measurement_digest": "sha256:f8e083f6851742b82225686eb923b61a5479b9522cc47f1708b98498fb9d4d85"
+      },
+      "solver_seconds_per_design": {
+        "value": 92160,
+        "source": "measured coupled r1 design wall, the larger of custody3 and hel1 (custody-ops 14386, exam-joint 16225)"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "AI chip cooling",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "published": {
+        "path": "kits/ai_chip_cooling/published_exam.json",
+        "sha256": "1a55f3f5b5ca88556203a45c7917925c453a3de1d5487b3b5ab5ce27e78bb657"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "train_sha256": "ef0f76d8de96ae585f487440edba91efaffe0ce6f4a287485bfd4895b16481a4",
+          "rows": 37,
+          "inputs": 50,
+          "outputs": 3,
+          "dtype": "float64",
+          "trainer": "v2",
+          "layout": null,
+          "trust_outputs": 3
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "trust": {
+          "derive": {
+            "module": "carbon.scoring.ai_chip_cooling_trust",
+            "sha256": "c5a618e41bb909ed6f12aeefcaed62d16d945fd008c0a478aeef8a19a7c2459c"
+          },
+          "sigma_floor": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "epochs": 512,
+          "learning_rate": 0.002
+        },
+        "facts": {
+          "path": "kits/ai_chip_cooling/facts.json",
+          "sha256": "0c7111aeaea0aa4f55a3c2fb69825bb67be05a76ee439b07a1f6a2f23aff6f05"
+        }
+      }
+    },
+    "ai-chip-cooling 1.1": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.0658,
+        "measurement_digest": "sha256:f8e083f6851742b82225686eb923b61a5479b9522cc47f1708b98498fb9d4d85"
+      },
+      "solver_seconds_per_design": {
+        "value": 92160,
+        "source": "measured coupled r1 design wall, the larger of custody3 and hel1 (custody-ops 14386, exam-joint 16225)"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "AI chip cooling",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "published": {
+        "path": "kits/ai_chip_cooling/published_exam_1_1.json",
+        "sha256": "dbc1404132a42234143a4865bd8099b4e40dab7547771420253d6ca0de890d5c"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "train_sha256": "ef0f76d8de96ae585f487440edba91efaffe0ce6f4a287485bfd4895b16481a4",
+          "rows": 37,
+          "inputs": 50,
+          "outputs": 3,
+          "dtype": "float64",
+          "trainer": "v5",
+          "layout": null,
+          "trust_outputs": 3
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "trust": {
+          "derive": {
+            "module": "carbon.scoring.ai_chip_cooling_trust",
+            "sha256": "c5a618e41bb909ed6f12aeefcaed62d16d945fd008c0a478aeef8a19a7c2459c"
+          },
+          "sigma_floor": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "epochs": 512,
+          "learning_rate": 0.002
+        },
+        "facts": {
+          "path": "kits/ai_chip_cooling/facts_1_1.json",
+          "sha256": "fc70d255ac3f908cb0b9aa706b9675b31a262a6696470568ee146107ca449b57"
+        }
+      }
+    },
+    "ai-coldplate-nextstate-twin 1.0": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.05,
+        "measurement_digest": "sha256:08dd78d40087e425135642cec966bf8c2dd87b97c4c42926b7683596cb9a2ab5"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "AI Coldplate Nextstate Twin (StateSpaceSpec v3, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "kind": "state_space",
+          "d_theta": 8,
+          "d_obs0": 5,
+          "d_u": 6,
+          "d_y": 6,
+          "horizon": 50,
+          "dt_s": 0.1,
+          "train_sha256": "0f5a478a8c6c29326b2ef957c75db98f7962499a1c1548a3f48c1031682fa779",
+          "rows": 240,
+          "inputs": 19,
+          "outputs": 6,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": null,
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "facts": {
+          "path": "kits/ai_coldplate_nextstate_twin_1_0/facts.json",
+          "sha256": "2d4453f7ffb10dc86b0895abf8b221f2b999acd97d207af22d01b1bae171f6f1"
+        }
+      }
+    },
+    "ai-coldplate-nextstate-twin 1.1": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.05,
+        "measurement_digest": "sha256:08dd78d40087e425135642cec966bf8c2dd87b97c4c42926b7683596cb9a2ab5"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "AI Coldplate Nextstate Twin 1.1 (StateSpaceSpec v3, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "kind": "state_space",
+          "d_theta": 10,
+          "d_obs0": 5,
+          "d_u": 6,
+          "d_y": 8,
+          "horizon": 50,
+          "dt_s": 0.1,
+          "train_sha256": "ae4a6a360899470110f59ed7c0b3e427ae58e94b93c896e6ceff49365089cdd0",
+          "rows": 288,
+          "inputs": 21,
+          "outputs": 8,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": null,
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "facts": {
+          "path": "kits/ai_coldplate_nextstate_twin_1_1/facts.json",
+          "sha256": "a9e9e39aaa4f6b3d09aa4a2e200e6edf666d17c15f53934dcbfe5ef1af4ad060"
+        }
+      }
+    },
+    "coupled-actuator-nextstate-twin 1.0": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.02,
+        "measurement_digest": "sha256:258eb9c71634fee1c1e62b6f0e07580c490ac051d11160c8f52f05ade04d2262"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "Coupled Actuator Nextstate Twin (StateSpaceSpec v3, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "kind": "state_space",
+          "d_theta": 16,
+          "d_obs0": 5,
+          "d_u": 5,
+          "d_y": 8,
+          "horizon": 50,
+          "dt_s": 0.05,
+          "train_sha256": "0e6ae75aa3093b9537a9a3d53d0f783cc2c25445ddc1716fb1d430073de26418",
+          "rows": 240,
+          "inputs": 26,
+          "outputs": 8,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": null,
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "facts": {
+          "path": "kits/coupled_actuator_nextstate_twin_1_0/facts.json",
+          "sha256": "a3ee27667aaab60e97ac16d200aa272c34cddf3af5f188c7114ec7a2ac32f6dd"
+        }
+      }
+    },
+    "coupled-actuator-nextstate-twin 1.1": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.02,
+        "measurement_digest": "sha256:7c1d8ade0eacdaa6e62a07f4289b320c7f3cc9963c846916345dadc7ee2c6de2"
+      },
+      "solver_seconds_per_design": {
+        "value": 0.33,
+        "source": "measured continuum multiphysics PDE reference runtime per design (0.33 s/design)"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "Coupled Actuator Nextstate Twin 1.1 (StateSpaceSpec v3, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "kind": "state_space",
+          "d_theta": 10,
+          "d_obs0": 5,
+          "d_u": 4,
+          "d_y": 8,
+          "horizon": 50,
+          "dt_s": 0.1,
+          "train_sha256": "4f88a8815e26561c507ac36e4a74eeaf3ce79ce61a0d775250b326892dd9251c",
+          "rows": 240,
+          "inputs": 19,
+          "outputs": 8,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": null,
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "facts": {
+          "path": "kits/coupled_actuator_nextstate_twin_1_1/facts.json",
+          "sha256": "aa62f0129a3b740fd9504c60efea094550c872056b972c2ee1cf5a5524edaa91"
+        }
+      }
+    },
+    "electric-motor-magnetics 1.10": {
+      "published": {
+        "path": "kits/motor_1_10/published_exam.json",
+        "sha256": "c4ec92c1b67f7b63f8d18143e00bbee13ffd769c50a73deb895335f2cacbd993"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "Electric-motor magnetics (DEVELOPMENT periodic cross-section, pool-graded, adapter v2, trainer v5, allowlist v8)",
+        "portfolio": "launch",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "train_sha256": "ca21e44774d406b8e11d3c83a8879c86843b39913503b159e0450ebc4aa0a787",
+          "rows": 194,
+          "inputs": 20,
+          "outputs": 246,
+          "dtype": "float64",
+          "trainer": "v5",
+          "layout": {
+            "slices": 4,
+            "steps": 60,
+            "periodic": [
+              0
+            ],
+            "spectral_slice": 0,
+            "limits": {
+              "min_mean_torque_nm": 4.0,
+              "max_ripple_fraction": 0.3
+            }
+          },
+          "trust_outputs": 9
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "trust": {
+          "derive": {
+            "module": "carbon.scoring.motor_curve_trust",
+            "sha256": "ea532971e731705cecdc9ffdc296f754cd8d3ee956f5d975ace7cafc27283f78"
+          },
+          "sigma_floor": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "epochs": 512,
+          "learning_rate": 0.002
+        },
+        "facts": {
+          "path": "kits/motor_1_10/facts.json",
+          "sha256": "73f571eb80bc61939e5520259a5291452a61712e44976abcf20399df99e9c70d"
+        }
+      }
+    },
+    "electric-motor-magnetics 1.11": {
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "Electric-motor magnetics (DEVELOPMENT periodic cross-section, pool-graded, adapter v2, trainer v6, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "train_sha256": "0a9832caa61683142425c520b8fec0fd748d8af4557a1642d296eb6d5561c828",
+          "rows": 240,
+          "inputs": 20,
+          "outputs": 248,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": {
+            "slices": 4,
+            "steps": 60,
+            "periodic": [
+              0
+            ],
+            "spectral_slice": 0,
+            "limits": {
+              "min_mean_torque_nm": 4.0,
+              "max_ripple_fraction": 0.3
+            }
+          },
+          "trust_outputs": 11,
+          "discrete_inputs": []
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "trust": {
+          "derive": {
+            "module": "carbon.scoring.motor111_curve_trust",
+            "sha256": "1cbdd979d87e4fa28d396fbeef99e6dac41bb1db6c7a6e601cead76e4fb3098f"
+          },
+          "sigma_floor": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "epochs": 512,
+          "learning_rate": 0.002
+        },
+        "facts": {
+          "path": "kits/motor_1_11/facts.json",
+          "sha256": "5a2288d0e7cccfae6ce9aa259c5219c7148de2fb2a220a756647e5eb2dda3416"
+        }
+      }
+    },
+    "electric-motor-magnetics 1.12": {
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "Electric-motor magnetics (DEVELOPMENT periodic cross-section, pool-graded, adapter v2, trainer v6, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "train_sha256": "0a421201e0f993ee5d88cbb5700655f121a1e35d411f3a6c1bc92c7e2f030d4d",
+          "rows": 288,
+          "inputs": 24,
+          "outputs": 251,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": {
+            "slices": 4,
+            "steps": 60,
+            "periodic": [
+              0
+            ],
+            "spectral_slice": 0,
+            "limits": {
+              "min_mean_torque_nm": 4.0,
+              "max_ripple_fraction": 0.3
+            }
+          },
+          "trust_outputs": 14,
+          "discrete_inputs": []
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "trust": {
+          "derive": {
+            "module": "carbon.scoring.motor112_curve_trust",
+            "sha256": "a84ef16e9347b38f0bb3c263f93cc5a224f6c6c6fc80081774e33a4f4ccb1883"
+          },
+          "sigma_floor": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "epochs": 512,
+          "learning_rate": 0.002
+        },
+        "facts": {
+          "path": "kits/motor_1_12/facts.json",
+          "sha256": "36c18a63edcb18e055d170b3570b3ebd3a5994b408d04d74f58dbe28181fc531"
+        }
+      }
+    },
+    "electric-motor-magnetics 1.9": {
+      "published": {
+        "path": "kits/motor_1_9/published_exam.json",
+        "sha256": "4eca3aaef6011b8427d4a965d10a449a136ebad97d089d39f3c3408a941bb0e3"
+      }
+    },
     "f08-ribbed-bracket 2.0": {
       "published": {
         "path": "kits/f08_ribbed_bracket_2_0/published_exam.json",
@@ -124,189 +610,6 @@
         "status": "open"
       }
     },
-    "electric-motor-magnetics 1.9": {
-      "published": {
-        "path": "kits/motor_1_9/published_exam.json",
-        "sha256": "4eca3aaef6011b8427d4a965d10a449a136ebad97d089d39f3c3408a941bb0e3"
-      }
-    },
-    "electric-motor-magnetics 1.10": {
-      "published": {
-        "path": "kits/motor_1_10/published_exam.json",
-        "sha256": "c4ec92c1b67f7b63f8d18143e00bbee13ffd769c50a73deb895335f2cacbd993"
-      },
-      "terms": {
-        "version": "carbon-submission-terms-v1",
-        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
-      },
-      "entry": {
-        "title": "Electric-motor magnetics (DEVELOPMENT periodic cross-section, pool-graded, adapter v2, trainer v5, allowlist v8)",
-        "portfolio": "launch",
-        "status": "open"
-      },
-      "build": {
-        "module": "carbon.challenge_kit.data_family_build",
-        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
-        "graph_spec": {
-          "train_sha256": "ca21e44774d406b8e11d3c83a8879c86843b39913503b159e0450ebc4aa0a787",
-          "rows": 194,
-          "inputs": 20,
-          "outputs": 246,
-          "dtype": "float64",
-          "trainer": "v5",
-          "layout": {
-            "slices": 4,
-            "steps": 60,
-            "periodic": [
-              0
-            ],
-            "spectral_slice": 0,
-            "limits": {
-              "min_mean_torque_nm": 4.0,
-              "max_ripple_fraction": 0.3
-            }
-          },
-          "trust_outputs": 9
-        },
-        "inference_program": "compiled",
-        "nonfinite_rule": "first_free_per_day.v1",
-        "trust": {
-          "derive": {
-            "module": "carbon.scoring.motor_curve_trust",
-            "sha256": "ea532971e731705cecdc9ffdc296f754cd8d3ee956f5d975ace7cafc27283f78"
-          },
-          "sigma_floor": [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          "epochs": 512,
-          "learning_rate": 0.002
-        },
-        "facts": {
-          "path": "kits/motor_1_10/facts.json",
-          "sha256": "73f571eb80bc61939e5520259a5291452a61712e44976abcf20399df99e9c70d"
-        }
-      }
-    },
-    "ai-chip-cooling 1.0": {
-      "rebuild_gpu_lane_hours": {
-        "value": 0.0658,
-        "measurement_digest": "sha256:f8e083f6851742b82225686eb923b61a5479b9522cc47f1708b98498fb9d4d85"
-      },
-      "solver_seconds_per_design": {
-        "value": 92160,
-        "source": "measured coupled r1 design wall, the larger of custody3 and hel1 (custody-ops 14386, exam-joint 16225)"
-      },
-      "terms": {
-        "version": "carbon-submission-terms-v1",
-        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
-      },
-      "entry": {
-        "title": "AI chip cooling",
-        "portfolio": "launch_pending_readiness",
-        "status": "open"
-      },
-      "published": {
-        "path": "kits/ai_chip_cooling/published_exam.json",
-        "sha256": "1a55f3f5b5ca88556203a45c7917925c453a3de1d5487b3b5ab5ce27e78bb657"
-      },
-      "build": {
-        "module": "carbon.challenge_kit.data_family_build",
-        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
-        "graph_spec": {
-          "train_sha256": "ef0f76d8de96ae585f487440edba91efaffe0ce6f4a287485bfd4895b16481a4",
-          "rows": 37,
-          "inputs": 50,
-          "outputs": 3,
-          "dtype": "float64",
-          "trainer": "v2",
-          "layout": null,
-          "trust_outputs": 3
-        },
-        "inference_program": "compiled",
-        "nonfinite_rule": "first_free_per_day.v1",
-        "trust": {
-          "derive": {
-            "module": "carbon.scoring.ai_chip_cooling_trust",
-            "sha256": "c5a618e41bb909ed6f12aeefcaed62d16d945fd008c0a478aeef8a19a7c2459c"
-          },
-          "sigma_floor": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "epochs": 512,
-          "learning_rate": 0.002
-        },
-        "facts": {
-          "path": "kits/ai_chip_cooling/facts.json",
-          "sha256": "0c7111aeaea0aa4f55a3c2fb69825bb67be05a76ee439b07a1f6a2f23aff6f05"
-        }
-      }
-    },
-    "ai-chip-cooling 1.1": {
-      "rebuild_gpu_lane_hours": {
-        "value": 0.0658,
-        "measurement_digest": "sha256:f8e083f6851742b82225686eb923b61a5479b9522cc47f1708b98498fb9d4d85"
-      },
-      "solver_seconds_per_design": {
-        "value": 92160,
-        "source": "measured coupled r1 design wall, the larger of custody3 and hel1 (custody-ops 14386, exam-joint 16225)"
-      },
-      "terms": {
-        "version": "carbon-submission-terms-v1",
-        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
-      },
-      "entry": {
-        "title": "AI chip cooling",
-        "portfolio": "launch_pending_readiness",
-        "status": "open"
-      },
-      "published": {
-        "path": "kits/ai_chip_cooling/published_exam_1_1.json",
-        "sha256": "dbc1404132a42234143a4865bd8099b4e40dab7547771420253d6ca0de890d5c"
-      },
-      "build": {
-        "module": "carbon.challenge_kit.data_family_build",
-        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
-        "graph_spec": {
-          "train_sha256": "ef0f76d8de96ae585f487440edba91efaffe0ce6f4a287485bfd4895b16481a4",
-          "rows": 37,
-          "inputs": 50,
-          "outputs": 3,
-          "dtype": "float64",
-          "trainer": "v5",
-          "layout": null,
-          "trust_outputs": 3
-        },
-        "inference_program": "compiled",
-        "nonfinite_rule": "first_free_per_day.v1",
-        "trust": {
-          "derive": {
-            "module": "carbon.scoring.ai_chip_cooling_trust",
-            "sha256": "c5a618e41bb909ed6f12aeefcaed62d16d945fd008c0a478aeef8a19a7c2459c"
-          },
-          "sigma_floor": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "epochs": 512,
-          "learning_rate": 0.002
-        },
-        "facts": {
-          "path": "kits/ai_chip_cooling/facts_1_1.json",
-          "sha256": "fc70d255ac3f908cb0b9aa706b9675b31a262a6696470568ee146107ca449b57"
-        }
-      }
-    },
     "f08-ribbed-bracket 2.2": {
       "terms": {
         "version": "carbon-submission-terms-v1",
@@ -373,154 +676,6 @@
         "facts": {
           "path": "kits/f08_ribbed_bracket_2_2/facts.json",
           "sha256": "30d0680985fc57597e89774e8e69aef67b6484ee91abe9399fd088aed0a1b3c2"
-        }
-      }
-    },
-    "electric-motor-magnetics 1.11": {
-      "terms": {
-        "version": "carbon-submission-terms-v1",
-        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
-      },
-      "entry": {
-        "title": "Electric-motor magnetics (DEVELOPMENT periodic cross-section, pool-graded, adapter v2, trainer v6, allowlist v8)",
-        "portfolio": "launch_pending_readiness",
-        "status": "open"
-      },
-      "build": {
-        "module": "carbon.challenge_kit.data_family_build",
-        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
-        "graph_spec": {
-          "train_sha256": "0a9832caa61683142425c520b8fec0fd748d8af4557a1642d296eb6d5561c828",
-          "rows": 240,
-          "inputs": 20,
-          "outputs": 248,
-          "dtype": "float64",
-          "trainer": "v6",
-          "layout": {
-            "slices": 4,
-            "steps": 60,
-            "periodic": [
-              0
-            ],
-            "spectral_slice": 0,
-            "limits": {
-              "min_mean_torque_nm": 4.0,
-              "max_ripple_fraction": 0.3
-            }
-          },
-          "trust_outputs": 11,
-          "discrete_inputs": []
-        },
-        "inference_program": "compiled",
-        "nonfinite_rule": "first_free_per_day.v1",
-        "trust": {
-          "derive": {
-            "module": "carbon.scoring.motor111_curve_trust",
-            "sha256": "1cbdd979d87e4fa28d396fbeef99e6dac41bb1db6c7a6e601cead76e4fb3098f"
-          },
-          "sigma_floor": [
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0,
-            0.0
-          ],
-          "epochs": 512,
-          "learning_rate": 0.002
-        },
-        "facts": {
-          "path": "kits/motor_1_11/facts.json",
-          "sha256": "5a2288d0e7cccfae6ce9aa259c5219c7148de2fb2a220a756647e5eb2dda3416"
-        }
-      }
-    },
-    "ai-coldplate-nextstate-twin 1.0": {
-      "rebuild_gpu_lane_hours": {
-        "value": 0.05,
-        "measurement_digest": "sha256:08dd78d40087e425135642cec966bf8c2dd87b97c4c42926b7683596cb9a2ab5"
-      },
-      "terms": {
-        "version": "carbon-submission-terms-v1",
-        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
-      },
-      "entry": {
-        "title": "AI Coldplate Nextstate Twin (StateSpaceSpec v3, allowlist v8)",
-        "portfolio": "launch_pending_readiness",
-        "status": "open"
-      },
-      "build": {
-        "module": "carbon.challenge_kit.data_family_build",
-        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
-        "graph_spec": {
-          "kind": "state_space",
-          "d_theta": 8,
-          "d_obs0": 5,
-          "d_u": 6,
-          "d_y": 6,
-          "horizon": 50,
-          "dt_s": 0.1,
-          "train_sha256": "0f5a478a8c6c29326b2ef957c75db98f7962499a1c1548a3f48c1031682fa779",
-          "rows": 240,
-          "inputs": 19,
-          "outputs": 6,
-          "dtype": "float64",
-          "trainer": "v6",
-          "layout": null,
-          "trust_outputs": 0
-        },
-        "inference_program": "compiled",
-        "nonfinite_rule": "first_free_per_day.v1",
-        "facts": {
-          "path": "kits/ai_coldplate_nextstate_twin_1_0/facts.json",
-          "sha256": "2d4453f7ffb10dc86b0895abf8b221f2b999acd97d207af22d01b1bae171f6f1"
-        }
-      }
-    },
-    "coupled-actuator-nextstate-twin 1.0": {
-      "rebuild_gpu_lane_hours": {
-        "value": 0.02,
-        "measurement_digest": "sha256:258eb9c71634fee1c1e62b6f0e07580c490ac051d11160c8f52f05ade04d2262"
-      },
-      "terms": {
-        "version": "carbon-submission-terms-v1",
-        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
-      },
-      "entry": {
-        "title": "Coupled Actuator Nextstate Twin (StateSpaceSpec v3, allowlist v8)",
-        "portfolio": "launch_pending_readiness",
-        "status": "open"
-      },
-      "build": {
-        "module": "carbon.challenge_kit.data_family_build",
-        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
-        "graph_spec": {
-          "kind": "state_space",
-          "d_theta": 16,
-          "d_obs0": 5,
-          "d_u": 5,
-          "d_y": 8,
-          "horizon": 50,
-          "dt_s": 0.05,
-          "train_sha256": "0e6ae75aa3093b9537a9a3d53d0f783cc2c25445ddc1716fb1d430073de26418",
-          "rows": 240,
-          "inputs": 26,
-          "outputs": 8,
-          "dtype": "float64",
-          "trainer": "v6",
-          "layout": null,
-          "trust_outputs": 0
-        },
-        "inference_program": "compiled",
-        "nonfinite_rule": "first_free_per_day.v1",
-        "facts": {
-          "path": "kits/coupled_actuator_nextstate_twin_1_0/facts.json",
-          "sha256": "a3ee27667aaab60e97ac16d200aa272c34cddf3af5f188c7114ec7a2ac32f6dd"
         }
       }
     }

@@ -16,10 +16,9 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from carbon.dashboard import build, feed, fixtures
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-
-from carbon.dashboard import build, feed, fixtures
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "carbon" / "dashboard"
@@ -306,13 +305,23 @@ def test_page_text_makes_no_qualification_claims():
 
 def test_page_loads_nothing_from_the_internet():
     """The only absolute URLs are the SVG namespace and links (never loads) to
-    Carbon's own public repository: the "How to mine" docs and the source.
+    Carbon's own public repository, docs, or holders portal.
     The CSP (test_dashboard_web.py) blocks any load from another origin."""
-    allowed = r"www\.w3\.org/2000/svg|github\.com/carbonphysicsai/Carbon(?![\w-])"
+    allowed = (
+        r"www\.w3\.org/2000/svg|"
+        r"github\.com/carbonphysicsai/Carbon(?![\w-])|"
+        r"holders\.carbonphysics\.ai(?![\w.-])"
+    )
     for path in sorted((PACKAGE / "web").glob("*")):
         text = path.read_text(encoding="utf-8")
         assert not re.search(rf"https?://(?!{allowed})", text), path.name
-        assert not re.search(r"""(src|url)\s*[=(]\s*["']?https?:""", text), path.name
+        assert not re.search(
+            r"""(src|url|fetch)\s*[=(]\s*["']?https?:""", text
+        ), path.name
+        assert not re.search(
+            r"""(?:src|url|fetch|import)\s*[=(]\s*[^;\n]*holders\.carbonphysics\.ai""",
+            text,
+        ), path.name
 
 
 def test_dashboard_imports_no_validator_state_or_private_material():

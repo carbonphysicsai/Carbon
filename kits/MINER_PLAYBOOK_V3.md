@@ -1,0 +1,101 @@
+# Carbon-JAX v3 Miner Playbook (`ComponentSpec` & `StateSpaceSpec`)
+
+Welcome to **Carbon-JAX v3** — the native unbatched JAX physics-ML & self-trust contract powering Bittensor SN116 exams (`ai-coldplate-nextstate-twin 1.1`, `coupled-actuator-nextstate-twin 1.1`, `f08-ribbed-bracket 2.2`, and `electric-motor-magnetics 1.12`).
+
+---
+
+## 1. Core Architectural Rule: Unbatched Single-Case Contract (`Carbon` Owns `jax.vmap`)
+
+In `Carbon-JAX v3`, **miner graphs NEVER have a batch axis**.
+
+- **`ComponentSpec`** (`f08-ribbed-bracket 2.2`, `electric-motor-magnetics 1.12`):
+  ```python
+  def init(key: jax.Array, kit: Mapping[str, jax.Array]) -> dict[str, Any]:
+      # MUST return {"physics": <PyTree>, "trust": <PyTree>}
+      ...
+
+  def forward(
+      params: Mapping[str, Any],
+      x_cont: jax.Array,   # 1D unbatched continuous inputs: (n_cont,)
+      x_disc: jax.Array,   # 1D unbatched discrete int32 inputs: (n_disc,)
+      kit: Mapping[str, jax.Array],
+  ) -> tuple[jax.Array, jax.Array]:
+      # MUST return (y_phys: (n_outputs,), log_sigma: (n_trust,)) in NATIVE PHYSICAL UNITS
+      ...
+  ```
+- **`StateSpaceSpec`** (`ai-coldplate-nextstate-twin 1.1`, `coupled-actuator-nextstate-twin 1.1`):
+  ```python
+  def init(key: jax.Array, kit: Mapping[str, jax.Array]) -> dict[str, Any]: ...
+  def init_state(params, theta, obs_0, kit) -> jax.Array: ...        # (d_z,), 1 <= d_z <= d_z_max (24 on Cold-Plate 1.1, 40 on Actuator 1.1)
+  def step(params, z_t, u_t, theta, kit) -> tuple[jax.Array, jax.Array, jax.Array]: ...
+  ```
+
+### Native Physical Units Invariant
+- `y_phys` **MUST** be returned directly in **native physical units** (mm/N, MPa/N, Hz, N·m, Wb, °C, etc.) — **never** pre-standardized z-scores.
+- `trainer_v3` standardizes internally inside the Phase-1 loss function (`per_column_all_train_rows`, ignoring `fill_only` constant columns).
+- `log_sigma` is calibrated in Phase 2 (`train_fraction <= 0.85`, `>= 32` held-out rows) via Gaussian NLL on **native residuals** (`sigma = exp(clip(log_sigma, -12, 8))`).
+
+---
+
+## 2. The 5 Hard-Gate Tiers (Every Submission Must Pass All 5)
+
+| Tier | Stage | Exact Limits & Checks Enforced |
+|---|---|---|
+| **Tier 1** | Static Jaxpr Audit (`contract_v3.py`, `< 10 ms`) | • `param_bytes <= 131,072 B` (**128 KiB** for `component`/`embedded`; **256 KiB** for `server_cdu`)<br>• `kit_tensors <= 4,096 B` (**4 KiB**, zero-cost exact constants read from `kit`)<br>• Inline float constants & multi-element literals `<= 8,192 B` (**8 KiB** charged at the exam's native float size: `8 B`/value = `1,024` floats max on `float64` exams even for `float16`/`float32`, `4 B`/value = `2,048` floats max on `float32` RB 2.2; summed across all graphs in the submission)<br>• Inline non-float (`int*`/`uint*`/`bool`) constants `<= 256 B`<br>• **Disjoint Trust**: `params["trust"]` MUST have **0** dataflow to `y_phys`, and MUST feed `log_sigma`<br>• `lax.scan` length `<= 64`; `linalg` matrix dim `<= 32`<br>• **Statically banned slop ops on `x_cont` paths**: `round`, `floor`, `ceil`, `trunc`, `argmax`, `argmin`, `argsort`, `sort`, `top_k`, `searchsorted`, `clamp` / `jnp.clip`, `clamp_integer`, float-to-int casts, `bitcast_convert_type`, bitwise shifts/logic, and **comparison+branching (`lt`/`le`/`gt`/`ge`/`eq`/`ne` feeding `select_n` / `jnp.where` / `lax.cond`)** |
+| **Tier 1b** | Hyperparameters & Split (`trainer_v3.py`) | • `64 <= steps <= 4000`, `1e-5 <= learning_rate <= 0.25`, `0 <= polish_lbfgs_steps <= 200`<br>• `0.0 < train_fraction <= 0.85` AND `held_out_rows >= 32`<br>• Post-Phase-1 L2 displacement `||theta_phys_trained - theta_phys_init||_2 > 1e-6` |
+| **Tier 2** | Differentiability & Speed (`auditor_v3.py`) | • `jax.jit(jax.value_and_grad)` compile `<= 15.0 s`, warm median **`<= 50.0 ms`**<br>• Warm single-case `forward` median **`<= 15.0 ms`** CPU (`<= 5.0 ms` GPU; `3.1 / 0.31 ms` for `StateSpaceSpec`)<br>• 100% finite gradients on interior + `+1%` upper & lower boundary probes (`||grad||_2 > 1e-12`)<br>• **Per-coordinate Jacobian sensitivity**: every continuous coord with `span > 0` must satisfy `max(|dy/dx_c|) * span > 1e-5` (no dead inputs)<br>• **Directional Taylor $C^1$ consistency**: `jax.jvp` vs central FD (`eps=1e-4*span`) must agree within `5% + ulp` on 8 random directions |
+| **Tier 3** | Off-Bank Physics Laws (`v3_plugins/*.py`) | Evaluates **N=64** synthetic box-covering + perturbation probes off the training bank (`G1..G5`, `L1`/`L2`/`L3`, alloy stiffness, damping, zero-$J$ angle invariance, demag order, RPM/Cu heating, thermal limit monotonicity — challenge-specific). |
+| **Tier 4** | In-Range & Self-Trust Gate (`scorer_v3.py`) | • `in_range` `p90(|pred - true| / u_scale) <= 3.0` on every active output<br>• `all_sig` finite and `> 0`<br>• `In-range `0.25 <= median(|err| / sig_eff) <= 4.0` & `p90(sig_eff / U) <= 15.0`; OOD `0.15 <= median(|err| / sig_eff) <= 12.0` & `p90(sig_eff / U) <= 25.0` |
+| **Tier 5** | Zero-Panel `F1` Score & KOTH (`scorer_v3.py`) | • Anchored against Calibration Controls (`A_c >= 2.25 U`, `floor_u = 0.03 U`, `cell_low = -1.0`, `n_min >= 12`, `U` = public `TRAIN` population std in `facts.json`)<br>• Every scored stratum mean `>= -0.35` (blocks stratum collapse)<br>• First crown requires `total_score >= 0.050` (+ all admission gates); dethroning requires `total_score > floor_to_step(king_total, 0.0086) + 0.0086` |
+
+---
+
+## 3. Smooth $C^\infty$ JAX Idioms (How to Avoid Refusals & Win L-BFGS)
+
+Because `v3` checks static jaxpr ops **and** directional Taylor $C^1$ consistency **and** runs deterministic two-loop `L-BFGS` polish (`polish_lbfgs_steps`), follow these idioms:
+
+| Instead of (BANNED / Non-Smooth) | Use (Smooth $C^\infty$, L-BFGS-Friendly) |
+|---|---|
+| `jnp.clip(x, lo, hi)` or `jnp.maximum(x, lo)` on `x_cont` | `lo + jax.nn.softplus(x - lo)` (for lower guard), or `lo + (hi - lo) * jax.nn.sigmoid(...)` |
+| `jnp.where(x > c, a, b)` / `lax.cond` on `x_cont` | `w = jax.nn.sigmoid((x - c) / scale); w * a + (1.0 - w) * b` |
+| `jnp.abs(u)` near `u = 0` (kink breaks $C^1$ Taylor!) | `jnp.sqrt(u * u + 1e-6)` |
+| `jnp.argmax` / `jnp.interp` / lookup table on `x_cont` | Smooth Lagrange / RBF / analytical equations; index `kit` only with integer `x_disc` |
+| Hardcoding `E, nu, rho` or angles in global arrays | Read exact published constants from `kit["..."]` (`0` inline const bytes!) |
+
+---
+
+## 4. Local Preflight & Verification Workflow
+
+Before submitting, run the non-short-circuiting **Layer-A Preflight** (inspects all budgets, compile/exec timing, per-coordinate sensitivity, Taylor $C^1$, off-bank physics laws, held-out OOF NRMSE, and self-trust calibration in one pass):
+
+```bash
+PYTHONPATH=. python -m carbon.jax_exam_v3.cli preflight \
+  --spec-dir kits \
+  --challenge f08-ribbed-bracket \
+  --version 2.2 \
+  --kit kits/rb-template-2.2 \
+  --json
+```
+
+And run the full static + train + audit + portable Level-4 export check:
+
+```bash
+PYTHONPATH=. python -m carbon.jax_exam_v3.cli build-and-verify-kit \
+  --spec-dir kits \
+  --challenge f08-ribbed-bracket \
+  --version 2.2 \
+  --kit kits/rb-template-2.2 \
+  --out-dir /tmp/rb22_verify
+```
+
+For `electric-motor-magnetics` `1.12`, substitute `--challenge electric-motor-magnetics --version 1.12 --kit kits/motor-template-1.12`.
+
+---
+
+## 5. Optimizing Your Recipe for Top `F1` Score
+
+1. **Use `polish_lbfgs_steps` (`15..60`)**: Pure-JAX two-loop `L-BFGS` after `AdamW` typically cuts PDE/FEA residual error by `2x–5x` in `< 2 s`. Ensure your forward graph is genuinely $C^\infty$ so Armijo line search never stalls.
+2. **Encode exact physics laws structurally**:
+   - On RB 2.2, keep `tip_disp` & `G1/G2` strictly linear in `map_share` (`L1`), keep modal & base outputs strictly independent of `map_share` (`L3`), and enforce damping monotonicity (`zeta` -> `daf`).
+   - On Motor 1.12, parameterize current via `(J_q, J_d) = (J*cos(rad), -J*sin(rad))` so `J=0` angle invariance holds identically (`0.0` error), and use zero-mean Fourier harmonics on `kit["rotor_angles_rad"]` so torque ripple preserves exact `mean_torque` monotonicity.
+3. **Calibrate `trust` bias near native output scales**: Phase-2 trust calibration runs 128 Adam steps at `lr=0.02`; initializing `trust` output bias near `log(typical_error)` prevents under/over-confidence on multi-scale targets (e.g. `1e-6` strain gauges vs `300 Hz` modes).

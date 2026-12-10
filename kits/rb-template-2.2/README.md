@@ -5,7 +5,7 @@ Native **Carbon-JAX v3** starter kit for **`f08-ribbed-bracket` `2.2`**:
 - Config: `kits/rb-template-2.2/recipe_v3.json` (`steps=256`, `learning_rate=0.002`, `polish_lbfgs_steps=30`, `train_fraction=0.85`, `batch_size=64`)
 - Descriptor: `kits/f08_ribbed_bracket_2_2/exam_v3.json`
 
-> **Note:** Legacy `rb22_hybrid_starter.py` and `recipe.json` remain alongside for backward-compatible legacy tests; all new `v3` submissions use `rb22_v3_starter.py` + `recipe_v3.json`. See [`../MINER_PLAYBOOK_V3.md`](../MINER_PLAYBOOK_V3.md) for the complete 5-tier gate reference.
+> **Note:** Legacy `rb22_hybrid_starter.py` and `recipe.json` remain alongside for backward-compatible legacy tests; all new `v3` submissions use `rb22_v3_starter.py` + `recipe_v3.json`. See [`../../SN116_CARBON_JAX_V3_UPGRADE.md`](../../SN116_CARBON_JAX_V3_UPGRADE.md) and [`../../REFUSAL_CODES_V3.md`](../../REFUSAL_CODES_V3.md) for the complete 5-tier gate and refusal reference.
 
 ---
 
@@ -67,9 +67,9 @@ forward(params, x_cont, x_disc, kit) -> (y_phys_24, log_sigma_24)
 ## 2. Budgets & Quick Verification
 
 - **Param budget**: `<= 131,072 B` (128 KiB; `rb22_v3_starter.py` uses `45,304 B`)
-- **Inline float consts**: `<= 32,768 B` (`0 B` in starter)
+- **Inline float consts**: `<= 8,192 B` at native exam float size (`4 B`/value = `2,048` floats max across all graphs, `float16`/`float32` included; `0 B` in starter)
 - **Inline non-float consts**: `<= 256 B` (`0 B` in starter)
-- **Scoring & KOTH**: `in_range p90 <= 3.0 u`, Zero-Panel `F1` (`A_c >= 2.25 U`, `floor_u = 0.25 U`), `0.0086` KOTH margin.
+- **Scoring & KOTH**: `in_range p90 <= 3.0 U`, Zero-Panel `F1` (`A_c >= 2.25 U`, `floor_u = 0.03 U`), `0.0086` KOTH margin.
 
 ```bash
 # Layer-A Preflight (all 5 tiers diagnostics)

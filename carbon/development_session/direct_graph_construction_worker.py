@@ -16,7 +16,6 @@ import time
 from pathlib import Path
 
 import numpy as np
-
 from carbon.challenge_registry import exam_build
 from carbon.challenge_validator.strict_json import MalformedStrategy, parse_strategy
 from carbon.level4 import staging
@@ -580,7 +579,8 @@ TRAINER_V5_STAGED = "carbon.development_session.physical_graph_trainer_v5"
 
 def _with_trainer_v5(program: str) -> str:
     """``program`` (any graph route v2 build program) with `TRAINER_V5_STAGED` added to its staged-module list: the
-    longest known list that appears exactly once is the anchor; anything else refuses (the program moved)."""
+    longest known list that appears exactly once is the anchor; anything else refuses (the program moved).
+    """
     for staged in (
         (*PHYSICAL_V2_TRUST_STAGED_MODULES, REGISTERED_TRUST_DERIVE),
         PHYSICAL_V2_TRUST_STAGED_MODULES,
@@ -602,7 +602,8 @@ TRAINER_V6_STAGED = (
 
 def _with_trainer_v6(program: str) -> str:
     """``program`` (any graph route v2 build program) with `TRAINER_V6_STAGED` added,
-    their sha256 digests verified, and the fit exception handler extended for `graph_route_v6_*`."""
+    their sha256 digests verified, and the fit exception handler extended for `graph_route_v6_*`.
+    """
     staged_inserted = False
     for staged in (
         (*PHYSICAL_V2_TRUST_STAGED_MODULES, REGISTERED_TRUST_DERIVE),
@@ -645,6 +646,7 @@ def _with_trainer_v6(program: str) -> str:
             raise RuntimeError("graph route v2 trainer v6 anchor moved")
         program = program.replace(old, new)
     return program
+
 
 #: Graph route v2 versions whose inference compiles each member's forward (`jax.jit`) instead of interpreting it op by
 #: op, as the SAME version (owner, Sun 15 Nov 2026 via the Lead: "nope I'm counting that as the same version. 15 decimal
@@ -1760,7 +1762,9 @@ def _record_v3_op(
         "provenance": provenance,
         "files": {name: _digest(body) for name, body in files.items()},
     }
-    launch = _digest(canonical({"owner": owner, "identity": identity, "request": request_obj}))
+    launch = _digest(
+        canonical({"owner": owner, "identity": identity, "request": request_obj})
+    )
     op_name = "operation-" + launch[7:]
     op_root = ledger.root / op_name
     snapshot = op_root / "snapshot"
@@ -1770,7 +1774,11 @@ def _record_v3_op(
         **(extra_resources or {}),
     }
     admission = ledger.reserve(
-        identity, owner=owner, phase="research", request=request_obj, resources=resources
+        identity,
+        owner=owner,
+        phase="research",
+        request=request_obj,
+        resources=resources,
     )
     if not admission["dispatch"]:
         if admission["state"] != "SUCCEEDED":
@@ -1793,7 +1801,9 @@ def _record_v3_op(
     worker_result = {
         "schema": "carbon.autoresearch.worker-result.v1",
         "provenance": provenance,
-        "output_digest": _digest(canonical({k: _digest(v) for k, v in sorted(files.items())})),
+        "output_digest": _digest(
+            canonical({k: _digest(v) for k, v in sorted(files.items())})
+        ),
         "files": {name: _digest(body) for name, body in sorted(files.items())},
         "operation": op_name,
         "scientific_qualification": False,
@@ -1894,8 +1904,10 @@ def _reconstruct_and_infer_v3_public(
     build_identity = direct_child_identity(identity, "build")
     extra_res = {"research_trials": 1} if PRECHARGED_TRIAL.get() is None else {}
 
-    def _decline_v3(raw_code: str) -> None:
-        clean = re.sub(r"[^a-z0-9_]", "_", str(raw_code or "v3_refused").lower()).strip("_")
+    def _decline_v3(raw_code: str, *, detail: str = "", build_device: str = "") -> None:
+        clean = re.sub(r"[^a-z0-9_]", "_", str(raw_code or "v3_refused").lower()).strip(
+            "_"
+        )
         if not clean or not clean[0].isalpha():
             clean = f"v3_{clean}" if clean else "v3_refused"
         detail_code = clean[:63]
@@ -1910,6 +1922,8 @@ def _reconstruct_and_infer_v3_public(
             "state": state,
             "reason_code": reason_code,
             "detail_code": detail_code,
+            **({"detail": detail} if detail else {}),
+            **({"build_device": build_device} if build_device else {}),
         }
         _record_v3_op(
             ledger,
@@ -1961,7 +1975,11 @@ def _reconstruct_and_infer_v3_public(
     except GraphRefused:
         _decline_v3("v3_graph_op_not_allowlisted")
     except ContractV3Refused as exc:
-        _decline_v3(exc.code)
+        _decline_v3(
+            exc.code,
+            detail=str(exc.detail or ""),
+            build_device=str(getattr(exc, "build_device", "") or ""),
+        )
     t_build = time.monotonic() - t0
     state_bytes = v3_out["state_bytes"]
     state_digest = _digest(state_bytes)
@@ -1970,7 +1988,7 @@ def _reconstruct_and_infer_v3_public(
         if "train_metrics" in v3_out
         else v3_out["model"].train_metrics
     )
-    fit_summary: dict[str, Any] = {}
+    fit_summary: dict[str, object] = {}
     for k, v in sorted(raw_train_metrics.items()):
         if len(fit_summary) >= 20:
             break
@@ -1985,13 +2003,21 @@ def _reconstruct_and_infer_v3_public(
             fit_summary[k] = v
     fit_summary["door_source_identity"] = v3_out["door_source_identity"]
     fit_summary["audit_ok"] = True
-    fit_summary["audit_physics_laws_ok"] = v3_out["audit"].get("physics_laws") == "PASSED"
+    fit_summary["audit_physics_laws_ok"] = (
+        v3_out["audit"].get("physics_laws") == "PASSED"
+    )
     bdev = str(v3_out.get("build_device") or "")
     fit_summary["build_on_gpu"] = bool(bdev.startswith("GPU"))
-    fit_summary["build_lane_idx"] = 1 if "a6000-1" in bdev else (2 if "a6000-2" in bdev else 0)
+    fit_summary["build_lane_idx"] = (
+        1 if "a6000-1" in bdev else (2 if "a6000-2" in bdev else 0)
+    )
     for k in ("compile_s", "vg_median_ms", "fwd_median_ms", "min_grad_norm"):
         val = v3_out["audit"].get(k)
-        if isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(float(val)):
+        if (
+            isinstance(val, (int, float))
+            and not isinstance(val, bool)
+            and math.isfinite(float(val))
+        ):
             fit_summary[f"audit_{k}"] = float(val)
     build_receipt = {
         "schema": "carbon.development.graph-build.v1",
@@ -2028,6 +2054,14 @@ def _reconstruct_and_infer_v3_public(
     sig_arr = np.asarray(v3_out["sigma"], dtype=spec.np_dtype)
     if tuple(preds_arr.shape) != tuple(expected_output_shape):
         raise RecipeRefused("direct_graph_prediction_shape")
+    if not np.all(np.isfinite(preds_arr)) or (
+        declares_self_trust and not np.all(np.isfinite(sig_arr))
+    ):
+        _decline_v3(
+            "v3_nonfinite_output",
+            detail="nonfinite_predictions",
+            build_device=str(v3_out.get("build_device") or ""),
+        )
     preds_bytes = canonical(preds_arr.tolist())
     sigma_bytes = canonical(sig_arr.tolist()) if declares_self_trust else None
     inputs_digest = _digest(_pack_inputs_npz(in_x))

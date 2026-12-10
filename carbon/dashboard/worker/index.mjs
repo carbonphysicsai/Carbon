@@ -31,6 +31,17 @@ import {FETCH_HEADERS, FeedRefused, aliasSlugs, boardSlug, entry, panelSummary, 
 import {liveNetwork} from "./snapshot.mjs";
 // The door queue panel: /data/queue/<slug>.json from each door's public, unsigned queue document (queue.mjs).
 import {doorPanels, queueUrl} from "./queue.mjs";
+// Public submission buyback & burn panels: /data/fees.json and /data/fees/<slug>.json (fees.mjs).
+import {DASHBOARD_FEES_SCHEMA, Sn116BurnLedger, doorFeesWithFallback, feesUrl, liveFees, taoUsdSpot} from "./fees.mjs";
+export {Sn116BurnLedger};
+// Live Finney SN116 Miner Hold Bonus & Holdernomics endpoint: /api/miner-bonus.json (miner_bonus.mjs).
+import {buildLiveMinerBonusPayload} from "./miner_bonus.mjs";
+
+const CORS_API_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+  "Access-Control-Allow-Headers": "Accept, Content-Type",
+};
 
 const INDEX_SCHEMA = "carbon.dashboard.index.v1";
 const MAX_FEED_BYTES = 16 * 2 ** 20;
@@ -111,6 +122,48 @@ async function fetchFeed(url, seconds, fetcher) {
   return parse(body);
 }
 
+// In-isolate last-good board cache keyed by feed URL so transient door restarts (5xx / timeout / connection reset,
+// where fetchFeed throws before any document parses) keep serving the latest accepted board instead of dropping it.
+const LAST_GOOD = new Map();
+
+function cloneJson(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function inferChallengeIdFromFeedUrl(feedUrl, env) {
+  try {
+    const parsed = new URL(feedUrl);
+    const match = /\/carbon\/v1\/feed\/([A-Za-z0-9._-]+)\/?$/.exec(parsed.pathname);
+    if (match) return match[1];
+    const configured = liveNames(env)?.names || {};
+    for (const [cid, meta] of Object.entries(configured)) {
+      if (meta && typeof meta === "object" && typeof meta.door === "string") {
+        try {
+          if (new URL(meta.door).origin === parsed.origin) return cid;
+        } catch { /* ignore malformed door */ }
+      }
+    }
+  } catch { /* ignore malformed feedUrl */ }
+  return null;
+}
+
+async function resolveBuiltSlugForFeedUrl(env, request, feedUrl, takenBoards) {
+  const cid = inferChallengeIdFromFeedUrl(feedUrl, env);
+  if (!cid) return null;
+  const built = await asset(env, request, "/data/index.json");
+  if (!built || built.fixture !== false || !Array.isArray(built.boards)) return null;
+  let candidate = null;
+  for (const row of built.boards) {
+    const s = row && typeof row.slug === "string" ? row.slug : null;
+    if (!s || takenBoards.has(s)) continue;
+    const rowCid = row?.challenge?.id;
+    if (rowCid === cid || s.startsWith(`${cid}--`) || s.startsWith(`${cid}-`)) {
+      candidate = s;
+    }
+  }
+  return candidate;
+}
+
 // Every board, as build.py's index and boards, from the live feeds.
 export async function liveSite(env, request, fetcher = fetch, now = Math.floor(Date.now() / 1000)) {
   const {urls, pinned} = config(env);
@@ -129,10 +182,12 @@ export async function liveSite(env, request, fetcher = fetch, now = Math.floor(D
       if (boards.has(board.slug)) throw new FeedRefused("duplicate_board");
       board.feed_state = {state: "ACCEPTED", code: null};
       board.showcase_panel = panelSummary(board.showcase_panel);
+      const projectedV2 = {...projectV2(board, now), feed_state: board.feed_state};
       boards.set(board.slug, board);
-      boardsV2.set(board.slug, {...projectV2(board, now), feed_state: board.feed_state});
+      boardsV2.set(board.slug, projectedV2);
       entries.set(board.slug, entry(board));
       feeds.set(board.slug, url);
+      LAST_GOOD.set(url, {slug: board.slug, board: cloneJson(board), boardV2: cloneJson(projectedV2)});
     } catch (error) {
       if (error instanceof FeedRefused && error.code === "feed_not_published") { n += 1; continue; }
       const code = error instanceof FeedRefused ? error.code : "feed_unavailable";
@@ -145,6 +200,22 @@ export async function liveSite(env, request, fetcher = fetch, now = Math.floor(D
         slug = boardSlug(document.challenge.id, deviceClass, version);
         older = boardSlug(document.challenge.id, deviceClass);
       } catch { slug = null; older = null; }
+
+      const cached = document === null ? LAST_GOOD.get(url) : null;
+      if (cached && !boards.has(cached.slug)) {
+        const keptBoard = {...cloneJson(cached.board), feed_state: {state: "REFUSED", code}};
+        const keptV2 = {...restamp(cloneJson(cached.boardV2), now), slug: cached.slug, feed_state: keptBoard.feed_state};
+        boards.set(cached.slug, keptBoard);
+        boardsV2.set(cached.slug, keptV2);
+        entries.set(cached.slug, entry(keptBoard));
+        feeds.set(cached.slug, url);
+        n += 1;
+        continue;
+      }
+
+      if (!slug && document === null) {
+        slug = await resolveBuiltSlugForFeedUrl(env, request, url, boards);
+      }
       let previous = slug && !boards.has(slug) ? await asset(env, request, `/data/boards/${slug}.json`) : null;
       let keptPath = `/data/v2/${slug}.json`;
       if (!previous && slug && older && older !== slug && !boards.has(slug)) {
@@ -177,11 +248,27 @@ export async function liveSite(env, request, fetcher = fetch, now = Math.floor(D
 
 export default {
   async fetch(request, env, ctx) {
-    if (request.method !== "GET" && request.method !== "HEAD") return plain("Method not allowed", 405);
     const url = new URL(request.url);
+    if (
+      (url.pathname === "/api/miner-bonus.json" || url.pathname === "/data/fees.json" || url.pathname.startsWith("/data/fees/")) &&
+      request.method === "OPTIONS"
+    ) {
+      return withHeaders(new Response(null, {status: 204}), {...CORS_API_HEADERS, "Cache-Control": "public, max-age=600"});
+    }
+    if (request.method !== "GET" && request.method !== "HEAD") return plain("Method not allowed", 405);
     const built = await asset(env, request, "/data/index.json");
     if (!built || built.fixture !== false) {
       return plain("This build is not servable: it carries fixture data or no production index.", 503);
+    }
+    if (url.pathname === "/api/miner-bonus.json") {
+      const seconds = Math.max(0, Math.min(300, Number(env.CACHE_SECONDS ?? 60) || 0));
+      const keeperDoc = await asset(env, request, "/data/loyalty.json");
+      const queryKey = url.searchParams.get("key") || "";
+      const payload = await buildLiveMinerBonusPayload(env, {keeperDoc, queryKey});
+      return withHeaders(
+        new Response(JSON.stringify(payload) + "\n", {status: 200, headers: {"Content-Type": "application/json; charset=utf-8"}}),
+        {...CORS_API_HEADERS, "Cache-Control": queryKey ? "no-store" : seconds ? `public, max-age=${seconds}` : "no-store"},
+      );
     }
     const v2 = url.pathname.startsWith("/data/v2/");
     if (url.pathname === "/data/index.json" || url.pathname.startsWith("/data/boards/") || v2) {
@@ -203,6 +290,10 @@ export default {
       const names = liveNames(env) ?? await asset(env, request, "/data/names.json");
       return names ? json(names, 200, Math.max(0, Math.min(600, Number(env.CACHE_SECONDS ?? 60) || 0))) : plain("No display names", 404);
     }
+    if (url.pathname === "/data/loyalty.json") {
+      const loyalty = await asset(env, request, "/data/loyalty.json");
+      return loyalty ? json(loyalty, 200, Math.max(0, Math.min(600, Number(env.CACHE_SECONDS ?? 60) || 0))) : plain("No loyalty snapshot", 404);
+    }
     if (url.pathname === "/data/network.json") {
       let network;
       try { network = await liveNetwork(env); } catch (error) { return plain("Network snapshot not configured: " + (error.code || "error"), 503); }
@@ -219,6 +310,35 @@ export default {
       if (!feed || !queueUrl(feed)) return plain("No such board", 404);
       // v4 (counts of what actually runs + rows) when the door serves it; else the v1 counts and the v3 rows, each failing on its own
       return json(await doorPanels(feed, fetch, FETCH_HEADERS, cfg.seconds), 200, cfg.seconds);
+    }
+    if (url.pathname === "/data/fees.json") {
+      let cfg;
+      let site;
+      try { cfg = config(env); site = await liveSite(env, request); } catch (error) { return plain("Feed not configured: " + (error.code || "error"), 503); }
+      const ttl = cfg.seconds ? Math.min(30, cfg.seconds) : 0;
+      const payload = await liveFees(site, fetch, FETCH_HEADERS, cfg.seconds, env);
+      return withHeaders(
+        new Response(JSON.stringify(payload) + "\n", {status: 200, headers: {"Content-Type": "application/json; charset=utf-8"}}),
+        {...CORS_API_HEADERS, "Cache-Control": ttl ? `public, max-age=${ttl}` : "no-store"},
+      );
+    }
+    if (url.pathname.startsWith("/data/fees/")) {
+      let cfg;
+      let site;
+      try { cfg = config(env); site = await liveSite(env, request); } catch (error) { return plain("Feed not configured: " + (error.code || "error"), 503); }
+      const slug = decodeURIComponent(url.pathname.slice("/data/fees/".length)).replace(/\.json$/, "");
+      const key = site.resolve(slug);
+      const feed = key ? site.feeds.get(key) : undefined;
+      if (!feed || !feesUrl(feed)) return plain("No such board", 404);
+      const [tao_usd, panel] = await Promise.all([
+        taoUsdSpot(fetch, FETCH_HEADERS, Math.max(60, cfg.seconds), env.TAO_USD_URL || null),
+        doorFeesWithFallback(feed, fetch, FETCH_HEADERS, cfg.seconds, env),
+      ]);
+      const ttl = cfg.seconds ? Math.min(30, cfg.seconds) : 0;
+      return withHeaders(
+        new Response(JSON.stringify({schema: DASHBOARD_FEES_SCHEMA, tao_usd, panel}) + "\n", {status: 200, headers: {"Content-Type": "application/json; charset=utf-8"}}),
+        {...CORS_API_HEADERS, "Cache-Control": ttl ? `public, max-age=${ttl}` : "no-store"},
+      );
     }
     if (url.pathname.startsWith("/data/")) return plain("Not found", 404);
     return withHeaders(await env.ASSETS.fetch(request));

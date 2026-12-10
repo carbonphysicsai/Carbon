@@ -4,6 +4,10 @@
       "measurement_digest": "sha256:6b818c3be297e592174c31279ef0b216b25e1e485c3496a951c4791007b5f311",
       "value": 0.0086
     },
+    "ai-coldplate-nextstate-twin 1.1": {
+      "measurement_digest": "sha256:f83a7427964c9f07ca8561dfbac19c555a218c857771d75479ad543189f164f0",
+      "value": 0.0086
+    },
     "chip-cold-plate": {
       "measurement_digest": "sha256:8d560e25c55b2e44c7950f9c3dbf9b9aea731d8edc088b70da6a69461b4a0929",
       "value": 0.01570813655321609
@@ -12,12 +16,20 @@
       "measurement_digest": "sha256:a746c72089268b1824970746b4b3842212513d71056a19b5432ac151835f0e2e",
       "value": 0.0086
     },
+    "coupled-actuator-nextstate-twin 1.1": {
+      "measurement_digest": "sha256:aa62f0129a3b740fd9504c60efea094550c872056b972c2ee1cf5a5524edaa91",
+      "value": 0.0086
+    },
     "electric-motor-magnetics": {
       "measurement_digest": "sha256:f66380949cbd96f9560a64cd532da917bad3e569034aa6c24769b718a43b9aa6",
       "value": 0.007923678234807158
     },
     "electric-motor-magnetics 1.11": {
       "measurement_digest": "sha256:64d943c14fc3c2eb306522e92b2a87c74092b8e18225fa6c6d5fc452cf42edbb",
+      "value": 0.0086
+    },
+    "electric-motor-magnetics 1.12": {
+      "measurement_digest": "sha256:e52a668dfe928f333441333bd56cd780b809f85393b41102791c68b73669ee62",
       "value": 0.0086
     },
     "electric-motor-magnetics 1.8": {

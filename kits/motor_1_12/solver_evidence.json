@@ -1,0 +1,333 @@
+{
+  "challenge": "electric-motor-magnetics",
+  "kind": "continuum_2d_nr_helmholtz_3d_thermal",
+  "practice_rows": 48,
+  "practice_sha256": "c4f76810b5afd4786604075b9b0743c039616ee09025d6ae740b60b98b2b380a",
+  "public_tangent_pairs": [
+    {
+      "case_id": "m112-pub-0024",
+      "tangent_pair_id": "pub-tan-000",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0025",
+      "tangent_pair_id": "pub-tan-001",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0026",
+      "tangent_pair_id": "pub-tan-002",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0027",
+      "tangent_pair_id": "pub-tan-003",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0028",
+      "tangent_pair_id": "pub-tan-004",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0029",
+      "tangent_pair_id": "pub-tan-005",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0030",
+      "tangent_pair_id": "pub-tan-006",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0031",
+      "tangent_pair_id": "pub-tan-007",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0032",
+      "tangent_pair_id": "pub-tan-008",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0033",
+      "tangent_pair_id": "pub-tan-009",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0034",
+      "tangent_pair_id": "pub-tan-010",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0035",
+      "tangent_pair_id": "pub-tan-011",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0036",
+      "tangent_pair_id": "pub-tan-012",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0037",
+      "tangent_pair_id": "pub-tan-013",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0038",
+      "tangent_pair_id": "pub-tan-014",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0039",
+      "tangent_pair_id": "pub-tan-015",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0040",
+      "tangent_pair_id": "pub-tan-016",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0041",
+      "tangent_pair_id": "pub-tan-017",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0042",
+      "tangent_pair_id": "pub-tan-018",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0043",
+      "tangent_pair_id": "pub-tan-019",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0044",
+      "tangent_pair_id": "pub-tan-020",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0045",
+      "tangent_pair_id": "pub-tan-021",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0046",
+      "tangent_pair_id": "pub-tan-022",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0047",
+      "tangent_pair_id": "pub-tan-023",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0048",
+      "tangent_pair_id": "pub-tan-024",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0049",
+      "tangent_pair_id": "pub-tan-025",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0050",
+      "tangent_pair_id": "pub-tan-026",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0051",
+      "tangent_pair_id": "pub-tan-027",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0052",
+      "tangent_pair_id": "pub-tan-028",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0053",
+      "tangent_pair_id": "pub-tan-029",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0054",
+      "tangent_pair_id": "pub-tan-030",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-0055",
+      "tangent_pair_id": "pub-tan-031",
+      "tangent_role": "base"
+    },
+    {
+      "case_id": "m112-pub-pert-0000",
+      "tangent_pair_id": "pub-tan-000",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0001",
+      "tangent_pair_id": "pub-tan-001",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0002",
+      "tangent_pair_id": "pub-tan-002",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0003",
+      "tangent_pair_id": "pub-tan-003",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0004",
+      "tangent_pair_id": "pub-tan-004",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0005",
+      "tangent_pair_id": "pub-tan-005",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0006",
+      "tangent_pair_id": "pub-tan-006",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0007",
+      "tangent_pair_id": "pub-tan-007",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0008",
+      "tangent_pair_id": "pub-tan-008",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0009",
+      "tangent_pair_id": "pub-tan-009",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0010",
+      "tangent_pair_id": "pub-tan-010",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0011",
+      "tangent_pair_id": "pub-tan-011",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0012",
+      "tangent_pair_id": "pub-tan-012",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0013",
+      "tangent_pair_id": "pub-tan-013",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0014",
+      "tangent_pair_id": "pub-tan-014",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0015",
+      "tangent_pair_id": "pub-tan-015",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0016",
+      "tangent_pair_id": "pub-tan-016",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0017",
+      "tangent_pair_id": "pub-tan-017",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0018",
+      "tangent_pair_id": "pub-tan-018",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0019",
+      "tangent_pair_id": "pub-tan-019",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0020",
+      "tangent_pair_id": "pub-tan-020",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0021",
+      "tangent_pair_id": "pub-tan-021",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0022",
+      "tangent_pair_id": "pub-tan-022",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0023",
+      "tangent_pair_id": "pub-tan-023",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0024",
+      "tangent_pair_id": "pub-tan-024",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0025",
+      "tangent_pair_id": "pub-tan-025",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0026",
+      "tangent_pair_id": "pub-tan-026",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0027",
+      "tangent_pair_id": "pub-tan-027",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0028",
+      "tangent_pair_id": "pub-tan-028",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0029",
+      "tangent_pair_id": "pub-tan-029",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0030",
+      "tangent_pair_id": "pub-tan-030",
+      "tangent_role": "pert"
+    },
+    {
+      "case_id": "m112-pub-pert-0031",
+      "tangent_pair_id": "pub-tan-031",
+      "tangent_role": "pert"
+    }
+  ],
+  "schema": "carbon.motor.solver-evidence.112.v1",
+  "train_public_tangent_pairs": 32,
+  "train_rows": 288,
+  "train_sha256": "0a421201e0f993ee5d88cbb5700655f121a1e35d411f3a6c1bc92c7e2f030d4d",
+  "version": "1.12"
+}

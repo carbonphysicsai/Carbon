@@ -58,15 +58,69 @@ if (spec.mode === "project") {
     },
   };
   const realFetch = globalThis.fetch;
-  // Like Cloudflare in front of feeds.carbonphysics.ai: no named agent, 403.
-  globalThis.fetch = async (url, init) => (!String((init && init.headers && init.headers["User-Agent"]) || "").startsWith("carbon-dashboard/") ? new Response("agent", {status: 403})
-    : url in spec.feeds ? new Response(spec.feeds[url], {status: 200})
-    : (spec.missing || []).includes(url) ? new Response("no feed", {status: 404}) : new Response("down", {status: 502}));
+  // Like Cloudflare in front of feeds.carbonphysics.ai: no named agent, 403 (except mocked JSON-RPC endpoints).
+  globalThis.fetch = async (url, init) => {
+    const target = String(url);
+    if (spec.rpcResponses && target in spec.rpcResponses) {
+      const rpc = spec.rpcResponses[target];
+      const payload = init && init.body ? JSON.parse(init.body) : null;
+      if (Array.isArray(payload)) {
+        return new Response(JSON.stringify(rpc.batch || []), {status: 200, headers: {"Content-Type": "application/json"}});
+      }
+      const method = payload && Array.isArray(payload.params) ? payload.params[0] : "";
+      if (method && method in rpc) {
+        return new Response(JSON.stringify(rpc[method]), {status: 200, headers: {"Content-Type": "application/json"}});
+      }
+      return new Response("down", {status: 502});
+    }
+    if (!String((init && init.headers && init.headers["User-Agent"]) || "").startsWith("carbon-dashboard/")) {
+      return new Response("agent", {status: 403});
+    }
+    if (spec.responses && target in spec.responses) {
+      const r = spec.responses[target];
+      return new Response(r.body ?? "", {status: r.status ?? 200, headers: r.headers || {}});
+    }
+    if (target in spec.feeds) return new Response(spec.feeds[target], {status: 200});
+    if ((spec.missing || []).includes(target)) return new Response("no feed", {status: 404});
+    return new Response("down", {status: 502});
+  };
+  let workerEnv = {...spec.env, ASSETS};
+  if (spec.burnLedgerState) {
+    workerEnv = {
+      ...workerEnv,
+      BURN_LEDGER: {
+        idFromName: name => ({name}),
+        get: () => ({
+          async fetch() {
+            return new Response(JSON.stringify(spec.burnLedgerState), {
+              status: 200,
+              headers: {"Content-Type": "application/json"},
+            });
+          },
+        }),
+      },
+    };
+  }
   const out = [];
-  for (const p of spec.requests) {
-    const response = await worker.fetch(new Request("https://dashboard.example" + p), {...spec.env, ASSETS}, {});
-    const body = await response.text();
-    out.push({path: p, status: response.status, headers: Object.fromEntries(response.headers), body});
+  if (Array.isArray(spec.phases)) {
+    for (const phase of spec.phases) {
+      spec.feeds = phase.feeds || {};
+      spec.responses = phase.responses || {};
+      spec.missing = phase.missing || [];
+      const phaseOut = [];
+      for (const p of phase.requests) {
+        const response = await worker.fetch(new Request("https://dashboard.example" + p), workerEnv, {});
+        const body = await response.text();
+        phaseOut.push({path: p, status: response.status, headers: Object.fromEntries(response.headers), body});
+      }
+      out.push(phaseOut);
+    }
+  } else {
+    for (const p of spec.requests) {
+      const response = await worker.fetch(new Request("https://dashboard.example" + p), workerEnv, {});
+      const body = await response.text();
+      out.push({path: p, status: response.status, headers: Object.fromEntries(response.headers), body});
+    }
   }
   globalThis.fetch = realFetch;
   process.stdout.write(JSON.stringify(out));

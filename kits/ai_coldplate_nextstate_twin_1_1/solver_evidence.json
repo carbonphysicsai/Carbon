@@ -1,0 +1,23 @@
+{
+  "challenge": "ai-coldplate-nextstate-twin",
+  "dt_s": 0.1,
+  "dtype": "<f8",
+  "horizon": 50,
+  "max_dual_diagonal_share": 0.6497808038084735,
+  "max_energy_balance_rel": 0.00042000043550986967,
+  "max_flow_rel_res": 9.99833069051983e-12,
+  "max_solve_time_s": 5.917546198994387,
+  "npz_path": "dev-fixture.npz",
+  "npz_sha256": "ae4a6a360899470110f59ed7c0b3e427ae58e94b93c896e6ceff49365089cdd0",
+  "practice_rows": 24,
+  "practice_sha256": "8d6c0170df59b188684799c42ef6312e7855de0615f910803b684cbc2686c02f",
+  "schema": "carbon.coldplate11.solver-evidence.v1",
+  "split_topologies": [
+    0,
+    1
+  ],
+  "train_base_rows": 256,
+  "train_rows": 288,
+  "train_tangent_pert_rows": 32,
+  "version": "1.1"
+}

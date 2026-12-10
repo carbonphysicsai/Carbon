@@ -59,8 +59,9 @@ function check(tree, where) {
 }
 
 assert.equal(D.parseRoute("#/updates").view, "updates", "the route");
-// Every line of the file is drawn, word for word.
-const lines = [updates.intro, updates.next_label, ...updates.every_version, ...updates.fixes, ...updates.known_issues];
+// Every line of the file is drawn, word for word (`next_label` only renders when at least one Challenge has `next`).
+const hasNext = updates.challenges.some(c => Array.isArray(c.next) && c.next.length > 0);
+const lines = [updates.intro, ...(hasNext ? [updates.next_label] : []), ...updates.every_version, ...updates.fixes, ...updates.known_issues];
 for (const c of updates.challenges) for (const n of c.next) lines.push(...n.changes);
 for (const f of updates.faq) lines.push(f.q, ...f.a);
 

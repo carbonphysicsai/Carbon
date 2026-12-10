@@ -1,0 +1,278 @@
+{
+  "schema": "carbon.jax-v3.exam.v1",
+  "challenge_id": "coupled-actuator-nextstate-twin",
+  "version": "1.1",
+  "status": "open",
+  "kind": "state_space",
+  "tier": "embedded",
+  "dtype": "float64",
+  "d_theta": 10,
+  "d_obs0": 5,
+  "d_u": 4,
+  "d_y": 8,
+  "d_z_max": 64,
+  "horizon": 50,
+  "dt_s": 0.1,
+  "param_budget_bytes": 131072,
+  "latency_cpu_ms": 3.1,
+  "theta_bounds": [
+    [
+      25.0,
+      65.4
+    ],
+    [
+      0.343778,
+      1.158
+    ],
+    [
+      0.375887,
+      0.68342
+    ],
+    [
+      2.471544,
+      8.562626
+    ],
+    [
+      128.392285,
+      291.993085
+    ],
+    [
+      0.49009,
+      4.54
+    ],
+    [
+      4.952219,
+      18.195147
+    ],
+    [
+      0.549525,
+      1.461668
+    ],
+    [
+      0.8,
+      12.112
+    ],
+    [
+      0.688325,
+      1.160501
+    ]
+  ],
+  "obs0_bounds": [
+    [
+      -2.04,
+      2.04
+    ],
+    [
+      -357.0,
+      357.0
+    ],
+    [
+      18.0,
+      141.22
+    ],
+    [
+      15.0,
+      95.8
+    ],
+    [
+      -45.9,
+      45.9
+    ]
+  ],
+  "u_bounds": [
+    [
+      -45.6,
+      15.6
+    ],
+    [
+      -45.9,
+      45.9
+    ],
+    [
+      15.0,
+      86.04845
+    ],
+    [
+      -40.8,
+      40.8
+    ]
+  ],
+  "sigma_floor": [
+    0.15309509686773853,
+    0.6679823851306321,
+    0.1881801362827211,
+    0.1470726861252046,
+    2.0,
+    0.0001,
+    0.0870645503430589,
+    0.16703619967504338
+  ],
+  "kit_tensors": {
+    "channel_nominal_scales": {
+      "dtype": "float64",
+      "data": [
+        10.0,
+        45.0,
+        12.5,
+        10.0,
+        105.0,
+        0.001,
+        6.0,
+        11.0
+      ]
+    },
+    "theta_nominal_mid": {
+      "dtype": "float64",
+      "data": [
+        45.2,
+        0.7509,
+        0.5297,
+        5.5171,
+        210.1927,
+        2.515,
+        11.5737,
+        1.0056,
+        6.456,
+        0.9244
+      ]
+    },
+    "u_nominal_scales": {
+      "dtype": "float64",
+      "data": [
+        30.6,
+        45.9,
+        35.5242,
+        40.8
+      ]
+    },
+    "sensor_units_code": {
+      "dtype": "float64",
+      "data": [
+        1.0,
+        2.0,
+        3.0,
+        3.0,
+        4.0,
+        5.0,
+        6.0,
+        7.0
+      ]
+    }
+  },
+  "train_npz": "train.npz",
+  "physics_law_id": "coupled_actuator_nextstate_1_1",
+  "plugins": {
+    "law_check": "carbon.scoring.v3_plugins.actuator_twin_1_1_v3:check_actuator_laws_v3"
+  },
+  "max_nodes": 1000,
+  "ports": [
+    {
+      "name": "stator_dq_in",
+      "direction": "in",
+      "kind": "electromagnetic",
+      "slot": "u",
+      "indices": [
+        0,
+        1
+      ],
+      "channels": [
+        "i_d_ref_a",
+        "i_q_ref_a"
+      ],
+      "units": [
+        "A",
+        "A"
+      ]
+    },
+    {
+      "name": "stator_emf_out",
+      "direction": "out",
+      "kind": "electromagnetic",
+      "slot": "y",
+      "indices": [
+        7
+      ],
+      "channels": [
+        "v_emf_bus_v"
+      ],
+      "units": [
+        "V"
+      ]
+    },
+    {
+      "name": "jacket_coolant_in",
+      "direction": "in",
+      "kind": "thermal_interface",
+      "slot": "u",
+      "indices": [
+        2
+      ],
+      "channels": [
+        "t_coolant_in_c"
+      ],
+      "units": [
+        "degC"
+      ]
+    },
+    {
+      "name": "actuator_thermal_out",
+      "direction": "out",
+      "kind": "thermal_interface",
+      "slot": "y",
+      "indices": [
+        2,
+        3
+      ],
+      "channels": [
+        "t_endwinding_rtd_c",
+        "t_housing_ntc_c"
+      ],
+      "units": [
+        "degC",
+        "degC"
+      ]
+    },
+    {
+      "name": "output_shaft_wrench_in",
+      "direction": "in",
+      "kind": "mechanical_wrench",
+      "slot": "u",
+      "indices": [
+        3
+      ],
+      "channels": [
+        "tau_load_nm"
+      ],
+      "units": [
+        "N*m"
+      ]
+    },
+    {
+      "name": "output_shaft_mechanics_out",
+      "direction": "out",
+      "kind": "mechanical_wrench",
+      "slot": "y",
+      "indices": [
+        0,
+        1,
+        4,
+        5,
+        6
+      ],
+      "channels": [
+        "theta_out_rad",
+        "omega_r_rad_s",
+        "notch_strain_ue",
+        "tip_accel_mps2",
+        "torque_out_nm"
+      ],
+      "units": [
+        "rad",
+        "rad/s",
+        "ue",
+        "m/s^2",
+        "N*m"
+      ]
+    }
+  ]
+}

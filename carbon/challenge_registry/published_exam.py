@@ -2119,9 +2119,12 @@ def _add_registered_blocks(only=None):
 
 _V3_MAINNET_EXAMS = {
     ("ai-coldplate-nextstate-twin", "1.0"): 3.0,
+    ("ai-coldplate-nextstate-twin", "1.1"): 3.0,
     ("coupled-actuator-nextstate-twin", "1.0"): 3.0,
+    ("coupled-actuator-nextstate-twin", "1.1"): 3.0,
     ("f08-ribbed-bracket", "2.2"): 3.5,
     ("electric-motor-magnetics", "1.11"): 3.5,
+    ("electric-motor-magnetics", "1.12"): 3.5,
 }
 
 

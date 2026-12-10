@@ -2,16 +2,16 @@
 
 # Carbon
 
-**Want to mine?** Start with **[SN116 `Carbon-JAX v3` Starter Kits](kits/README.md)** · **[`v3` Migration Guide & Challenge Specs](SN116_CARBON_JAX_V3_UPGRADE.md)** · **[Mining on Carbon](docs/MINING.md)** · **[Live Leaderboard](https://dashboard.carbonphysics.ai)**.
+**Want to mine?** Start with **[SN116 `Carbon-JAX v3.1` Starter Kits](kits/README.md)** · **[`v3.1` Migration Guide & Challenge Specs](SN116_CARBON_JAX_V3_UPGRADE.md)** · **[264-Code Refusal & Troubleshooting Guide](REFUSAL_CODES_V3.md)** · **[Mining on Carbon](docs/MINING.md)** · **[Live Leaderboard](https://dashboard.carbonphysics.ai)**.
 
-## SN116 Mainnet `Carbon-JAX v3` Starter Kits (`1/4` Equal-Weight Active Doors)
+## SN116 Mainnet `Carbon-JAX v3.1` Starter Kits (`1/4` Equal-Weight Active Doors)
 
-| Challenge | Contract | Starter Kit | Public Spec & `train.npz` | Live Validator Door |
+| Challenge | Contract | Starter Kit | Public Spec & Training Data | Live Validator Door |
 | :--- | :--- | :--- | :--- | :--- |
-| **`ai-coldplate-nextstate-twin` `1.0`** | `StateSpaceSpec` (`float64`) | [`kits/coldplate-twin-template-1.0/`](kits/coldplate-twin-template-1.0/) | [`kits/ai_coldplate_nextstate_twin_1_0/`](kits/ai_coldplate_nextstate_twin_1_0/) | `https://coldplate-1-0.carbonphysics.ai` |
-| **`coupled-actuator-nextstate-twin` `1.0`** | `StateSpaceSpec` (`float64`) | [`kits/actuator-twin-template-1.0/`](kits/actuator-twin-template-1.0/) | [`kits/coupled_actuator_nextstate_twin_1_0/`](kits/coupled_actuator_nextstate_twin_1_0/) | `https://actuator-1-0.carbonphysics.ai` |
+| **`ai-coldplate-nextstate-twin` `1.1`** | `StateSpaceSpec` (`float64`) | [`kits/coldplate-twin-template-1.1/`](kits/coldplate-twin-template-1.1/) | [`kits/ai_coldplate_nextstate_twin_1_1/`](kits/ai_coldplate_nextstate_twin_1_1/) | `https://coldplate-1-1.carbonphysics.ai` |
+| **`coupled-actuator-nextstate-twin` `1.1`** | `StateSpaceSpec` (`float64`) | [`kits/actuator-twin-template-1.1/`](kits/actuator-twin-template-1.1/) | [`kits/coupled_actuator_nextstate_twin_1_1/`](kits/coupled_actuator_nextstate_twin_1_1/) | `https://actuator-1-1.carbonphysics.ai` |
 | **`f08-ribbed-bracket` `2.2`** | `ComponentSpec` (`float32`) | [`kits/rb-template-2.2/`](kits/rb-template-2.2/) | [`kits/f08_ribbed_bracket_2_2/`](kits/f08_ribbed_bracket_2_2/) | `https://rb-2-2.carbonphysics.ai` |
-| **`electric-motor-magnetics` `1.11`** | `ComponentSpec` (`float64`) | [`kits/motor-template-1.11/`](kits/motor-template-1.11/) | [`kits/motor_1_11/`](kits/motor_1_11/) | `https://motor-1-11.carbonphysics.ai` |
+| **`electric-motor-magnetics` `1.12`** | `ComponentSpec` (`float64`) | [`kits/motor-template-1.12/`](kits/motor-template-1.12/) | [`kits/motor_1_12/`](kits/motor_1_12/) | `https://motor-1-12.carbonphysics.ai` |
 
 **Discovery and evidence infrastructure for Physics AI.**
 

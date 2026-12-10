@@ -29,7 +29,7 @@ forward(params, x_cont, x_disc, kit) -> (y_phys_248, log_sigma_11)
 | `7` | `current_angle_deg` | `[-5.0, 48.0]` | deg |
 | `8` | `br_t` | `[1.05, 1.40]` | T |
 | `9` | `mur_m` | `[1.00, 1.10]` | dimensionless |
-| `10..17` | `magnet_br_scale_1..8` | `[0.88, 1.05]` | dimensionless |
+| `10..17` | `magnet_br_scale_1..8` | `[0.75, 1.05]` | dimensionless |
 | `18` | `speed_rpm` | `[500.0, 6000.0]` | rpm |
 | `19` | `housing_temp_c` | `[25.0, 85.0]` | °C |
 
@@ -65,9 +65,9 @@ Matches `carbon.scoring.motor111_curve_trust.OUTPUTS` in exact order:
 ## 2. Budgets & Quick Verification
 
 - **Param budget**: `<= 131,072 B` (128 KiB; `motor111_v3_starter.py` uses `59,256 B`)
-- **Inline float consts**: `<= 32,768 B` (`0 B` in starter)
+- **Inline float consts**: `<= 8,192 B` at native exam float size (`8 B`/value = `1,024` floats max across all graphs, `float16`/`float32` included) (`0 B` in starter)
 - **Inline non-float consts**: `<= 256 B` (`0 B` in starter)
-- **Scoring & KOTH**: `in_range p90 <= 3.0 u`, Zero-Panel `F1` (`A_c >= 2.25 U`, `floor_u = 0.25 U`), `0.0086` KOTH margin.
+- **Scoring & KOTH**: `in_range p90 <= 3.0 U`, Zero-Panel `F1` (`A_c >= 2.25 U`, `floor_u = 0.03 U`), `0.0086` KOTH margin.
 
 ```bash
 # Layer-A Preflight (all 5 tiers diagnostics)

@@ -27,6 +27,11 @@ python -m carbon.dashboard live \
   --names carbon/dashboard/names.launch.json \
   --out "$site"
 
+if [ -f carbon/dashboard/loyalty.json ]; then
+  mkdir -p "$site/data"
+  cp carbon/dashboard/loyalty.json "$site/data/loyalty.json"
+fi
+
 $wrangler deploy --dry-run --config "$toml" --assets "$site"
 
 if [ "${1:-}" != "--deploy" ]; then
@@ -45,7 +50,8 @@ fi
 
 $wrangler deploy --config "$toml" --assets "$site"
 
-secrets="$config/dashboard-secrets.json"
+secrets=".dashboard-secrets.tmp.json"
+trap 'rm -f "$secrets"' EXIT
 python - "$config" "$secrets" <<'PY'
 import json, os, pathlib, sys
 config, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
@@ -54,11 +60,18 @@ names_text = json.dumps(
     sort_keys=True,
     separators=(",", ":"),
 )
+def _csv(p: pathlib.Path) -> str:
+    items = []
+    for raw in p.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if line:
+            items.extend(tok.strip() for tok in line.split(",") if tok.strip())
+    return ",".join(items)
 fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
 with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
     json.dump({
-        "FEED_URLS": (config / "dashboard-feed-urls").read_text(encoding="utf-8").strip(),
-        "FEED_KEYS": (config / "dashboard-feed-keys").read_text(encoding="utf-8").strip(),
+        "FEED_URLS": _csv(config / "dashboard-feed-urls"),
+        "FEED_KEYS": _csv(config / "dashboard-feed-keys"),
         "CHALLENGE_NAMES": names_text,
     }, handle)
 PY

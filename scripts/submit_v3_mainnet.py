@@ -8,12 +8,13 @@ Usage:
   # Terminal 1 (leave running):
   carbon-miner-signer --wallet <WALLET> --hotkey <HOTKEY_NAME> --enable-fee-burns finney
 
-  # Terminal 2 (export + submit in one step, or pass --envelope-dir):
+  # Terminal 2 (check fee/credit status without burning, or submit with confirmation):
   CARBON_CHAIN_NETWORK=finney python3 -B scripts/submit_v3_mainnet.py \
     --hotkey <YOUR_SS58_HOTKEY> \
-    --challenge ai-coldplate-nextstate-twin --version 1.0 \
-    --kit kits/coldplate-twin-template-1.0
+    --challenge ai-coldplate-nextstate-twin --version 1.1 \
+    --kit kits/coldplate-twin-template-1.1
 """
+
 from __future__ import annotations
 
 import argparse
@@ -29,30 +30,237 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 
-def _resolve_door(challenge_id: str, version: str, network: str, door_override: str | None, receiver_override: str | None) -> tuple[str, str]:
+def _load_endpoints() -> list[dict]:
     ep_path = ROOT / "scripts" / "dev" / "miner_launchpad" / "published_endpoints.json"
-    eps = json.loads(ep_path.read_text(encoding="utf-8")).get("endpoints", [])
-    for row in eps:
-        if row.get("network") == network and row.get("challenge") == challenge_id and row.get("version") == version:
-            return door_override or row["intake_url"], receiver_override or row["receiver_hotkey"]
+    return json.loads(ep_path.read_text(encoding="utf-8")).get("endpoints", [])
+
+
+def _ver_key(v: str) -> tuple[int, ...]:
+    return tuple(int(p) if p.isdigit() else 0 for p in str(v).split("."))
+
+
+def _newest_endpoint(challenge_id: str, network: str) -> dict | None:
+    rows = [
+        r
+        for r in _load_endpoints()
+        if r.get("network") == network and r.get("challenge") == challenge_id
+    ]
+    return max(rows, key=lambda r: _ver_key(r.get("version", "0"))) if rows else None
+
+
+def _resolve_door(
+    challenge_id: str,
+    version: str,
+    network: str,
+    door_override: str | None,
+    receiver_override: str | None,
+) -> tuple[str, str]:
+    for row in _load_endpoints():
+        if (
+            row.get("network") == network
+            and row.get("challenge") == challenge_id
+            and row.get("version") == version
+        ):
+            return (
+                door_override or row["intake_url"],
+                receiver_override or row["receiver_hotkey"],
+            )
     if door_override and receiver_override:
         return door_override, receiver_override
-    raise SystemExit(f"No published {network} endpoint found for {challenge_id}@{version}; pass --door and --receiver.")
+    newest = _newest_endpoint(challenge_id, network)
+    hint = (
+        f" Active published version is --version {newest['version']} ({newest['intake_url']})."
+        if newest
+        else ""
+    )
+    raise SystemExit(
+        f"No published {network} endpoint found for {challenge_id}@{version}; pass --door and --receiver.{hint}"
+    )
+
+
+def _seed_prior_manifest_expectations(
+    ledger_dir: Path,
+    door_url: str,
+    receiver_hk: str,
+    recipe,
+    owner: str,
+    explicit_digest: str | None,
+) -> None:
+    """Import prior staged manifest digests from Control Center (~/.carbon/launchpad) or --expected-manifest-digest."""
+    from carbon.development_session import direct_source_submission as dss
+    from carbon.development_session.research_ledger import CampaignLedger
+
+    ledger = CampaignLedger(ledger_dir, generation=0)
+    key = dss._door_key(door_url, receiver_hk, recipe, owner)
+    doors = dss._read_staged(ledger)
+    if explicit_digest:
+        doors[key] = explicit_digest.strip()
+        dss._write_staged(ledger, doors)
+        return
+    if doors.get(key):
+        return
+    # Scan ~/.carbon/launchpad and ~/.carbon/v3-submit for any previously recorded staged-graphs.json for this door+hotkey
+    for search_root in (
+        Path.home() / ".carbon" / "launchpad",
+        Path.home() / ".carbon" / "v3-submit",
+    ):
+        if not search_root.is_dir():
+            continue
+        for sg in search_root.rglob("staged-graphs.json"):
+            try:
+                data = json.loads(sg.read_text(encoding="utf-8"))
+                cand = data.get(key) if isinstance(data, dict) else None
+                if (
+                    isinstance(cand, str)
+                    and cand.startswith("sha256:")
+                    and len(cand) == 71
+                ):
+                    doors[key] = cand
+                    dss._write_staged(ledger, doors)
+                    return
+            except OSError:
+                continue
+
+
+def _query_fee_preflight(
+    door_url: str,
+    intake_facts: dict,
+    signer,
+    recipe,
+    contract_digest: str,
+    receiver_hk: str,
+    context,
+) -> dict:
+    """Run a 0-TAO signed construction_preflight to inspect live fee & available retry credit before burning."""
+    from carbon.chain.auth import BittensorMessageSigner
+    from carbon.development_session import direct_submission as ds
+    from carbon.development_session import submission_terms
+
+    fee = intake_facts.get("fee")
+    if fee is None:
+        return {"fee_required": False, "fee_status": "NO_FEE", "amount_rao": 0}
+    terms = submission_terms.terms_fields_or_refuse()
+    pf_body = ds._body(
+        intake_facts,
+        recipe=recipe,
+        contract_digest=contract_digest,
+        receiver=receiver_hk,
+        context=context,
+        tool=ds.PREFLIGHT_TOOL,
+        fields={
+            "strategy_json": recipe.canonical_bytes.decode("utf-8"),
+            "contract_digest": contract_digest,
+            **terms,
+        },
+        request=f"construction-preflight-cli-{time.time_ns()}",
+    )
+    pf_headers = BittensorMessageSigner(signer).sign(
+        pf_body, receiver=receiver_hk, nonce_ns=time.time_ns()
+    )
+    status, answer = ds.post(door_url, pf_body, pf_headers, timeout=25.0)
+    ds._raise_if_pre_admission_refusal(status, answer)
+    if (
+        status == 400
+        and isinstance(answer, dict)
+        and answer.get("code") == "same_recipe_already_submitted"
+    ):
+        raise ds.DirectIntakeRefusal("same_recipe_already_submitted")
+    if status != 200 or not isinstance(answer, dict):
+        code = ds._refusal_code(answer, "fee_preflight_unavailable")
+        raise ds.DirectIntakeRefusal(code, ds._refusal_retry(answer, code))
+    live_fee = answer.get("fee") or fee or {}
+    return {
+        "fee_required": True,
+        "admissible": bool(answer.get("admissible")),
+        "fee_status": answer.get("fee_status", "BURN_REQUIRED"),
+        "credit_id": answer.get("credit_id"),
+        "unspent_extrinsics": list(answer.get("unspent_extrinsics") or []),
+        "amount_rao": int(live_fee.get("amount_rao", 0)),
+        "amount_tao": int(live_fee.get("amount_rao", 0)) / 1e9,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Submit a Carbon-JAX v3 recipe to an SN116 validator door via carbon-miner-signer.")
-    ap.add_argument("--network", default=os.environ.get("CARBON_CHAIN_NETWORK", "finney"), choices=("finney", "testnet"))
-    ap.add_argument("--hotkey", required=True, help="Registered miner hotkey SS58 address held by carbon-miner-signer")
-    ap.add_argument("--signer-socket", type=Path, default=None, help="Optional carbon-miner-signer Unix socket path")
-    ap.add_argument("--challenge", required=True, help="Challenge ID (e.g. ai-coldplate-nextstate-twin)")
-    ap.add_argument("--version", required=True, help="Challenge version (e.g. 1.0, 2.2, 1.11)")
-    ap.add_argument("--kit", type=Path, default=None, help="Path to v3 kit directory or recipe_v3.py (exports envelope automatically)")
-    ap.add_argument("--envelope-dir", type=Path, default=None, help="Directory containing exported recipe.json and source-envelope.json")
-    ap.add_argument("--door", default=None, help="Optional validator HTTPS door URL override")
-    ap.add_argument("--receiver", default=None, help="Optional validator receiver SS58 hotkey override")
-    ap.add_argument("--state-dir", type=Path, default=Path.home() / ".carbon" / "v3-submit", help="Persistent local state directory for CAS staging & task polling")
-    ap.add_argument("--wait-seconds", type=float, default=1800.0, help="Max seconds to wait for remote build & official grading")
+    ap = argparse.ArgumentParser(
+        description="Submit a Carbon-JAX v3 recipe to an SN116 validator door via carbon-miner-signer."
+    )
+    ap.add_argument(
+        "--network",
+        default=os.environ.get("CARBON_CHAIN_NETWORK", "finney"),
+        choices=("finney", "testnet"),
+    )
+    ap.add_argument(
+        "--hotkey",
+        required=True,
+        help="Registered miner hotkey SS58 address held by carbon-miner-signer",
+    )
+    ap.add_argument(
+        "--signer-socket",
+        type=Path,
+        default=None,
+        help="Optional carbon-miner-signer Unix socket path",
+    )
+    ap.add_argument(
+        "--challenge",
+        required=True,
+        help="Challenge ID (e.g. ai-coldplate-nextstate-twin)",
+    )
+    ap.add_argument(
+        "--version", required=True, help="Challenge version (e.g. 1.1, 2.2, 1.12)"
+    )
+    ap.add_argument(
+        "--kit",
+        type=Path,
+        default=None,
+        help="Path to v3 kit directory or recipe_v3.py (exports envelope automatically)",
+    )
+    ap.add_argument(
+        "--envelope-dir",
+        type=Path,
+        default=None,
+        help="Directory containing exported recipe.json and source-envelope.json",
+    )
+    ap.add_argument(
+        "--door", default=None, help="Optional validator HTTPS door URL override"
+    )
+    ap.add_argument(
+        "--receiver",
+        default=None,
+        help="Optional validator receiver SS58 hotkey override",
+    )
+    ap.add_argument(
+        "--state-dir",
+        type=Path,
+        default=Path.home() / ".carbon" / "v3-submit",
+        help="Persistent local state directory for CAS staging & task polling",
+    )
+    ap.add_argument(
+        "--expected-manifest-digest",
+        default=None,
+        help="Prior staged submission/manifest.json sha256:... for CAS recovery if --state-dir was wiped",
+    )
+    ap.add_argument(
+        "--preflight-only",
+        action="store_true",
+        help="Run 0-TAO door & fee-credit preflight only (checks CREDIT_AVAILABLE vs BURN_REQUIRED) and exit",
+    )
+    ap.add_argument(
+        "--confirm",
+        action="store_true",
+        help="Prompt interactively [y/N] before burning 0.025 TAO when no retry credit is available",
+    )
+    ap.add_argument(
+        "-y",
+        "--yes",
+        action="store_true",
+        help="Accepted for CLI compatibility (non-interactive runs proceed automatically via carbon-miner-signer)",
+    )
+    ap.add_argument(
+        "--wait-seconds",
+        type=float,
+        default=1800.0,
+        help="Max seconds to wait for remote build & official grading",
+    )
     args = ap.parse_args(argv)
 
     os.environ["CARBON_CHAIN_NETWORK"] = args.network
@@ -65,21 +273,45 @@ def main(argv: list[str] | None = None) -> int:
     from carbon.chain.models import CARBON_NETUID, CARBON_NETWORK, ChainContext
     from carbon.development_session.construction_recipe import ConstructionRecipe
     from carbon.development_session.direct_source_submission import stage_graph_source
-    from carbon.development_session.direct_submission import read_exam_feedback, read_intake, submit_and_wait
+    from carbon.development_session.direct_submission import (
+        DirectIntakeRefusal,
+        read_exam_feedback,
+        read_intake,
+        submit_and_wait,
+    )
+    from carbon.development_session.refusal_catalog_v3 import format_actionable_box
     from carbon.development_session.research_ledger import CampaignLedger
     from carbon.development_session.research_workspace import ResearchWorkspace
     from carbon.level4 import staging
     from carbon.reconstruction.served_recipe_contract import registered
 
-    door_url, receiver_hk = _resolve_door(args.challenge, args.version, args.network, args.door, args.receiver)
+    door_url, receiver_hk = _resolve_door(
+        args.challenge, args.version, args.network, args.door, args.receiver
+    )
+    intake_facts = read_intake(door_url)
+    if intake_facts.get("closed_to_new_submissions"):
+        newest = _newest_endpoint(args.challenge, args.network)
+        redirect = ""
+        if newest and newest.get("version") != args.version:
+            redirect = f"\nActive version for {args.challenge} is --version {newest['version']} at {newest['intake_url']}"
+        print(format_actionable_box("version_closed"), file=sys.stderr)
+        raise SystemExit(
+            f"Door {door_url} ({args.challenge}@{args.version}) is closed to new submissions.{redirect}"
+        )
+
     slug = f"{args.challenge}-{args.version}-{hashlib.sha256(args.hotkey.encode('utf-8')).hexdigest()[:10]}"
     work_root = args.state_dir / slug
     work_root.mkdir(parents=True, exist_ok=True, mode=0o700)
 
     if args.kit is not None:
-        from scripts.dev.export_submission_envelope_v3 import export_submission_envelope_v3
+        from scripts.dev.export_submission_envelope_v3 import (
+            export_submission_envelope_v3,
+        )
+
         env_dir = work_root / "exported_envelope"
-        export_submission_envelope_v3(args.challenge, args.version, args.kit, env_dir, spec_dirs=[ROOT / "kits"])
+        export_submission_envelope_v3(
+            args.challenge, args.version, args.kit, env_dir, spec_dirs=[ROOT / "kits"]
+        )
     else:
         env_dir = args.envelope_dir
 
@@ -88,18 +320,21 @@ def main(argv: list[str] | None = None) -> int:
     if not recipe_path.is_file() or not envelope_path.is_file():
         raise SystemExit(f"Missing recipe.json or source-envelope.json in {env_dir}")
 
-    recipe = ConstructionRecipe.from_dict(json.loads(recipe_path.read_text(encoding="utf-8")))
-    sub_dig, manifest_bytes, documents = staging.from_envelope(json.loads(envelope_path.read_text(encoding="utf-8")))
+    recipe = ConstructionRecipe.from_dict(
+        json.loads(recipe_path.read_text(encoding="utf-8"))
+    )
+    sub_dig, manifest_bytes, documents = staging.from_envelope(
+        json.loads(envelope_path.read_text(encoding="utf-8"))
+    )
     if sub_dig != recipe.to_dict()["source"]["submission_digest"]:
         raise SystemExit("Envelope submission_digest does not match recipe.json")
 
     contract = registered(args.challenge, args.version)
-    intake_facts = read_intake(door_url)
     served_digests = [c.get("digest") for c in intake_facts.get("served_contracts", [])]
     if contract.digest not in served_digests:
-        raise SystemExit(f"Local contract digest {contract.digest} not in door served_contracts {served_digests}")
-    if intake_facts.get("closed_to_new_submissions"):
-        raise SystemExit(f"Door {door_url} currently has closed_to_new_submissions=true")
+        raise SystemExit(
+            f"Local contract digest {contract.digest} not in door served_contracts {served_digests}"
+        )
 
     signer = connect_signer(args.hotkey, socket_path=args.signer_socket)
     bound = networks.BOUND
@@ -111,7 +346,76 @@ def main(argv: list[str] | None = None) -> int:
         netuid=CARBON_NETUID,
     )
 
+    try:
+        pf_info = _query_fee_preflight(
+            door_url,
+            intake_facts,
+            signer,
+            recipe,
+            contract.digest,
+            receiver_hk,
+            context,
+        )
+    except DirectIntakeRefusal as refused:
+        print(
+            format_actionable_box(refused.code, retry=getattr(refused, "retry", None)),
+            file=sys.stderr,
+        )
+        raise
+
+    if args.preflight_only:
+        print(
+            json.dumps(
+                {
+                    "door": door_url,
+                    "challenge": args.challenge,
+                    "version": args.version,
+                    "recipe_digest": recipe.digest,
+                    "fee_preflight": pf_info,
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        return 0
+
+    if pf_info.get("fee_required"):
+        fstat = pf_info.get("fee_status")
+        if fstat == "CREDIT_AVAILABLE" and pf_info.get("credit_id"):
+            print(
+                f"[Fee Check] CREDIT_AVAILABLE ({pf_info['credit_id']}) -> 0.000 TAO new burn required (retry credit will be auto-applied)."
+            )
+        elif pf_info.get("unspent_extrinsics"):
+            print(
+                f"[Fee Check] UNSPENT_BURN_AVAILABLE ({pf_info['unspent_extrinsics'][0]}) -> 0.000 TAO new burn required (existing burn will be auto-applied)."
+            )
+        else:
+            amt_tao = pf_info.get("amount_tao", 0.025)
+            amt_rao = pf_info.get("amount_rao", 25_000_000)
+            print(
+                f"[Fee Check] BURN_REQUIRED -> {amt_tao:.9f} TAO ({amt_rao:,} rao) on {args.network} netuid {context.netuid} (authorized via carbon-miner-signer)."
+            )
+            if args.confirm and not args.yes and sys.stdin.isatty():
+                ans = (
+                    input(
+                        f"Proceed with {amt_tao:.6f} TAO submission fee burn via carbon-miner-signer? [y/N]: "
+                    )
+                    .strip()
+                    .lower()
+                )
+                if ans not in ("y", "yes"):
+                    print("Aborted before staging or burning any fee.")
+                    return 1
+
     ledger_dir = work_root / "ledger"
+    _seed_prior_manifest_expectations(
+        ledger_dir,
+        door_url,
+        receiver_hk,
+        recipe,
+        args.hotkey,
+        args.expected_manifest_digest,
+    )
     ledger = CampaignLedger(ledger_dir, generation=0)
 
     ws = ResearchWorkspace(ledger, args.hotkey)
@@ -120,35 +424,73 @@ def main(argv: list[str] | None = None) -> int:
     for name, body in sorted(ws_files.items()):
         if name != staging.WORKSPACE_MANIFEST:
             ws.put(name, body, expected_digest=inv.get(name))
-    ws.put(staging.WORKSPACE_MANIFEST, ws_files[staging.WORKSPACE_MANIFEST], expected_digest=inv.get(staging.WORKSPACE_MANIFEST))
+    ws.put(
+        staging.WORKSPACE_MANIFEST,
+        ws_files[staging.WORKSPACE_MANIFEST],
+        expected_digest=inv.get(staging.WORKSPACE_MANIFEST),
+    )
 
     epoch_num = int(time.time())
-    print(f"[1/3] Staging Level-4 graph ({sub_dig[:19]}...) on {door_url} ...")
-    stage_graph_source(
-        door_url,
-        signer,
-        ledger=ledger,
-        owner=args.hotkey,
-        recipe=recipe,
-        contract_digest=contract.digest,
-        receiver=receiver_hk,
-        context=context,
-    )
+    try:
+        print(f"[1/3] Staging Level-4 graph ({sub_dig[:19]}...) on {door_url} ...")
+        stage_graph_source(
+            door_url,
+            signer,
+            ledger=ledger,
+            owner=args.hotkey,
+            recipe=recipe,
+            contract_digest=contract.digest,
+            receiver=receiver_hk,
+            context=context,
+        )
 
-    print(f"[2/3] Submitting recipe ({recipe.digest[:19]}...) & waiting for validator build/grade ...")
-    result = submit_and_wait(
-        door_url,
-        signer,
-        root=ledger.root,
-        epoch=epoch_num,
-        recipe=recipe,
-        contract_digest=contract.digest,
-        receiver=receiver_hk,
-        context=context,
-        wait_s=args.wait_seconds,
-    )
+        print(
+            f"[2/3] Submitting recipe ({recipe.digest[:19]}...) & waiting for validator build/grade ..."
+        )
+        result = submit_and_wait(
+            door_url,
+            signer,
+            root=ledger.root,
+            epoch=epoch_num,
+            recipe=recipe,
+            contract_digest=contract.digest,
+            receiver=receiver_hk,
+            context=context,
+            wait_s=args.wait_seconds,
+        )
+    except DirectIntakeRefusal as refused:
+        print(
+            format_actionable_box(refused.code, retry=getattr(refused, "retry", None)),
+            file=sys.stderr,
+        )
+        raise
 
-    print(f"[3/3] Fetching official exam feedback ...")
+    if result.get("state") != "RECONSTRUCTED":
+        fail_info = result.get("failure") or {}
+        rcode = (
+            (fail_info.get("detail") if isinstance(fail_info, dict) else None)
+            or (fail_info.get("code") if isinstance(fail_info, dict) else None)
+            or result.get("refusal_code")
+            or result.get("code")
+            or result.get("state")
+            or "v3_refused"
+        )
+        print(
+            json.dumps(
+                {
+                    "door": door_url,
+                    "recipe_digest": recipe.digest,
+                    "result": result,
+                    "exam_feedback": None,
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+        print(format_actionable_box(str(rcode)), file=sys.stderr)
+        return 2
+
+    print("[3/3] Fetching official exam feedback ...")
     feedback = read_exam_feedback(
         door_url,
         signer,
@@ -157,7 +499,27 @@ def main(argv: list[str] | None = None) -> int:
         receiver=receiver_hk,
         context=context,
     )
-    print(json.dumps({"door": door_url, "recipe_digest": recipe.digest, "result": result, "exam_feedback": feedback}, indent=2, sort_keys=True))
+    print(
+        json.dumps(
+            {
+                "door": door_url,
+                "recipe_digest": recipe.digest,
+                "result": result,
+                "exam_feedback": feedback,
+            },
+            indent=2,
+            sort_keys=True,
+        )
+    )
+    fb_status = feedback.get("status") if isinstance(feedback, dict) else None
+    if fb_status == "GATE_FAILED":
+        for gname in feedback.get("gate_names") or ["GATE_FAILED"]:
+            print(format_actionable_box(str(gname)), file=sys.stderr)
+    elif fb_status == "NOT_SCORED":
+        print(
+            format_actionable_box(str(feedback.get("reason") or "CANDIDATE_INVALID")),
+            file=sys.stderr,
+        )
     return 0
 
 

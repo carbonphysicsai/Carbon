@@ -216,6 +216,11 @@ def build(out, documents, trust, *, showcase=False, now=None):
         from carbon.dashboard import showcase as replays
 
         replays.build_all(out / "showcase", leaders)
+    loyalty = Path(__file__).with_name("loyalty.json")
+    if loyalty.is_file():
+        target = out / "data" / "loyalty.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(loyalty, target)
     index = {
         "schema": INDEX_SCHEMA,
         "fixture": trust.fixture,

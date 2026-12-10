@@ -171,6 +171,61 @@ class QueueView:
             return None
         return {row[0] for row in rows}
 
+    def _v3_active_slots(self):
+        """Count active `v3_build_lane` slots currently held via fcntl flock in the door's build lock directory."""
+        import os
+
+        try:
+            import fcntl
+        except ImportError:
+            return 0
+        cfg_path = None
+        for candidate in (
+            self.state / "v3-build-lanes.json",
+            self.state.parent / "v3-build-lanes.json",
+            self.state.parent.parent / "v3-build-lanes.json",
+        ):
+            if candidate.is_file():
+                cfg_path = candidate
+                break
+        if cfg_path is None:
+            env_cfg = os.environ.get("CARBON_V3_BUILD_LANES_JSON", "").strip()
+            if env_cfg and Path(env_cfg).is_file():
+                cfg_path = Path(env_cfg)
+        if cfg_path is None:
+            return 0
+        try:
+            cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return 0
+        if not isinstance(cfg, dict) or not cfg.get("lock_dir"):
+            return 0
+        lock_dir = Path(str(cfg["lock_dir"]))
+        if not lock_dir.is_dir():
+            return 0
+        active = 0
+        for lpath in sorted(lock_dir.glob("*_lane_*.lock")):
+            try:
+                fd = os.open(str(lpath), os.O_RDONLY)
+            except OSError:
+                continue
+            try:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    active += 1
+                else:
+                    try:
+                        fcntl.flock(fd, fcntl.LOCK_UN)
+                    except OSError:
+                        pass
+            finally:
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+        return active
+
     def _waiting_for_slot(self, index):
         """The RUNNING tasks no build operation of which is RESERVED: their round is still waiting for a build slot."""
         from carbon.development_session.bundle_construction_worker import (
@@ -182,10 +237,10 @@ class QueueView:
             return set()
         from carbon.reconstruction import grade_lanes
 
-        reserved, waiting = {}, set()
+        reserved, waiting, v3_candidates = {}, set(), []
         # RESERVED but waiting for a lane re-take or a build machine's slot: not running (Lead, 18 Nov 2026)
         idle = grade_lanes.waiting_ops()
-        for task, (state, _created) in index.items():
+        for task, (state, created) in index.items():
             if state != "RUNNING":
                 continue
             key = self._owners.get(task)
@@ -200,8 +255,17 @@ class QueueView:
             # any of the task's own operations (`direct_child_identity`: prep, build, practice inference, timing, or
             # its remote GPU build shadow) RESERVED: it holds a slot and runs
             own = direct_child_identity(task, "build")[: -len("build")]
-            if not any(op.startswith((own, task)) and op not in idle for op in held):
+            task_ops = [op for op in held if op.startswith((own, task))]
+            if not any(op not in idle for op in task_ops):
                 waiting.add(task)
+                if not task_ops:
+                    v3_candidates.append((created, task))
+        if v3_candidates:
+            v3_slots = self._v3_active_slots()
+            if v3_slots > 0:
+                v3_candidates.sort()
+                for _created, task in v3_candidates[:v3_slots]:
+                    waiting.discard(task)
         return waiting
 
     def _claimed_grades(self):

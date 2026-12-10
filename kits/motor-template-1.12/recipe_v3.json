@@ -1,0 +1,16 @@
+{
+  "schema": "carbon.jax-v3.recipe.v1",
+  "challenge_id": "electric-motor-magnetics",
+  "version": "1.12",
+  "entrypoint": "recipe_v3.py",
+  "training": {
+    "steps": 400,
+    "learning_rate": 0.003,
+    "polish_lbfgs_steps": 45,
+    "train_fraction": 0.85,
+    "optimizer": "adamw",
+    "weight_decay": 0.002,
+    "batch_size": 256,
+    "n_members": 3
+  }
+}

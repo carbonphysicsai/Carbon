@@ -16,10 +16,9 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from carbon.dashboard import board_v2, build, feed, fixtures
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-
-from carbon.dashboard import board_v2, build, feed, fixtures
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests" / "cpu" / "dashboard_worker_check.mjs"
@@ -754,3 +753,615 @@ def test_worker_serves_status_counts_and_keeps_them_when_newer_feed_is_refused(
                 "scored",
                 "refused",
             }
+
+
+# --- SN116 v3 catch-up: fees.mjs, miner_bonus.mjs, loyalty.json & web/ ------
+
+FEES_CHECK = ROOT / "tests" / "cpu" / "dashboard_fees_check.mjs"
+SN116_CHALLENGES_V3 = {
+    "ai-chip-cooling": "1.1",
+    "ai-coldplate-nextstate-twin": "1.0",
+    "coupled-actuator-nextstate-twin": "1.0",
+    "f08-ribbed-bracket": "2.2",
+    "electric-motor-magnetics": "1.11",
+}
+SN116_V3_DOORS = [
+    ("coldplate-1-0.carbonphysics.ai", "ai-coldplate-nextstate-twin", "1.0"),
+    ("actuator-1-0.carbonphysics.ai", "coupled-actuator-nextstate-twin", "1.0"),
+    ("rb-2-2.carbonphysics.ai", "f08-ribbed-bracket", "2.2"),
+    ("motor-1-11.carbonphysics.ai", "electric-motor-magnetics", "1.11"),
+]
+_B58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+
+def _fees_node(spec, tmp_path):
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    path = tmp_path / "fees_spec.json"
+    path.write_text(json.dumps(spec), encoding="utf-8")
+    result = subprocess.run(
+        [NODE, str(FEES_CHECK), str(path)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    return json.loads(result.stdout)
+
+
+def _ss58_decode(address: str) -> bytes:
+    n = 0
+    for ch in address:
+        n = n * 58 + _B58_ALPHABET.index(ch)
+    raw = n.to_bytes(35, "big")
+    return raw[1:33]
+
+
+def _scale_compact(value: int) -> bytes:
+    if value < 64:
+        return bytes([value << 2])
+    if value < 16384:
+        return ((value << 2) | 1).to_bytes(2, "little")
+    if value < 2**30:
+        return ((value << 2) | 2).to_bytes(4, "little")
+    byte_len = max(4, (value.bit_length() + 7) // 8)
+    return bytes([((byte_len - 4) << 2) | 3]) + value.to_bytes(byte_len, "little")
+
+
+def _encode_dynamic_info(tempo=360, alpha_out_emission=1_000_000_000) -> str:
+    buf = bytearray([1])
+    buf += _scale_compact(116)
+    buf += b"\x00" * 64
+    buf += _scale_compact(0)  # name
+    buf += _scale_compact(0)  # sym
+    for val in (
+        tempo,
+        9_685_000,
+        100,
+        alpha_out_emission,
+        1,
+        1,
+        1,
+        alpha_out_emission,
+        0,
+        0,
+        0,
+        0,
+    ):
+        buf += _scale_compact(val)
+    return "0x" + buf.hex()
+
+
+def _encode_neurons_lite(neurons: list[dict]) -> str:
+    buf = bytearray(_scale_compact(len(neurons)))
+    for n in neurons:
+        buf += n["hk"]
+        buf += n["ck"]
+        buf += _scale_compact(n["uid"])
+        buf += _scale_compact(116)
+        buf += b"\x01"
+        buf += b"\x00" * 65
+        buf += _scale_compact(1)
+        buf += n["ck"]
+        buf += _scale_compact(n["stake_rao"])
+        for field in (
+            0,
+            n["emission_rao"],
+            n["incentive"],
+            0,
+            0,
+            0,
+            0,
+            0,
+        ):
+            buf += _scale_compact(field)
+        buf += b"\x00"
+        buf += _scale_compact(0)
+    return "0x" + buf.hex()
+
+
+def _sample_chain_state(last_block=9_685_334, *, include_all=True):
+    challenges = {}
+    for idx, (cid, ver) in enumerate(SN116_CHALLENGES_V3.items()):
+        if not include_all and cid == "ai-coldplate-nextstate-twin":
+            continue
+        burns = 10 + idx
+        exam_burns = 8 + idx
+        challenges[cid] = {
+            "challenge_version": ver,
+            "latest_burn_block": last_block - idx,
+            "all_time": {
+                "paid_burns": burns,
+                "tao_burned_rao": burns * 25_000_000,
+                "alpha_burned_rao": burns * 1_500_000_000,
+                "miner_fps": [f"{idx:02x}" + "a" * 10],
+            },
+            "exam": {
+                "paid_burns": exam_burns,
+                "tao_burned_rao": exam_burns * 25_000_000,
+                "alpha_burned_rao": exam_burns * 1_400_000_000,
+                "miner_fps": [f"{idx:02x}" + "b" * 10],
+            },
+        }
+    return {
+        "last_block": last_block,
+        "as_of": "2026-12-09T14:55:00Z",
+        "checked_ms": 9_999_999_999_999,
+        "challenges": challenges,
+    }
+
+
+def test_fees_burn_ledger_uses_v2_state_key_and_five_challenges(tmp_path):
+    # Legacy v1 3-key state must be ignored; fresh storage must initialize sn116_chain_state_v2
+    # with all 5 SN116 challenge keys and last_block >= 9685334.
+    legacy_v1 = {
+        "last_block": 9_685_400,
+        "as_of": "2026-12-09T14:00:00Z",
+        "challenges": {
+            k: _sample_chain_state()["challenges"][k]
+            for k in (
+                "ai-chip-cooling",
+                "f08-ribbed-bracket",
+                "electric-motor-magnetics",
+            )
+        },
+    }
+    fresh = _fees_node(
+        {"mode": "ledger", "storage": {"sn116_chain_state_v1": legacy_v1}},
+        tmp_path / "fresh",
+    )
+    assert "sn116_chain_state_v2" in fresh["keysRead"]
+    assert "sn116_chain_state_v2" in fresh["keysWritten"]
+    assert set(fresh["state"]["challenges"]) == set(SN116_CHALLENGES_V3)
+    assert fresh["state"]["last_block"] >= 9_685_334
+    for cid, ver in SN116_CHALLENGES_V3.items():
+        assert fresh["state"]["challenges"][cid]["challenge_version"] == ver
+
+    # An incomplete v2 state (missing one of the 5 challenge keys) or stale last_block (< seed)
+    # must fail isValidChainState and reset to the 5-challenge seed.
+    incomplete_v2 = _sample_chain_state(last_block=9_999_999, include_all=False)
+    stale_v2 = _sample_chain_state(last_block=9_682_436, include_all=True)
+    for label, bad_state in (("incomplete", incomplete_v2), ("stale", stale_v2)):
+        got = _fees_node(
+            {"mode": "ledger", "storage": {"sn116_chain_state_v2": bad_state}},
+            tmp_path / label,
+        )
+        assert set(got["state"]["challenges"]) == set(SN116_CHALLENGES_V3), label
+        assert got["state"]["last_block"] >= 9_685_334, label
+
+
+def test_fees_v3_doors_fall_back_on_404_and_include_retired_cooling(tmp_path):
+    import datetime
+
+    from carbon.challenge_validator import launch_board as lb
+
+    signer = lb.LaunchBoardKey(b"\x11" * 32)
+    key = signer.public_key
+    trust = feed.Trust(keys=frozenset({key}))
+    king_hk = "5" + "H" * 45 + "AA"
+    when = datetime.datetime.fromtimestamp(1_800_000_000, datetime.UTC)
+
+    docs = []
+    feed_map = {}
+    missing_urls = []
+    for host, cid, ver in SN116_V3_DOORS:
+        doc = lb.build(
+            king_document={
+                "schema": "carbon.koth.public.v1",
+                "challenge_id": cid,
+                "challenge_version": ver,
+                "exam_version_label": f"{cid}-exam-1",
+                "king": {"hotkey": king_hk, "total": 0.65, "since_epoch": 10},
+                "margin": 0.02,
+                "to_beat": 0.67,
+                "baseline_total": None,
+            },
+            rows=[],
+            network="mainnet",
+            key=signer,
+            version=1,
+            now=when,
+        )
+        docs.append(doc)
+        furl = f"https://{host}/carbon/v1/feed/{cid}"
+        feed_map[furl] = json.dumps(doc)
+        missing_urls.append(f"https://{host}/carbon/v1/fees/{cid}")
+
+    # Direct doorFeesWithFallback check: all 4 v3 doors match isLiveSn116Door, while unknown hosts do not.
+    chain_state = _sample_chain_state(last_block=9_686_000)
+    items = [
+        {"name": cid, "feedUrl": f"https://{host}/carbon/v1/feed/{cid}"}
+        for host, cid, _ver in SN116_V3_DOORS
+    ] + [
+        {
+            "name": "unknown_host",
+            "feedUrl": "https://unknown-door.example/carbon/v1/feed/electric-motor-magnetics",
+        },
+        {
+            "name": "unknown_cid",
+            "feedUrl": "https://motor-1-11.carbonphysics.ai/carbon/v1/feed/not-sn116",
+        },
+    ]
+    door_res = _fees_node(
+        {"mode": "door_fallback", "items": items, "burnLedgerState": chain_state},
+        tmp_path / "door_fallback",
+    )
+    for _host, cid, ver in SN116_V3_DOORS:
+        assert door_res[cid]["state"] == "ACCEPTED", cid
+        assert door_res[cid]["fees"]["challenge_version"] == ver, cid
+    assert door_res["unknown_host"]["state"] == "NOT_SERVED"
+    assert door_res["unknown_cid"]["state"] == "NOT_SERVED"
+
+    # Full Worker HTTP /data/fees.json & /data/fees/<slug>.json check:
+    # 404 on /carbon/v1/fees/<cid> across all 4 v3 doors falls back to DO state and merges retired ai-chip-cooling.
+    site = _site(tmp_path, docs, trust)
+    env = {
+        "FEED_URLS": ",".join(
+            f"https://{h}/carbon/v1/feed/{c}" for h, c, _ in SN116_V3_DOORS
+        ),
+        "FEED_KEYS": key,
+        "CACHE_SECONDS": "60",
+    }
+    responses = {
+        "https://api.coingecko.com/api/v3/simple/price?ids=bittensor&vs_currencies=usd": {
+            "status": 200,
+            "body": json.dumps({"bittensor": {"usd": 200.0}}),
+        }
+    }
+    slug_cp = "ai-coldplate-nextstate-twin-1.0--no-class"
+    fees_resp, cp_resp = _node(
+        {
+            "mode": "worker",
+            "site": site,
+            "env": env,
+            "feeds": feed_map,
+            "missing": missing_urls,
+            "responses": responses,
+            "burnLedgerState": chain_state,
+            "requests": ["/data/fees.json", f"/data/fees/{slug_cp}.json"],
+        },
+        tmp_path,
+    )
+    assert fees_resp["status"] == 200
+    payload = json.loads(fees_resp["body"])
+    assert payload["subnet"] is not None
+    assert payload["subnet"]["boards_counted"] == 5
+    assert "ai-chip-cooling-1.1--no-class" in payload["boards"]
+    assert payload["boards"]["ai-chip-cooling-1.1--no-class"]["state"] == "ACCEPTED"
+    for _host, cid, ver in SN116_V3_DOORS:
+        slug = f"{cid}-{ver}--no-class"
+        assert payload["boards"][slug]["state"] == "ACCEPTED", slug
+    expected_all_burns = sum(
+        chain_state["challenges"][c]["all_time"]["paid_burns"]
+        for c in SN116_CHALLENGES_V3
+    )
+    expected_exam_burns = sum(
+        chain_state["challenges"][c]["exam"]["paid_burns"] for c in SN116_CHALLENGES_V3
+    )
+    assert payload["subnet"]["all_time"]["paid_burns"] == expected_all_burns
+    assert payload["subnet"]["exam"]["paid_burns"] == expected_exam_burns
+    assert cp_resp["status"] == 200
+    assert (
+        json.loads(cp_resp["body"])["panel"]["fees"]["challenge_id"]
+        == "ai-coldplate-nextstate-twin"
+    )
+
+
+def test_miner_bonus_serves_v11_loyalty_and_merges_live_metagraph(tmp_path):
+    key = Ed25519PrivateKey.generate()
+    trust = feed.Trust(keys=frozenset({_public(key)}))
+    site = _site(tmp_path, [_production(_fixture(), key)], trust)
+
+    # Construct 24 distinct earned coldkeys (6 active + 18 forfeited) matching loyalty.json contract
+    active_ck = "5GNT77U8rC81CAzJu6r2FzkwYHiBFEAtiBnVdSE6WAejoGCd"
+    active_hk = "5HKf8RVX7tzCZGf4vmpSFpmetFNxaRcdd3R36rN6UjQ3CLjx"
+    new_crown_ck = "5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY"
+    new_crown_hk = "5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty"
+
+    def make_ss58(tag_byte: int) -> str:
+        import hashlib
+
+        pub = bytes([tag_byte]) + b"\x22" * 31
+        payload = bytes([42]) + pub
+        chk = hashlib.blake2b(b"SS58PRE" + payload, digest_size=64).digest()[:2]
+        n = int.from_bytes(payload + chk, "big")
+        out = []
+        while n:
+            n, r = divmod(n, 58)
+            out.append(_B58_ALPHABET[r])
+        return "".join(reversed(out))
+
+    miners = [
+        {
+            "id": "ck-active-0",
+            "uid": 354,
+            "hotkey": active_hk,
+            "coldkey": active_ck,
+            "challenge": "Motor",
+            "isCrown": True,
+            "crownEarnedAlpha": 6288.82,
+            "liveStakeAlpha": 2279.03,
+            "soldPct": 63.76,
+            "epochsCompleted": 244,
+            "holdDays": 12,
+            "cleanHoldStartEpoch": 26659,
+            "incentivePct": 25.0,
+            "emissionPerEpochAlpha": 0.5,
+            "source": "hold_bonus_ledger_v11",
+        }
+    ]
+    for i in range(1, 6):
+        miners.append(
+            {
+                "id": f"ck-active-{i}",
+                "uid": 100 + i,
+                "hotkey": make_ss58(10 + i),
+                "coldkey": make_ss58(50 + i),
+                "challenge": "Ribbed Bracket",
+                "isCrown": i < 2,
+                "crownEarnedAlpha": 500.0,
+                "liveStakeAlpha": 510.0,
+                "soldPct": 0.0,
+                "epochsCompleted": 100,
+                "holdDays": 5,
+                "cleanHoldStartEpoch": 26800,
+                "incentivePct": 10.0,
+                "emissionPerEpochAlpha": 0.2,
+                "source": "hold_bonus_ledger_v11",
+            }
+        )
+    for i in range(18):
+        miners.append(
+            {
+                "id": f"ck-forfeit-{i}",
+                "uid": None,
+                "hotkey": None,
+                "coldkey": make_ss58(100 + i),
+                "challenge": "Cooling",
+                "isCrown": False,
+                "crownEarnedAlpha": 200.0,
+                "liveStakeAlpha": 0.0,
+                "soldPct": 100.0,
+                "epochsCompleted": 0,
+                "holdDays": 0,
+                "cleanHoldStartEpoch": 26660,
+                "incentivePct": 0.0,
+                "emissionPerEpochAlpha": 0.0,
+                "source": "hold_bonus_ledger_v11",
+            }
+        )
+    loyalty_doc = {
+        "schema": "carbon.loyalty.snapshot.v1",
+        "policy": "mainnet-winner-v11",
+        "holdMode": "lot_vest_v1",
+        "asOfEpoch": 26903,
+        "proveLockEpochs": 600,
+        "dripEpochs": 1200,
+        "minerBonus": {
+            "forfeitedTotalAlpha": 10073.76,
+            "miners": miners,
+        },
+    }
+    (Path(site) / "data" / "loyalty.json").write_text(
+        json.dumps(loyalty_doc), encoding="utf-8"
+    )
+
+    # Stub Finney RPC with updated stake for active_ck (3000.0 alpha) + a newly crowned v3 miner (uid 42)
+    neurons_hex = _encode_neurons_lite(
+        [
+            {
+                "hk": _ss58_decode(active_hk),
+                "ck": _ss58_decode(active_ck),
+                "uid": 354,
+                "stake_rao": 3_000_000_000_000,
+                "emission_rao": 750_000_000,
+                "incentive": 16384,
+            },
+            {
+                "hk": _ss58_decode(new_crown_hk),
+                "ck": _ss58_decode(new_crown_ck),
+                "uid": 42,
+                "stake_rao": 1_250_000_000_000,
+                "emission_rao": 600_000_000,
+                "incentive": 16384,
+            },
+        ]
+    )
+    rpc_url = "https://rpc.example/finney"
+    rpc_mock = {
+        "batch": [
+            {"jsonrpc": "2.0", "id": 1, "result": hex(9_685_440)},
+            {"jsonrpc": "2.0", "id": 2, "result": hex(1_000_000_000_000)},
+            {"jsonrpc": "2.0", "id": 3, "result": "0x0"},
+            {"jsonrpc": "2.0", "id": 4, "result": "0x0"},
+        ],
+        "SubnetInfoRuntimeApi_get_dynamic_info": {
+            "jsonrpc": "2.0",
+            "id": 10,
+            "result": _encode_dynamic_info(),
+        },
+        "NeuronInfoRuntimeApi_get_neurons_lite": {
+            "jsonrpc": "2.0",
+            "id": 11,
+            "result": neurons_hex,
+        },
+    }
+    env = {
+        "FEED_URLS": "https://validator.example/carbon/v1/feed/a",
+        "FEED_KEYS": _public(key),
+        "FINNEY_RPC_URL": rpc_url,
+    }
+    loyalty_resp, bonus_resp = _node(
+        {
+            "mode": "worker",
+            "site": site,
+            "env": env,
+            "feeds": {},
+            "rpcResponses": {rpc_url: rpc_mock},
+            "requests": ["/data/loyalty.json", "/api/miner-bonus.json"],
+        },
+        tmp_path,
+    )
+    assert loyalty_resp["status"] == 200
+    assert bonus_resp["status"] == 200
+    bonus = json.loads(bonus_resp["body"])
+    assert bonus["policy"] == "mainnet-winner-v11"
+    assert bonus["minerBonus"]["forfeitedTotalAlpha"] > 0
+    returned = bonus["minerBonus"]["miners"]
+    by_ck = {m["coldkey"]: m for m in returned}
+    # All 24 keeperDoc coldkeys are present, plus the live metagraph newly-crowned v3 coldkey
+    for m in miners:
+        assert m["coldkey"] in by_ck
+    assert new_crown_ck in by_ck
+    # Live metagraph stake/emission refreshed on active_ck
+    assert by_ck[active_ck]["liveStakeAlpha"] == 3000.0
+    assert by_ck[active_ck]["emissionPerEpochAlpha"] == 0.75
+
+
+def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path):
+    # SPEC §3.3 & §3.4: loyalty.json must NOT live inside web/ (test_the_web_app_is_plain_files);
+    # when carbon/dashboard/loyalty.json exists, build.build copies it to $site/data/loyalty.json.
+    web_dir = ROOT / "carbon" / "dashboard" / "web"
+    assert not list(web_dir.rglob("*.json"))
+    loyalty_src = ROOT / "carbon" / "dashboard" / "loyalty.json"
+    if loyalty_src.is_file():
+        site = tmp_path / "site"
+        build.build(site, fixtures.documents(), fixtures.fixture_trust())
+        assert (site / "data" / "loyalty.json").is_file()
+        loaded = json.loads(
+            (site / "data" / "loyalty.json").read_text(encoding="utf-8")
+        )
+        assert loaded.get("policy") == "mainnet-winner-v11"
+
+    js = (web_dir / "dashboard.js").read_text(encoding="utf-8")
+    for sym in ("minerBonusPage", "submissionsTile", "feesTile"):
+        assert sym in js, sym
+    assert "ai-coldplate-nextstate-twin" in js
+
+    names = json.loads(
+        (ROOT / "carbon" / "dashboard" / "names.launch.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    v3_entries = []
+    v3_boards = {}
+    for _host, cid, ver in SN116_V3_DOORS:
+        slug = f"{cid}-{ver}--no-class"
+        v3_entries.append(
+            {
+                "slug": slug,
+                "state": "ACCEPTED",
+                "code": None,
+                "challenge": {"id": cid, "version": ver},
+                "device_class": None,
+                "labels": ["DEVELOPMENT", "MAINNET"],
+                "fixture": False,
+                "version": 1,
+                "released_through_block": None,
+                "incumbent": "5H3gQJ1b" + "A" * 40,
+                "miners": 3,
+            }
+        )
+        v3_boards[slug] = {
+            "slug": slug,
+            "challenge": {"id": cid, "version": ver},
+            "device_class": None,
+            "labels": ["DEVELOPMENT", "MAINNET"],
+            "fixture": False,
+            "version": 1,
+            "phase": "LIVE",
+            "feed_state": {"state": "ACCEPTED", "code": None},
+            "freshness": {"age_seconds": 15},
+            "launch": {
+                "network": "mainnet",
+                "counts": {"graded": 4, "scored": 4, "not_scored": 0},
+                "king": {"hotkey": "5H3gQJ1b" + "A" * 40, "total": 0.65},
+                "margin": 0.02,
+                "to_beat": 0.67,
+                "unique_designs": 12,
+            },
+        }
+    rendered = _fees_node(
+        {
+            "mode": "web_v3",
+            "names": names,
+            "index": {"fixture": False, "boards": v3_entries},
+            "boards": v3_boards,
+            "jsText": js,
+        },
+        tmp_path / "web_v3",
+    )
+    for display_name in (
+        "AI Cold-Plate Twin",
+        "Coupled Actuator Twin",
+        "Ribbed Bracket",
+        "Motor",
+    ):
+        assert display_name in rendered["homeText"], display_name
+        assert display_name in rendered["mineText"], display_name
+
+    toml = (ROOT / "carbon" / "dashboard" / "wrangler.dashboard.toml").read_text(
+        encoding="utf-8"
+    )
+    assert 'name = "BURN_LEDGER"' in toml
+    assert 'class_name = "Sn116BurnLedger"' in toml
+
+
+def test_worker_keeps_last_good_board_on_feed_fetch_failure(tmp_path):
+    """OWNER DASHBOARD-KEEP-LAST-GOOD-BOARD-FIX: HTTP 5xx / door restart keeps the board instead of unreadable-N."""
+    key = Ed25519PrivateKey.generate()
+    trust = feed.Trust(keys=frozenset({_public(key)}))
+    built = _production(_fixture(), key)
+    site = _site(tmp_path, [built], trust)
+    slug = feed.project(built, trust)["slug"]
+    cid = built["challenge"]["id"]
+    url = f"https://validator.example/carbon/v1/feed/{cid}"
+    env = {"FEED_URLS": url, "FEED_KEYS": _public(key)}
+
+    # 1. Cold Worker isolate during door restart (HTTP 502, no document parsed): falls back to built board by challenge_id.
+    idx_cold, v2_cold = _worker(
+        tmp_path,
+        site,
+        env,
+        {},
+        ["/data/index.json", f"/data/v2/{slug}.json"],
+    )
+    assert idx_cold["status"] == 200 and v2_cold["status"] == 200
+    (cold_entry,) = json.loads(idx_cold["body"])["boards"]
+    assert cold_entry["slug"] == slug
+    assert cold_entry["state"] == "REFUSED" and cold_entry["code"] == "feed_unavailable"
+    assert cold_entry["version"] == built["version"]
+    assert json.loads(v2_cold["body"])["version"] == built["version"]
+
+    # 2. Warm Worker isolate across a door restart: keeps the latest ACCEPTED live board (version=9), not unreadable-0.
+    newer = _production({**_fixture(), "version": 9}, key)
+    warm_dir = tmp_path / "warm_phases"
+    warm_dir.mkdir()
+    phase1, phase2 = _node(
+        {
+            "mode": "worker",
+            "site": site,
+            "env": env,
+            "phases": [
+                {
+                    "feeds": {url: json.dumps(newer)},
+                    "requests": ["/data/index.json", f"/data/v2/{slug}.json"],
+                },
+                {
+                    "feeds": {},
+                    "responses": {url: {"status": 503, "body": "door restarting"}},
+                    "requests": ["/data/index.json", f"/data/v2/{slug}.json"],
+                },
+            ],
+        },
+        warm_dir,
+    )
+    assert json.loads(phase1[0]["body"])["boards"][0]["state"] == "ACCEPTED"
+    assert json.loads(phase1[0]["body"])["boards"][0]["version"] == 9
+    warm_entry = json.loads(phase2[0]["body"])["boards"][0]
+    assert warm_entry["slug"] == slug
+    assert warm_entry["state"] == "REFUSED" and warm_entry["code"] == "feed_unavailable"
+    assert warm_entry["version"] == 9
+    warm_v2 = json.loads(phase2[1]["body"])
+    assert warm_v2["version"] == 9
+    assert warm_v2["feed_state"] == {"state": "REFUSED", "code": "feed_unavailable"}

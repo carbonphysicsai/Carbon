@@ -1,0 +1,169 @@
+{
+  "challenge": "coupled-actuator-nextstate-twin",
+  "design_objective": {
+    "objective": "Predict 50-step (dt=0.1 s) coupled electromagnetic, thermal, and structural boundary sensor trajectories for hardware-in-the-loop actuator modeling.",
+    "primary": "minimize multi-step trajectory error across shaft angle, rotor velocity, RTD/NTC temperatures, notch strain, tip acceleration, output torque, and bus EMF"
+  },
+  "error_scale": {
+    "record": "public_train_std",
+    "scales": {
+      "notch_strain_ue": {
+        "unit": "microstrain",
+        "value": 105.5390694719777
+      },
+      "omega_r_rad_s": {
+        "unit": "radian_per_second",
+        "value": 44.53215900870881
+      },
+      "t_endwinding_rtd_c": {
+        "unit": "degree_celsius",
+        "value": 12.545342418848074
+      },
+      "t_housing_ntc_c": {
+        "unit": "degree_celsius",
+        "value": 9.804845741680307
+      },
+      "theta_out_rad": {
+        "unit": "radian",
+        "value": 10.20633979118257
+      },
+      "tip_accel_mps2": {
+        "unit": "metre_per_second_squared",
+        "value": 0.0007934892137578247
+      },
+      "torque_out_nm": {
+        "unit": "newton_metre",
+        "value": 5.804303356203927
+      },
+      "v_emf_bus_v": {
+        "unit": "volt",
+        "value": 11.135746645002893
+      }
+    }
+  },
+  "important_limit_definition": {
+    "cooling_medium": "liquid_coolant_jacket",
+    "initial_obs_channels": 5,
+    "observable_channels": 8
+  },
+  "inputs": {
+    "names": [
+      "stator_stack_len_mm",
+      "airgap_nom_mm",
+      "winding_fill_factor",
+      "rib_thickness_mm",
+      "bracket_arm_len_mm",
+      "notch_radius_mm",
+      "qdd_gear_ratio",
+      "qdd_torsional_stiffness_scale",
+      "coolant_flow_lpm",
+      "pm_remanence_scale",
+      "theta_out_0_rad",
+      "omega_r_0_rad_s",
+      "t_endwinding_rtd_0_c",
+      "t_housing_ntc_0_c",
+      "torque_out_0_nm",
+      "i_d_ref_a",
+      "i_q_ref_a",
+      "t_coolant_in_c",
+      "tau_load_nm"
+    ],
+    "units": [
+      "millimetre",
+      "millimetre",
+      "dimensionless",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "dimensionless",
+      "dimensionless",
+      "litre_per_minute",
+      "dimensionless",
+      "radian",
+      "radian_per_second",
+      "degree_celsius",
+      "degree_celsius",
+      "newton_metre",
+      "ampere",
+      "ampere",
+      "degree_celsius",
+      "newton_metre"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "theta_out_rad",
+      "omega_r_rad_s",
+      "t_endwinding_rtd_c",
+      "t_housing_ntc_c",
+      "notch_strain_ue",
+      "tip_accel_mps2",
+      "torque_out_nm",
+      "v_emf_bus_v"
+    ],
+    "units": [
+      "radian",
+      "radian_per_second",
+      "degree_celsius",
+      "degree_celsius",
+      "microstrain",
+      "metre_per_second_squared",
+      "newton_metre",
+      "volt"
+    ]
+  },
+  "physics_contract": {
+    "conservation": "Deterministic continuum multiphysics reference trajectories over 50 steps (dt=0.1 s).",
+    "laws": [
+      "quiescent_passivity",
+      "thermal_heating_monotonicity",
+      "torque_velocity_polarity",
+      "strain_emf_kinematic_consistency"
+    ],
+    "summary": "Coupled 8-pole/24-slot PM actuator, compliant drive stage, and cantilevered ribbed bracket boundary-sensor state-space twin (horizon=50, dt_s=0.1)."
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "ecf6ef6ad83e275a4c7b8abba0b8335e9021a579e6f66375326825591d4be1c8"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.actuator-1p1.interface.v1",
+    "limits": "carbon.actuator-1p1.limits.v1",
+    "resources": "carbon.actuator-1p1.resources.v1"
+  },
+  "scope": "PUBLIC_COUPLED_ACTUATOR_11_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "7c1d8ade0eacdaa6e62a07f4289b320c7f3cc9963c846916345dadc7ee2c6de2"
+  },
+  "state_space": {
+    "d_obs0": 5,
+    "d_theta": 10,
+    "d_u": 4,
+    "d_y": 8,
+    "dt_s": 0.1,
+    "horizon": 50,
+    "kind": "state_space"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "4f88a8815e26561c507ac36e4a74eeaf3ce79ce61a0d775250b326892dd9251c"
+  },
+  "train_format": "npz(theta: float64[N,10], obs_0: float64[N,5], u_seq: float64[N,50,4], targets: float64[N,50,8])",
+  "unit_labels": {
+    "ampere": "ampere",
+    "degree_celsius": "degree_celsius",
+    "dimensionless": "dimensionless",
+    "litre_per_minute": "litre_per_minute",
+    "metre_per_second_squared": "metre_per_second_squared",
+    "microstrain": "microstrain",
+    "millimetre": "millimetre",
+    "newton_metre": "newton_metre",
+    "radian": "radian",
+    "radian_per_second": "radian_per_second",
+    "volt": "volt"
+  },
+  "version": "1.1"
+}
