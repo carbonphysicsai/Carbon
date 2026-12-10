@@ -27,62 +27,96 @@ const EXAM_OPEN_BLOCK = 9_669_563;
 const SN116_RECEIVER = "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk";
 const REMARK_PREFIX_HEX = "636172626f6e2e6665652e76327c3131367c"; // "carbon.fee.v2|116|"
 const SYSTEM_EVENTS_KEY = "0x26aa394eea5630e07c48ae0c9558cef780d41e5e16056765bc8461851072c9d7";
-const CHAIN_CACHE_KEY = "https://cache.carbon.internal/sn116-chain-burns-v2";
+const CHAIN_CACHE_KEY = "https://cache.carbon.internal/sn116-chain-burns-v3";
 const CHAIN_REFRESH_MS = 20_000;
 const DO_READ_CACHE_MS = 15_000;
 const DO_ALARM_IDLE_MS = 60_000;
 const DO_ALARM_CATCHUP_MS = 2_000;
 const DO_INSTANCE_NAME = "sn116-mainnet-v1";
-const DO_STATE_KEY = "sn116_chain_state_v1";
+const DO_STATE_KEY = "sn116_chain_state_v2";
 const MAX_CATCHUP_BLOCKS_PER_TICK = 600;
+const RETIRED_CHALLENGE_SLUGS = {
+  "ai-chip-cooling": "ai-chip-cooling-1.1--no-class",
+};
+const LIVE_SN116_HOSTS = new Set([
+  "coldplate-1-0.carbonphysics.ai",
+  "actuator-1-0.carbonphysics.ai",
+  "rb-2-2.carbonphysics.ai",
+  "motor-1-11.carbonphysics.ai",
+]);
 
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/u;
 const VERSION = /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/u;
 const UTC = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/u;
 
-// Archive-verified finalized Finney SN116 checkpoint (block 9,682,436 @ 2026-12-09T05:22:47Z; 12-hex SHA-256 miner fingerprints only).
+// Exact reconciled SN116 checkpoint exported from M2 SQLite burn ledger at block 9,685,413.
 const SN116_SEED = {
-  last_block: 9682436,
-  as_of: "2026-12-09T05:22:47Z",
+  last_block: 9685413,
+  as_of: "2026-12-09T15:13:20Z",
   challenges: {
     "ai-chip-cooling": {
       challenge_version: "1.1",
-      latest_burn_block: 9680814,
+      latest_burn_block: 9683132,
       all_time: {
-        paid_burns: 120, tao_burned_rao: 3000000000, alpha_burned_rao: 162659189686,
-        miner_fps: ["020dafddab15","04988ca41b83","101611aa4ec3","18f502f25524","19afc446e142","1d13d69373f3","1d5fafd60c2d","1d8f30487230","249f652668c2","29d717772f57","2fdd222fc9e0","30cbd0408a4c","31680faeb4e0","36167519cac8","3bf5b1c59412","3e27e55f7899","41c8fe930ba3","446ba90d8fa6","49e3d2e9bfab","4b4f565f491f","5238125aa232","5576f2ebdd14","570441008564","57508cd07b7b","57be4adc00b5","6004995d9d88","61db6fc6258e","61dcae6852bb","694c0af72428","6bdc8565148d","76b4c4995401","7ae58645615c","7c9935b3db1f","8669cd4869d5","89aff9b48d98","8bceb4f6a741","8c85db473a80","8cea219a4fb2","9065d9204fb2","938c83dab27b","a6c5b2685c50","aa617ca3198e","ac81f90577be","b02d1a592798","bbd724b94d58","c31874dff6f2","c4ead3425ef7","caace63c974a","d3b777db2269","d6ec1f457718","d7d12877014c","e6e22b2ecde1","e96c425f9d69","e9f05e3af8c3","eebe14b0590e","fa4904e5210d","fb76e6ac69af"],
+        paid_burns: 123, tao_burned_rao: 3075000000, alpha_burned_rao: 165815421907,
+        miner_fps: ["020dafddab15","04988ca41b83","101611aa4ec3","18f502f25524","19afc446e142","1d13d69373f3","1d5fafd60c2d","1d8f30487230","249f652668c2","29d717772f57","2fdd222fc9e0","30cbd0408a4c","31680faeb4e0","36167519cac8","3bf5b1c59412","3e27e55f7899","41c8fe930ba3","446ba90d8fa6","49e3d2e9bfab","4b4f565f491f","4eb18e949f20","5238125aa232","5576f2ebdd14","570441008564","57508cd07b7b","57be4adc00b5","6004995d9d88","61db6fc6258e","61dcae6852bb","694c0af72428","6bdc8565148d","76b4c4995401","7ae58645615c","7c9935b3db1f","8669cd4869d5","89aff9b48d98","8bceb4f6a741","8c85db473a80","8cea219a4fb2","9065d9204fb2","938c83dab27b","a6c5b2685c50","aa617ca3198e","ac81f90577be","b02d1a592798","bbd724b94d58","c31874dff6f2","c4ead3425ef7","caace63c974a","d3b777db2269","d6ec1f457718","d7d12877014c","e6e22b2ecde1","e96c425f9d69","e9f05e3af8c3","eebe14b0590e","fa4904e5210d","fb76e6ac69af"],
       },
       exam: {
-        paid_burns: 110, tao_burned_rao: 2750000000, alpha_burned_rao: 146260160258,
-        miner_fps: ["020dafddab15","04988ca41b83","101611aa4ec3","19afc446e142","1d13d69373f3","1d5fafd60c2d","1d8f30487230","249f652668c2","29d717772f57","2fdd222fc9e0","30cbd0408a4c","31680faeb4e0","36167519cac8","3bf5b1c59412","3e27e55f7899","41c8fe930ba3","446ba90d8fa6","49e3d2e9bfab","5238125aa232","5576f2ebdd14","570441008564","57be4adc00b5","6004995d9d88","61db6fc6258e","61dcae6852bb","694c0af72428","6bdc8565148d","76b4c4995401","7ae58645615c","7c9935b3db1f","8669cd4869d5","89aff9b48d98","8bceb4f6a741","8c85db473a80","8cea219a4fb2","9065d9204fb2","938c83dab27b","a6c5b2685c50","aa617ca3198e","ac81f90577be","b02d1a592798","bbd724b94d58","c31874dff6f2","c4ead3425ef7","caace63c974a","d6ec1f457718","d7d12877014c","e6e22b2ecde1","e9f05e3af8c3","eebe14b0590e","fa4904e5210d","fb76e6ac69af"],
+        paid_burns: 113, tao_burned_rao: 2825000000, alpha_burned_rao: 149416392479,
+        miner_fps: ["020dafddab15","04988ca41b83","101611aa4ec3","19afc446e142","1d13d69373f3","1d5fafd60c2d","1d8f30487230","249f652668c2","29d717772f57","2fdd222fc9e0","30cbd0408a4c","31680faeb4e0","36167519cac8","3bf5b1c59412","3e27e55f7899","41c8fe930ba3","446ba90d8fa6","49e3d2e9bfab","4eb18e949f20","5238125aa232","5576f2ebdd14","570441008564","57be4adc00b5","6004995d9d88","61db6fc6258e","61dcae6852bb","694c0af72428","6bdc8565148d","76b4c4995401","7ae58645615c","7c9935b3db1f","8669cd4869d5","89aff9b48d98","8bceb4f6a741","8c85db473a80","8cea219a4fb2","9065d9204fb2","938c83dab27b","a6c5b2685c50","aa617ca3198e","ac81f90577be","b02d1a592798","bbd724b94d58","c31874dff6f2","c4ead3425ef7","caace63c974a","d6ec1f457718","d7d12877014c","e6e22b2ecde1","e9f05e3af8c3","eebe14b0590e","fa4904e5210d","fb76e6ac69af"],
       },
     },
-    "electric-motor-magnetics": {
-      challenge_version: "1.10",
-      latest_burn_block: 9682424,
+    "ai-coldplate-nextstate-twin": {
+      challenge_version: "1.0",
+      latest_burn_block: 9685396,
       all_time: {
-        paid_burns: 130, tao_burned_rao: 3250000000, alpha_burned_rao: 179625903218,
-        miner_fps: ["023b531cbd27","10eca1c602f4","130fd73a1935","156af0172205","15ec88db9710","19eaf4ca03df","22e43b323cf8","28854d701389","28a83880d88a","2d3b83214ea2","30cb3e89eb2a","338aac9b6b89","35f8f86d41c4","397d0d15cf77","3b3c03987e3b","40a4be085874","41300dbb7905","47f0ddea668c","4fc2c11f2e57","50d9485deed0","511dd2ccb61a","53fee394b3e7","54623b7870a8","55689ed2f379","5e56826f31d7","62a9cb0e8699","62c2ec381aa6","668f6724a6a5","68217c6c265b","6d4ab847002b","6e60bfc46d0d","7181ffe3d5b9","789364604324","7994899f8a8a","7999c7bfb441","7a3bba5290fb","7a3d6180e0c4","7f28186fc4c2","81ef416d2766","92167aefd586","93618c2c7314","93fd5f8c7540","955961cec35f","993ccb4543a0","9b8ea9a36133","a31f7a63b231","a3c6113fb9f8","abe4ef0de153","ac1653c90880","ac9b0b68fa81","b636da1046fa","b974aa06cbe6","bc2eba59177c","bd4f29e51a3d","c04c87c5390f","c129b170ec25","c5670f720268","cfe6636551ee","da7cf8004454","daf6a7e200ee","dba4ffb73e7a","de14aeb1a3ce","e099f674a8c5","e1cb3f79ce08","e1df40a22ad6","e25874c0b473","e36c5f6369f6","f26df7097fb3","fc7b49f102c3","fe5d891a9465"],
+        paid_burns: 12, tao_burned_rao: 300000000, alpha_burned_rao: 16771207198,
+        miner_fps: ["07bdd276e49e","3b4934588698","4b98b7d73e55","4f710ed8701b","53e168d5241b","70a32f6d59dd","81109d0c78b6","a3f854d07f1b","cc87ec8e2fb5","d314b3bc000b","e7287b16d32b","fcb6015bc0ff"],
       },
       exam: {
-        paid_burns: 108, tao_burned_rao: 2700000000, alpha_burned_rao: 143555342868,
-        miner_fps: ["023b531cbd27","130fd73a1935","156af0172205","15ec88db9710","19eaf4ca03df","22e43b323cf8","28854d701389","28a83880d88a","2d3b83214ea2","30cb3e89eb2a","338aac9b6b89","35f8f86d41c4","397d0d15cf77","40a4be085874","41300dbb7905","47f0ddea668c","4fc2c11f2e57","50d9485deed0","511dd2ccb61a","54623b7870a8","55689ed2f379","5e56826f31d7","62a9cb0e8699","62c2ec381aa6","668f6724a6a5","68217c6c265b","6d4ab847002b","6e60bfc46d0d","7181ffe3d5b9","789364604324","7994899f8a8a","7999c7bfb441","7a3bba5290fb","7a3d6180e0c4","7f28186fc4c2","81ef416d2766","92167aefd586","93618c2c7314","93fd5f8c7540","955961cec35f","9b8ea9a36133","a31f7a63b231","a3c6113fb9f8","abe4ef0de153","ac1653c90880","ac9b0b68fa81","b636da1046fa","b974aa06cbe6","bc2eba59177c","bd4f29e51a3d","c04c87c5390f","cfe6636551ee","da7cf8004454","daf6a7e200ee","dba4ffb73e7a","de14aeb1a3ce","e1cb3f79ce08","e1df40a22ad6","e25874c0b473","e36c5f6369f6","f26df7097fb3","fc7b49f102c3","fe5d891a9465"],
+        paid_burns: 12, tao_burned_rao: 300000000, alpha_burned_rao: 16771207198,
+        miner_fps: ["07bdd276e49e","3b4934588698","4b98b7d73e55","4f710ed8701b","53e168d5241b","70a32f6d59dd","81109d0c78b6","a3f854d07f1b","cc87ec8e2fb5","d314b3bc000b","e7287b16d32b","fcb6015bc0ff"],
+      },
+    },
+    "coupled-actuator-nextstate-twin": {
+      challenge_version: "1.0",
+      latest_burn_block: 9685404,
+      all_time: {
+        paid_burns: 9, tao_burned_rao: 225000000, alpha_burned_rao: 12832411189,
+        miner_fps: ["16cf262863b2","1ac7c0a98cc3","492486da2988","7ee5a584b667","8d880ea81e98","98803128281a","dbe2bf8107d8","de1005ea8b1f","f7ab2e147fbd"],
+      },
+      exam: {
+        paid_burns: 9, tao_burned_rao: 225000000, alpha_burned_rao: 12832411189,
+        miner_fps: ["16cf262863b2","1ac7c0a98cc3","492486da2988","7ee5a584b667","8d880ea81e98","98803128281a","dbe2bf8107d8","de1005ea8b1f","f7ab2e147fbd"],
       },
     },
     "f08-ribbed-bracket": {
-      challenge_version: "2.1",
-      latest_burn_block: 9680329,
+      challenge_version: "2.2",
+      latest_burn_block: 9685377,
       all_time: {
-        paid_burns: 95, tao_burned_rao: 2375000000, alpha_burned_rao: 133502752757,
-        miner_fps: ["01e6107878df","05f149c5f2fd","0771f80344ee","090797fd4710","0a893fac5612","0c0b41b92779","0f2132013b49","10b12b00dedb","11356baf6aa6","200f5b0f52a1","245fb9b044d1","25d053b34e17","28f20662347e","298833dd782e","338252facd20","3415ca20c8a0","399d06e75638","3bae68edf462","3c751042e9cb","3ec94e04823f","3f53a3cca139","4273ba0276e6","494164db34cc","4bad027e3d18","4c0660e811b2","4f393a6b1308","504252c65a62","551558bb2b1a","5c45dc41eb27","5d7562847750","614da9e33666","62f8d6f7ed1f","631092f4d8b4","6e23303f11a2","6e967fd0b241","78cce4dfd94b","7977e7838d3f","825d17058b99","8ad3cefd0ae8","987100d76a70","9e101f289792","a829d862d481","acb41b5b92ad","ace7a128cd55","b0c1db859cfe","b48bdebc8721","b65815d39327","c41c537ce6ad","c9ec6a942eaf","cdcecac15b23","d1ac53987d0a","d38a7881b1cd","dcf5657187eb","e08be70ccbac","e4b1d45a672a","f16be7270ca3","f3a20f535e21","f3b36d92f55e","f6c779436f46","fa037754e711"],
+        paid_burns: 104, tao_burned_rao: 2600000000, alpha_burned_rao: 146110432200,
+        miner_fps: ["01e6107878df","05f149c5f2fd","0771f80344ee","090797fd4710","0a893fac5612","0c0b41b92779","0f2132013b49","10b12b00dedb","11356baf6aa6","12f347457210","200f5b0f52a1","245fb9b044d1","25d053b34e17","28f20662347e","298833dd782e","338252facd20","3415ca20c8a0","399d06e75638","3bae68edf462","3c751042e9cb","3ec94e04823f","3f53a3cca139","4273ba0276e6","494164db34cc","4a66448a938b","4bad027e3d18","4c0660e811b2","4f393a6b1308","504252c65a62","52e8de291d3b","551558bb2b1a","5c45dc41eb27","5d7562847750","614da9e33666","62f8d6f7ed1f","631092f4d8b4","6e23303f11a2","6e967fd0b241","78cce4dfd94b","7977e7838d3f","825d17058b99","8ad3cefd0ae8","987100d76a70","9e101f289792","a829d862d481","acb41b5b92ad","ace7a128cd55","b0c1db859cfe","b48bdebc8721","b65815d39327","c41c537ce6ad","c9ec6a942eaf","cdcecac15b23","d1ac53987d0a","d38a7881b1cd","d7bbf5fd0ca9","dcf5657187eb","e08be70ccbac","e4b1d45a672a","e8d4cb2f551d","f16be7270ca3","f3a20f535e21","f3b36d92f55e","f6c779436f46","fa037754e711","fe5f32638b6d"],
       },
       exam: {
-        paid_burns: 81, tao_burned_rao: 2025000000, alpha_burned_rao: 110535168494,
-        miner_fps: ["01e6107878df","05f149c5f2fd","0771f80344ee","090797fd4710","0a893fac5612","0c0b41b92779","0f2132013b49","10b12b00dedb","11356baf6aa6","245fb9b044d1","25d053b34e17","28f20662347e","298833dd782e","338252facd20","3415ca20c8a0","399d06e75638","3bae68edf462","3ec94e04823f","3f53a3cca139","4273ba0276e6","494164db34cc","4bad027e3d18","4c0660e811b2","4f393a6b1308","504252c65a62","5d7562847750","614da9e33666","62f8d6f7ed1f","631092f4d8b4","6e23303f11a2","6e967fd0b241","78cce4dfd94b","825d17058b99","8ad3cefd0ae8","9e101f289792","a829d862d481","ace7a128cd55","b0c1db859cfe","b65815d39327","c9ec6a942eaf","cdcecac15b23","d1ac53987d0a","d38a7881b1cd","dcf5657187eb","e08be70ccbac","e4b1d45a672a","f16be7270ca3","f3a20f535e21","f3b36d92f55e","f6c779436f46","fa037754e711"],
+        paid_burns: 90, tao_burned_rao: 2250000000, alpha_burned_rao: 123142847937,
+        miner_fps: ["01e6107878df","05f149c5f2fd","0771f80344ee","090797fd4710","0a893fac5612","0c0b41b92779","0f2132013b49","10b12b00dedb","11356baf6aa6","12f347457210","245fb9b044d1","25d053b34e17","28f20662347e","298833dd782e","338252facd20","3415ca20c8a0","399d06e75638","3bae68edf462","3ec94e04823f","3f53a3cca139","4273ba0276e6","494164db34cc","4a66448a938b","4bad027e3d18","4c0660e811b2","4f393a6b1308","504252c65a62","52e8de291d3b","5d7562847750","614da9e33666","62f8d6f7ed1f","631092f4d8b4","6e23303f11a2","6e967fd0b241","78cce4dfd94b","825d17058b99","8ad3cefd0ae8","9e101f289792","a829d862d481","ace7a128cd55","b0c1db859cfe","b65815d39327","c9ec6a942eaf","cdcecac15b23","d1ac53987d0a","d38a7881b1cd","d7bbf5fd0ca9","dcf5657187eb","e08be70ccbac","e4b1d45a672a","e8d4cb2f551d","f16be7270ca3","f3a20f535e21","f3b36d92f55e","f6c779436f46","fa037754e711","fe5f32638b6d"],
+      },
+    },
+    "electric-motor-magnetics": {
+      challenge_version: "1.11",
+      latest_burn_block: 9685401,
+      all_time: {
+        paid_burns: 164, tao_burned_rao: 4100000000, alpha_burned_rao: 221211934920,
+        miner_fps: ["023b531cbd27","06811fc6931f","10eca1c602f4","130fd73a1935","156af0172205","15ec88db9710","19eaf4ca03df","21043501164a","22e43b323cf8","28854d701389","28a83880d88a","2d3b83214ea2","30cb3e89eb2a","338aac9b6b89","35f8f86d41c4","393fcb5491fd","397d0d15cf77","3b3c03987e3b","40a4be085874","41300dbb7905","47f0ddea668c","48741860bee3","4d91f4a9c28d","4fc2c11f2e57","50d9485deed0","511dd2ccb61a","53fee394b3e7","54623b7870a8","55689ed2f379","591077cc90f4","5e56826f31d7","62a9cb0e8699","62c2ec381aa6","668f6724a6a5","68217c6c265b","6d4ab847002b","6e60bfc46d0d","7181ffe3d5b9","789364604324","7994899f8a8a","7999c7bfb441","7a3bba5290fb","7a3d6180e0c4","7a6fcb19b191","7c4a6fb1bd69","7f28186fc4c2","81ef416d2766","92167aefd586","93618c2c7314","93fd5f8c7540","955961cec35f","993ccb4543a0","9b8ea9a36133","a31f7a63b231","a3c6113fb9f8","abe4ef0de153","ac1653c90880","ac9b0b68fa81","b636da1046fa","b974aa06cbe6","bc2eba59177c","bd4f29e51a3d","c04c87c5390f","c129b170ec25","c5670f720268","cd13b89eb884","cfe6636551ee","da7cf8004454","daf6a7e200ee","dba4ffb73e7a","de14aeb1a3ce","deaab3c5f768","e035f2588164","e099f674a8c5","e1cb3f79ce08","e1df40a22ad6","e25874c0b473","e36c5f6369f6","f26df7097fb3","fc7b49f102c3","fe5d891a9465"],
+      },
+      exam: {
+        paid_burns: 142, tao_burned_rao: 3550000000, alpha_burned_rao: 185141374570,
+        miner_fps: ["023b531cbd27","06811fc6931f","130fd73a1935","156af0172205","15ec88db9710","19eaf4ca03df","21043501164a","22e43b323cf8","28854d701389","28a83880d88a","2d3b83214ea2","30cb3e89eb2a","338aac9b6b89","35f8f86d41c4","393fcb5491fd","397d0d15cf77","40a4be085874","41300dbb7905","47f0ddea668c","48741860bee3","4d91f4a9c28d","4fc2c11f2e57","50d9485deed0","511dd2ccb61a","54623b7870a8","55689ed2f379","591077cc90f4","5e56826f31d7","62a9cb0e8699","62c2ec381aa6","668f6724a6a5","68217c6c265b","6d4ab847002b","6e60bfc46d0d","7181ffe3d5b9","789364604324","7994899f8a8a","7999c7bfb441","7a3bba5290fb","7a3d6180e0c4","7a6fcb19b191","7c4a6fb1bd69","7f28186fc4c2","81ef416d2766","92167aefd586","93618c2c7314","93fd5f8c7540","955961cec35f","9b8ea9a36133","a31f7a63b231","a3c6113fb9f8","abe4ef0de153","ac1653c90880","ac9b0b68fa81","b636da1046fa","b974aa06cbe6","bc2eba59177c","bd4f29e51a3d","c04c87c5390f","c129b170ec25","cd13b89eb884","cfe6636551ee","da7cf8004454","daf6a7e200ee","dba4ffb73e7a","de14aeb1a3ce","deaab3c5f768","e035f2588164","e099f674a8c5","e1cb3f79ce08","e1df40a22ad6","e25874c0b473","e36c5f6369f6","f26df7097fb3","fc7b49f102c3","fe5d891a9465"],
       },
     },
   },
 };
+const SEED_CHALLENGE_IDS = Object.keys(SN116_SEED.challenges);
 
 export class FeesRefused extends Error {
   constructor(code) { super(code); this.code = code; }
@@ -273,12 +307,16 @@ function openWsRpc(wsUrl, timeoutMs = 5500) {
 
 let MEM_DO_READ = {state: null, at_ms: 0};
 
-function isValidChainState(parsed) {
-  return isDict(parsed) && Number.isSafeInteger(parsed.last_block) && parsed.last_block >= SN116_SEED.last_block && isDict(parsed.challenges);
+export function isValidChainState(parsed) {
+  return isDict(parsed)
+    && Number.isSafeInteger(parsed.last_block)
+    && parsed.last_block >= SN116_SEED.last_block
+    && isDict(parsed.challenges)
+    && SEED_CHALLENGE_IDS.every(cid => isDict(parsed.challenges[cid]));
 }
 
 async function loadCachedChainState() {
-  if (MEM_CHAIN_STATE && MEM_CHAIN_STATE.last_block >= SN116_SEED.last_block) return MEM_CHAIN_STATE;
+  if (isValidChainState(MEM_CHAIN_STATE)) return MEM_CHAIN_STATE;
   try {
     if (typeof caches !== "undefined" && caches.default) {
       const hit = await caches.default.match(CHAIN_CACHE_KEY);
@@ -296,7 +334,8 @@ async function loadCachedChainState() {
 }
 
 async function saveCachedChainState(state) {
-  if (MEM_CHAIN_STATE && state.last_block < MEM_CHAIN_STATE.last_block) return;
+  if (!isValidChainState(state)) return;
+  if (isValidChainState(MEM_CHAIN_STATE) && state.last_block < MEM_CHAIN_STATE.last_block) return;
   MEM_CHAIN_STATE = state;
   try {
     if (typeof caches !== "undefined" && caches.default) {
@@ -426,7 +465,7 @@ export class Sn116BurnLedger {
   }
 
   async _load() {
-    if (this.mem && this.mem.last_block >= SN116_SEED.last_block) return this.mem;
+    if (isValidChainState(this.mem)) return this.mem;
     const stored = await this.ctx.storage.get(DO_STATE_KEY);
     if (isValidChainState(stored)) {
       this.mem = stored;
@@ -439,7 +478,7 @@ export class Sn116BurnLedger {
 
   async _save(next) {
     if (!isValidChainState(next)) return;
-    if (this.mem && next.last_block < this.mem.last_block) return;
+    if (isValidChainState(this.mem) && next.last_block < this.mem.last_block) return;
     this.mem = JSON.parse(JSON.stringify(next));
     await this.ctx.storage.put(DO_STATE_KEY, this.mem);
   }
@@ -501,8 +540,7 @@ export async function sn116ChainState(wsUrls = FINNEY_WS_URLS, env = {}) {
   if (env && env.BURN_LEDGER && typeof env.BURN_LEDGER.idFromName === "function") {
     const nowMs = Date.now();
     if (
-      MEM_DO_READ.state &&
-      MEM_DO_READ.state.last_block >= SN116_SEED.last_block &&
+      isValidChainState(MEM_DO_READ.state) &&
       nowMs - MEM_DO_READ.at_ms < DO_READ_CACHE_MS
     ) {
       return MEM_DO_READ.state;
@@ -513,7 +551,7 @@ export async function sn116ChainState(wsUrls = FINNEY_WS_URLS, env = {}) {
       if (res && res.ok) {
         const parsed = await res.json();
         if (isValidChainState(parsed)) {
-          if (!MEM_DO_READ.state || parsed.last_block >= MEM_DO_READ.state.last_block) {
+          if (!isValidChainState(MEM_DO_READ.state) || parsed.last_block >= MEM_DO_READ.state.last_block) {
             MEM_DO_READ = {state: parsed, at_ms: Date.now()};
           }
           await saveCachedChainState(MEM_DO_READ.state);
@@ -521,7 +559,7 @@ export async function sn116ChainState(wsUrls = FINNEY_WS_URLS, env = {}) {
         }
       }
     } catch {
-      if (MEM_DO_READ.state && MEM_DO_READ.state.last_block >= SN116_SEED.last_block) return MEM_DO_READ.state;
+      if (isValidChainState(MEM_DO_READ.state)) return MEM_DO_READ.state;
     }
   }
   if (!INFLIGHT_CHAIN_SYNC) {
@@ -530,10 +568,11 @@ export async function sn116ChainState(wsUrls = FINNEY_WS_URLS, env = {}) {
   return INFLIGHT_CHAIN_SYNC;
 }
 
-function isLiveSn116Door(target, env = {}) {
+export function isLiveSn116Door(target, env = {}) {
   if (!target) return false;
-  if (env && env.FINNEY_WS_URL) return target.challengeId in SN116_SEED.challenges;
-  return target.host.endsWith("-door-116.carbonphysics.ai") && (target.challengeId in SN116_SEED.challenges);
+  if (!(target.challengeId in SN116_SEED.challenges)) return false;
+  if (env && env.FINNEY_WS_URL) return true;
+  return LIVE_SN116_HOSTS.has(target.host) || target.host.endsWith("-door-116.carbonphysics.ai");
 }
 
 function panelFromChainState(state, challengeId) {
@@ -651,10 +690,13 @@ export async function liveFees(site, fetcher, headers, ttl, env = {}) {
   ]);
 
   let chainState = null;
+  const hasSn116Doors = entries.some(([, feedUrl]) => isLiveSn116Door(feesUrl(feedUrl), env));
   const needsFallback = entries.some(([, feedUrl], idx) => rawPanels[idx].state === "NOT_SERVED" && isLiveSn116Door(feesUrl(feedUrl), env));
-  if (needsFallback) {
+  if (needsFallback || (hasSn116Doors && env && (env.BURN_LEDGER || env.FINNEY_WS_URL))) {
     const wsList = env.FINNEY_WS_URL ? [env.FINNEY_WS_URL, ...FINNEY_WS_URLS] : FINNEY_WS_URLS;
     chainState = await sn116ChainState(wsList, env);
+  } else if (hasSn116Doors) {
+    chainState = cloneSeed();
   }
 
   const boards = {};
@@ -665,20 +707,11 @@ export async function liveFees(site, fetcher, headers, ttl, env = {}) {
   let newestAsOf = null;
   let acceptedMainnet = 0;
 
-  for (let i = 0; i < entries.length; i++) {
-    const [slug, feedUrl] = entries[i];
-    let panel = rawPanels[i];
-    if (panel.state === "NOT_SERVED" && chainState) {
-      const target = feesUrl(feedUrl);
-      if (isLiveSn116Door(target, env)) {
-        panel = panelFromChainState(chainState, target.challengeId) || panel;
-      }
-    }
-    boards[slug] = panel;
-    if (panel.state !== "ACCEPTED" || !panel.fees || panel.fees.netuid !== 116) continue;
+  const addPanel = panel => {
+    if (!panel || panel.state !== "ACCEPTED" || !panel.fees || panel.fees.netuid !== 116) return;
     const f = panel.fees;
     const doorKey = `${f.netuid}:${f.challenge_id}:${f.challenge_version}`;
-    if (seenDoors.has(doorKey)) continue;
+    if (seenDoors.has(doorKey)) return;
     seenDoors.add(doorKey);
     acceptedMainnet += 1;
     allSum.paid_burns += f.all_time.paid_burns;
@@ -691,6 +724,32 @@ export async function liveFees(site, fetcher, headers, ttl, env = {}) {
       latestBlock = f.latest_burn_block;
     }
     if (newestAsOf === null || f.as_of > newestAsOf) newestAsOf = f.as_of;
+  };
+
+  for (let i = 0; i < entries.length; i++) {
+    const [slug, feedUrl] = entries[i];
+    let panel = rawPanels[i];
+    if (panel.state === "NOT_SERVED" && chainState) {
+      const target = feesUrl(feedUrl);
+      if (isLiveSn116Door(target, env)) {
+        panel = panelFromChainState(chainState, target.challengeId) || panel;
+      }
+    }
+    boards[slug] = panel;
+    addPanel(panel);
+  }
+
+  if (hasSn116Doors || acceptedMainnet > 0) {
+    const stateForRetired = chainState || cloneSeed();
+    for (const [cid, retiredSlug] of Object.entries(RETIRED_CHALLENGE_SLUGS)) {
+      if (!Object.prototype.hasOwnProperty.call(boards, retiredSlug)) {
+        const retiredPanel = panelFromChainState(stateForRetired, cid);
+        if (retiredPanel) {
+          boards[retiredSlug] = retiredPanel;
+          addPanel(retiredPanel);
+        }
+      }
+    }
   }
 
   return {

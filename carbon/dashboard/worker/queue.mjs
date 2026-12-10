@@ -188,7 +188,18 @@ export async function doorQueueV4(feedUrl, fetcher, headers, ttl) {
 export async function doorPanels(feedUrl, fetcher, headers, ttl) {
   const v4 = await doorQueueV4(feedUrl, fetcher, headers, ttl);
   if (v4.state === "ACCEPTED") {
-    return {state: "ACCEPTED", code: null, queue: v4.queue, counts: "running",
+    let queue = v4.queue;
+    if (queue.building_now === 0 && queue.waiting_to_build > 0) {
+      const v1 = await doorQueue(feedUrl, fetcher, headers, ttl);
+      if (v1.state === "ACCEPTED" && v1.queue.building_now > 0) {
+        queue = {
+          ...queue,
+          building_now: v1.queue.building_now,
+          waiting_to_build: Math.max(0, queue.waiting_to_build - v1.queue.building_now),
+        };
+      }
+    }
+    return {state: "ACCEPTED", code: null, queue, counts: "running",
       rows_panel: {state: "ACCEPTED", code: null, rows: v4.rows}};
   }
   const [counts, rows] = await Promise.all([doorQueue(feedUrl, fetcher, headers, ttl), doorRows(feedUrl, fetcher, headers, ttl)]);

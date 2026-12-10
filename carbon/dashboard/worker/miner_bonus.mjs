@@ -16,8 +16,8 @@ var EXCLUDED_COLDKEYS = /* @__PURE__ */ new Set([
   TREASURY_VAULT_COLDKEY,
   LOYALTY_VAULT_COLDKEY
 ]);
-var POLICY_V8 = {
-  version: "mainnet-winner-v8",
+var POLICY_V11 = {
+  version: "mainnet-winner-v11",
   holdMode: "lot_vest_v1",
   netuid: 116,
   totalSlots: 4,
@@ -375,10 +375,10 @@ export async function buildLiveMinerBonusPayload(env = {}, { keeperDoc = null, q
   const epochsPerDay = 7200 / tempo;
   const alphaOutPerBlock = dyn ? Number(dyn.alphaOutEmission) / 1e9 : 1;
   const epochAlphaOut = alphaOutPerBlock * tempo;
-  const epochMinerPoolAlpha = epochAlphaOut * (POLICY_V8.etaoAnchorBps / 1e4);
+  const epochMinerPoolAlpha = epochAlphaOut * (POLICY_V11.etaoAnchorBps / 1e4);
   const dailyMinerPoolAlpha = epochMinerPoolAlpha * epochsPerDay;
-  const dailySlotShareAlpha = dailyMinerPoolAlpha / POLICY_V8.totalSlots;
-  const maxDailyBonusCeilingAlpha = dailyMinerPoolAlpha * (POLICY_V8.holdCapBps / 1e4);
+  const dailySlotShareAlpha = dailyMinerPoolAlpha / POLICY_V11.totalSlots;
+  const maxDailyBonusCeilingAlpha = dailyMinerPoolAlpha * (POLICY_V11.holdCapBps / 1e4);
   const coldkeyStakeRao = /* @__PURE__ */ new Map();
   const byHotkeyHex = /* @__PURE__ */ new Map();
   const byColdkeyHex = /* @__PURE__ */ new Map();
@@ -391,19 +391,48 @@ export async function buildLiveMinerBonusPayload(env = {}, { keeperDoc = null, q
   const treasuryHex = ss58ToPubkeyHex(TREASURY_VAULT_COLDKEY);
   const treasuryVaultAlpha = treasuryHex ? Number(coldkeyStakeRao.get(treasuryHex) || 0n) / 1e9 : 0;
   const excludedHex = new Set([...EXCLUDED_COLDKEYS].map(ss58ToPubkeyHex).filter(Boolean));
-  const verifiedByCkHex = /* @__PURE__ */ new Map();
-  for (const lot of VERIFIED_CROWN_LOTS) {
-    const ckHex = ss58ToPubkeyHex(lot.coldkey);
-    if (ckHex) verifiedByCkHex.set(ckHex, lot);
-  }
   const miners = [];
   const seenColdkeyHex = /* @__PURE__ */ new Set();
   if (keeperDoc && keeperDoc.minerBonus && Array.isArray(keeperDoc.minerBonus.miners) && keeperDoc.minerBonus.miners.length > 0) {
     for (const row of keeperDoc.minerBonus.miners) {
       if (!row || typeof row !== "object") continue;
+      const merged = { ...row };
+      const hkHex = ss58ToPubkeyHex(row.hotkey);
       const ckHex = ss58ToPubkeyHex(row.coldkey);
       if (ckHex) seenColdkeyHex.add(ckHex);
-      miners.push(row);
+      if (neurons.length > 0) {
+        const ckNeurons = ckHex ? (byColdkeyHex.get(ckHex) || []) : [];
+        const bestNeuron = (hkHex && byHotkeyHex.get(hkHex)) || ckNeurons.slice().sort((a, b) => (
+          (b.incentive - a.incentive) ||
+          (b.emissionRao > a.emissionRao ? 1 : b.emissionRao < a.emissionRao ? -1 : 0) ||
+          (a.uid - b.uid)
+        ))[0] || null;
+        if (ckHex) {
+          merged.liveStakeAlpha = roundTo(Number(coldkeyStakeRao.get(ckHex) || 0n) / 1e9, 2);
+        }
+        if (bestNeuron) {
+          merged.uid = bestNeuron.uid;
+          if (!merged.hotkey) merged.hotkey = pubkeyBytesToSs58(bestNeuron.hkBytes);
+          merged.incentivePct = roundTo(bestNeuron.incentive / 65535 * 100, 2);
+          merged.emissionPerEpochAlpha = roundTo(Number(bestNeuron.emissionRao) / 1e9, 4);
+          merged.isCrown = bestNeuron.incentive > 0 || ckNeurons.some((x) => x.incentive > 0);
+        } else {
+          merged.isCrown = false;
+          merged.incentivePct = 0;
+          merged.emissionPerEpochAlpha = 0;
+        }
+      }
+      if (
+        currentEpoch !== null &&
+        Number.isFinite(Number(row.cleanHoldStartEpoch)) &&
+        Number(row.cleanHoldStartEpoch) > 0 &&
+        Number(row.soldPct) < 50
+      ) {
+        const liveEpochs = Math.max(Number(row.epochsCompleted) || 0, currentEpoch - Number(row.cleanHoldStartEpoch));
+        merged.epochsCompleted = liveEpochs;
+        merged.holdDays = Math.floor(liveEpochs / epochsPerDay);
+      }
+      miners.push(merged);
     }
   } else {
     for (const lot of VERIFIED_CROWN_LOTS) {
@@ -436,33 +465,33 @@ export async function buildLiveMinerBonusPayload(env = {}, { keeperDoc = null, q
         cleanHoldStartEpoch: lot.cleanHoldStartEpoch,
         incentivePct,
         emissionPerEpochAlpha: roundTo(emissionPerEpochAlpha, 4),
-        source: "finney_live_v8_lot"
+        source: "finney_live_v11_lot"
       });
     }
-    for (const n of neurons) {
-      if (n.uid === 0 || n.incentive <= 0) continue;
-      if (excludedHex.has(n.ckHex) || seenColdkeyHex.has(n.ckHex)) continue;
-      seenColdkeyHex.add(n.ckHex);
-      const hk = pubkeyBytesToSs58(n.hkBytes);
-      const ck = pubkeyBytesToSs58(n.ckBytes);
-      const liveStakeAlpha = Number(coldkeyStakeRao.get(n.ckHex) || n.totalStakeRao) / 1e9;
-      miners.push({
-        id: "uid-" + n.uid,
-        uid: n.uid,
-        hotkey: hk,
-        coldkey: ck,
-        challenge: "Subnet 116 Active Crown",
-        isCrown: true,
-        crownEarnedAlpha: roundTo(liveStakeAlpha, 2),
-        liveStakeAlpha: roundTo(liveStakeAlpha, 2),
-        soldPct: 0,
-        epochsCompleted: 0,
-        holdDays: 0,
-        incentivePct: roundTo(n.incentive / 65535 * 100, 2),
-        emissionPerEpochAlpha: roundTo(Number(n.emissionRao) / 1e9, 4),
-        source: "finney_live_metagraph"
-      });
-    }
+  }
+  for (const n of neurons) {
+    if (n.uid === 0 || n.incentive <= 0) continue;
+    if (excludedHex.has(n.ckHex) || seenColdkeyHex.has(n.ckHex)) continue;
+    seenColdkeyHex.add(n.ckHex);
+    const hk = pubkeyBytesToSs58(n.hkBytes);
+    const ck = pubkeyBytesToSs58(n.ckBytes);
+    const liveStakeAlpha = Number(coldkeyStakeRao.get(n.ckHex) || n.totalStakeRao) / 1e9;
+    miners.push({
+      id: "uid-" + n.uid,
+      uid: n.uid,
+      hotkey: hk,
+      coldkey: ck,
+      challenge: "Subnet 116 Active Crown",
+      isCrown: true,
+      crownEarnedAlpha: roundTo(liveStakeAlpha, 2),
+      liveStakeAlpha: roundTo(liveStakeAlpha, 2),
+      soldPct: 0,
+      epochsCompleted: 0,
+      holdDays: 0,
+      incentivePct: roundTo(n.incentive / 65535 * 100, 2),
+      emissionPerEpochAlpha: roundTo(Number(n.emissionRao) / 1e9, 4),
+      source: "finney_live_metagraph"
+    });
   }
   const activeCrowns = miners.filter((m) => m.isCrown);
   let activeDecayedDailyAlpha = 0;
@@ -500,15 +529,17 @@ export async function buildLiveMinerBonusPayload(env = {}, { keeperDoc = null, q
       }
     }
   }
-  const freePct = POLICY_V8.freeSellBps / 100;
+  const freePct = POLICY_V11.freeSellBps / 100;
   const minersAtFullRate = miners.filter((m) => (Number(m.soldPct) || 0) <= freePct).length;
   const forfeitedTotalAlpha = keeperDoc && keeperDoc.minerBonus && Number.isFinite(Number(keeperDoc.minerBonus.forfeitedTotalAlpha)) ? Number(keeperDoc.minerBonus.forfeitedTotalAlpha) : 0;
+  const policyVersion = keeperDoc && typeof keeperDoc.policy === "string" && keeperDoc.policy ? keeperDoc.policy : POLICY_V11.version;
+  const holdMode = keeperDoc && typeof keeperDoc.holdMode === "string" && keeperDoc.holdMode ? keeperDoc.holdMode : POLICY_V11.holdMode;
   return {
     schema: "carbon.miner_bonus.live.v1",
-    policy: POLICY_V8.version,
-    holdMode: POLICY_V8.holdMode,
+    policy: policyVersion,
+    holdMode,
     network: "finney",
-    netuid: POLICY_V8.netuid,
+    netuid: POLICY_V11.netuid,
     livePollOk,
     updatedAt: new Date(nowMs).toISOString(),
     snapshotBlock,

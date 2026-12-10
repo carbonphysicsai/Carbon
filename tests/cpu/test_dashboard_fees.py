@@ -632,19 +632,20 @@ def test_worker_serves_data_fees_json_and_per_board_fees_route(tmp_path: Path):
     agg = json.loads(replies["/data/fees.json"]["body"])
     assert agg["schema"] == "carbon.dashboard.fees.v1"
     assert agg["tao_usd"] == 151.5
-    assert agg["subnet"]["boards_counted"] == 2
+    assert agg["subnet"]["boards_counted"] == 3
     assert agg["subnet"]["all_time"] == {
-        "paid_burns": 161,
-        "tao_burned_rao": 4_025_000_000,
-        "alpha_burned_rao": 234_580_000_000,
+        "paid_burns": 284,
+        "tao_burned_rao": 7_100_000_000,
+        "alpha_burned_rao": 400_395_421_907,
     }
     assert agg["subnet"]["exam"] == {
-        "paid_burns": 125,
-        "tao_burned_rao": 3_125_000_000,
-        "alpha_burned_rao": 175_540_000_000,
+        "paid_burns": 238,
+        "tao_burned_rao": 5_950_000_000,
+        "alpha_burned_rao": 324_956_392_479,
     }
-    assert agg["subnet"]["latest_burn_block"] == 9_674_391
+    assert agg["subnet"]["latest_burn_block"] == 9_683_132
     assert agg["boards"][rb_slug]["state"] == "ACCEPTED"
+    assert agg["boards"]["ai-chip-cooling-1.1--no-class"]["state"] == "ACCEPTED"
 
     assert replies[f"/data/fees/{motor_slug}.json"]["status"] == 200
     single = json.loads(replies[f"/data/fees/{motor_slug}.json"]["body"])
@@ -766,7 +767,7 @@ def test_durable_object_burn_ledger_persists_across_cold_restarts():
     const stale = structuredClone(s1);
     stale.last_block = seedBlock + 10;
     await do1._save(stale);
-    assert.equal(disk.get("sn116_chain_state_v1").last_block, seedBlock + 50);
+    assert.equal(disk.get("sn116_chain_state_v2").last_block, seedBlock + 50);
 
     // Cold-boot Instance 2 (simulating overnight PoP/isolate eviction) restores seedBlock + 50
     const do2 = new Sn116BurnLedger(makeCtx(), {FINNEY_WS_URL: "ws://127.0.0.1:1"});

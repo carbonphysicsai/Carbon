@@ -150,14 +150,14 @@
     return Math.min(6, most);
   }
   function fmt(v, digits) {
-    if (!isNum(v)) return "\u2014";
+    if (!isNum(v)) return "—";
     return v.toFixed(digits === undefined ? places([v]) : digits);
   }
   // Totals show 3 decimals, or 2 where the board's unit says so (set per page).
   let PLACES = 3;
   const unitOf = board => board && board.ranking_section && board.ranking_section.unit || "";
   function setPlaces(board) { PLACES = / 2 dec/.test(unitOf(board)) ? 2 : 3; }
-  const atPlaces = (round, v) => isNum(v) ? (round(v * 10 ** PLACES) / 10 ** PLACES).toFixed(PLACES) : "\u2014";
+  const atPlaces = (round, v) => isNum(v) ? (round(v * 10 ** PLACES) / 10 ** PLACES).toFixed(PLACES) : "—";
   // ROUNDED UP, never below the real bar; a total is TRUNCATED. 1e-9 absorbs float noise.
   function toBeat(v) { return atPlaces(x => Math.ceil(x - 1e-9), v); }
   function total(v) { return atPlaces(x => Math.floor(x + 1e-9), v); }
@@ -166,7 +166,7 @@
     return new Set((classes || []).filter(Boolean)).size > 1;
   }
   function signed(v, digits) {
-    if (!isNum(v)) return "\u2014";
+    if (!isNum(v)) return "—";
     return (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toFixed(digits === undefined ? places([v]) : digits);
   }
   function plain(v) {
@@ -183,7 +183,7 @@
     const text = String(digest || "");
     return text.startsWith("sha256:") ? text.slice(7, 15) : text.slice(0, 8);
   }
-  function block(n) { return isNum(n) ? "#" + n.toLocaleString("en-US") : "\u2014"; }
+  function block(n) { return isNum(n) ? "#" + n.toLocaleString("en-US") : "—"; }
   function words(v) { return String(v ?? "").replaceAll("_", " ").toLowerCase(); }
   function utcSeconds(text) {
     const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/.exec(String(text || ""));
@@ -192,11 +192,11 @@
     return Number.isFinite(ms) ? Math.floor(ms / 1000) : null;
   }
   function utc(seconds) {
-    if (!isNum(seconds)) return "\u2014";
+    if (!isNum(seconds)) return "—";
     return new Date(seconds * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
   }
   function span(seconds) {
-    if (!isNum(seconds)) return "\u2014";
+    if (!isNum(seconds)) return "—";
     const s = Math.max(0, Math.round(seconds));
     const d = Math.floor(s / 86400), hr = Math.floor(s % 86400 / 3600), mi = Math.floor(s % 3600 / 60);
     if (d) return d + " d" + (hr ? " " + hr + " h" : "");
@@ -205,7 +205,7 @@
     return s + " s";
   }
   function countdown(seconds) {
-    if (!isNum(seconds)) return "\u2014";
+    if (!isNum(seconds)) return "—";
     if (seconds <= 0) return "due now";
     const s = Math.floor(seconds);
     const d = Math.floor(s / 86400);
@@ -387,6 +387,7 @@
   function rulesLine() { return h("p", {class: "rules-line"}, RULES_LINE); }
   // ---- Submission buyback & burn panels (All-Time default, live spot MTM, paid on-chain burns only) ----
   let BURN_SCOPE = "all_time";
+  const burnBoardName = id => NAMES[id] ? NAMES[id] : nameOf(id).replace(/\bAi\b/g, "AI");
   const validFeeBucket = b => isObject(b) && ["paid_burns", "unique_miners", "tao_burned_rao", "alpha_burned_rao"].every(k => Number.isSafeInteger(b[k]) && b[k] >= 0) && b.unique_miners <= b.paid_burns;
   const validDoorFees = f => isObject(f) && Number.isSafeInteger(f.netuid) && f.netuid >= 1 && typeof f.challenge_id === "string" && typeof f.challenge_version === "string" && validFeeBucket(f.all_time) && validFeeBucket(f.exam);
   const fmtTao = rao => (rao / 1e9).toLocaleString("en-US", {minimumFractionDigits: 3, maximumFractionDigits: 3});
@@ -479,11 +480,22 @@
       if (seen.has(dk)) continue;
       seen.add(dk);
       const bk = isAll ? p.fees.all_time : p.fees.exam;
-      rowItems.push({slug: e.slug, id: p.fees.challenge_id, ver: p.fees.challenge_version, bk});
+      rowItems.push({slug: e.slug, live: true, id: p.fees.challenge_id, ver: p.fees.challenge_version, bk});
     }
-    rowItems.sort((a, b) => (b.bk.paid_burns - a.bk.paid_burns) || (cardOrder(a.id) - cardOrder(b.id)) || nameOf(a.id).localeCompare(nameOf(b.id)));
+    for (const [slug, p] of Object.entries(bySlug)) {
+      if (!isObject(p) || p.state !== "ACCEPTED" || !validDoorFees(p.fees) || p.fees.netuid !== 116) continue;
+      const dk = p.fees.challenge_id + ":" + p.fees.challenge_version;
+      if (seen.has(dk)) continue;
+      seen.add(dk);
+      const bk = isAll ? p.fees.all_time : p.fees.exam;
+      rowItems.push({slug, live: false, id: p.fees.challenge_id, ver: p.fees.challenge_version, bk});
+    }
+    rowItems.sort((a, b) => (b.bk.paid_burns - a.bk.paid_burns) || (cardOrder(a.id) - cardOrder(b.id)) || burnBoardName(a.id).localeCompare(burnBoardName(b.id)));
     const rows = rowItems.map(r => h("tr", null,
-      h("td", {class: "burn-cname"}, h("a", {href: boardHref(r.slug)}, nameOf(r.id)), " ", h("span", {class: "burn-ver"}, "v" + r.ver)),
+      h("td", {class: "burn-cname"},
+        r.live ? h("a", {href: boardHref(r.slug)}, burnBoardName(r.id)) : burnBoardName(r.id),
+        " ",
+        h("span", {class: "burn-ver"}, "v" + r.ver + (r.live ? "" : " · retired"))),
       h("td", {class: "num"}, r.bk.paid_burns.toLocaleString("en-US")),
       h("td", {class: "num"}, fmtTao(r.bk.tao_burned_rao) + " τ"),
       h("td", {class: "num"}, taoUsd !== null ? fmtUsd((r.bk.tao_burned_rao / 1e9) * taoUsd, false) : fmtAlpha(r.bk.alpha_burned_rao) + " α")));
@@ -1210,26 +1222,50 @@
       moreLine(items.length < NETWORK_FIELDS.length));
   }
 
-  // Owner DASHBOARD-ALL-TIME-SUBMISSIONS (v2 5744): the unique model designs submitted, all time = the sum of each live
-  // door's SIGNED count (a v7 board's launch.unique_designs; a recipe binds its Challenge version, so the sum counts each
-  // design once). Aggregate only: no per-miner, hotkey or version split, never mixed with miners or graded counts.
-  // Null (no tile) until a board carries the count.
+  // Two main-page tiles, each the sum of the listed ACCEPTED boards' signed counts (one board = one door, so each door is
+  // summed once). A board that is not ACCEPTED, or lacks the key (before v7/v8), adds nothing and is left out of "covers N of M";
+  // with none covered the tile says "Not yet available", never 0. No hotkey figure, no revenue wording.
   function uniqueDesigns(index, boards) {
-    let total = null;
+    let sum = null;
     for (const e of (index && index.boards) || []) {
       const b = e.slug && boards ? boards[e.slug] : null;
       const n = b && b.launch ? b.launch.unique_designs : undefined;
-      if (Number.isInteger(n) && n >= 0) total = (total || 0) + n;
+      if (Number.isInteger(n) && n >= 0) sum = (sum || 0) + n;
     }
-    return total;
+    return sum;
   }
-  function designsTile(index, boards) {
-    const n = uniqueDesigns(index, boards);
-    if (n === null) return null;
-    return section("designs", {class: "network-block", "aria-label": "Unique model designs submitted"},
-      h("div", {class: "network"}, h("div", {class: "net-item"}, h("span", {class: "eyebrow"}, "Unique model designs submitted (all time)"), h("span", {class: "net-value"}, n.toLocaleString("en-US")))),
-      h("p", {class: "hint"}, "A resubmitted identical recipe counts once."));
+  function taoText(rao) {
+    const f = (rao % 1000000000n / 100000n).toString().padStart(4, "0");
+    return (rao / 1000000000n).toLocaleString("en-US") + "." + f;
   }
+  function boardsTotal(index, boards, net, read) {
+    const listed = ((index && index.boards) || []).filter(e => e.slug && (!net || netOf(e, (boards || {})[e.slug]) === net));
+    let sum = 0n, covered = 0;
+    for (const e of listed) {
+      const b = boards ? boards[e.slug] : null, n = b && b.launch ? read(b.launch) : undefined;
+      if (e.state === "ACCEPTED" && Number.isSafeInteger(n) && n >= 0) { sum += BigInt(n); covered += 1; }
+    }
+    return {sum, covered, of: listed.length};
+  }
+  function totalTile(name, label, hint, g, show) {
+    if (!g.of) return null;
+    return section(name, {class: "network-block", "aria-label": label},
+      h("div", {class: "network"}, h("div", {class: "net-item"}, h("span", {class: "eyebrow"}, label), h("span", {class: "net-value"}, g.covered ? show(g.sum) : "Not yet available"))),
+      h("p", {class: "hint"}, hint + (g.covered < g.of ? " This total covers " + g.covered + " of " + g.of + " boards." : "")));
+  }
+  const designsOf = l => l.unique_designs, burnedOf = l => l.tao_burned_rao;
+  const submissionsTile = (index, boards, net) => totalTile("submissions-total", "Unique model designs submitted (all time)",
+    "A resubmitted identical recipe counts once per exam door; the same recipe sent to two doors counts once for each.", boardsTotal(index, boards, net, designsOf), n => n.toLocaleString("en-US"));
+  const feesTile = (index, boards, net, feesDoc) => {
+    const g = boardsTotal(index, boards, net, burnedOf);
+    if (!g.covered && (!net || net === "mainnet") && feesDoc && feesDoc.subnet && feesDoc.subnet.all_time && Number.isSafeInteger(feesDoc.subnet.all_time.tao_burned_rao)) {
+      const n = feesDoc.subnet.boards_counted;
+      const hint = "TAO burned by miners to submit across Subnet 116" + (Number.isSafeInteger(n) ? " (" + n + " boards, including retired history)" : "") + ", including fees later returned as a credit.";
+      return totalTile("fees-total", "TAO burned for submissions", hint, {sum: BigInt(feesDoc.subnet.all_time.tao_burned_rao), covered: 1, of: 1}, r => taoText(r) + " TAO");
+    }
+    return totalTile("fees-total", "TAO burned for submissions",
+      "TAO burned by miners to submit, summed over the boards below, including fees later returned as a credit.", g, n => taoText(n) + " TAO");
+  };
 
   // A named Challenge with no board yet: said plainly, with no score, leader or date.
   function launchingCards(index) {
@@ -1270,7 +1306,6 @@
     return h("div", {class: "page"},
       burn ? h("section", {class: "intro intro-with-burn"}, introLeft, burn) : h("section", {class: "intro"}, introLeft.children),
       networkStrip(c.network),
-      designsTile(index, boards),
       index.fixture ? h("p", {class: "notice"}, h("strong", null, "Fixture data. "), "These boards are synthetic, made to build and test the page. They are not results of any model or Challenge.") : null,
       c.net ? h("div", {class: "actions", role: "group", "aria-label": "Network"}, ["Mainnet", "Testnet"].map(t => {
         const on = c.net === t.toLowerCase();
@@ -1286,14 +1321,14 @@
     return h("div", {class: "page"},
       h("p", {class: "eyebrow section-label"}, "How to mine"),
       h("h1", null, "From a clean machine to your first submission"),
-      h("p", {class: "lede"}, "You build physics models with an AI agent on your own machine. Carbon rents no compute and never holds your keys. Motor runs on mainnet (subnet 116); the other Challenges run on Carbon's test network (subnet 567), where nothing is paid."),
+      h("p", {class: "lede"}, "You build smooth pure-JAX physics surrogates and state-space twins on your own machine. Carbon never holds your keys. AI Cold-Plate Twin, Coupled Actuator Twin, Ribbed Bracket and Motor run live on mainnet (subnet 116)."),
       h("ol", {class: "steps"},
-        step("1", "Check your machine", "Ubuntu 22.04 or 24.04 on x86-64 (or Windows with WSL2), 32 GB of memory, 4 CPUs, about 150 GiB of free disk, and Docker. A GPU is optional. With less memory the install stops and says so."),
-        step("2", "Install", "Clone Carbon and run the installer, then open the Control Center it prints. It takes about 20 minutes the first time.",
-          h("pre", {class: "cmd"}, h("code", null, "git clone https://github.com/carbonphysicsai/Carbon.git ~/carbon && ~/carbon/scripts/install_miner.sh"))),
-        step("3", "Practice", "Run your agent and practise on any Challenge: free, no wallet needed. Practice is intentionally incomplete and is never the official exam."),
-        step("4", "Submit", "To be graded you need a wallet with a hotkey registered on the subnet of the Challenge you submit to (Motor: 116; the test-network Challenges: 567). Start your signer in your own terminal, then freeze your best model and submit it. A validator rebuilds it from your recipe and grades it on an exam you never see."),
-        step("5", "Find yourself", "Your hotkey appears on the Challenge's board once it is graded. The leader is the best total; a challenger must beat it by the margin.")),
+        step("1", "Check your machine", "Linux x86-64 (or Windows WSL2), Python 3.11+ with JAX, and 16 GB RAM. A local GPU is optional; the validator builds on data-center GPUs."),
+        step("2", "Install and preflight", "Clone Carbon and run preflight on any starter kit under kits/.",
+          h("pre", {class: "cmd"}, h("code", null, "git clone https://github.com/carbonphysicsai/Carbon.git ~/carbon && cd ~/carbon && python3 -B -m carbon.jax_exam_v3.cli preflight --spec-dir kits --challenge ai-coldplate-nextstate-twin --version 1.0 --kit kits/coldplate-twin-template-1.0"))),
+        step("3", "Practice locally", "Edit recipe_v3.py locally: free, no wallet needed. Preflight checks budgets, smooth-Jaxpr ops, gradients, laws and uncertainty calibration."),
+        step("4", "Submit", "Register a hotkey on subnet 116, export your envelope, sign locally, and submit to the Challenge door. The validator rebuilds from scratch and grades on a sealed exam."),
+        step("5", "Find yourself", "Your hotkey appears on the board once graded. Beat the leader by the margin while passing every gate to take the crown.")),
       h("div", {class: "actions"},
         h("a", {class: "btn btn-primary", href: LINKS.guide}, "The full mining guide"),
         h("a", {class: "btn", href: LINKS.launchpad}, "Launchpad (miner MCP) docs"),
@@ -1341,7 +1376,7 @@
   }
 
   // ---- Miner Hold Bonus & Day-90 Holdernomics Graduation (#/miner-bonus) ----
-  // Verified against carbon/rewards/waterfall.py + mainnet-winner-v8.json (hold_mode: "lot_vest_v1"):
+  // Verified against carbon/rewards/waterfall.py + mainnet-winner-v11.json (hold_mode: "lot_vest_v1"):
   //   - Stage 1 (Prove): prove_lock_epochs = 600 (Days 1–30, 0 bonus drip while base staking yield accrues)
   //   - Stage 2 (Drip): drip_epochs = 1200 (Days 31–90, +50% bonus α streamed every ~72m; unpaid capped balance carries over)
   //   - Stage 3 (Graduate): hold_window_epochs = 1800 (Day 90+, retained Crown α >= 50 α graduates into Permanent Holdernomics up to 3.3×)
@@ -1441,7 +1476,7 @@
     const day90LoyaltyMaxDaily = retainedCrownAlpha >= cfg.minHoldernomicsAlpha ? scale1k * cfg.loyaltyMaxDailyPer1kAlpha : 0;
     const day90TotalMaxDaily = day90BaseDaily + day90LoyaltyMaxDaily;
     return {
-      id: String(raw && raw.id || raw && raw.hotkey || ""),
+      id: String(raw && raw.id || raw && raw.hotkey || raw && raw.coldkey || ""),
       uid: isNum(raw && raw.uid) ? Number(raw.uid) : null,
       presetOrder: Number(raw && raw.presetOrder) || 99,
       presetLabel: raw && raw.presetLabel ? String(raw.presetLabel) : null,
@@ -1610,8 +1645,9 @@
     const q = String(rawQuery || "").trim();
     if (q) {
       const low = q.toLowerCase();
-      const hit = model.rows.find(r => r.hotkey.toLowerCase().includes(low) || r.coldkey.toLowerCase().includes(low)
-        || shortKey(r.hotkey).toLowerCase() === low || shortKey(r.coldkey).toLowerCase() === low);
+      const hit = model.rows.find(r => (r.hotkey && (r.hotkey.toLowerCase().includes(low) || shortKey(r.hotkey).toLowerCase() === low))
+        || r.coldkey.toLowerCase().includes(low)
+        || shortKey(r.coldkey).toLowerCase() === low);
       return {query: q, match: hit || null};
     }
     const preset = model.presets.find(p => p.id === presetId) || model.rows.find(r => r.id === presetId) || model.presets[0] || model.rows[0];
@@ -1627,7 +1663,7 @@
     const simLink = h("button", {
       type: "button",
       class: "mb-ret-link",
-      "data-mb-sim-from-miner": m.hotkey,
+      "data-mb-sim-from-miner": m.hotkey || m.coldkey,
     }, "Simulate a sale →");
     if (m.soldPct <= 20 && m.pendingBonusAlpha > 0) {
       const sim35 = computeMinerHoldMetrics({
@@ -1711,12 +1747,12 @@
     return h("div", {class: "card mb-card mb-hero-right"},
       h("div", {class: "mb-card-head"},
         h("div", {class: "chips"},
-          h("span", {class: "mb-key-pill", title: m.hotkey}, "Hotkey " + shortKey(m.hotkey), copyIconButton(m.hotkey, "hotkey")),
+          m.hotkey ? h("span", {class: "mb-key-pill", title: m.hotkey}, "Hotkey " + shortKey(m.hotkey), copyIconButton(m.hotkey, "hotkey")) : null,
           h("span", {class: "mb-key-pill", title: m.coldkey}, "Coldkey " + shortKey(m.coldkey), copyIconButton(m.coldkey, "coldkey")),
           m.isCrown ? chip("Active Crown", "chip-live") : chip(m.challenge, "chip-plain")),
         h("div", {class: "chips"},
           statusChip,
-          h("button", {type: "button", class: "mb-btn-sm", "data-mb-share": m.hotkey}, "Share card"))),
+          h("button", {type: "button", class: "mb-btn-sm", "data-mb-share": m.hotkey || m.coldkey}, "Share card"))),
       minerMilestoneBar(m),
       h("dl", {class: "mb-grid-4"},
         h("div", {class: "mb-cell"},
@@ -1933,10 +1969,10 @@
     let pinnedEntry = null;
     if (!st.pinnedCleared) {
       if (st.pinnedHotkey) {
-        pinnedEntry = ranked.find(x => x.row.hotkey === st.pinnedHotkey) || null;
+        pinnedEntry = ranked.find(x => (x.row.hotkey || x.row.coldkey) === st.pinnedHotkey) || null;
       } else {
         const loaded = findMinerMatch(model, st.query, st.presetId).match;
-        if (loaded) pinnedEntry = ranked.find(x => x.row.hotkey === loaded.hotkey) || null;
+        if (loaded) pinnedEntry = ranked.find(x => (x.row.hotkey || x.row.coldkey) === (loaded.hotkey || loaded.coldkey)) || null;
       }
     }
     const sortOptions = [
@@ -1968,7 +2004,8 @@
           : r.phase === "proving"
             ? "mb-ms-prove"
             : "mb-ms-red";
-      const isPin = Boolean(pinnedEntry && pinnedEntry.row.hotkey === r.hotkey);
+      const rowKey = r.hotkey || r.coldkey;
+      const isPin = Boolean(pinnedEntry && (pinnedEntry.row.hotkey || pinnedEntry.row.coldkey) === rowKey);
       const rowCls = [globalRank === 1 ? "is-king" : "", isPin ? "is-mb-pin" : ""].filter(Boolean).join(" ") || null;
       const soldCls = r.soldPct === 0 ? "status-green" : "text-red";
       const soldRateSub = r.soldPct >= 50
@@ -1978,10 +2015,10 @@
           : r.inGpuAllowance
             ? "+50% (GPU free)"
             : "+" + fmt(r.effectiveBonusPct, 0) + "% (" + fmt(r.rateKeepPct, 0) + "% rate)";
-      return h("tr", {class: rowCls, "data-mb-pick": r.hotkey},
+      return h("tr", {class: rowCls, "data-mb-pick": rowKey},
         h("td", {class: "num rank"}, "#" + globalRank),
         h("td", null,
-          h("span", {class: "key", title: r.hotkey}, shortKey(r.hotkey)),
+          h("span", {class: "key", title: r.hotkey || r.coldkey}, r.hotkey ? shortKey(r.hotkey) : shortKey(r.coldkey)),
           r.isCrown ? h("span", {class: "crown-tag"}, "crown") : null,
           h("span", {class: "mb-subline key", title: r.coldkey}, "CK " + shortKey(r.coldkey))),
         h("td", null,
@@ -2031,7 +2068,7 @@
       pinnedEntry ? h("div", {class: "mb-pin-bar"},
         h("span", null,
           h("b", null, "◆ Pinned miner: "),
-          shortKey(pinnedEntry.row.hotkey),
+          shortKey(pinnedEntry.row.hotkey || pinnedEntry.row.coldkey),
           " · Rank #" + pinnedEntry.globalRank + " · ",
           pinnedEntry.row.pendingBonusAlpha > 0
             ? alphaQty("+" + fmtComma(pinnedEntry.row.pendingBonusAlpha, 2), " pending")
@@ -2272,9 +2309,9 @@
 
   const api = {setBeat: on => { BEAT = on; }, nameOf, setNames, sparkFigure, sectionShort, SVG_NS, LINKS, ELIGIBLE, RULES_LINE, MORE, EMPTY_EPOCH, LADDER, REFUSALS, SEALED_GRAIN, PHASES,
     KING_FIELDS, TARGET_FIELDS, RELEASE_FIELDS, ENTRY_FIELDS, NETWORK_FIELDS, keyShort, rotationText, kingMissing, guardText, POSTED,
-    h, walk, textOf, mount, places, fmt, toBeat, total, setPlaces, classChipShown, signed, block, shortKey, shortDigest, utcSeconds, utc, span, countdown, parseRoute, boardHref, minerHref, aliasEntry, uniqueDesigns, labelsOf,
+    h, walk, textOf, mount, places, fmt, toBeat, total, setPlaces, classChipShown, signed, block, shortKey, shortDigest, utcSeconds, utc, span, countdown, parseRoute, boardHref, minerHref, aliasEntry, uniqueDesigns, boardsTotal, designsOf, burnedOf, submissionsTile, feesTile, taoText, labelsOf,
     queueBlock, inQueueText, rulesOk, sectionLabel, sparkline, targetCard, historySpec, finds, rowShown, pagerText, QUEUE_PAGE, boardPage, minerPage, homePage, minePage, updatesPage,
-    alphaSym, MINER_BONUS_CONFIG, computeMinerHoldMetrics, buildMinerBonusModel, minerRulesModalTree, minerBonusPage, minerCheckPanel, minerSimPanel, minerLeaderboardBlock, networkStrip, footerStamp,
+    alphaSym, wrapAlpha, MINER_BONUS_CONFIG, computeMinerHoldMetrics, buildMinerBonusModel, minerRulesModalTree, minerBonusPage, minerCheckPanel, minerSimPanel, minerLeaderboardBlock, networkStrip, footerStamp,
     subnetBurnPanel, challengeBurnPanel, setBurnScope: s => { if (s === "all_time" || s === "exam") BURN_SCOPE = s; }};
   if (typeof module === "object" && module.exports) module.exports = api;
   if (typeof document === "undefined") return;
@@ -2433,11 +2470,11 @@
       ctx.fillStyle = fg;
       if (showFullKeys) {
         ctx.font = "15px ui-monospace, SFMono-Regular, Menlo, monospace";
-        ctx.fillText("HK " + m.hotkey, 80, 206);
+        ctx.fillText("HK " + (m.hotkey || "—"), 80, 206);
         ctx.fillText("CK " + m.coldkey, 80, 230);
       } else {
         ctx.font = "22px ui-monospace, SFMono-Regular, Menlo, monospace";
-        ctx.fillText("Hotkey " + shortKey(m.hotkey) + "  ·  Coldkey " + shortKey(m.coldkey), 80, 216);
+        ctx.fillText((m.hotkey ? "Hotkey " + shortKey(m.hotkey) + "  ·  " : "") + "Coldkey " + shortKey(m.coldkey), 80, 216);
       }
 
       ctx.fillStyle = border;
@@ -2661,7 +2698,7 @@
     if (shareBtn) {
       const hk = shareBtn.getAttribute("data-mb-share") || "";
       const model = buildMinerBonusModel(currentLoyalty);
-      const hit = model.rows.find(r => r.hotkey === hk) || findMinerMatch(model, minerBonusState.query, minerBonusState.presetId).match;
+      const hit = model.rows.find(r => (r.hotkey || r.coldkey) === hk) || findMinerMatch(model, minerBonusState.query, minerBonusState.presetId).match;
       if (hit) openMinerShareModal(hit, shareBtn);
       return;
     }
@@ -2680,7 +2717,7 @@
     if (simFromMiner) {
       const hk = simFromMiner.getAttribute("data-mb-sim-from-miner") || "";
       const model = buildMinerBonusModel(currentLoyalty);
-      const hit = model.rows.find(r => r.hotkey === hk) || findMinerMatch(model, minerBonusState.query, minerBonusState.presetId).match;
+      const hit = model.rows.find(r => (r.hotkey || r.coldkey) === hk) || findMinerMatch(model, minerBonusState.query, minerBonusState.presetId).match;
       if (hit) {
         minerBonusState.tab = "sim";
         minerBonusState.simCrownAlpha = Math.max(50, Math.round(hit.crownEarnedAlpha));
@@ -2709,7 +2746,7 @@
       minerBonusState.pinnedCleared = false;
       const model = buildMinerBonusModel(currentLoyalty);
       const hit = model.rows.find(r => r.id === minerBonusState.presetId);
-      minerBonusState.pinnedHotkey = hit ? hit.hotkey : null;
+      minerBonusState.pinnedHotkey = hit ? (hit.hotkey || hit.coldkey) : null;
       redrawMinerBonusParts(true, true);
       return;
     }
