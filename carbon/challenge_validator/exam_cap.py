@@ -339,7 +339,11 @@ _V2_KEYS = {
 #: ``daily_allowance_by_challenge`` ({challenge_id: whole number >= 1}) sets ``a`` for the Challenges it names, ahead of
 #: ``daily_allowance`` (owner RB20-ALLOWANCE-RAMP, 29 Nov 2026: a new open starts at 3 a day per allowance group, then
 #: 10, then 25, each step a values-only change of this file).
-_V2_OPTIONAL = {"daily_allowance", "daily_allowance_by_challenge"}
+_V2_OPTIONAL = {
+    "daily_allowance",
+    "daily_allowance_by_challenge",
+    "enforce_epoch_limit",
+}
 
 
 def _whole(value) -> bool:
@@ -384,6 +388,10 @@ def registered_cadence(path=None) -> dict:
                 "daily_allowance_by_challenge" in document
                 and not _by_challenge_ok(document["daily_allowance_by_challenge"])
             )
+            or (
+                "enforce_epoch_limit" in document
+                and type(document["enforce_epoch_limit"]) is not bool
+            )
             or document["schema"] != REGISTRY_SCHEMA
             or type(document["source"]) is not str
             or not document["source"]
@@ -420,6 +428,8 @@ def registered_cadence(path=None) -> dict:
         cadence["daily_allowance_by_challenge"] = dict(
             document["daily_allowance_by_challenge"]
         )
+    if "enforce_epoch_limit" in document:
+        cadence["enforce_epoch_limit"] = document["enforce_epoch_limit"]
     if path is None:
         _add_registered_lane_hours(cadence["rebuild_gpu_lane_hours"])
     return cadence
@@ -700,7 +710,11 @@ class ExamCap:
         return (
             "exam_daily_allowance_reached"
             if used >= allowed
-            else "epoch_limit_reached" if in_epoch >= 1 else None
+            else (
+                "epoch_limit_reached"
+                if cadence.get("enforce_epoch_limit", True) and in_epoch >= 1
+                else None
+            )
         )
 
     def admission_refusal(

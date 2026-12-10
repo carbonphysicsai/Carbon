@@ -4447,7 +4447,11 @@ def _refiled_pending(path, store, kind):
         return set()
     with _REFILED_LOCK:
         cached = _REFILED_CACHE.get(key)
-        if cached is not None and cached[0] == st.st_mtime_ns and cached[1] == st.st_size:
+        if (
+            cached is not None
+            and cached[0] == st.st_mtime_ns
+            and cached[1] == st.st_size
+        ):
             filed = cached[2]
         else:
             filed = None
@@ -5590,7 +5594,11 @@ def _bootstrap_total_se_v3(
         ce = np.sum(np.where(mask_idx, vals, 0.0), axis=1) / safe_cnt
         cell_scores = np.where(
             cnt > 0,
-            np.clip(np.log(anc / np.maximum(ce, scorer_v3.F1_FLOOR_U)) / denom, scorer_v3.F1_CELL_LOW, 1.0),
+            np.clip(
+                np.log(anc / np.maximum(ce, scorer_v3.F1_FLOOR_U)) / denom,
+                scorer_v3.F1_CELL_LOW,
+                1.0,
+            ),
             np.nan,
         )
         strata_vals.setdefault(st, []).append(cell_scores)
@@ -5704,8 +5712,13 @@ def _retain_v3_selected_pack_evaluation(
     snapshot = discovery.evaluation_pack_snapshot
     private_root = discovery.evaluation_pack_private_root
     material = discovery._material
-    score_document = snapshot.read_json_role(private_root, "private", "score_pack", max_bytes=65536)
-    if type(score_document) is not dict or score_document.get("schema") != dual_score.PACK_SCHEMA:
+    score_document = snapshot.read_json_role(
+        private_root, "private", "score_pack", max_bytes=65536
+    )
+    if (
+        type(score_document) is not dict
+        or score_document.get("schema") != dual_score.PACK_SCHEMA
+    ):
         return result
     source = snapshot.read_source_registration(private_root)
     try:
@@ -5722,7 +5735,9 @@ def _retain_v3_selected_pack_evaluation(
             exam_key=snapshot.manifest_digest,
             submission_id=record_id,
             block=(
-                exam_cap.submission_block(adapter.ledger, adapter.contract_digest, record_id)
+                exam_cap.submission_block(
+                    adapter.ledger, adapter.contract_digest, record_id
+                )
                 if not uncounted
                 else None
             ),
@@ -5733,7 +5748,9 @@ def _retain_v3_selected_pack_evaluation(
             **result,
             "private_evaluation_state": "UNAVAILABLE",
             "private_evaluation_reason": getattr(refused, "code", str(refused)),
-            **_limit_message(adapter, record_id, getattr(refused, "code", str(refused))),
+            **_limit_message(
+                adapter, record_id, getattr(refused, "code", str(refused))
+            ),
         }
     finally:
         grade_sequencer.claimed()
@@ -5759,7 +5776,9 @@ def _retain_v3_selected_pack_evaluation(
         state_bytes = artifacts["state.npz"]
         eval_bank = bank
         if isinstance(spec, contract_v3.PolicySpec):
-            with np.load(v3_pack_dir / "sealed_exam_v3.npz", allow_pickle=False) as sc_arc:
+            with np.load(
+                v3_pack_dir / "sealed_exam_v3.npz", allow_pickle=False
+            ) as sc_arc:
                 if "in_range_xi" in sc_arc.files and "scored_xi" in sc_arc.files:
                     eval_bank = (
                         *bank,
@@ -5772,12 +5791,16 @@ def _retain_v3_selected_pack_evaluation(
         rep_pred, rep_sig, _ = seam_adapter_v3.predict_v3_state(
             state_bytes, eval_bank, state_digest=entry["state_digest"]
         )
-        if not np.allclose(all_pred, rep_pred, atol=1e-12, rtol=1e-12) or not np.allclose(
-            all_sig, rep_sig, atol=1e-12, rtol=1e-12
-        ):
+        if not np.allclose(
+            all_pred, rep_pred, atol=1e-12, rtol=1e-12
+        ) or not np.allclose(all_sig, rep_sig, atol=1e-12, rtol=1e-12):
             raise RetentionUnavailable("v3_repeat_nondeterministic")
         sf = np.asarray(
-            spec.sigma_floor if hasattr(spec, "sigma_floor") and spec.sigma_floor is not None else 0.0,
+            (
+                spec.sigma_floor
+                if hasattr(spec, "sigma_floor") and spec.sigma_floor is not None
+                else 0.0
+            ),
             np.float64,
         )
         auditor_ok = True
@@ -5926,7 +5949,10 @@ def _retain_v3_selected_pack_evaluation(
             gate: _v3_gate_verdict(gate)
             for gate in source["benchmark_registration"]["mandatory_gates"]
         }
-        if not finite_ok or v3_receipt.get("schema") != "carbon.jax-v3.public-receipt.v1":
+        if (
+            not finite_ok
+            or v3_receipt.get("schema") != "carbon.jax-v3.public-receipt.v1"
+        ):
             score_status = "CANDIDATE_INVALID"
         elif koth_admitted:
             score_status = "SCORED_DEVELOPMENT_CANDIDATE"
@@ -5960,7 +5986,9 @@ def _retain_v3_selected_pack_evaluation(
         receipt_path = directory / "v3-grade-receipt.json"
         write_once(receipt_path, compact_bytes)
         dual_sha = _sha(compact_bytes)
-        se_val = _bootstrap_total_se_v3(spec, all_pred, v3_pack_dir, resamples=_SE_RESAMPLES)
+        se_val = _bootstrap_total_se_v3(
+            spec, all_pred, v3_pack_dir, resamples=_SE_RESAMPLES
+        )
         se_doc = {
             "schema": exam_rotation.SE_SCHEMA,
             "exam_key": snapshot.manifest_digest,
@@ -5986,7 +6014,10 @@ def _retain_v3_selected_pack_evaluation(
             "gates": gate_verdicts,
             "decision_outcome": "PASS" if koth_admitted else "FAIL",
         }
-        scoring = {"schema": "carbon.scoring.dual-benchmark-result.v4", "models": [model_row]}
+        scoring = {
+            "schema": "carbon.scoring.dual-benchmark-result.v4",
+            "models": [model_row],
+        }
         score_digest = _sha(_json(scoring))
         score_pack = registered["score_pack"]
         v3_evidence = {
@@ -6007,7 +6038,8 @@ def _retain_v3_selected_pack_evaluation(
             "entry_id": entry["entry_id"],
             "state_digest": entry["state_digest"],
             "measurement_contract_digest": score_pack["measurement_contract_digest"],
-            "producer_digest": state_man.get("v3_door_source_identity") or _sha(b"carbon.jax-v3"),
+            "producer_digest": state_man.get("v3_door_source_identity")
+            or _sha(b"carbon.jax-v3"),
             "common_mask_digest": _sha(_json(source_obj["cases"])),
             "ordered_query_material_digest": _sha(_json([_sha(bank_raw)])),
             "reference_rows_digest": _sha(_json(refs)),
@@ -6101,6 +6133,17 @@ def _retain_v3_selected_pack_evaluation(
         "strata_means": v3_receipt["strata_means"],
         "in_range_passed": in_range_passed,
     }
+    ladder_gates = list(
+        dict.fromkeys([*score_pack["hard_gates"], "self_trust", "strata_floor"])
+    )
+    ladder_graded = {
+        **model_row,
+        "gates": {
+            **gate_verdicts,
+            "self_trust": _v3_gate_verdict("self_trust"),
+            "strata_floor": _v3_gate_verdict("strata_floor"),
+        },
+    }
     return {
         **result,
         "private_evaluation_state": "BOUND_DEVELOPMENT_ONLY",
@@ -6110,7 +6153,9 @@ def _retain_v3_selected_pack_evaluation(
         **(
             {
                 "graded_row": model_row,
-                "registered_source_receipt_sha256": registered["registered_source_receipt_sha256"],
+                "registered_source_receipt_sha256": registered[
+                    "registered_source_receipt_sha256"
+                ],
             }
             if uncounted
             else {
@@ -6119,8 +6164,8 @@ def _retain_v3_selected_pack_evaluation(
                     record_id,
                     exam_key=snapshot.manifest_digest,
                     exam_version=source["evaluation_version"],
-                    gates=score_pack["hard_gates"],
-                    graded=model_row,
+                    gates=ladder_gates,
+                    graded=ladder_graded,
                     recipe_digest=entry["recipe_digest"],
                     leg_minimums={
                         name: leg["minimum"] for name, leg in score_pack["legs"].items()

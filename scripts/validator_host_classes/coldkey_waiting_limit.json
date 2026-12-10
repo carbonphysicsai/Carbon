@@ -8,7 +8,31 @@
       "limit": 1,
       "per": "hotkey"
     },
+    "ai-coldplate-nextstate-twin 1.0": {
+      "limit": 1,
+      "per": "hotkey"
+    },
+    "ai-coldplate-nextstate-twin 1.1": {
+      "limit": 1,
+      "per": "hotkey"
+    },
+    "coupled-actuator-nextstate-twin 1.0": {
+      "limit": 1,
+      "per": "hotkey"
+    },
+    "coupled-actuator-nextstate-twin 1.1": {
+      "limit": 1,
+      "per": "hotkey"
+    },
     "electric-motor-magnetics 1.10": {
+      "limit": 1,
+      "per": "hotkey"
+    },
+    "electric-motor-magnetics 1.11": {
+      "limit": 1,
+      "per": "hotkey"
+    },
+    "electric-motor-magnetics 1.12": {
       "limit": 1,
       "per": "hotkey"
     },
@@ -25,6 +49,10 @@
       "per": "hotkey"
     },
     "f08-ribbed-bracket 2.1": {
+      "limit": 1,
+      "per": "hotkey"
+    },
+    "f08-ribbed-bracket 2.2": {
       "limit": 1,
       "per": "hotkey"
     }

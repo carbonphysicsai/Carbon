@@ -767,28 +767,33 @@ def grade_arrays(
         if len(u_arr) == sig_ir.shape[-1]
         else np.maximum(np.std(t_all.reshape(-1, t_all.shape[-1]), axis=0), 1e-6)
     )
-    med_z, p90_su = (
+    res_ir_low, res_sc_low = np.maximum(res_ir, sf_np), np.maximum(res_sc, sf_np)
+    med_z, med_z_low, p90_su = (
         (
             float(np.median(res_ir[..., act] / sig_ir[..., act])),
+            float(np.median(res_ir_low[..., act] / sig_ir[..., act])),
             float(np.percentile(sig_ir[..., act] / u_tr[act], 90)),
         )
         if np.any(act)
-        else (1.0, 0.0)
+        else (1.0, 1.0, 0.0)
     )
-    med_z_ood, p90_su_ood = (
+    med_z_ood, med_z_ood_low, p90_su_ood = (
         (
             float(np.median(res_sc[..., act] / sig_sc[..., act])),
+            float(np.median(res_sc_low[..., act] / sig_sc[..., act])),
             float(np.percentile(sig_sc[..., act] / u_tr[act], 90)),
         )
         if (np.any(act) and len(res_sc))
-        else (1.0, 0.0)
+        else (1.0, 1.0, 0.0)
     )
     self_trust_valid = bool(
         np.all(np.isfinite(all_sig))
         and np.all(all_sig > 0.0)
-        and (0.25 <= med_z <= 4.0)
+        and (med_z_low >= 0.25)
+        and (med_z <= 4.0)
         and (p90_su <= 15.0)
-        and (0.15 <= med_z_ood <= 12.0)
+        and (med_z_ood_low >= 0.15)
+        and (med_z_ood <= 12.0)
         and (p90_su_ood <= 25.0)
     )
     strata_floor_passed = bool(s_means and min(s_means.values()) >= -0.35)

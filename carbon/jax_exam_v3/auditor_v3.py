@@ -910,15 +910,20 @@ def preflight_kit(
                     )
                 active = ~_t.fill_only(t_all_d.reshape(-1, t_all_d.shape[-1]))
                 if np.any(active):
-                    z = (
-                        np.abs(yp_d - yt_d)[..., active]
-                        / np.maximum(sig_cal, model.sigma_floor + 1e-6)[..., active]
+                    sf_cal = model.sigma_floor + 1e-6
+                    sig_eff_cal = np.maximum(sig_cal, sf_cal)
+                    res_cal = np.abs(yp_d - yt_d)
+                    z = res_cal[..., active] / sig_eff_cal[..., active]
+                    z_low = (
+                        np.maximum(res_cal, sf_cal)[..., active]
+                        / sig_eff_cal[..., active]
                     )
                     mean_z2 = float(np.mean(z**2))
+                    mean_z2_low = float(np.mean(z_low**2))
                     trust_bucket = (
                         "OVERCONFIDENT"
                         if mean_z2 > 2.0
-                        else ("UNDERCONFIDENT" if mean_z2 < 0.4 else "CALIBRATED")
+                        else ("UNDERCONFIDENT" if mean_z2_low < 0.4 else "CALIBRATED")
                     )
     hint_map = {
         "v3_param_budget_exceeded": f"Reduce trainable params <= {spec.param_bytes_max} B",

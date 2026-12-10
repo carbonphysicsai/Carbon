@@ -18,6 +18,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -465,10 +466,27 @@ def main(argv: list[str] | None = None) -> int:
         )
         raise
 
+    task_id = result.get("task_id") or result.get("submission_id")
     if result.get("state") != "RECONSTRUCTED":
+        feedback = None
+        if isinstance(task_id, str) and task_id:
+            with contextlib.suppress(Exception):
+                feedback = read_exam_feedback(
+                    door_url,
+                    signer,
+                    recipe=recipe,
+                    contract_digest=contract.digest,
+                    receiver=receiver_hk,
+                    context=context,
+                    submission_id=task_id,
+                )
+        sub_fb = (
+            (feedback.get("submission") or {}) if isinstance(feedback, dict) else {}
+        )
         fail_info = result.get("failure") or {}
         rcode = (
-            (fail_info.get("detail") if isinstance(fail_info, dict) else None)
+            (sub_fb.get("refusal_detail") if isinstance(sub_fb, dict) else None)
+            or (fail_info.get("detail") if isinstance(fail_info, dict) else None)
             or (fail_info.get("code") if isinstance(fail_info, dict) else None)
             or result.get("refusal_code")
             or result.get("code")
@@ -481,7 +499,7 @@ def main(argv: list[str] | None = None) -> int:
                     "door": door_url,
                     "recipe_digest": recipe.digest,
                     "result": result,
-                    "exam_feedback": None,
+                    "exam_feedback": feedback,
                 },
                 indent=2,
                 sort_keys=True,
@@ -498,6 +516,7 @@ def main(argv: list[str] | None = None) -> int:
         contract_digest=contract.digest,
         receiver=receiver_hk,
         context=context,
+        submission_id=task_id if isinstance(task_id, str) and task_id else None,
     )
     print(
         json.dumps(
