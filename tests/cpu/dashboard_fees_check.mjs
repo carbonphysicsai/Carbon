@@ -105,14 +105,19 @@ if (spec.mode === "ledger") {
   const require = createRequire(import.meta.url);
   const D = require("../../carbon/dashboard/web/dashboard.js");
   D.setNames({names: spec.names});
-  const home = D.homePage(spec.index, spec.boards, {now: spec.now || 1800000000, net: "mainnet"});
+  const home = D.homePage(spec.index, spec.boards, {now: spec.now || 1800000000, net: "mainnet", fees: spec.fees || null});
+  const firstBoard = spec.boardSlug && spec.boards ? spec.boards[spec.boardSlug] : null;
+  const board = firstBoard ? D.boardPage(firstBoard, {now: spec.now || 1800000000, fees: spec.boardFees || null}) : null;
   const mine = D.minePage();
   process.stdout.write(JSON.stringify({
     homeText: D.textOf(home),
+    boardText: board ? D.textOf(board) : "",
     mineText: D.textOf(mine),
     hasMinerBonusPage: typeof D.minerBonusPage === "function" || spec.jsText.includes("minerBonusPage"),
     hasSubmissionsTile: spec.jsText.includes("submissionsTile"),
     hasFeesTile: spec.jsText.includes("feesTile"),
+    hasSubnetBurnPanel: typeof D.subnetBurnPanel === "function",
+    hasChallengeBurnPanel: typeof D.challengeBurnPanel === "function",
   }));
 } else {
   throw new Error("unknown mode: " + spec.mode);

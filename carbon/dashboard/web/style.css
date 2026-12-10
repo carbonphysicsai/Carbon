@@ -478,3 +478,40 @@ tr[data-mb-pick]{cursor:pointer}
 @media (min-width:960px){
   .mb-duo{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
+
+/* ---- Submission Buyback & Burn top-right panels (Overview & individual Challenge headers) ---- */
+.intro-with-burn,.board-head-with-burn{display:grid;gap:24px;align-items:start}
+.intro-main{display:grid;gap:12px;justify-items:start;min-width:0}
+.intro-main h1{margin:2px 0 4px}
+.board-head-main{min-width:0}
+.burn-panel{background:var(--card);border:1px solid var(--border);border-top:2px solid var(--red);min-width:0;width:100%}
+.burn-head{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;padding:9px 14px;border-bottom:1px solid var(--border);background:var(--muted)}
+.burn-title{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--fg)}
+.burn-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.burn-tabs{display:inline-flex;border:1px solid var(--border)}
+.burn-tab{font:inherit;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border:0;background:var(--bg);color:var(--muted-fg);cursor:pointer;line-height:1.3}
+.burn-tab:hover{color:var(--fg)}
+.burn-tab.is-on{background:var(--fg);color:var(--on-fg);font-weight:600}
+.burn-live{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-fg)}
+.burn-dot{width:7px;height:7px;border-radius:50%;background:var(--s2);box-shadow:0 0 0 3px rgba(27,175,122,.2)}
+.burn-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:0;background:var(--border)}
+.burn-stat{background:var(--card);padding:12px;display:grid;gap:4px;min-width:0}
+.burn-stat dt{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-fg)}
+.burn-val{margin:0;font-size:clamp(22px,4.5vw,28px);font-weight:600;letter-spacing:-.03em;line-height:1.05;color:var(--fg)}
+.burn-unit{font-size:.58em;font-weight:400;color:var(--muted-fg);margin-left:3px}
+.burn-sub{margin:0;font-family:var(--mono);font-size:10px;color:var(--muted-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.burn-table{width:100%;border-collapse:collapse;border-top:1px solid var(--border);font-size:13px}
+.burn-table th,.burn-table td{padding:7px 14px;border-bottom:1px solid var(--border)}
+.burn-table th{font-size:10px;background:var(--card)}
+.burn-table td.num{font-family:var(--mono);font-size:12.5px}
+.burn-table tr:last-child td{border-bottom:0}
+.burn-cname{font-weight:600}
+.burn-cname a{text-decoration:none}
+.burn-cname a:hover{text-decoration:underline}
+.burn-ver{font-family:var(--mono);font-size:10.5px;font-weight:400;color:var(--muted-fg);margin-left:4px}
+.burn-foot{display:flex;justify-content:space-between;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:7px 14px;border-top:1px solid var(--border);background:var(--muted);font-family:var(--mono);font-size:10.5px;color:var(--muted-fg)}
+.burn-foot strong{color:var(--fg);font-weight:600}
+@media (min-width:960px){
+  .intro-with-burn{grid-template-columns:minmax(0,1fr) 546px;gap:32px}
+  .board-head-with-burn{grid-template-columns:minmax(0,1fr) 546px;gap:32px;align-items:end}
+}

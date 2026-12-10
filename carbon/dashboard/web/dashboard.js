@@ -385,21 +385,154 @@
   }
 
   function rulesLine() { return h("p", {class: "rules-line"}, RULES_LINE); }
+  // ---- Submission buyback & burn panels (All-Time default, live spot MTM, paid on-chain burns only) ----
+  let BURN_SCOPE = "all_time";
+  const burnBoardName = id => NAMES[id] ? NAMES[id] : nameOf(id).replace(/\bAi\b/g, "AI");
+  const validFeeBucket = b => isObject(b) && ["paid_burns", "unique_miners", "tao_burned_rao", "alpha_burned_rao"].every(k => Number.isSafeInteger(b[k]) && b[k] >= 0) && b.unique_miners <= b.paid_burns;
+  const validDoorFees = f => isObject(f) && Number.isSafeInteger(f.netuid) && f.netuid >= 1 && typeof f.challenge_id === "string" && typeof f.challenge_version === "string" && validFeeBucket(f.all_time) && validFeeBucket(f.exam);
+  const fmtTao = rao => (rao / 1e9).toLocaleString("en-US", {minimumFractionDigits: 3, maximumFractionDigits: 3});
+  const fmtAlpha = rao => (rao / 1e9).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const fmtUsd = (usd, compact) => "$" + (compact && usd >= 100 ? Math.round(usd).toLocaleString("en-US") : usd.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}));
+  const taoUsdOf = doc => isObject(doc) && isNum(doc.tao_usd) && doc.tao_usd > 0 ? doc.tao_usd : null;
+
+  function burnHead(title, secondLabel, asOf, nowSec) {
+    const at = utcSeconds(asOf);
+    const age = at !== null && isNum(nowSec) ? Math.max(0, Math.floor(nowSec - at)) : null;
+    const tab = (key, label) => {
+      const on = BURN_SCOPE === key;
+      return h("button", {type: "button", class: on ? "burn-tab is-on" : "burn-tab", "data-burn-scope": key, "aria-pressed": on ? "true" : "false"}, label);
+    };
+    return h("div", {class: "burn-head"},
+      h("span", {class: "burn-title"}, title),
+      h("div", {class: "burn-meta"},
+        h("div", {class: "burn-tabs", role: "group", "aria-label": "Burn window"}, tab("all_time", "All-Time"), tab("exam", secondLabel)),
+        h("span", {class: "burn-live"},
+          h("span", {class: "burn-dot", "aria-hidden": "true"}),
+          h("span", at !== null ? {"data-since": String(at)} : null, age !== null ? "Live · " + span(age) + " ago" : "Live"))));
+  }
+
+  function burnStat(label, mainNode, subText) {
+    return h("div", {class: "burn-stat"},
+      h("dt", null, label),
+      h("dd", {class: "burn-val"}, mainNode),
+      h("dd", {class: "burn-sub"}, subText));
+  }
+
+  function challengeBurnPanel(board, feesDoc, ctx) {
+    if (!board || !labelsOf(board).includes("MAINNET") || !isObject(feesDoc)) return null;
+    const panel = isObject(feesDoc.panel) ? feesDoc.panel : (isObject(feesDoc.boards) && board.slug ? feesDoc.boards[board.slug] : null);
+    if (!isObject(panel) || panel.state !== "ACCEPTED" || !validDoorFees(panel.fees)) return null;
+    const f = panel.fees;
+    const taoUsd = taoUsdOf(feesDoc);
+    const isAll = BURN_SCOPE !== "exam";
+    const active = isAll ? f.all_time : f.exam;
+    const other = isAll ? f.exam : f.all_time;
+    const ver = f.challenge_version;
+    const minersWord = active.unique_miners.toLocaleString("en-US") + (active.unique_miners === 1 ? " miner" : " miners");
+    const sub1 = (isAll ? other.paid_burns.toLocaleString("en-US") + " in v" + ver : other.paid_burns.toLocaleString("en-US") + " all-time") + " · " + minersWord;
+    const sub2 = isAll ? fmtTao(other.tao_burned_rao) + " τ in Exam " + ver : fmtTao(other.tao_burned_rao) + " τ all-time";
+    const usdActive = taoUsd !== null ? (active.tao_burned_rao / 1e9) * taoUsd : null;
+    const usdOther = taoUsd !== null ? (other.tao_burned_rao / 1e9) * taoUsd : null;
+    const third = usdActive !== null
+      ? burnStat("Bought & Burned", fmtUsd(usdActive, true), fmtAlpha(active.alpha_burned_rao) + " α · " + (isAll ? "$" + taoUsd.toFixed(2) + "/τ spot" : fmtUsd(usdOther, true) + " all-time"))
+      : burnStat("Alpha Destroyed", [fmtAlpha(active.alpha_burned_rao), h("span", {class: "burn-unit"}, "α")], "100% Subtensor burn");
+    const perSub = "Paid on-chain burns · 0.025 τ" + (taoUsd !== null ? " ($" + (0.025 * taoUsd).toFixed(2) + ")" : "") + " / sub";
+    const rightFoot = Number.isSafeInteger(f.latest_burn_block) && f.latest_burn_block > 0
+      ? ["Latest burn: ", h("strong", null, "block " + f.latest_burn_block.toLocaleString("en-US"))]
+      : "Subtensor SN" + f.netuid;
+    return h("aside", {class: "burn-panel", "aria-label": nameOf(board.challenge.id) + " submission buyback and burn"},
+      burnHead(nameOf(board.challenge.id) + " · Buyback & Burn", "Exam " + ver, f.as_of, (ctx || {}).now),
+      h("dl", {class: "burn-totals"},
+        burnStat("Submissions", active.paid_burns.toLocaleString("en-US"), sub1),
+        burnStat("TAO Burned", [fmtTao(active.tao_burned_rao), h("span", {class: "burn-unit"}, "τ")], sub2),
+        third),
+      h("div", {class: "burn-foot"}, h("span", null, perSub), h("span", null, rightFoot)));
+  }
+
+  function subnetBurnPanel(index, boards, feesDoc, ctx) {
+    const c = ctx || {};
+    if (c.net === "testnet" || !isObject(feesDoc) || !isObject(feesDoc.subnet)) return null;
+    const sub = feesDoc.subnet;
+    if (!isObject(sub.all_time) || !isObject(sub.exam)) return null;
+    const okSum = b => ["paid_burns", "tao_burned_rao", "alpha_burned_rao"].every(k => Number.isSafeInteger(b[k]) && b[k] >= 0);
+    if (!okSum(sub.all_time) || !okSum(sub.exam)) return null;
+    const taoUsd = taoUsdOf(feesDoc);
+    const isAll = BURN_SCOPE !== "exam";
+    const active = isAll ? sub.all_time : sub.exam;
+    const other = isAll ? sub.exam : sub.all_time;
+    const nBoards = Number.isSafeInteger(sub.boards_counted) && sub.boards_counted > 0 ? sub.boards_counted : 0;
+    const boardsWord = nBoards ? " · " + nBoards + (nBoards === 1 ? " board" : " boards") : "";
+    const sub1 = (isAll ? other.paid_burns.toLocaleString("en-US") + " since open" : other.paid_burns.toLocaleString("en-US") + " all-time") + boardsWord;
+    const usdActive = taoUsd !== null ? (active.tao_burned_rao / 1e9) * taoUsd : null;
+    const usdOther = taoUsd !== null ? (other.tao_burned_rao / 1e9) * taoUsd : null;
+    const third = usdActive !== null
+      ? burnStat("Bought & Burned", fmtUsd(usdActive, true), (isAll ? "Spot MTM" : fmtUsd(usdOther, true) + " all") + " · $" + taoUsd.toFixed(2) + "/τ")
+      : burnStat("Alpha Destroyed", [fmtAlpha(active.alpha_burned_rao), h("span", {class: "burn-unit"}, "α")], "100% Subtensor burn");
+
+    const rowItems = [];
+    const seen = new Set();
+    const bySlug = isObject(feesDoc.boards) ? feesDoc.boards : {};
+    for (const e of (index && index.boards) || []) {
+      if (!e.slug || !e.challenge) continue;
+      const p = bySlug[e.slug];
+      if (!isObject(p) || p.state !== "ACCEPTED" || !validDoorFees(p.fees) || p.fees.netuid !== 116) continue;
+      const dk = p.fees.challenge_id + ":" + p.fees.challenge_version;
+      if (seen.has(dk)) continue;
+      seen.add(dk);
+      const bk = isAll ? p.fees.all_time : p.fees.exam;
+      rowItems.push({slug: e.slug, live: true, id: p.fees.challenge_id, ver: p.fees.challenge_version, bk});
+    }
+    for (const [slug, p] of Object.entries(bySlug)) {
+      if (!isObject(p) || p.state !== "ACCEPTED" || !validDoorFees(p.fees) || p.fees.netuid !== 116) continue;
+      const dk = p.fees.challenge_id + ":" + p.fees.challenge_version;
+      if (seen.has(dk)) continue;
+      seen.add(dk);
+      const bk = isAll ? p.fees.all_time : p.fees.exam;
+      rowItems.push({slug, live: false, id: p.fees.challenge_id, ver: p.fees.challenge_version, bk});
+    }
+    rowItems.sort((a, b) => (b.bk.paid_burns - a.bk.paid_burns) || (cardOrder(a.id) - cardOrder(b.id)) || burnBoardName(a.id).localeCompare(burnBoardName(b.id)));
+    const rows = rowItems.map(r => h("tr", null,
+      h("td", {class: "burn-cname"},
+        r.live ? h("a", {href: boardHref(r.slug)}, burnBoardName(r.id)) : burnBoardName(r.id),
+        " ",
+        h("span", {class: "burn-ver"}, "v" + r.ver + (r.live ? "" : " · retired"))),
+      h("td", {class: "num"}, r.bk.paid_burns.toLocaleString("en-US")),
+      h("td", {class: "num"}, fmtTao(r.bk.tao_burned_rao) + " τ"),
+      h("td", {class: "num"}, taoUsd !== null ? fmtUsd((r.bk.tao_burned_rao / 1e9) * taoUsd, false) : fmtAlpha(r.bk.alpha_burned_rao) + " α")));
+
+    const rightFoot = Number.isSafeInteger(sub.latest_burn_block) && sub.latest_burn_block > 0
+      ? ["Latest burn: ", h("strong", null, "block " + sub.latest_burn_block.toLocaleString("en-US"))]
+      : "Subtensor SN116";
+    return h("aside", {class: "burn-panel", "aria-label": "Subnet 116 submission buyback and burn"},
+      burnHead("SN116 Buyback & Burn", "Since Open", sub.as_of, c.now),
+      h("dl", {class: "burn-totals"},
+        burnStat("Total Submissions", active.paid_burns.toLocaleString("en-US"), sub1),
+        burnStat("Total TAO Burned", [fmtTao(active.tao_burned_rao), h("span", {class: "burn-unit"}, "τ")], fmtAlpha(active.alpha_burned_rao) + " α destroyed"),
+        third),
+      rows.length ? h("table", {class: "burn-table"},
+        h("thead", null, h("tr", null, h("th", null, "Challenge"), h("th", {class: "num"}, "Subs"), h("th", {class: "num"}, "TAO"), h("th", {class: "num"}, taoUsd !== null ? "USD Burned" : "Alpha Burned"))),
+        h("tbody", null, rows)) : null,
+      h("div", {class: "burn-foot"}, h("span", null, "Paid on-chain burns · 0.025 τ → 100% α burn"), h("span", null, rightFoot)));
+  }
+
   // `inTarget`: the target panel carries the page's one rules line instead.
   function boardHead(board, inTarget, ctx) {
+    const c = ctx || {};
     const phase = PHASES[board.phase] || [words(board.phase), ""];
     const ok = rulesOk(board);
-    return h("header", {class: "board-head"},
+    const burn = challengeBurnPanel(board, c.fees, c);
+    const left = h("div", {class: "board-head-main"},
       h("nav", {class: "crumbs", "aria-label": "Breadcrumb"}, h("a", {href: "#/"}, "Boards"), h("span", {"aria-hidden": "true"}, "/"), h("span", {"aria-current": "page"}, nameOf(board.challenge.id))),
       h("h1", null, nameOf(board.challenge.id)),
       h("div", {class: "chips"},
         chip(phase[0], phase[1]),
-        board.device_class && classChipShown((ctx || {}).classes) ? chip(board.device_class, "chip-plain") : null,
+        board.device_class && classChipShown(c.classes) ? chip(board.device_class, "chip-plain") : null,
         board.launch ? chip(examName(board), "chip-plain") : chip("Era " + shortDigest(board.era), "chip-plain"),
         ok && board.challenge.rule ? chip("Rule " + board.challenge.rule, "chip-plain") : null,
         chip("Version " + board.challenge.version, "chip-plain")),
       // The one place rule text would go while the rules card is not OK.
       ok || inTarget ? null : rulesLine());
+    return burn ? h("header", {class: "board-head board-head-with-burn"}, left, burn) : h("header", {class: "board-head"}, left.children);
   }
 
   function heroPre(board, ctx) {
@@ -1164,15 +1297,15 @@
   }
   function homePage(index, boards, ctx) {
     const c = ctx || {};
+    const burn = subnetBurnPanel(index, boards, c.fees, c);
+    const introLeft = h("div", {class: "intro-main"},
+      h("p", {class: "eyebrow section-label"}, "Carbon subnet"),
+      h("h1", null, "Leaders by Challenge"),
+      h("p", {class: "lede"}, "Each board is one Challenge on one device class, drawn from the Carbon Validator's signed score feed. CPU and GPU results are never ranked together."),
+      h("div", {class: "actions"}, h("a", {class: "btn btn-primary", href: "#/mine"}, "How to mine"), SHOWCASE ? h("a", {class: "btn", href: "#/showcase"}, "Design showcase") : null));
     return h("div", {class: "page"},
-      h("section", {class: "intro"},
-        h("p", {class: "eyebrow section-label"}, "Carbon subnet"),
-        h("h1", null, "Leaders by Challenge"),
-        h("p", {class: "lede"}, "Each board is one Challenge on one device class, drawn from the Carbon Validator's signed score feed. CPU and GPU results are never ranked together."),
-        h("div", {class: "actions"}, h("a", {class: "btn btn-primary", href: "#/mine"}, "How to mine"), SHOWCASE ? h("a", {class: "btn", href: "#/showcase"}, "Design showcase") : null)),
+      burn ? h("section", {class: "intro intro-with-burn"}, introLeft, burn) : h("section", {class: "intro"}, introLeft.children),
       networkStrip(c.network),
-      submissionsTile(index, boards, c.net),
-      feesTile(index, boards, c.net, c.fees),
       index.fixture ? h("p", {class: "notice"}, h("strong", null, "Fixture data. "), "These boards are synthetic, made to build and test the page. They are not results of any model or Challenge.") : null,
       c.net ? h("div", {class: "actions", role: "group", "aria-label": "Network"}, ["Mainnet", "Testnet"].map(t => {
         const on = c.net === t.toLowerCase();
@@ -1192,7 +1325,7 @@
       h("ol", {class: "steps"},
         step("1", "Check your machine", "Linux x86-64 (or Windows WSL2), Python 3.11+ with JAX, and 16 GB RAM. A local GPU is optional; the validator builds on data-center GPUs."),
         step("2", "Install and preflight", "Clone Carbon and run preflight on any starter kit under kits/.",
-          h("pre", {class: "cmd"}, h("code", null, "git clone https://github.com/carbonphysicsai/Carbon.git ~/carbon && cd ~/carbon && python3 -B -m carbon.jax_exam_v3.cli preflight --spec-dir kits --challenge ai-coldplate-nextstate-twin --version 1.0 --kit kits/coldplate-twin-template-1.0"))),
+          h("pre", {class: "cmd"}, h("code", null, "git clone https://github.com/carbonphysicsai/Carbon.git ~/carbon && cd ~/carbon && python3 -B -m carbon.jax_exam_v3.cli preflight --spec-dir kits --challenge ai-coldplate-nextstate-twin --version 1.1 --kit kits/coldplate-twin-template-1.1"))),
         step("3", "Practice locally", "Edit recipe_v3.py locally: free, no wallet needed. Preflight checks budgets, smooth-Jaxpr ops, gradients, laws and uncertainty calibration."),
         step("4", "Submit", "Register a hotkey on subnet 116, export your envelope, sign locally, and submit to the Challenge door. The validator rebuilds from scratch and grades on a sealed exam."),
         step("5", "Find yourself", "Your hotkey appears on the board once graded. Beat the leader by the margin while passing every gate to take the crown.")),
@@ -2051,12 +2184,15 @@
     const livePill = model.snapshotBlock
       ? chip("Live Finney " + block(model.snapshotBlock), "chip-live")
       : chip("Live Finney SN116", "chip-live");
-    const poolVal = model.dailyPoolAlpha !== null
+    const poolActiveNow = model.dailyPoolAlpha !== null && model.dailyPoolAlpha > 0;
+    const poolVal = poolActiveNow
       ? ["Up to " + fmtComma(model.dailyPoolAlpha, 0) + " ", alphaSym(), "/d"]
       : ["Up to " + fmtComma(model.maxDailyBonusCeilingAlpha, 0) + " ", alphaSym(), "/d"];
-    const poolSub = model.dailyPoolAlpha !== null
+    const poolSub = poolActiveNow
       ? ["Live 40% decay pool (max " + fmtComma(model.maxDailyBonusCeilingAlpha, 0) + " ", alphaSym(), "/d)"]
-      : ["Daily ", alphaSym(), " available for holding winners"];
+      : model.dailyPoolAlpha === 0
+        ? ["40% decay cap · active crowns in 24h full-share window"]
+        : ["Daily ", alphaSym(), " available for holding winners"];
     const forfeitSub = model.forfeitedAlpha > 0
       ? "From miner sales (0% burn)"
       : model.loyaltyVaultAlpha !== null
@@ -2174,9 +2310,10 @@
     return "Verified signed feed" + key + " · last verified " + utc(loadedAt);
   }
 
-  const api = {setBeat: on => { BEAT = on; }, nameOf, setNames, sparkFigure, sectionShort, SVG_NS, LINKS, ELIGIBLE, RULES_LINE, MORE, EMPTY_EPOCH, LADDER, REFUSALS, SEALED_GRAIN, PHASES,
+  const api = {setBeat: on => { BEAT = on; }, setBurnScope: s => { BURN_SCOPE = s === "exam" ? "exam" : "all_time"; }, nameOf, setNames, sparkFigure, sectionShort, SVG_NS, LINKS, ELIGIBLE, RULES_LINE, MORE, EMPTY_EPOCH, LADDER, REFUSALS, SEALED_GRAIN, PHASES,
     KING_FIELDS, TARGET_FIELDS, RELEASE_FIELDS, ENTRY_FIELDS, NETWORK_FIELDS, keyShort, rotationText, kingMissing, guardText, POSTED,
     h, walk, textOf, mount, places, fmt, toBeat, total, setPlaces, classChipShown, signed, block, shortKey, shortDigest, utcSeconds, utc, span, countdown, parseRoute, boardHref, minerHref, aliasEntry, uniqueDesigns, boardsTotal, designsOf, burnedOf, submissionsTile, feesTile, taoText, labelsOf,
+    challengeBurnPanel, subnetBurnPanel,
     queueBlock, inQueueText, rulesOk, sectionLabel, sparkline, targetCard, historySpec, finds, rowShown, pagerText, QUEUE_PAGE, boardPage, minerPage, homePage, minePage, updatesPage,
     alphaSym, wrapAlpha, MINER_BONUS_CONFIG, computeMinerHoldMetrics, buildMinerBonusModel, minerRulesModalTree, minerBonusPage, minerCheckPanel, minerSimPanel, minerLeaderboardBlock, networkStrip, footerStamp};
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -2466,6 +2603,7 @@
   function tick() {
     const now = Date.now() / 1000;
     for (const e of app.querySelectorAll("[data-until]")) e.textContent = countdown(Number(e.getAttribute("data-until")) - now);
+    for (const e of app.querySelectorAll("[data-since]")) e.textContent = "Live · " + span(Math.max(0, Math.floor(now - Number(e.getAttribute("data-since"))))) + " ago";
   }
   function setLabels(labels) {
     const box = document.getElementById("labels");
@@ -2543,6 +2681,16 @@
     const step = event.target.closest && event.target.closest("[data-step]");
     const table = step && document.getElementById("queue-rows");
     if (table) { table.setAttribute("data-at", Math.max(0, +table.getAttribute("data-at") + +step.getAttribute("data-step"))); showRows(table, table.getAttribute("data-query") || ""); return; }
+    const scopeBtn = event.target.closest && event.target.closest("[data-burn-scope]");
+    if (scopeBtn) {
+      const nextScope = scopeBtn.getAttribute("data-burn-scope");
+      if ((nextScope === "all_time" || nextScope === "exam") && nextScope !== BURN_SCOPE) {
+        BURN_SCOPE = nextScope;
+        const y = window.scrollY;
+        render().then(() => window.scrollTo(0, y));
+      }
+      return;
+    }
     if (!event.target.closest) return;
     const modalBtn = event.target.closest("[data-mb-modal]");
     if (modalBtn) {
@@ -2715,7 +2863,29 @@
         if (nav) nav.hidden = true;
         setLabels(["MAINNET", "SN116"]);
         document.title = "Miner Bonus · Carbon Leaderboard";
-        currentLoyalty = await optional("api/miner-bonus.json") || await optional("data/loyalty.json");
+        const [loyaltyDoc, idxDoc, namesDoc] = await Promise.all([
+          optional("api/miner-bonus.json").then(d => d || optional("data/loyalty.json")),
+          optional("data/index.json"),
+          optional("data/names.json"),
+        ]);
+        if (namesDoc) setNames(namesDoc);
+        if (loyaltyDoc && loyaltyDoc.minerBonus && Array.isArray(loyaltyDoc.minerBonus.miners) && idxDoc && Array.isArray(idxDoc.boards)) {
+          const challengeByHotkey = new Map();
+          for (const b of idxDoc.boards) {
+            if (b && b.incumbent && b.challenge && b.challenge.id) {
+              challengeByHotkey.set(b.incumbent, nameOf(b.challenge.id));
+            }
+          }
+          if (challengeByHotkey.size > 0) {
+            for (const m of loyaltyDoc.minerBonus.miners) {
+              if (m && m.hotkey && (!m.challenge || m.challenge === "Subnet 116 Active Crown")) {
+                const matched = challengeByHotkey.get(m.hotkey);
+                if (matched) m.challenge = matched;
+              }
+            }
+          }
+        }
+        currentLoyalty = loyaltyDoc;
         const model = buildMinerBonusModel(currentLoyalty);
         setStamp(model.snapshotBlock
           ? "Live Finney SN116 on-chain state · block " + block(model.snapshotBlock)
@@ -2742,6 +2912,7 @@
         return show(updates ? updatesPage(index, updates) : h("p", {class: "notice"}, "The updates could not be loaded. ", h("a", {href: "#/"}, "All boards")));
       }
       if (route.view === "home") {
+        const net = route.net || "mainnet";
         const boards = {};
         const queues = {};
         const [, fees] = await Promise.all([
@@ -2749,14 +2920,14 @@
             boards[b.slug] = await optional("data/v2/" + encodeURIComponent(b.slug) + ".json");
             queues[b.slug] = await optional("data/queue/" + encodeURIComponent(b.slug) + ".json");
           })),
-          optional("data/fees.json"),
+          net === "mainnet" ? optional("data/fees.json") : Promise.resolve(null),
         ]);
         setLabels(index.fixture ? ["DEVELOPMENT", "FIXTURE"] : index.boards.length ? ["DEVELOPMENT"] : ["DEVELOPMENT", "TESTNET"]);
         const first = Object.values(boards).find(Boolean);
         setStamp(first ? footerStamp(first, now) : "No board published yet", first);
         // Fetched only when the index says a signed snapshot exists (S3).
         const network = index.network === true ? await optional("data/network.json") : null;
-        return show(homePage(index, boards, {now, network, queues, fees, net: route.net || "mainnet"}));
+        return show(homePage(index, boards, {now, network, queues, fees, net}));
       }
       const entry = index.boards.find(b => b.slug === route.slug);
       if (!entry) {
@@ -2764,12 +2935,15 @@
         if (alias) { location.replace(route.view === "miner" ? minerHref(alias.slug, route.hotkey) : boardHref(alias.slug)); return; }
       }
       if (!entry) return show(h("p", {class: "notice"}, "No such board. ", h("a", {href: "#/"}, "All boards")));
-      const board = await getJson("data/v2/" + encodeURIComponent(route.slug) + ".json");
+      const [board, queue, fees] = await Promise.all([
+        getJson("data/v2/" + encodeURIComponent(route.slug) + ".json"),
+        route.view === "board" ? optional("data/queue/" + encodeURIComponent(route.slug) + ".json") : Promise.resolve(null),
+        route.view === "board" ? optional("data/fees/" + encodeURIComponent(route.slug) + ".json") : Promise.resolve(null),
+      ]);
       board.feed_state = board.feed_state || {state: entry.state, code: entry.code};
       setLabels(labelsOf(board));
       setStamp(footerStamp(board, now), board);
-      const queue = route.view === "board" ? await optional("data/queue/" + encodeURIComponent(route.slug) + ".json") : null;
-      const ctx = {now, queue, eraBefore: route.view === "board" ? eraBefore(board.slug, board.era) : null, classes: index.boards.map(b => b.device_class)};
+      const ctx = {now, queue, fees, eraBefore: route.view === "board" ? eraBefore(board.slug, board.era) : null, classes: index.boards.map(b => b.device_class)};
       document.title = nameOf(board.challenge.id) + " · " + document.title;
       return show(route.view === "miner" ? minerPage(board, route.hotkey, ctx) : boardPage(board, ctx));
     } catch (error) {

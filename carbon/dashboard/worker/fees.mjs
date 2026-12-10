@@ -38,12 +38,22 @@ const MAX_CATCHUP_BLOCKS_PER_TICK = 600;
 const RETIRED_CHALLENGE_SLUGS = {
   "ai-chip-cooling": "ai-chip-cooling-1.1--no-class",
 };
-const LIVE_SN116_HOSTS = new Set([
-  "coldplate-1-0.carbonphysics.ai",
-  "actuator-1-0.carbonphysics.ai",
-  "rb-2-2.carbonphysics.ai",
-  "motor-1-11.carbonphysics.ai",
-]);
+// Dynamic mainnet SN116 door matcher: survives challenge version bumps (e.g. 1-0 -> 1-1, 1-11 -> 1-12)
+// and brand-new SN116 challenges without hardcoded host lists, while rejecting testnet/staging/dev hosts.
+const NON_MAINNET_HOST = /(^|[.-])(testnet|rehearsal|staging|stage|dev|local|sandbox|preview)([.-]|$)/i;
+const VERSIONED_SN116_HOST = /^[a-z0-9][a-z0-9-]*-(\d+)-(\d+)\.carbonphysics\.ai$/i;
+
+function inferHostVersion(host) {
+  const m = VERSIONED_SN116_HOST.exec(String(host || ""));
+  return m ? `${m[1]}.${m[2]}` : null;
+}
+
+function isMainnetSn116Host(host) {
+  if (typeof host !== "string" || !host) return false;
+  const h = host.toLowerCase();
+  if (!h.endsWith(".carbonphysics.ai") || NON_MAINNET_HOST.test(h)) return false;
+  return VERSIONED_SN116_HOST.test(h) || h.endsWith("-door-116.carbonphysics.ai");
+}
 
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/u;
 const VERSION = /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/u;
@@ -392,8 +402,7 @@ export async function advanceSn116ChainState(state, wsUrls = FINNEY_WS_URLS, onC
           const remarks = extractAsciiRemarks(low);
           if (remarks.length !== 1) continue;
           const {cid, hotkey} = remarks[0];
-          const cState = state.challenges[cid];
-          if (!cState) continue;
+          if (!ID.test(cid)) continue;
 
           let evRaw = null;
           try {
@@ -416,6 +425,17 @@ export async function advanceSn116ChainState(state, wsUrls = FINNEY_WS_URLS, onC
           const alp = readU64LeHex(evHex.slice(pe + 16, pe + 32));
           const net = readU16LeHex(evHex.slice(pe + 32, pe + 36));
           if (net !== 116 || amt < MIN_FEE_RAO) continue;
+
+          let cState = state.challenges[cid];
+          if (!cState) {
+            cState = {
+              challenge_version: "1.0",
+              latest_burn_block: null,
+              all_time: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+              exam: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+            };
+            state.challenges[cid] = cState;
+          }
 
           const fp = await minerFingerprint(cid, hotkey);
           cState.all_time.paid_burns += 1;
@@ -569,22 +589,24 @@ export async function sn116ChainState(wsUrls = FINNEY_WS_URLS, env = {}) {
 }
 
 export function isLiveSn116Door(target, env = {}) {
-  if (!target) return false;
-  if (!(target.challengeId in SN116_SEED.challenges)) return false;
+  if (!target || !target.challengeId || !ID.test(target.challengeId)) return false;
   if (env && env.FINNEY_WS_URL) return true;
-  return LIVE_SN116_HOSTS.has(target.host) || target.host.endsWith("-door-116.carbonphysics.ai");
+  return isMainnetSn116Host(target.host);
 }
 
-function panelFromChainState(state, challengeId) {
+function panelFromChainState(state, challengeId, liveVersion = null) {
   const c = state && state.challenges && state.challenges[challengeId];
   if (!c) return null;
+  const version = typeof liveVersion === "string" && VERSION.test(liveVersion)
+    ? liveVersion
+    : c.challenge_version;
   return {
     state: "ACCEPTED",
     code: null,
     fees: {
       netuid: 116,
       challenge_id: challengeId,
-      challenge_version: c.challenge_version,
+      challenge_version: version,
       all_time: {
         paid_burns: c.all_time.paid_burns,
         unique_miners: c.all_time.miner_fps.length,
@@ -603,14 +625,15 @@ function panelFromChainState(state, challengeId) {
   };
 }
 
-export async function doorFeesWithFallback(feedUrl, fetcher, headers, ttl, env = {}) {
+export async function doorFeesWithFallback(feedUrl, fetcher, headers, ttl, env = {}, liveVersion = null) {
   const panel = await doorFees(feedUrl, fetcher, headers, ttl);
   if (panel.state !== "NOT_SERVED") return panel;
   const target = feesUrl(feedUrl);
   if (!isLiveSn116Door(target, env)) return panel;
   const wsList = env.FINNEY_WS_URL ? [env.FINNEY_WS_URL, ...FINNEY_WS_URLS] : FINNEY_WS_URLS;
   const state = await sn116ChainState(wsList, env);
-  return panelFromChainState(state, target.challengeId) || panel;
+  const ver = liveVersion || inferHostVersion(target.host);
+  return panelFromChainState(state, target.challengeId, ver) || panel;
 }
 
 function validPrice(raw) {
@@ -701,18 +724,21 @@ export async function liveFees(site, fetcher, headers, ttl, env = {}) {
 
   const boards = {};
   const seenDoors = new Set();
+  const seenFallbackCids = new Set();
   const allSum = {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0};
   const examSum = {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0};
   let latestBlock = null;
   let newestAsOf = null;
   let acceptedMainnet = 0;
 
-  const addPanel = panel => {
+  const addPanel = (panel, fromFallback = false) => {
     if (!panel || panel.state !== "ACCEPTED" || !panel.fees || panel.fees.netuid !== 116) return;
     const f = panel.fees;
     const doorKey = `${f.netuid}:${f.challenge_id}:${f.challenge_version}`;
     if (seenDoors.has(doorKey)) return;
+    if (fromFallback && seenFallbackCids.has(f.challenge_id)) return;
     seenDoors.add(doorKey);
+    if (fromFallback) seenFallbackCids.add(f.challenge_id);
     acceptedMainnet += 1;
     allSum.paid_burns += f.all_time.paid_burns;
     allSum.tao_burned_rao += f.all_time.tao_burned_rao;
@@ -729,14 +755,22 @@ export async function liveFees(site, fetcher, headers, ttl, env = {}) {
   for (let i = 0; i < entries.length; i++) {
     const [slug, feedUrl] = entries[i];
     let panel = rawPanels[i];
+    let fromFallback = false;
     if (panel.state === "NOT_SERVED" && chainState) {
       const target = feesUrl(feedUrl);
       if (isLiveSn116Door(target, env)) {
-        panel = panelFromChainState(chainState, target.challengeId) || panel;
+        const liveVer = site.boards && typeof site.boards.get === "function"
+          ? site.boards.get(slug)?.challenge?.version || null
+          : null;
+        const fallback = panelFromChainState(chainState, target.challengeId, liveVer || inferHostVersion(target.host));
+        if (fallback) {
+          panel = fallback;
+          fromFallback = true;
+        }
       }
     }
     boards[slug] = panel;
-    addPanel(panel);
+    addPanel(panel, fromFallback);
   }
 
   if (hasSn116Doors || acceptedMainnet > 0) {
@@ -746,7 +780,7 @@ export async function liveFees(site, fetcher, headers, ttl, env = {}) {
         const retiredPanel = panelFromChainState(stateForRetired, cid);
         if (retiredPanel) {
           boards[retiredSlug] = retiredPanel;
-          addPanel(retiredPanel);
+          addPanel(retiredPanel, true);
         }
       }
     }
