@@ -46,8 +46,8 @@ def _unsigned_and_payload(
     era_current: int = 9_600_000,
     era_period: int = 128,
     nonce: int = 7,
-    spec_version: int = 497,
-    transaction_version: int = 2,
+    spec_version: int = 501,
+    transaction_version: int = 3,
 ) -> tuple[dict, bytes, str, str]:
     call, _, remark_hash = fb.fee_burn_call(
         policy,
@@ -92,8 +92,8 @@ def test_offline_scale_reconstruction_v2_remark_runtime_pins_and_1_tao_cap(
     finney = fb.load_fee_burn_policy("finney")
     assert finney.max_single_burn_rao == 25_000_000  # the owner's 0.025 TAO cap
     assert fb.DEFAULT_CLI_SINGLE_BURN_RAO == fb.MAX_SINGLE_BURN_RAO == 25_000_000
-    assert finney.transaction_version == 2
-    assert finney.min_spec_version == 497
+    assert finney.transaction_version == 3
+    assert finney.min_spec_version == 501
 
     call_f, remark_f, _ = fb.fee_burn_call(
         finney,

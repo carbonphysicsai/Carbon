@@ -53,20 +53,23 @@ LEDGER_SCHEMA = "carbon.miner-signer.fee-burn-ledger.v1"
 REMARK_VERSION = "carbon.fee.v2"
 AUTO_BUDGET_MARK = "DAILY_BUDGET_AUTO_CONFIRMED"
 
-#: Embedded runtime-497 pinned record (`B1`: zero `pyproject.toml` edit).
+#: Embedded runtime-501 pinned record (`B1`: zero `pyproject.toml` edit).
 DEFAULT_RECORD: dict[str, object] = {
     "schema": RECORD_SCHEMA,
     "authority": (
         "Pinned TAO->Alpha buyback-and-burn record (measured on Finney #9597065 "
         "spec 497 and Testnet #8536949 spec 497; OWNER-SUBMISSION-FEE-01). "
-        "transaction_version re-read 2026-11-29 16:10Z by state_getRuntimeVersion: "
-        "Finney #9613713 spec 497 tx 2, Testnet #8552195 spec 497 tx 2, and tx 2 "
-        "at the two blocks above as well (the earlier pin of 1 was never read)"
+        "transaction_version re-read 2026-12-10 by state_getRuntimeVersion: Finney "
+        "#9694360 spec 501 tx 3 (entrypoint, lite and archive endpoints agree) and "
+        "Testnet spec 501 tx 3. The call indices and signed extensions are "
+        "unchanged: a live unsigned batch_all[add_stake_burn, remark_with_event] "
+        "prepared at spec 501 passes check_request on both networks with this pin. "
+        "Earlier: spec 497 tx 2 (29 Nov 2026; the pin of 1 before it was never read)"
     ),
     "sdk": {"package": "bittensor", "version": "11.1.0"},
     "runtime": {
-        "min_spec_version": 497,
-        "transaction_version": 2,
+        "min_spec_version": 501,
+        "transaction_version": 3,
     },
     "calls": {
         "batch_all": {

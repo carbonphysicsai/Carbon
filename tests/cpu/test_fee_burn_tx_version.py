@@ -1,8 +1,8 @@
-"""The fee signer's transaction_version pin (miner-x 15459, Lead 15460, 29 Nov 2026).
+"""The fee signer's transaction_version pin (miner-x 15459, Lead 15460, 29 Nov 2026; moved to 3 on 10 Dec 2026).
 
-The signer pinned transaction_version 1 while both chains run 2, so every fee burn was refused PAYLOAD_MISMATCH.
-Re-read 2026-11-29 16:10Z by state_getRuntimeVersion: Finney #9613713 and Testnet #8552195, spec 497, tx 2 (and tx 2
-at the blocks the first record named, Finney #9597065 and Testnet #8536949).
+The signer pinned transaction_version 1 while both chains ran 2 (29 Nov), then 2 while both ran 3 (spec 501), so
+every fee burn was refused PAYLOAD_MISMATCH. Re-read 2026-12-10 by state_getRuntimeVersion: Finney #9694360 and
+Testnet, spec 501, tx 3. Earlier: spec 497, tx 2 (29 Nov 2026).
 
 Claims: both networks pin the read value; a request built for that value passes the signer's check; any other
 transaction_version is PAYLOAD_MISMATCH; a record without its runtime pins refuses to load (no typed fallback).
@@ -22,7 +22,7 @@ from tests.cpu.test_miner_signer_fee_burn import (
 )
 
 #: The live read above (both chains).
-READ_SPEC, READ_TX = 497, 2
+READ_SPEC, READ_TX = 501, 3
 NETUIDS = {"finney": 116, "testnet": 567}
 
 
@@ -59,7 +59,7 @@ def test_a_request_at_the_read_version_passes_the_check(network):
 
 
 @pytest.mark.parametrize("network", sorted(NETUIDS))
-@pytest.mark.parametrize("other", [1, 3])
+@pytest.mark.parametrize("other", [1, 2, 4])
 def test_any_other_version_is_a_payload_mismatch(network, other):
     policy, request = _request(network, other)
     with pytest.raises(fb.FeeBurnRefused) as refused:

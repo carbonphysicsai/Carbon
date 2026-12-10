@@ -135,12 +135,11 @@ def _query_fee_preflight(
     """Run a 0-TAO signed construction_preflight to inspect live fee & available retry credit before burning."""
     from carbon.chain.auth import BittensorMessageSigner
     from carbon.development_session import direct_submission as ds
-    from carbon.development_session import submission_terms
 
     fee = intake_facts.get("fee")
     if fee is None:
         return {"fee_required": False, "fee_status": "NO_FEE", "amount_rao": 0}
-    terms = submission_terms.terms_fields_or_refuse()
+    terms = ds._terms_fields(intake_facts)
     pf_body = ds._body(
         intake_facts,
         recipe=recipe,

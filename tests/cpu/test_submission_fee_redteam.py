@@ -1640,7 +1640,7 @@ def test_reaudit_l1_c1_c7_m1_m3_b8_b9_h3_h13_multiprocess_and_real_feeposter(
     u_stub = {
         "era": {"period": 128, "current": 9600500},
         "nonce": 1,
-        "spec_version": 497,
+        "spec_version": 501,
         "transaction_version": fb_pol.transaction_version,
         "era_block_hash": "0x" + "cd" * 32,
     }
@@ -1656,7 +1656,7 @@ def test_reaudit_l1_c1_c7_m1_m3_b8_b9_h3_h13_multiprocess_and_real_feeposter(
         "tip": 0,
         "genesis_hash": FINNEY_GENESIS,
         "era_block_hash": "0x" + "cd" * 32,
-        "spec_version": 497,
+        "spec_version": 501,
         "transaction_version": fb_pol.transaction_version,
         "metadata_hash": None,
         "included_in_extrinsic": "0x" + ext_b.hex(),
