@@ -46,8 +46,5 @@ def derive(rows, inputs):
     emf = jnp.sqrt(jnp.mean(ke * ke, axis=-1))
     mean = jnp.mean(torque, axis=-1)
     ripple = jnp.max(torque, axis=-1) - jnp.min(torque, axis=-1)
-    tail = [
-        rows[..., column]
-        for column in (241, 242, 243, 244, 245, 246, 247, 248, 249, 250)
-    ]
+    tail = [rows[..., column] for column in (241, 242, 243, 244, 245, 246, 247, 248, 249, 250)]
     return jnp.stack([mean, ripple, emf, emf, *tail], axis=-1)

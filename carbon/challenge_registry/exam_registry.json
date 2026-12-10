@@ -194,7 +194,7 @@
         "nonfinite_rule": "first_free_per_day.v1",
         "facts": {
           "path": "kits/ai_coldplate_nextstate_twin_1_1/facts.json",
-          "sha256": "a9e9e39aaa4f6b3d09aa4a2e200e6edf666d17c15f53934dcbfe5ef1af4ad060"
+          "sha256": "c8eb1e1d7fb1956667f411f977ecef8f27b2979c29f685f3092e874f1dd751d5"
         }
       }
     },
@@ -478,7 +478,7 @@
         },
         "facts": {
           "path": "kits/motor_1_12/facts.json",
-          "sha256": "36c18a63edcb18e055d170b3570b3ebd3a5994b408d04d74f58dbe28181fc531"
+          "sha256": "0a5372a4bde5166782bea64d5d4b01b69eb3877a684599ed1189a763bd8a57a3"
         }
       }
     },

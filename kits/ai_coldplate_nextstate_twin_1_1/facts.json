@@ -141,7 +141,7 @@
   "scope": "PUBLIC_COLDPLATE_11_DEVELOPMENT_ONLY",
   "solver_evidence": {
     "path": "solver_evidence.json",
-    "sha256": "b12d5c91bfc5fd51a6a52c6f86a680ac5c3101859b293ac3b708c36942dd1141"
+    "sha256": "08614f8b4c2fec1a28af6c8154076bdf841c2f634bf6f6d3bea2b689d5b1b7f7"
   },
   "state_space": {
     "d_obs0": 5,
