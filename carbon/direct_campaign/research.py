@@ -70,18 +70,42 @@ def na(spec, label):
 
 def bank(spec):
     """The exposed DEVELOPMENT bank's registered identity: its case count and
-    input array digest (never its labels)."""
+    input array digest (never its labels).
+
+    A one-array bank gives one dtype, one shape and the digest of its bytes. A
+    bank served as a tuple of arrays (a next-state twin's ``(theta, obs_0,
+    u_seq)``) gives a dtype and a shape per part and the digest of the parts'
+    bytes in order; its cases are part 0's rows, which every part must share.
+    """
+    import numpy as np
+
     from carbon.challenge_kit import physical_material
 
     key = research_key(spec)
     material = physical_material.bundle_material(key.challenge_id, key.version)
     inputs = material["practice_inputs"]
+    role = material["disclosure"]["practice_role"]
+    if type(inputs) is np.ndarray:
+        return {
+            "cases": int(inputs.shape[0]),
+            "inputs_dtype": inputs.dtype.str,
+            "inputs_shape": list(inputs.shape),
+            "inputs_sha256": digest(inputs.tobytes(order="C")),
+            "role": role,
+        }
+    if (
+        not isinstance(inputs, tuple)
+        or not inputs
+        or not all(type(part) is np.ndarray and part.ndim for part in inputs)
+        or len({part.shape[0] for part in inputs}) != 1
+    ):
+        raise ValueError(spec.prefix + " practice inputs form not supported")
     return {
-        "cases": int(inputs.shape[0]),
-        "inputs_dtype": inputs.dtype.str,
-        "inputs_shape": list(inputs.shape),
-        "inputs_sha256": digest(inputs.tobytes(order="C")),
-        "role": material["disclosure"]["practice_role"],
+        "cases": int(inputs[0].shape[0]),
+        "inputs_dtype": [part.dtype.str for part in inputs],
+        "inputs_shape": [list(part.shape) for part in inputs],
+        "inputs_sha256": digest(b"".join(part.tobytes(order="C") for part in inputs)),
+        "role": role,
     }
 
 
