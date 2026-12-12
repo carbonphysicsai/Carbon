@@ -38,12 +38,6 @@ const MAX_CATCHUP_BLOCKS_PER_TICK = 600;
 const RETIRED_CHALLENGE_SLUGS = {
   "ai-chip-cooling": "ai-chip-cooling-1.1--no-class",
 };
-const LIVE_SN116_HOSTS = new Set([
-  "coldplate-1-0.carbonphysics.ai",
-  "actuator-1-0.carbonphysics.ai",
-  "rb-2-2.carbonphysics.ai",
-  "motor-1-11.carbonphysics.ai",
-]);
 
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/u;
 const VERSION = /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/u;
@@ -67,7 +61,7 @@ const SN116_SEED = {
       },
     },
     "ai-coldplate-nextstate-twin": {
-      challenge_version: "1.0",
+      challenge_version: "1.1",
       latest_burn_block: 9685396,
       all_time: {
         paid_burns: 12, tao_burned_rao: 300000000, alpha_burned_rao: 16771207198,
@@ -79,7 +73,7 @@ const SN116_SEED = {
       },
     },
     "coupled-actuator-nextstate-twin": {
-      challenge_version: "1.0",
+      challenge_version: "1.1",
       latest_burn_block: 9685404,
       all_time: {
         paid_burns: 9, tao_burned_rao: 225000000, alpha_burned_rao: 12832411189,
@@ -103,7 +97,7 @@ const SN116_SEED = {
       },
     },
     "electric-motor-magnetics": {
-      challenge_version: "1.11",
+      challenge_version: "1.12",
       latest_burn_block: 9685401,
       all_time: {
         paid_burns: 164, tao_burned_rao: 4100000000, alpha_burned_rao: 221211934920,
@@ -441,8 +435,7 @@ export async function advanceSn116ChainState(state, wsUrls = FINNEY_WS_URLS, onC
           const remarks = extractAsciiRemarks(low);
           if (remarks.length !== 1) continue;
           const {cid, hotkey} = remarks[0];
-          const cState = state.challenges[cid];
-          if (!cState) continue;
+          if (!ID.test(cid)) continue;
 
           let evRaw = null;
           try {
@@ -465,6 +458,17 @@ export async function advanceSn116ChainState(state, wsUrls = FINNEY_WS_URLS, onC
           const alp = readU64LeHex(evHex.slice(pe + 16, pe + 32));
           const net = readU16LeHex(evHex.slice(pe + 32, pe + 36));
           if (net !== 116 || amt < MIN_FEE_RAO) continue;
+
+          let cState = state.challenges[cid];
+          if (!isDict(cState)) {
+            cState = {
+              challenge_version: "1.0",
+              latest_burn_block: null,
+              all_time: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+              exam: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+            };
+            state.challenges[cid] = cState;
+          }
 
           const fp = await minerFingerprint(cid, hotkey);
           cState.all_time.paid_burns += 1;
@@ -619,23 +623,39 @@ export async function sn116ChainState(wsUrls = FINNEY_WS_URLS, env = {}) {
   return INFLIGHT_CHAIN_SYNC;
 }
 
-export function isLiveSn116Door(target, env = {}) {
-  if (!target) return false;
-  if (!(target.challengeId in SN116_SEED.challenges)) return false;
-  if (env && env.FINNEY_WS_URL) return true;
-  return LIVE_SN116_HOSTS.has(target.host) || target.host.endsWith("-door-116.carbonphysics.ai");
+function isCarbonMainnetHost(host) {
+  return typeof host === "string"
+    && (host === "carbonphysics.ai" || host.endsWith(".carbonphysics.ai"))
+    && !/(^|[.-])test(net)?([.-]|$)/iu.test(host);
 }
 
-function panelFromChainState(state, challengeId) {
-  const c = state && state.challenges && state.challenges[challengeId];
-  if (!c) return null;
+export function isLiveSn116Door(target, env = {}, board = null) {
+  if (!target || !ID.test(target.challengeId)) return false;
+  if (board && isDict(board.launch) && typeof board.launch.network === "string" && board.launch.network !== "mainnet") {
+    return false;
+  }
+  return Boolean((env && env.FINNEY_WS_URL) || isCarbonMainnetHost(target.host));
+}
+
+function panelFromChainState(state, challengeId, liveVersion = null, allowEmpty = false) {
+  let c = state && state.challenges && state.challenges[challengeId];
+  if (!c) {
+    if (!allowEmpty) return null;
+    c = {
+      challenge_version: liveVersion && VERSION.test(liveVersion) ? liveVersion : "1.0",
+      latest_burn_block: null,
+      all_time: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+      exam: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+    };
+  }
+  const ver = liveVersion && VERSION.test(liveVersion) ? liveVersion : c.challenge_version;
   return {
     state: "ACCEPTED",
     code: null,
     fees: {
       netuid: 116,
       challenge_id: challengeId,
-      challenge_version: c.challenge_version,
+      challenge_version: ver,
       all_time: {
         paid_burns: c.all_time.paid_burns,
         unique_miners: c.all_time.miner_fps.length,
@@ -649,19 +669,21 @@ function panelFromChainState(state, challengeId) {
         alpha_burned_rao: c.exam.alpha_burned_rao,
       },
       latest_burn_block: c.latest_burn_block,
-      as_of: state.as_of,
+      as_of: (state && state.as_of) || SN116_SEED.as_of,
     },
   };
 }
 
-export async function doorFeesWithFallback(feedUrl, fetcher, headers, ttl, env = {}) {
+export async function doorFeesWithFallback(feedUrl, fetcher, headers, ttl, env = {}, board = null) {
   const panel = await doorFees(feedUrl, fetcher, headers, ttl);
   if (panel.state !== "NOT_SERVED") return panel;
   const target = feesUrl(feedUrl);
-  if (!isLiveSn116Door(target, env)) return panel;
+  if (!isLiveSn116Door(target, env, board)) return panel;
   const wsList = env.FINNEY_WS_URL ? [env.FINNEY_WS_URL, ...FINNEY_WS_URLS] : FINNEY_WS_URLS;
   const state = await sn116ChainState(wsList, env);
-  return panelFromChainState(state, target.challengeId) || panel;
+  const liveVer = board && board.challenge && typeof board.challenge.version === "string" ? board.challenge.version : null;
+  const isSignedMainnet = Boolean(board && isDict(board.launch) && board.launch.network === "mainnet");
+  return panelFromChainState(state, target.challengeId, liveVer, isSignedMainnet) || panel;
 }
 
 function validPrice(raw) {
@@ -740,9 +762,10 @@ export async function liveFees(site, fetcher, headers, ttl, env = {}) {
     ...entries.map(([, feedUrl]) => doorFees(feedUrl, fetcher, headers, ttl)),
   ]);
 
+  const boardOf = slug => (site && site.boards && typeof site.boards.get === "function" ? site.boards.get(slug) : null);
   let chainState = null;
-  const hasSn116Doors = entries.some(([, feedUrl]) => isLiveSn116Door(feesUrl(feedUrl), env));
-  const needsFallback = entries.some(([, feedUrl], idx) => rawPanels[idx].state === "NOT_SERVED" && isLiveSn116Door(feesUrl(feedUrl), env));
+  const hasSn116Doors = entries.some(([slug, feedUrl]) => isLiveSn116Door(feesUrl(feedUrl), env, boardOf(slug)));
+  const needsFallback = entries.some(([slug, feedUrl], idx) => rawPanels[idx].state === "NOT_SERVED" && isLiveSn116Door(feesUrl(feedUrl), env, boardOf(slug)));
   if (needsFallback || (hasSn116Doors && env && (env.BURN_LEDGER || env.FINNEY_WS_URL))) {
     const wsList = env.FINNEY_WS_URL ? [env.FINNEY_WS_URL, ...FINNEY_WS_URLS] : FINNEY_WS_URLS;
     chainState = await sn116ChainState(wsList, env);
@@ -758,12 +781,14 @@ export async function liveFees(site, fetcher, headers, ttl, env = {}) {
   let newestAsOf = null;
   let acceptedMainnet = 0;
 
+  const seenChallengeIds = new Set();
   const addPanel = panel => {
     if (!panel || panel.state !== "ACCEPTED" || !panel.fees || panel.fees.netuid !== 116) return;
     const f = panel.fees;
     const doorKey = `${f.netuid}:${f.challenge_id}:${f.challenge_version}`;
     if (seenDoors.has(doorKey)) return;
     seenDoors.add(doorKey);
+    seenChallengeIds.add(f.challenge_id);
     acceptedMainnet += 1;
     allSum.paid_burns += f.all_time.paid_burns;
     allSum.tao_burned_rao += f.all_time.tao_burned_rao;
@@ -779,11 +804,14 @@ export async function liveFees(site, fetcher, headers, ttl, env = {}) {
 
   for (let i = 0; i < entries.length; i++) {
     const [slug, feedUrl] = entries[i];
+    const board = boardOf(slug);
     let panel = rawPanels[i];
     if (panel.state === "NOT_SERVED" && chainState) {
       const target = feesUrl(feedUrl);
-      if (isLiveSn116Door(target, env)) {
-        panel = panelFromChainState(chainState, target.challengeId) || panel;
+      if (isLiveSn116Door(target, env, board)) {
+        const liveVer = board && board.challenge && typeof board.challenge.version === "string" ? board.challenge.version : null;
+        const isSignedMainnet = Boolean(board && isDict(board.launch) && board.launch.network === "mainnet");
+        panel = panelFromChainState(chainState, target.challengeId, liveVer, isSignedMainnet) || panel;
       }
     }
     boards[slug] = panel;
@@ -793,11 +821,24 @@ export async function liveFees(site, fetcher, headers, ttl, env = {}) {
   if (hasSn116Doors || acceptedMainnet > 0) {
     const stateForRetired = chainState || cloneSeed();
     for (const [cid, retiredSlug] of Object.entries(RETIRED_CHALLENGE_SLUGS)) {
-      if (!Object.prototype.hasOwnProperty.call(boards, retiredSlug)) {
+      if (!seenChallengeIds.has(cid) && !Object.prototype.hasOwnProperty.call(boards, retiredSlug)) {
         const retiredPanel = panelFromChainState(stateForRetired, cid);
         if (retiredPanel) {
           boards[retiredSlug] = retiredPanel;
           addPanel(retiredPanel);
+        }
+      }
+    }
+    if (hasSn116Doors && stateForRetired && isDict(stateForRetired.challenges)) {
+      for (const [cid, c] of Object.entries(stateForRetired.challenges)) {
+        if (seenChallengeIds.has(cid) || !isDict(c) || !isDict(c.all_time) || !(c.all_time.paid_burns > 0)) continue;
+        const retiredSlug = `${cid}-${c.challenge_version || "1.0"}--no-class`;
+        if (!Object.prototype.hasOwnProperty.call(boards, retiredSlug)) {
+          const retiredPanel = panelFromChainState(stateForRetired, cid);
+          if (retiredPanel) {
+            boards[retiredSlug] = retiredPanel;
+            addPanel(retiredPanel);
+          }
         }
       }
     }

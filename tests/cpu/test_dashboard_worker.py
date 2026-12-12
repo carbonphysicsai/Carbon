@@ -1378,3 +1378,104 @@ def test_worker_keeps_last_good_board_on_feed_fetch_failure(tmp_path):
     warm_v2 = json.loads(phase2[1]["body"])
     assert warm_v2["version"] == 9
     assert warm_v2["feed_state"] == {"state": "REFUSED", "code": "feed_unavailable"}
+
+
+def test_fees_tracker_has_no_hardcoded_host_list_and_auto_tracks_future_exams(tmp_path):
+    """Regression guard: future Mainnet exams on unseen *.carbonphysics.ai hosts and unseen
+    challenge IDs must work automatically without any hard-coded LIVE_SN116_HOSTS list or
+    FINNEY_WS_URL secret, and the top-right Buyback & Burn panels must stay wired in web/.
+    """
+    import datetime
+
+    from carbon.challenge_validator import launch_board as lb
+
+    fees_mjs = (ROOT / "carbon" / "dashboard" / "worker" / "fees.mjs").read_text(
+        encoding="utf-8"
+    )
+    js_text = (ROOT / "carbon" / "dashboard" / "web" / "dashboard.js").read_text(
+        encoding="utf-8"
+    )
+    css_text = (ROOT / "carbon" / "dashboard" / "web" / "style.css").read_text(
+        encoding="utf-8"
+    )
+    assert "LIVE_SN116_HOSTS" not in fees_mjs
+    assert "SN116 Buyback & Burn" in js_text
+    assert "subnetBurnPanel" in js_text
+    assert "challengeBurnPanel" in js_text
+    assert ".burn-panel" in css_text
+
+    signer = lb.LaunchBoardKey(b"\x22" * 32)
+    key = signer.public_key
+    trust = feed.Trust(keys=frozenset({key}))
+    king_hk = "5" + "H" * 45 + "AA"
+    when = datetime.datetime.fromtimestamp(1_800_000_000, datetime.UTC)
+
+    future_cid = "wave4-unseen-multiphysics-twin"
+    future_ver = "2.0"
+    future_host = "wave4-unseen-2-0.carbonphysics.ai"
+    future_url = f"https://{future_host}/carbon/v1/feed/{future_cid}"
+    doc = lb.build(
+        king_document={
+            "schema": "carbon.koth.public.v1",
+            "challenge_id": future_cid,
+            "challenge_version": future_ver,
+            "exam_version_label": "exam",
+            "king": {"hotkey": king_hk, "total": 0.81, "since_epoch": 12},
+            "margin": 0.0086,
+            "to_beat": 0.819,
+            "baseline_total": None,
+        },
+        rows=[],
+        network="mainnet",
+        key=signer,
+        version=1,
+        now=when,
+    )
+    site = _site(tmp_path, [doc], trust)
+    chain_state = _sample_chain_state(last_block=9_710_000)
+    chain_state["challenges"][future_cid] = {
+        "challenge_version": "1.0",
+        "latest_burn_block": 9_709_999,
+        "all_time": {
+            "paid_burns": 17,
+            "tao_burned_rao": 425_000_000,
+            "alpha_burned_rao": 25_000_000_000,
+            "miner_fps": ["aa11bb22cc33", "dd44ee55ff66"],
+        },
+        "exam": {
+            "paid_burns": 17,
+            "tao_burned_rao": 425_000_000,
+            "alpha_burned_rao": 25_000_000_000,
+            "miner_fps": ["aa11bb22cc33", "dd44ee55ff66"],
+        },
+    }
+    slug = f"{future_cid}-{future_ver}--no-class"
+    fees_resp, single_resp = _node(
+        {
+            "mode": "worker",
+            "site": site,
+            "env": {"FEED_URLS": future_url, "FEED_KEYS": key, "CACHE_SECONDS": "60"},
+            "feeds": {future_url: json.dumps(doc)},
+            "missing": [f"https://{future_host}/carbon/v1/fees/{future_cid}"],
+            "responses": {
+                "https://api.coingecko.com/api/v3/simple/price?ids=bittensor&vs_currencies=usd": {
+                    "status": 200,
+                    "body": json.dumps({"bittensor": {"usd": 150.0}}),
+                }
+            },
+            "burnLedgerState": chain_state,
+            "requests": ["/data/fees.json", f"/data/fees/{slug}.json"],
+        },
+        tmp_path,
+    )
+    assert fees_resp["status"] == 200
+    agg = json.loads(fees_resp["body"])
+    assert agg["boards"][slug]["state"] == "ACCEPTED"
+    assert agg["boards"][slug]["fees"]["challenge_version"] == future_ver
+    assert agg["boards"][slug]["fees"]["all_time"]["paid_burns"] == 17
+
+    assert single_resp["status"] == 200
+    single = json.loads(single_resp["body"])
+    assert single["panel"]["state"] == "ACCEPTED"
+    assert single["panel"]["fees"]["challenge_version"] == future_ver
+    assert single["panel"]["fees"]["all_time"]["paid_burns"] == 17
