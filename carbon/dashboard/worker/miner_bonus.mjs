@@ -20,7 +20,7 @@ var POLICY_V11 = {
   version: "mainnet-winner-v11",
   holdMode: "lot_vest_v1",
   netuid: 116,
-  totalSlots: 4,
+  totalSlots: 8,
   etaoAnchorBps: 4100,
   holdCapBps: 4e3,
   proveLockEpochs: 600,

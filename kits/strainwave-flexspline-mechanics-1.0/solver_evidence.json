@@ -1,0 +1,15 @@
+{
+  "challenge_id": "strainwave-flexspline-mechanics",
+  "dtype": "float64",
+  "max_pde_residual_rel": 0.0,
+  "n_inputs": 10,
+  "n_outputs": 10,
+  "practice_rows": 48,
+  "practice_sha256": "d16156ca1a67e3a7a30fa668f4e0a5fccf794995029c3a33f2c786747f963d7d",
+  "public_train_rows": 288,
+  "public_train_sha256": "1ff434677dc37368a9a0dba7ffb0eaa3a0f026d98fe489dd8c413325ffd472f0",
+  "schema": "carbon.v3.solver-evidence.v1",
+  "solver": "sealed_3d_pde_reference",
+  "solver_mode": "container",
+  "version": "1.0"
+}

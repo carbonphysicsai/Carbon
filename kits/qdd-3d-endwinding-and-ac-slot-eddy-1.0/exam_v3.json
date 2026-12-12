@@ -1,0 +1,284 @@
+{
+  "schema": "carbon.jax-v3.exam.v1",
+  "challenge_id": "qdd-3d-endwinding-and-ac-slot-eddy",
+  "version": "1.0",
+  "status": "open",
+  "kind": "component",
+  "tier": "component",
+  "dtype": "float64",
+  "n_inputs": 11,
+  "n_outputs": 18,
+  "n_trust": 18,
+  "cont_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "disc_indices": [],
+  "bounds": [
+    [
+      12.0,
+      60.0
+    ],
+    [
+      8.0,
+      26.0
+    ],
+    [
+      0.6,
+      2.4
+    ],
+    [
+      0.8,
+      3.2
+    ],
+    [
+      4.0,
+      14.0
+    ],
+    [
+      1.2,
+      4.2
+    ],
+    [
+      0.08,
+      2.6
+    ],
+    [
+      120.0,
+      1600.0
+    ],
+    [
+      0.02,
+      0.28
+    ],
+    [
+      1.0,
+      24.0
+    ],
+    [
+      25.0,
+      90.0
+    ]
+  ],
+  "kit_tensors": {
+    "cu_potting_consts": {
+      "dtype": "float64",
+      "data": [
+        1.724e-08,
+        0.00393,
+        1.2566370614359173e-06,
+        24.0,
+        0.045,
+        0.54,
+        3.8e-05
+      ]
+    }
+  },
+  "law_scales": [
+    0.034467699,
+    9.332782657,
+    11.803263967,
+    2.943898134,
+    2.969133033,
+    0.118239148,
+    0.018984437,
+    0.002679579,
+    0.023363498,
+    0.005295297,
+    2.946757856,
+    0.041854911,
+    0.028599399,
+    0.012619806,
+    0.018136802,
+    0.012211563,
+    0.015501201,
+    0.19468641
+  ],
+  "physics_law_id": "endwinding_ac_eddy_potting_hierarchy",
+  "train_npz": "train.npz",
+  "sigma_floor": [
+    0.003,
+    0.25,
+    0.35,
+    0.05,
+    0.06,
+    0.015,
+    0.002,
+    0.0005,
+    0.003,
+    0.0008,
+    0.05,
+    0.004,
+    0.003,
+    0.002,
+    0.002,
+    0.002,
+    0.002,
+    0.02
+  ],
+  "latency_cpu_ms": 2.5,
+  "output_weights": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.22,
+    0.22,
+    0.22,
+    0.22,
+    0.22,
+    0.22,
+    0.22,
+    0.22
+  ],
+  "ports": [
+    {
+      "name": "phase_drive_in",
+      "direction": "in",
+      "kind": "electromagnetic",
+      "channels": [
+        "i_d_a",
+        "i_q_a",
+        "v_d_v",
+        "v_q_v",
+        "omega_rad_s",
+        "tau_em_nm",
+        "p_loss_w"
+      ],
+      "units": [
+        "A",
+        "A",
+        "V",
+        "V",
+        "rad/s",
+        "N*m",
+        "W"
+      ],
+      "slot": "x",
+      "indices": [
+        0,
+        1,
+        2,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "name": "slot_ac_em_out",
+      "direction": "out",
+      "kind": "electromagnetic",
+      "channels": [
+        "i_d_a",
+        "i_q_a",
+        "v_d_v",
+        "v_q_v",
+        "omega_rad_s",
+        "tau_em_nm",
+        "p_loss_w"
+      ],
+      "units": [
+        "A",
+        "A",
+        "V",
+        "V",
+        "rad/s",
+        "N*m",
+        "W"
+      ],
+      "slot": "y",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        7,
+        8
+      ]
+    },
+    {
+      "name": "endwinding_thermal_out",
+      "direction": "out",
+      "kind": "thermal_interface",
+      "channels": [
+        "q_flux_w_m2",
+        "t_interface_c",
+        "r_contact_k_m2_w"
+      ],
+      "units": [
+        "W/m^2",
+        "degC",
+        "K*m^2/W"
+      ],
+      "slot": "y",
+      "indices": [
+        2,
+        4,
+        9
+      ]
+    }
+  ],
+  "plugins": {
+    "law_check": "carbon.scoring.v3_plugins.endwinding_1_0_v3:check_laws",
+    "record_extractor": "carbon.scoring.v3_plugins.endwinding_1_0_v3:extract_record"
+  },
+  "max_nodes": 800,
+  "float_const_bytes_max": 1024,
+  "forbid_sub32_float_consts": true,
+  "oob_nan_margin": 0.15,
+  "oob_positivity_floors": [
+    [
+      0,
+      0.0001
+    ],
+    [
+      1,
+      0.0001
+    ],
+    [
+      2,
+      0.0001
+    ],
+    [
+      3,
+      0.0001
+    ],
+    [
+      4,
+      1.0
+    ],
+    [
+      5,
+      0.0001
+    ],
+    [
+      6,
+      0.0001
+    ],
+    [
+      7,
+      0.0001
+    ],
+    [
+      9,
+      0.0001
+    ]
+  ]
+}

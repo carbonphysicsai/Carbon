@@ -1,0 +1,15 @@
+{
+  "challenge_id": "cowos-pinfin-jet-coldplate",
+  "dtype": "float64",
+  "max_pde_residual_rel": 1.11967e-06,
+  "n_inputs": 12,
+  "n_outputs": 18,
+  "practice_rows": 48,
+  "practice_sha256": "7c88bc276044f515dec2417861b4171f89962563454187c16c8fd954b02e2d1c",
+  "public_train_rows": 288,
+  "public_train_sha256": "b029074fb6cc9817b97754d014b3220f5bca627fff5e1922f9597f135d5611f5",
+  "schema": "carbon.v3.solver-evidence.v1",
+  "solver": "sealed_3d_pde_reference",
+  "solver_mode": "container",
+  "version": "1.0"
+}

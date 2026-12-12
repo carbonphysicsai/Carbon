@@ -19,6 +19,7 @@ import urllib.error
 from pathlib import Path
 
 import pytest
+
 from carbon.challenge_validator import launch_board as lb
 from carbon.dashboard import __main__ as cli
 from tests.cpu import test_dashboard_worker as base
@@ -119,7 +120,56 @@ def test_the_launch_names_are_plain_labels_for_the_four_challenges():
         "coupled-actuator-nextstate-twin": "Coupled Actuator Twin",
         "f08-ribbed-bracket": "Ribbed Bracket",
         "electric-motor-magnetics": "Motor",
+        "cowos-pinfin-jet-coldplate": "CoWoS Pin-Fin Cold-Plate",
+        "package-warpage-tim-mechanics": "Package Warpage & TIM",
+        "strainwave-flexspline-mechanics": "Strain-Wave Flexspline",
+        "qdd-3d-endwinding-and-ac-slot-eddy": "QDD 3D End-Winding & Eddy",
     }
+    for cid, meta in names.items():
+        assert isinstance(meta, dict) and len(meta["about"]) <= 90, cid
+
+
+def test_eight_live_sn116_feed_urls_build_cleanly(tmp_path, monkeypatch, capsys):
+    eight_doors = [
+        ("coldplate-1-1.carbonphysics.ai", "ai-coldplate-nextstate-twin"),
+        ("actuator-1-1.carbonphysics.ai", "coupled-actuator-nextstate-twin"),
+        ("rb-2-2.carbonphysics.ai", "f08-ribbed-bracket"),
+        ("motor-1-12.carbonphysics.ai", "electric-motor-magnetics"),
+        ("cowos-1-0.carbonphysics.ai", "cowos-pinfin-jet-coldplate"),
+        ("warpage-1-0.carbonphysics.ai", "package-warpage-tim-mechanics"),
+        ("flexspline-1-0.carbonphysics.ai", "strainwave-flexspline-mechanics"),
+        ("endwinding-1-0.carbonphysics.ai", "qdd-3d-endwinding-and-ac-slot-eddy"),
+    ]
+    signer = lb.LaunchBoardKey(os.urandom(32))
+    urls_file = tmp_path / "dashboard-feed-urls.v32_8doors"
+    feed_urls = [f"https://{h}/carbon/v1/feed/{c}" for h, c in eight_doors]
+    urls_file.write_text("\n".join(feed_urls) + "\n", encoding="utf-8")
+    keys_file = tmp_path / "dashboard-feed-keys"
+    keys_file.write_text(signer.public_key + "\n", encoding="utf-8")
+    _door(
+        monkeypatch,
+        {f"https://{h}/carbon/v1/feed/{c}": _board(signer, c) for h, c in eight_doors},
+    )
+    out = tmp_path / "site_8doors"
+    code = cli.main(
+        [
+            "live",
+            "--urls-file",
+            str(urls_file),
+            "--keys-file",
+            str(keys_file),
+            "--names",
+            str(NAMES_FILE),
+            "--out",
+            str(out),
+        ]
+    )
+    assert code == 0
+    assert (
+        "8 accepted, 0 refused, 0 not fetched, 0 not published yet"
+        in capsys.readouterr().out
+    )
+    assert len(_index(out)["boards"]) == 8
 
 
 def test_two_published_boards_build_and_the_rest_wait(tmp_path, monkeypatch, capsys):

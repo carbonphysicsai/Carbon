@@ -1,0 +1,202 @@
+{
+  "challenge": "qdd-3d-endwinding-and-ac-slot-eddy",
+  "design_objective": {
+    "primary": "predict 2D strand-resolved fundamental+PWM AC eddy loss ratio, 3D potted end-winding hotspot temperature, axial housing heat split, and pancake axial torque fringing"
+  },
+  "error_scale": {
+    "record": "public_train_robust_semi_iqr",
+    "scales": {
+      "axial_housing_heat_fraction": {
+        "unit": "dimensionless",
+        "value": 0.028556249
+      },
+      "dt_endturn_over_stack_c": {
+        "unit": "celsius",
+        "value": 0.987164317
+      },
+      "endw_axial_skew_c": {
+        "unit": "celsius",
+        "value": 0.707729563
+      },
+      "endw_harm_c0_c": {
+        "unit": "celsius",
+        "value": 5.606287207
+      },
+      "endw_harm_c1_c": {
+        "unit": "celsius",
+        "value": 0.082641749
+      },
+      "endw_harm_c2_c": {
+        "unit": "celsius",
+        "value": 0.121340787
+      },
+      "endw_harm_c4_c": {
+        "unit": "celsius",
+        "value": 0.078488845
+      },
+      "endw_harm_s1_c": {
+        "unit": "celsius",
+        "value": 0.250266276
+      },
+      "endw_harm_s2_c": {
+        "unit": "celsius",
+        "value": 0.244452786
+      },
+      "k_ac_loss_ratio": {
+        "unit": "dimensionless",
+        "value": 0.216125865
+      },
+      "p_cu_ac_total_w": {
+        "unit": "watt",
+        "value": 34.536634612
+      },
+      "p_cu_dc_w": {
+        "unit": "watt",
+        "value": 14.276499046
+      },
+      "potting_peak_shear_mpa": {
+        "unit": "megapascal",
+        "value": 0.039831641
+      },
+      "r_th_endwinding_k_w": {
+        "unit": "kelvin_per_watt",
+        "value": 0.017030576
+      },
+      "slot_crown_dt_c": {
+        "unit": "celsius",
+        "value": 2.054339601
+      },
+      "t_active_slot_mean_c": {
+        "unit": "celsius",
+        "value": 5.639359238
+      },
+      "t_endwinding_peak_c": {
+        "unit": "celsius",
+        "value": 5.60904825
+      },
+      "torque_axial_fringing_factor": {
+        "unit": "dimensionless",
+        "value": 0.014571228
+      }
+    }
+  },
+  "important_limit_definition": {
+    "endwinding_insulation_class_h_limit_c": 180.0,
+    "potting_shear_limit_mpa": 18.0
+  },
+  "inputs": {
+    "names": [
+      "stack_length_mm",
+      "overhang_length_mm",
+      "strand_height_mm",
+      "strand_width_mm",
+      "layers_per_slot",
+      "slot_opening_mm",
+      "potting_k_w_mk",
+      "fundamental_freq_hz",
+      "pwm_ripple_ratio",
+      "current_density_a_mm2",
+      "housing_temp_c"
+    ],
+    "units": [
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "dimensionless",
+      "millimetre",
+      "watt_per_metre_kelvin",
+      "hertz",
+      "dimensionless",
+      "ampere_per_square_millimetre",
+      "celsius"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "k_ac_loss_ratio",
+      "p_cu_dc_w",
+      "p_cu_ac_total_w",
+      "t_active_slot_mean_c",
+      "t_endwinding_peak_c",
+      "dt_endturn_over_stack_c",
+      "axial_housing_heat_fraction",
+      "torque_axial_fringing_factor",
+      "potting_peak_shear_mpa",
+      "r_th_endwinding_k_w",
+      "endw_harm_c0_c",
+      "endw_harm_c1_c",
+      "endw_harm_s1_c",
+      "endw_harm_c2_c",
+      "endw_harm_s2_c",
+      "endw_harm_c4_c",
+      "endw_axial_skew_c",
+      "slot_crown_dt_c"
+    ],
+    "units": [
+      "dimensionless",
+      "watt",
+      "watt",
+      "celsius",
+      "celsius",
+      "celsius",
+      "dimensionless",
+      "dimensionless",
+      "megapascal",
+      "kelvin_per_watt",
+      "celsius",
+      "celsius",
+      "celsius",
+      "celsius",
+      "celsius",
+      "celsius",
+      "celsius",
+      "celsius"
+    ]
+  },
+  "physics_contract": {
+    "exact_outputs": [],
+    "gates": [
+      "endwinding_ac_dc_hierarchy",
+      "endwinding_thermal_hierarchy",
+      "endwinding_fraction_bounds",
+      "endwinding_freq_eddy_monotonicity",
+      "endwinding_potting_conduction",
+      "endwinding_joule_monotonicity"
+    ],
+    "summary": "Coupled 2D strand-level AC skin/proximity eddy-current copper loss and 3D potted end-winding overhang conjugate thermal mechanics."
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "5d67ec4a0cc2693add704ee313e2b1720d92457e46b091ee9da1d1ed84605c2f"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.endwinding10.interface.v1",
+    "limits": "carbon.endwinding10.limits.v1",
+    "resources": "carbon.endwinding10.resources.v1"
+  },
+  "scope": "PUBLIC_ENDWINDING_10_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "46b32718ba584b083644af1e0bb72a41bf186ea6338a6f10ba8c9dc6dc15d616"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "0566f5bfcf6019c08341071f8104b7acb98a36d0c3e3c97866c2613098ab17ea"
+  },
+  "train_format": "npz(inputs: float64[N,11], targets: float64[N,18])",
+  "unit_labels": {
+    "ampere_per_square_millimetre": "ampere_per_square_millimetre",
+    "celsius": "celsius",
+    "dimensionless": "dimensionless",
+    "hertz": "hertz",
+    "kelvin_per_watt": "kelvin_per_watt",
+    "megapascal": "megapascal",
+    "millimetre": "millimetre",
+    "watt": "watt",
+    "watt_per_metre_kelvin": "watt_per_metre_kelvin"
+  },
+  "version": "1.0"
+}

@@ -2125,6 +2125,10 @@ _V3_MAINNET_EXAMS = {
     ("f08-ribbed-bracket", "2.2"): 3.5,
     ("electric-motor-magnetics", "1.11"): 3.5,
     ("electric-motor-magnetics", "1.12"): 3.5,
+    ("cowos-pinfin-jet-coldplate", "1.0"): 3.0,
+    ("package-warpage-tim-mechanics", "1.0"): 3.0,
+    ("strainwave-flexspline-mechanics", "1.0"): 3.0,
+    ("qdd-3d-endwinding-and-ac-slot-eddy", "1.0"): 3.0,
 }
 
 

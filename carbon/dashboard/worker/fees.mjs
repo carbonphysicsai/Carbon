@@ -114,8 +114,39 @@ const SN116_SEED = {
         miner_fps: ["023b531cbd27","06811fc6931f","130fd73a1935","156af0172205","15ec88db9710","19eaf4ca03df","21043501164a","22e43b323cf8","28854d701389","28a83880d88a","2d3b83214ea2","30cb3e89eb2a","338aac9b6b89","35f8f86d41c4","393fcb5491fd","397d0d15cf77","40a4be085874","41300dbb7905","47f0ddea668c","48741860bee3","4d91f4a9c28d","4fc2c11f2e57","50d9485deed0","511dd2ccb61a","54623b7870a8","55689ed2f379","591077cc90f4","5e56826f31d7","62a9cb0e8699","62c2ec381aa6","668f6724a6a5","68217c6c265b","6d4ab847002b","6e60bfc46d0d","7181ffe3d5b9","789364604324","7994899f8a8a","7999c7bfb441","7a3bba5290fb","7a3d6180e0c4","7a6fcb19b191","7c4a6fb1bd69","7f28186fc4c2","81ef416d2766","92167aefd586","93618c2c7314","93fd5f8c7540","955961cec35f","9b8ea9a36133","a31f7a63b231","a3c6113fb9f8","abe4ef0de153","ac1653c90880","ac9b0b68fa81","b636da1046fa","b974aa06cbe6","bc2eba59177c","bd4f29e51a3d","c04c87c5390f","c129b170ec25","cd13b89eb884","cfe6636551ee","da7cf8004454","daf6a7e200ee","dba4ffb73e7a","de14aeb1a3ce","deaab3c5f768","e035f2588164","e099f674a8c5","e1cb3f79ce08","e1df40a22ad6","e25874c0b473","e36c5f6369f6","f26df7097fb3","fc7b49f102c3","fe5d891a9465"],
       },
     },
+    "cowos-pinfin-jet-coldplate": {
+      challenge_version: "1.0",
+      latest_burn_block: null,
+      all_time: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+      exam: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+    },
+    "package-warpage-tim-mechanics": {
+      challenge_version: "1.0",
+      latest_burn_block: null,
+      all_time: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+      exam: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+    },
+    "strainwave-flexspline-mechanics": {
+      challenge_version: "1.0",
+      latest_burn_block: null,
+      all_time: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+      exam: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+    },
+    "qdd-3d-endwinding-and-ac-slot-eddy": {
+      challenge_version: "1.0",
+      latest_burn_block: null,
+      all_time: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+      exam: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+    },
   },
 };
+const CORE_V2_CHALLENGE_IDS = [
+  "ai-chip-cooling",
+  "ai-coldplate-nextstate-twin",
+  "coupled-actuator-nextstate-twin",
+  "f08-ribbed-bracket",
+  "electric-motor-magnetics",
+];
 const SEED_CHALLENGE_IDS = Object.keys(SN116_SEED.challenges);
 
 export class FeesRefused extends Error {
@@ -307,6 +338,24 @@ function openWsRpc(wsUrl, timeoutMs = 5500) {
 
 let MEM_DO_READ = {state: null, at_ms: 0};
 
+export function upgradeStoredChainState(parsed) {
+  if (!isDict(parsed) || !Number.isSafeInteger(parsed.last_block) || parsed.last_block < SN116_SEED.last_block) {
+    return parsed;
+  }
+  if (!isDict(parsed.challenges) || !CORE_V2_CHALLENGE_IDS.every(cid => isDict(parsed.challenges[cid]))) {
+    return parsed;
+  }
+  let changed = false;
+  const next = {...parsed, challenges: {...parsed.challenges}};
+  for (const cid of SEED_CHALLENGE_IDS) {
+    if (!isDict(next.challenges[cid])) {
+      next.challenges[cid] = JSON.parse(JSON.stringify(SN116_SEED.challenges[cid]));
+      changed = true;
+    }
+  }
+  return changed ? next : parsed;
+}
+
 export function isValidChainState(parsed) {
   return isDict(parsed)
     && Number.isSafeInteger(parsed.last_block)
@@ -321,7 +370,7 @@ async function loadCachedChainState() {
     if (typeof caches !== "undefined" && caches.default) {
       const hit = await caches.default.match(CHAIN_CACHE_KEY);
       if (hit && hit.ok) {
-        const parsed = await hit.json();
+        const parsed = upgradeStoredChainState(await hit.json());
         if (isValidChainState(parsed)) {
           MEM_CHAIN_STATE = parsed;
           return parsed;
@@ -466,9 +515,11 @@ export class Sn116BurnLedger {
 
   async _load() {
     if (isValidChainState(this.mem)) return this.mem;
-    const stored = await this.ctx.storage.get(DO_STATE_KEY);
+    const rawStored = await this.ctx.storage.get(DO_STATE_KEY);
+    const stored = upgradeStoredChainState(rawStored);
     if (isValidChainState(stored)) {
       this.mem = stored;
+      if (stored !== rawStored) await this.ctx.storage.put(DO_STATE_KEY, this.mem);
       return this.mem;
     }
     this.mem = cloneSeed();

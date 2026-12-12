@@ -20,6 +20,10 @@
       "measurement_digest": "sha256:aa62f0129a3b740fd9504c60efea094550c872056b972c2ee1cf5a5524edaa91",
       "value": 0.0086
     },
+    "cowos-pinfin-jet-coldplate 1.0": {
+      "measurement_digest": "sha256:ddbd089bbb833b5c7665c27348fabfd1659fa89c311a160c760e0f7bbc7f3895",
+      "value": 0.0086
+    },
     "electric-motor-magnetics": {
       "measurement_digest": "sha256:f66380949cbd96f9560a64cd532da917bad3e569034aa6c24769b718a43b9aa6",
       "value": 0.007923678234807158
@@ -46,6 +50,18 @@
     },
     "f08-ribbed-bracket 2.2": {
       "measurement_digest": "sha256:3ecb4be9a8ee8cb55031d521bdd7cae27bb195a55160c7e95bfdb0da8b03a588",
+      "value": 0.0086
+    },
+    "package-warpage-tim-mechanics 1.0": {
+      "measurement_digest": "sha256:d4c6eec468b567432df6e5f28c348dce2e2570b8cb111d5a9a49d4da2a4b4ab7",
+      "value": 0.0086
+    },
+    "qdd-3d-endwinding-and-ac-slot-eddy 1.0": {
+      "measurement_digest": "sha256:24e93faece5c61a983a5de5518b7a9d97cea598be7551009c62ef1365b519fdf",
+      "value": 0.0086
+    },
+    "strainwave-flexspline-mechanics 1.0": {
+      "measurement_digest": "sha256:75ad73c0b705bf94b6375d88a39e57097efeeae49bdeb0445625fa44d71e8700",
       "value": 0.0086
     }
   },

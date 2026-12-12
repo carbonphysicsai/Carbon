@@ -1,0 +1,206 @@
+{
+  "challenge": "cowos-pinfin-jet-coldplate",
+  "design_objective": {
+    "primary": "predict 3D CoWoS Logic peak/mean, HBM4 lateral-bleed temperature, impingement-jet pin-fin pressure drop, and thermal resistance"
+  },
+  "error_scale": {
+    "record": "public_train_robust_semi_iqr",
+    "scales": {
+      "delta_p_kpa": {
+        "unit": "kilopascal",
+        "value": 7.432931188
+      },
+      "dietop_pod_0_c": {
+        "unit": "celsius",
+        "value": 12.420890883
+      },
+      "dietop_pod_1_c": {
+        "unit": "celsius",
+        "value": 16.204878415
+      },
+      "dietop_pod_2_c": {
+        "unit": "celsius",
+        "value": 176.000444479
+      },
+      "dietop_pod_3_c": {
+        "unit": "celsius",
+        "value": 283.881977882
+      },
+      "dietop_pod_4_c": {
+        "unit": "celsius",
+        "value": 9.694821763
+      },
+      "dietop_pod_5_c": {
+        "unit": "celsius",
+        "value": 27.531974242
+      },
+      "dietop_pod_6_c": {
+        "unit": "celsius",
+        "value": 66.493636392
+      },
+      "dietop_pod_7_c": {
+        "unit": "celsius",
+        "value": 136.254068618
+      },
+      "dt_jet_to_perimeter_c": {
+        "unit": "celsius",
+        "value": 7.199502888
+      },
+      "h_eff_pinbank_w_m2k": {
+        "unit": "watt_per_square_metre_kelvin",
+        "value": 4713.519675989
+      },
+      "q_flux_logic_w_m2": {
+        "unit": "watt_per_square_metre",
+        "value": 111340.89573573
+      },
+      "r_bleed_logic_to_hbm_k_w": {
+        "unit": "kelvin_per_watt",
+        "value": 0.005578131
+      },
+      "r_th_logic_k_w": {
+        "unit": "kelvin_per_watt",
+        "value": 0.023203053
+      },
+      "t_fluid_out_c": {
+        "unit": "celsius",
+        "value": 1.867069816
+      },
+      "t_hbm4_max_c": {
+        "unit": "celsius",
+        "value": 4.966892808
+      },
+      "t_logic_mean_c": {
+        "unit": "celsius",
+        "value": 35.667950553
+      },
+      "t_logic_peak_c": {
+        "unit": "celsius",
+        "value": 20.691675465
+      }
+    }
+  },
+  "important_limit_definition": {
+    "hbm4_max_limit_c": 85.0,
+    "logic_junction_limit_c": 95.0,
+    "pressure_drop_limit_kpa": 55.0
+  },
+  "inputs": {
+    "names": [
+      "logic_power_w",
+      "hbm4_total_power_w",
+      "flow_lpm",
+      "inlet_temp_c",
+      "pin_diameter_mm",
+      "pin_pitch_mm",
+      "pin_height_mm",
+      "jet_slot_width_mm",
+      "base_thickness_mm",
+      "r_tim_k_m2_w",
+      "logic_hotspot_skew",
+      "hbm_gap_mm"
+    ],
+    "units": [
+      "watt",
+      "watt",
+      "litre_per_minute",
+      "celsius",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "kelvin_square_metre_per_watt",
+      "dimensionless",
+      "millimetre"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "t_logic_peak_c",
+      "t_logic_mean_c",
+      "t_hbm4_max_c",
+      "delta_p_kpa",
+      "dt_jet_to_perimeter_c",
+      "h_eff_pinbank_w_m2k",
+      "r_th_logic_k_w",
+      "r_bleed_logic_to_hbm_k_w",
+      "t_fluid_out_c",
+      "q_flux_logic_w_m2",
+      "dietop_pod_0_c",
+      "dietop_pod_1_c",
+      "dietop_pod_2_c",
+      "dietop_pod_3_c",
+      "dietop_pod_4_c",
+      "dietop_pod_5_c",
+      "dietop_pod_6_c",
+      "dietop_pod_7_c"
+    ],
+    "units": [
+      "celsius",
+      "celsius",
+      "celsius",
+      "kilopascal",
+      "celsius",
+      "watt_per_square_metre_kelvin",
+      "kelvin_per_watt",
+      "kelvin_per_watt",
+      "celsius",
+      "watt_per_square_metre",
+      "celsius",
+      "celsius",
+      "celsius",
+      "celsius",
+      "celsius",
+      "celsius",
+      "celsius",
+      "celsius"
+    ]
+  },
+  "physics_contract": {
+    "exact_outputs": [],
+    "gates": [
+      "cowos_positivity",
+      "cowos_peak_above_mean",
+      "cowos_above_inlet",
+      "cowos_flow_monotonicity",
+      "cowos_power_and_bleed_monotonicity",
+      "cowos_tim_resistance_monotonicity"
+    ],
+    "summary": "Coupled 3D liquid-cooled CoWoS Logic + HBM4 pin-fin & multi-slot impingement cold-plate thermal-hydraulic mechanics and 21x21 DieTop spatial POD modes."
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "7c88bc276044f515dec2417861b4171f89962563454187c16c8fd954b02e2d1c"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.cowos10.interface.v1",
+    "limits": "carbon.cowos10.limits.v1",
+    "resources": "carbon.cowos10.resources.v1"
+  },
+  "scope": "PUBLIC_COWOS_10_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "1c731acafb909c509c474c54b3d01596276dbc1f7fb6429614c968e3e3849fe6"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "b029074fb6cc9817b97754d014b3220f5bca627fff5e1922f9597f135d5611f5"
+  },
+  "train_format": "npz(inputs: float64[N,12], targets: float64[N,18])",
+  "unit_labels": {
+    "celsius": "celsius",
+    "dimensionless": "dimensionless",
+    "kelvin_per_watt": "kelvin_per_watt",
+    "kelvin_square_metre_per_watt": "kelvin_square_metre_per_watt",
+    "kilopascal": "kilopascal",
+    "litre_per_minute": "litre_per_minute",
+    "millimetre": "millimetre",
+    "watt": "watt",
+    "watt_per_square_metre": "watt_per_square_metre",
+    "watt_per_square_metre_kelvin": "watt_per_square_metre_kelvin"
+  },
+  "version": "1.0"
+}

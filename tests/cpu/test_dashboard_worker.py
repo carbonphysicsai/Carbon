@@ -16,9 +16,10 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from carbon.dashboard import board_v2, build, feed, fixtures
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+from carbon.dashboard import board_v2, build, feed, fixtures
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests" / "cpu" / "dashboard_worker_check.mjs"
@@ -760,16 +761,24 @@ def test_worker_serves_status_counts_and_keeps_them_when_newer_feed_is_refused(
 FEES_CHECK = ROOT / "tests" / "cpu" / "dashboard_fees_check.mjs"
 SN116_CHALLENGES_V3 = {
     "ai-chip-cooling": "1.1",
-    "ai-coldplate-nextstate-twin": "1.0",
-    "coupled-actuator-nextstate-twin": "1.0",
+    "ai-coldplate-nextstate-twin": "1.1",
+    "coupled-actuator-nextstate-twin": "1.1",
     "f08-ribbed-bracket": "2.2",
-    "electric-motor-magnetics": "1.11",
+    "electric-motor-magnetics": "1.12",
+    "cowos-pinfin-jet-coldplate": "1.0",
+    "package-warpage-tim-mechanics": "1.0",
+    "strainwave-flexspline-mechanics": "1.0",
+    "qdd-3d-endwinding-and-ac-slot-eddy": "1.0",
 }
 SN116_V3_DOORS = [
-    ("coldplate-1-0.carbonphysics.ai", "ai-coldplate-nextstate-twin", "1.0"),
-    ("actuator-1-0.carbonphysics.ai", "coupled-actuator-nextstate-twin", "1.0"),
+    ("coldplate-1-1.carbonphysics.ai", "ai-coldplate-nextstate-twin", "1.1"),
+    ("actuator-1-1.carbonphysics.ai", "coupled-actuator-nextstate-twin", "1.1"),
     ("rb-2-2.carbonphysics.ai", "f08-ribbed-bracket", "2.2"),
-    ("motor-1-11.carbonphysics.ai", "electric-motor-magnetics", "1.11"),
+    ("motor-1-12.carbonphysics.ai", "electric-motor-magnetics", "1.12"),
+    ("cowos-1-0.carbonphysics.ai", "cowos-pinfin-jet-coldplate", "1.0"),
+    ("warpage-1-0.carbonphysics.ai", "package-warpage-tim-mechanics", "1.0"),
+    ("flexspline-1-0.carbonphysics.ai", "strainwave-flexspline-mechanics", "1.0"),
+    ("endwinding-1-0.carbonphysics.ai", "qdd-3d-endwinding-and-ac-slot-eddy", "1.0"),
 ]
 _B58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
@@ -1008,7 +1017,7 @@ def test_fees_v3_doors_fall_back_on_404_and_include_retired_cooling(tmp_path):
             "body": json.dumps({"bittensor": {"usd": 200.0}}),
         }
     }
-    slug_cp = "ai-coldplate-nextstate-twin-1.0--no-class"
+    slug_cp = "ai-coldplate-nextstate-twin-1.1--no-class"
     fees_resp, cp_resp = _node(
         {
             "mode": "worker",
@@ -1025,7 +1034,7 @@ def test_fees_v3_doors_fall_back_on_404_and_include_retired_cooling(tmp_path):
     assert fees_resp["status"] == 200
     payload = json.loads(fees_resp["body"])
     assert payload["subnet"] is not None
-    assert payload["subnet"]["boards_counted"] == 5
+    assert payload["subnet"]["boards_counted"] == 9
     assert "ai-chip-cooling-1.1--no-class" in payload["boards"]
     assert payload["boards"]["ai-chip-cooling-1.1--no-class"]["state"] == "ACCEPTED"
     for _host, cid, ver in SN116_V3_DOORS:
@@ -1296,6 +1305,10 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
         "Coupled Actuator Twin",
         "Ribbed Bracket",
         "Motor",
+        "CoWoS Pin-Fin Cold-Plate",
+        "Package Warpage & TIM",
+        "Strain-Wave Flexspline",
+        "QDD 3D End-Winding & Eddy",
     ):
         assert display_name in rendered["homeText"], display_name
         assert display_name in rendered["mineText"], display_name

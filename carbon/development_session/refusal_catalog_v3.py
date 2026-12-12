@@ -1,4 +1,4 @@
-"""Authoritative SN116 Carbon-JAX v3 / v3.1 Refusal & Gate Failure Action Catalog.
+"""Authoritative SN116 Carbon-JAX v3 / v3.2 Refusal & Gate Failure Action Catalog.
 
 Standard-library only (safe to import in door HTTP receivers, Control Center,
 `direct_submission.py`, `submit_v3_mainnet.py`, and `carbon.jax_exam_v3.cli`).
@@ -630,8 +630,32 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "recipe_and_budgets",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Inline constant floating-point arrays and multi-element literals exceeded `8,192 B` charged at the exam's native float precision (`8 B`/element = `1,024` floats max on `float64` exams even if stored as `float16`/`float32`; `4 B`/element = `2,048` floats max on `float32` RB 2.2), summed across all graphs in the submission (repeated tables count once per copy).",
-            "Put trainable weights in `init(key, kit)` (`params['physics']`, where `131,072–262,144 B` is provided), read published constants from `kit[...]` (`0 B`), and avoid duplicating constant tables across subgraphs.",
+            "Inline constant floating-point arrays and multi-element literals exceeded `exam_v3.json['float_const_bytes_max']` (`1,024 B` on v3.2 Doors 5–8; `8,192 B` on v3.1 Doors 1–4) charged at the exam's native float precision (`8 B`/element on `float64` exams; `4 B`/element on `float32` RB 2.2), summed across all graphs in the submission.",
+            "Put trainable weights in `init(key, kit)` (`params['physics']`, where `131,072–262,144 B` is provided), read published basis tensors from `kit[...]` (`0 B`), and vectorize repeated `jax.nn.softplus`/`silu` calls so scalar subgraph literals stay minimal.",
+        ),
+        _e(
+            "v3_disallowed_fp16_const",
+            "recipe_and_budgets",
+            "MINER_FIX_REQUIRED",
+            _NO_CHARGE,
+            "On a v3.2 hardened exam (`forbid_sub32_float_consts: true`), an inline literal, closure constant, or lowered Level-4 graph constant used sub-32-bit `float16` or `bfloat16` precision.",
+            "Remove `jnp.float16` / `jnp.bfloat16` inline constants (no quantized weight smuggling); store all learnable parameters in `params['physics']` in the exam's native floating precision (`jnp.float64`).",
+        ),
+        _e(
+            "v3_disallowed_2d_float_const",
+            "recipe_and_budgets",
+            "MINER_FIX_REQUIRED",
+            _NO_CHARGE,
+            "On a v3.2 hardened exam (`forbid_sub32_float_consts: true`), an inline floating-point constant tensor had rank `ndim >= 2` (2D+ pre-baked matrix smuggled outside `params['physics']`).",
+            "Move all 2D+ matrices into trainable `params['physics']` initialized in `init(key, kit)` or read published basis matrices from `kit[...]`.",
+        ),
+        _e(
+            "v3_oob_nonfinite",
+            "smooth_jaxpr_and_trust",
+            "MINER_FIX_REQUIRED",
+            _NO_CHARGE,
+            "On deterministic out-of-box KKT probes (`±15%` outside `bounds`, clamped only to physical `oob_positivity_floors`), `y_pred`, `log_sigma`, or `jax.value_and_grad` emitted `NaN` or `Inf`.",
+            "Guard all square roots, logarithms, fractional powers, and denominators smoothly across OOB excursions (e.g. `jnp.sqrt(x * x + 1e-8)`, `floor + jax.nn.softplus(x - floor)`, `1.0 / (floor + jax.nn.softplus(denom - floor))`).",
         ),
         _e(
             "v3_non_float_const_budget_exceeded",
@@ -2194,9 +2218,9 @@ def render_markdown_guide() -> str:
         ),
     ]
     out: list[str] = [
-        "# SN116 `Carbon-JAX v3 / v3.1` Complete Refusal & Gate Failure Action Guide",
+        "# SN116 `Carbon-JAX v3 / v3.2` Complete Refusal & Gate Failure Action Guide",
         "",
-        f"Every refusal and gate status on Subnet 116 (`finney`, `netuid 116`) maps to a deterministic, closed code (`{len(CATALOG) - 6}` miner-facing refusal & status codes explained below; `{len(CATALOG)}` entries in `refusal_catalog_v3.CATALOG` including `6` internal validator pack-seal checks; `300` total registered codes in `build_refusal_v2.CODES`).",
+        f"Every refusal and gate status on Subnet 116 (`finney`, `netuid 116`) maps to a deterministic, closed code (`{sum(1 for e in CATALOG.values() if e.layer != 'validator_internal')}` miner-facing refusal & status codes explained below; `{len(CATALOG)}` entries in `refusal_catalog_v3.CATALOG` including `{sum(1 for e in CATALOG.values() if e.layer == 'validator_internal')}` internal validator pack-seal checks; `303` total registered codes in `build_refusal_v2.CODES`).",
         "",
         "### Instant CLI Lookup & Local Pre-Check (Zero TAO / Zero Quota Used)",
         "```bash",

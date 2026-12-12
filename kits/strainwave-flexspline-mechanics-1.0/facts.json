@@ -1,0 +1,152 @@
+{
+  "challenge": "strainwave-flexspline-mechanics",
+  "design_objective": {
+    "primary": "predict 3D elliptical wave-generator cup flexspline torsional buckling load factor, root-fillet & rim biaxial fatigue stress, Crossland safety factor, and torsional windup"
+  },
+  "error_scale": {
+    "record": "public_train_robust_semi_iqr",
+    "scales": {
+      "buckling_load_factor": {
+        "unit": "dimensionless",
+        "value": 29.474988266
+      },
+      "crossland_fatigue_safety_factor": {
+        "unit": "dimensionless",
+        "value": 7.59766193
+      },
+      "diaphragm_axial_reaction_n": {
+        "unit": "newton",
+        "value": 59.89493175
+      },
+      "friction_hysteresis_loss_w": {
+        "unit": "watt",
+        "value": 0.096166462
+      },
+      "k_torsion_nm_per_rad": {
+        "unit": "newton_metre_per_radian",
+        "value": 713.920562995
+      },
+      "peak_ovalization_strain": {
+        "unit": "dimensionless",
+        "value": 9.0179e-05
+      },
+      "rim_tooth_root_vm_mpa": {
+        "unit": "megapascal",
+        "value": 17.806382583
+      },
+      "root_fillet_alt_vm_mpa": {
+        "unit": "megapascal",
+        "value": 151.345928226
+      },
+      "torsional_windup_arcmin": {
+        "unit": "arcminute",
+        "value": 10.119643905
+      },
+      "wave_gen_radial_load_n": {
+        "unit": "newton",
+        "value": 50.152432599
+      }
+    }
+  },
+  "important_limit_definition": {
+    "buckling_load_factor_min": 1.35,
+    "crossland_fatigue_safety_factor_min": 1.25,
+    "torsional_windup_max_arcmin": 3.5
+  },
+  "inputs": {
+    "names": [
+      "pitch_radius_mm",
+      "cup_length_mm",
+      "wall_thickness_mm",
+      "rim_thickness_mm",
+      "diaphragm_fillet_mm",
+      "radial_cam_deflection_mm",
+      "transmitted_torque_nm",
+      "tilt_moment_nm",
+      "bore_ovalization_um",
+      "steel_grade_index"
+    ],
+    "units": [
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "newton_metre",
+      "newton_metre",
+      "micrometre",
+      "index"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "buckling_load_factor",
+      "root_fillet_alt_vm_mpa",
+      "rim_tooth_root_vm_mpa",
+      "crossland_fatigue_safety_factor",
+      "k_torsion_nm_per_rad",
+      "torsional_windup_arcmin",
+      "wave_gen_radial_load_n",
+      "diaphragm_axial_reaction_n",
+      "peak_ovalization_strain",
+      "friction_hysteresis_loss_w"
+    ],
+    "units": [
+      "dimensionless",
+      "megapascal",
+      "megapascal",
+      "dimensionless",
+      "newton_metre_per_radian",
+      "arcminute",
+      "newton",
+      "newton",
+      "dimensionless",
+      "watt"
+    ]
+  },
+  "physics_contract": {
+    "exact_outputs": [],
+    "gates": [
+      "flexspline_positivity",
+      "flexspline_torque_buckling_windup",
+      "flexspline_wall_stiffness",
+      "flexspline_cam_ovalization"
+    ],
+    "summary": "Full-360-degree 3D thin-wall harmonic-drive cup flexspline torsional buckling, root-fillet & rim multiaxial fatigue, and nonlinear windup mechanics."
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "d16156ca1a67e3a7a30fa668f4e0a5fccf794995029c3a33f2c786747f963d7d"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.flexspline10.interface.v1",
+    "limits": "carbon.flexspline10.limits.v1",
+    "resources": "carbon.flexspline10.resources.v1"
+  },
+  "scope": "PUBLIC_FLEXSPLINE_10_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "87dcee4293a5e9599c72e4a207179952edf984c6ff7b1c1773492d000bd2f895"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "1ff434677dc37368a9a0dba7ffb0eaa3a0f026d98fe489dd8c413325ffd472f0"
+  },
+  "train_format": "npz(inputs: float64[N,10], targets: float64[N,10])",
+  "unit_labels": {
+    "arcminute": "arcminute",
+    "dimensionless": "dimensionless",
+    "index": "index",
+    "megapascal": "megapascal",
+    "micrometre": "micrometre",
+    "millimetre": "millimetre",
+    "newton": "newton",
+    "newton_metre": "newton_metre",
+    "newton_metre_per_radian": "newton_metre_per_radian",
+    "watt": "watt"
+  },
+  "version": "1.0"
+}

@@ -27,7 +27,7 @@ PYTHONDONTWRITEBYTECODE=1 python -B -m carbon.jax_exam_v3.cli build-and-verify-k
 
 All functions write **unbatched single-example** pure JAX (`auditor_v3` and `trainer_v3` apply `jax.jit(jax.vmap(...))` automatically).
 
-### A. `ComponentSpec` (`f08-ribbed-bracket 2.2`, `electric-motor-magnetics 1.12`)
+### A. `ComponentSpec` (`f08-ribbed-bracket 2.2`, `electric-motor-magnetics 1.12`, `cowos-pinfin-jet-coldplate 1.0`, `package-warpage-tim-mechanics 1.0`, `strainwave-flexspline-mechanics 1.0`, `qdd-3d-endwinding-and-ac-slot-eddy 1.0`)
 ```python
 def init(key: jax.Array, kit: Mapping[str, jax.Array]) -> dict[str, dict[str, jax.Array]]:
     return {"physics": {...}, "trust": {...}}
@@ -97,12 +97,12 @@ Because `Carbon-JAX v3` models are Differentiable Surrogates consumed directly i
      $$S_c = \operatorname{clip}\!\left(\frac{\ln(A_c / e_c)}{\ln(A_c / 0.03)},\; -1.0,\; 1.0\right)$$
    - `total_score` is the unweighted mean across the three strata (`hard`, `limit`, `transfer`), clamped to $[0, 1]$ upon passing all admission gates:
      - Classical 1D/lumped baseline (`e_c = A_c`) $\implies$ **`0.000`**
-     - First-Crown minimum (`minimum_total`) $\implies$ **`0.050`**
+     - First-Crown minimum (`minimum_total`) $\implies$ total strictly above **`0.05`**
      - Saturation ceiling (`e_c <= 0.03 U`) $\implies$ **`1.000`**
-     - KOTH dethrone requirement $\implies$ **`to_beat = floor_to_step(king_total, 0.0086) + 0.0086`**
-   - **Cadence & Submission Fee (`netuid 116`):** Each active `v3` challenge allows **`20` graded submissions per rolling day** (`1` per 360-block epoch) with the standard **`0.025 TAO` (`25,000,000` RAO)** TAO-to-Alpha buyback-and-burn submission fee.
+     - KOTH dethrone requirement $\implies$ total above the King's total plus **`0.0086`** (a tie keeps the King; `floor_to_step` only rounds the displayed `to_beat`)
+   - **Cadence, Share & Submission Fee (`netuid 116`):** Across all **8 live SN116 challenges** (`12.5%` = `1/8` equal challenge share), each challenge allows **`100` graded submissions per rolling day** (`1` in-flight waiting submission per hotkey, no per-epoch lock) with the standard **`0.025 TAO` (`25,000,000` RAO)** TAO-to-Alpha buyback-and-burn submission fee.
 2. **Mandatory KOTH Admission Gates (`koth_admitted == True`):**
-   - **Tier 1–4 Auditor (`auditor_ok`):** Static Smooth-Jaxpr contract (`float_const_bytes <= 8192` (at exam float size: `8 B`/float on `float64` exams = `1,024` floats max, `4 B`/float on `RB 2.2` = `2,048` floats max, inline literals & all graphs included)), total ensemble byte/node budgets, full-ensemble CPU latency limits, $C^1$ Taylor consistency, nonzero input gradients, and $N = 64$ off-bank physical laws.
+   - **Tier 1–4 Auditor (`auditor_ok`):** Static Smooth-Jaxpr contract (`float_const_bytes <= 8192` on Doors 1–4; **`<= 1024 B`** with `float16`/`bfloat16` (`v3_disallowed_fp16_const`) & inline `>=2D` float-constant (`v3_disallowed_2d_float_const`) ban and `±15%` OOB `NaN`-immunity (`v3_oob_nonfinite`) on Wave 3A `v3.2` Doors 5–8), total ensemble byte/node budgets, full-ensemble CPU latency limits, $C^1$ Taylor consistency, nonzero input gradients, and $N = 64$ off-bank physical laws.
    - **In-Range Anchor (`in_range_passed`):** 90th-percentile error on hidden ordinary in-distribution designs must satisfy $\text{p90}_j \le 3.0\,U_j$ on every active output channel (prevents gaming OOD cells while breaking ordinary designs).
    - **Self-Trust Calibration (`self_trust_valid`):** Positive finite $\sigma = \exp(\text{log\_sigma})$ calibrated on **both** hidden in-range ($z_{\text{med}} \in [0.25,\, 4.0]$, $\text{p90}(\sigma_{\text{eff}} / U) \le 15.0$) and hidden OOD ($z_{\text{med,OOD}} \in [0.15,\, 12.0]$, $\text{p90}(\sigma_{\text{eff,OOD}} / U) \le 25.0$).
    - **No Stratum Collapse (`strata_floor_passed`):** Every individual stratum mean (`hard`, `limit`, `transfer`) must be $\ge -0.35$.

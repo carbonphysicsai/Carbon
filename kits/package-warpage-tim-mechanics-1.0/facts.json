@@ -1,0 +1,167 @@
+{
+  "challenge": "package-warpage-tim-mechanics",
+  "design_objective": {
+    "primary": "predict 3D bimetallic CoWoS dome bow, center/corner TIM bondline thickness, corner liftoff, peel/shear/die tensile stress, and void-degraded R_TIM"
+  },
+  "error_scale": {
+    "record": "public_train_robust_semi_iqr",
+    "scales": {
+      "blt_center_um": {
+        "unit": "micrometre",
+        "value": 9.897346836
+      },
+      "blt_corner_min_um": {
+        "unit": "micrometre",
+        "value": 13.875151332
+      },
+      "blt_quadrant_skew_um": {
+        "unit": "micrometre",
+        "value": 4.69304803
+      },
+      "bow_edge_mid_um": {
+        "unit": "micrometre",
+        "value": 10.360007728
+      },
+      "contact_pressure_mean_mpa": {
+        "unit": "megapascal",
+        "value": 0.313946942
+      },
+      "corner_liftoff_fraction": {
+        "unit": "dimensionless",
+        "value": 0.002411976
+      },
+      "die_max_tensile_mpa": {
+        "unit": "megapascal",
+        "value": 3.94687356
+      },
+      "dome_bow_um": {
+        "unit": "micrometre",
+        "value": 16.608234932
+      },
+      "r_tim_eff_k_m2_w": {
+        "unit": "kelvin_square_metre_per_watt",
+        "value": 8.042e-06
+      },
+      "r_tim_hotspot_k_m2_w": {
+        "unit": "kelvin_square_metre_per_watt",
+        "value": 3.7796e-05
+      },
+      "tim_peak_peel_mpa": {
+        "unit": "megapascal",
+        "value": 0.006001187
+      },
+      "tim_peak_shear_mpa": {
+        "unit": "megapascal",
+        "value": 0.045190706
+      }
+    }
+  },
+  "important_limit_definition": {
+    "corner_liftoff_max": 0.35,
+    "die_tensile_limit_mpa": 140.0,
+    "r_tim_hotspot_limit_k_m2_w": 8.5e-05
+  },
+  "inputs": {
+    "names": [
+      "package_side_mm",
+      "die_thickness_mm",
+      "substrate_thickness_mm",
+      "coldplate_base_mm",
+      "tim_nominal_blt_um",
+      "tim_modulus_mpa",
+      "tim_k_bulk_w_mk",
+      "bolt_preload_n",
+      "delta_t_operating_c",
+      "void_area_fraction",
+      "substrate_cte_ppm_k"
+    ],
+    "units": [
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "micrometre",
+      "megapascal",
+      "watt_per_metre_kelvin",
+      "newton",
+      "celsius",
+      "dimensionless",
+      "parts_per_million_per_kelvin"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "dome_bow_um",
+      "blt_center_um",
+      "blt_corner_min_um",
+      "contact_pressure_mean_mpa",
+      "corner_liftoff_fraction",
+      "tim_peak_shear_mpa",
+      "tim_peak_peel_mpa",
+      "die_max_tensile_mpa",
+      "r_tim_eff_k_m2_w",
+      "r_tim_hotspot_k_m2_w",
+      "bow_edge_mid_um",
+      "blt_quadrant_skew_um"
+    ],
+    "units": [
+      "micrometre",
+      "micrometre",
+      "micrometre",
+      "megapascal",
+      "dimensionless",
+      "megapascal",
+      "megapascal",
+      "megapascal",
+      "kelvin_square_metre_per_watt",
+      "kelvin_square_metre_per_watt",
+      "micrometre",
+      "micrometre"
+    ]
+  },
+  "physics_contract": {
+    "exact_outputs": [],
+    "gates": [
+      "warpage_positivity",
+      "warpage_liftoff_bounds",
+      "warpage_hotspot_rtim_hierarchy",
+      "warpage_preload_compression",
+      "warpage_thermal_excursion",
+      "warpage_tim_degradation"
+    ],
+    "summary": "Quarter-symmetry 3D thermo-elastic CoWoS substrate + Si die + compliant TIM + bolted Cu cold-plate warpage and void constriction mechanics."
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "8fbfefb1ad20b683b760065e30edc21b9b092a78ae76fc1b099cdbb55c7cb195"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.warpage10.interface.v1",
+    "limits": "carbon.warpage10.limits.v1",
+    "resources": "carbon.warpage10.resources.v1"
+  },
+  "scope": "PUBLIC_WARPAGE_10_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "a03227db3decc792a7b9ec8ceb59d095331b12c998902cb4c74644b8ded13d28"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "4efb51987daf853cc01cbc15e68d7929c84d62e380b2e8167719d5d3f82bd2a3"
+  },
+  "train_format": "npz(inputs: float64[N,11], targets: float64[N,12])",
+  "unit_labels": {
+    "celsius": "celsius",
+    "dimensionless": "dimensionless",
+    "kelvin_square_metre_per_watt": "kelvin_square_metre_per_watt",
+    "megapascal": "megapascal",
+    "micrometre": "micrometre",
+    "millimetre": "millimetre",
+    "newton": "newton",
+    "parts_per_million_per_kelvin": "parts_per_million_per_kelvin",
+    "watt_per_metre_kelvin": "watt_per_metre_kelvin"
+  },
+  "version": "1.0"
+}

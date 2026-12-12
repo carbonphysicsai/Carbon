@@ -18,6 +18,22 @@
   {
    "id": "electric-motor-magnetics",
    "next": []
+  },
+  {
+   "id": "cowos-pinfin-jet-coldplate",
+   "next": []
+  },
+  {
+   "id": "package-warpage-tim-mechanics",
+   "next": []
+  },
+  {
+   "id": "strainwave-flexspline-mechanics",
+   "next": []
+  },
+  {
+   "id": "qdd-3d-endwinding-and-ac-slot-eddy",
+   "next": []
   }
  ],
  "every_version": [
@@ -32,7 +48,7 @@
   "You see your total and status. Results per case or per part are not shown."
  ],
  "fixes": [
-  "AI Cold-Plate Twin, Coupled Actuator Twin, Ribbed Bracket and Motor now run on mainnet under Carbon-JAX v3 with starter templates and local preflight checks published in the Carbon repository.",
+  "AI Cold-Plate Twin, Coupled Actuator Twin, Ribbed Bracket, Motor, CoWoS Pin-Fin Cold-Plate, Package Warpage & TIM, Strain-Wave Flexspline and QDD 3D End-Winding & Eddy run on mainnet under Carbon-JAX v3, with starter templates and local preflight checks published in the Carbon repository.",
   "Validator builds now run on isolated data-center GPU worker lanes with strict timeout enforcement and clean refusal reporting, preventing noisy builds from delaying official grading.",
   "Static smooth-Jaxpr, allowlist and physical-law refusals settle immediately as candidate refusals instead of unresolved infrastructure retries."
  ],

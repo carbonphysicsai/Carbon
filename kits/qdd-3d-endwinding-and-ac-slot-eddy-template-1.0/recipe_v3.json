@@ -1,0 +1,13 @@
+{
+  "schema": "carbon.jax-v3.recipe.v1",
+  "entrypoint": "recipe_v3.py",
+  "training": {
+    "steps": 180,
+    "learning_rate": 0.004,
+    "polish_lbfgs_steps": 0,
+    "train_fraction": 0.5,
+    "optimizer": "adamw",
+    "weight_decay": 0.006,
+    "batch_size": 32
+  }
+}

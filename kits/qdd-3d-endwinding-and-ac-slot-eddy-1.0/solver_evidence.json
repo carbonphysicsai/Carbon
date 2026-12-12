@@ -1,0 +1,15 @@
+{
+  "challenge_id": "qdd-3d-endwinding-and-ac-slot-eddy",
+  "dtype": "float64",
+  "max_pde_residual_rel": 0.0,
+  "n_inputs": 11,
+  "n_outputs": 18,
+  "practice_rows": 48,
+  "practice_sha256": "5d67ec4a0cc2693add704ee313e2b1720d92457e46b091ee9da1d1ed84605c2f",
+  "public_train_rows": 288,
+  "public_train_sha256": "0566f5bfcf6019c08341071f8104b7acb98a36d0c3e3c97866c2613098ab17ea",
+  "schema": "carbon.v3.solver-evidence.v1",
+  "solver": "sealed_3d_pde_reference",
+  "solver_mode": "container",
+  "version": "1.0"
+}

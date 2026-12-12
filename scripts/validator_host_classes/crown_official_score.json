@@ -2,116 +2,140 @@
   "schema": "carbon.crown-official-score.v1",
   "source": "Owner 14 Nov 2026, verbatim via the Lead: crown rebuilds dropped; 'No protection. New kings win. I don't need a queue of contenders building'; the margin '.0129'. A version listed here decides its crowns on the OFFICIAL grades: contender total > king total + margin (a tie keeps the king), in queue order, with no crown rebuild and no repeat grade (carbon/challenge_validator/crown_official.py). A version not listed decides crowns as before. A version whose row says score A is ranked by its recorded accuracy result in place of the total, with the row's margin on that number.",
   "versions": {
+    "ai-chip-cooling 1.0": {
+      "baseline_floor": 0.44115310169968386,
+      "confirmation": {
+        "first_crown": "open_rule_only",
+        "number": "A",
+        "tie": "confirms"
+      },
+      "margin": 0.0086,
+      "records": "all"
+    },
+    "ai-chip-cooling 1.1": {
+      "baseline_floor": 0.0,
+      "confirmation": {
+        "first_crown": "open_and_confirmation_bar",
+        "number": "A",
+        "tie": "confirms"
+      },
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
+    "ai-coldplate-nextstate-twin 1.0": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
+    "ai-coldplate-nextstate-twin 1.1": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
+    "coupled-actuator-nextstate-twin 1.0": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
+    "coupled-actuator-nextstate-twin 1.1": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
+    "cowos-pinfin-jet-coldplate 1.0": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
+    "electric-motor-magnetics 1.10": {
+      "baseline_floor": 0.0,
+      "confirmation": {
+        "first_crown": "open_and_confirmation_bar",
+        "number": "A",
+        "tie": "confirms"
+      },
+      "floor_members_ruled_out": {
+        "owner_model": "MOTOR110-FLOOR-IS-5DEC-REGRADE-WINNER"
+      },
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
+    "electric-motor-magnetics 1.11": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
+    "electric-motor-magnetics 1.12": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
     "electric-motor-magnetics 1.8": {
       "margin": 0.0129,
       "score": "A"
     },
     "electric-motor-magnetics 1.9": {
+      "baseline_floor": 0.060825865130824004,
       "confirmation": {
         "first_crown": "open_rule_only",
         "number": "A",
         "tie": "confirms"
       },
-      "baseline_floor": 0.060825865130824004,
       "margin": 0.0086,
       "records": "all"
     },
     "f08-ribbed-bracket 2.0": {
-      "confirmation": {
-        "first_crown": "open_rule_only",
-        "number": "A",
-        "tie": "confirms"
-      },
       "baseline_floor": 0.29694809518263826,
-      "margin": 0.0086,
-      "records": "all"
-    },
-    "ai-chip-cooling 1.0": {
       "confirmation": {
         "first_crown": "open_rule_only",
         "number": "A",
         "tie": "confirms"
       },
-      "baseline_floor": 0.44115310169968386,
-      "margin": 0.0086,
-      "records": "all"
-    },
-    "ai-chip-cooling 1.1": {
-      "confirmation": {
-        "first_crown": "open_and_confirmation_bar",
-        "number": "A",
-        "tie": "confirms"
-      },
-      "baseline_floor": 0.0,
-      "minimum_total": 0.05,
       "margin": 0.0086,
       "records": "all"
     },
     "f08-ribbed-bracket 2.1": {
+      "baseline_floor": 0.0,
       "confirmation": {
         "first_crown": "open_and_confirmation_bar",
         "number": "A",
         "tie": "confirms"
       },
-      "baseline_floor": 0.0,
-      "minimum_total": 0.05,
       "margin": 0.0086,
-      "records": "all"
-    },
-    "electric-motor-magnetics 1.10": {
-      "confirmation": {
-        "first_crown": "open_and_confirmation_bar",
-        "number": "A",
-        "tie": "confirms"
-      },
-      "baseline_floor": 0.0,
       "minimum_total": 0.05,
-      "floor_members_ruled_out": {
-        "owner_model": "MOTOR110-FLOOR-IS-5DEC-REGRADE-WINNER"
-      },
-      "margin": 0.0086,
-      "records": "all"
-    },
-    "ai-coldplate-nextstate-twin 1.0": {
-      "baseline_floor": 0.0,
-      "minimum_total": 0.05,
-      "margin": 0.0086,
-      "records": "all"
-    },
-    "ai-coldplate-nextstate-twin 1.1": {
-      "baseline_floor": 0.0,
-      "minimum_total": 0.05,
-      "margin": 0.0086,
-      "records": "all"
-    },
-    "coupled-actuator-nextstate-twin 1.0": {
-      "baseline_floor": 0.0,
-      "minimum_total": 0.05,
-      "margin": 0.0086,
-      "records": "all"
-    },
-    "coupled-actuator-nextstate-twin 1.1": {
-      "baseline_floor": 0.0,
-      "minimum_total": 0.05,
-      "margin": 0.0086,
-      "records": "all"
-    },
-    "electric-motor-magnetics 1.11": {
-      "baseline_floor": 0.0,
-      "minimum_total": 0.05,
-      "margin": 0.0086,
-      "records": "all"
-    },
-    "electric-motor-magnetics 1.12": {
-      "baseline_floor": 0.0,
-      "minimum_total": 0.05,
-      "margin": 0.0086,
       "records": "all"
     },
     "f08-ribbed-bracket 2.2": {
       "baseline_floor": 0.0,
-      "minimum_total": 0.05,
       "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
+    "package-warpage-tim-mechanics 1.0": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
+    "qdd-3d-endwinding-and-ac-slot-eddy 1.0": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
+    "strainwave-flexspline-mechanics 1.0": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
       "records": "all"
     }
   }

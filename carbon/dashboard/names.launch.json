@@ -26,5 +26,29 @@
   "door": "https://motor-1-12.carbonphysics.ai",
   "about": "8-pole 24-slot PM motor nonlinear magnetics, AC copper loss & hotspot thermal (v1.12).",
   "order": 4
+ },
+ "cowos-pinfin-jet-coldplate": {
+  "name": "CoWoS Pin-Fin Cold-Plate",
+  "door": "https://cowos-1-0.carbonphysics.ai",
+  "about": "3D CoWoS Logic/HBM4 jet pin-fin CHT (degC, kPa, K/W) & 21x21 DieTop POD modes (v1.0).",
+  "order": 5
+ },
+ "package-warpage-tim-mechanics": {
+  "name": "Package Warpage & TIM",
+  "door": "https://warpage-1-0.carbonphysics.ai",
+  "about": "CoWoS warpage, compliant TIM bondline & void mechanics (um, MPa, K-m2/W) (v1.0).",
+  "order": 6
+ },
+ "strainwave-flexspline-mechanics": {
+  "name": "Strain-Wave Flexspline",
+  "door": "https://flexspline-1-0.carbonphysics.ai",
+  "about": "Harmonic-drive cup shell buckling, fatigue, stiffness & windup (MPa, N-m/rad, arcmin).",
+  "order": 7
+ },
+ "qdd-3d-endwinding-and-ac-slot-eddy": {
+  "name": "QDD 3D End-Winding & Eddy",
+  "door": "https://endwinding-1-0.carbonphysics.ai",
+  "about": "QDD stator AC slot Helmholtz eddy loss & 3D potted end-winding thermal modes (W, degC).",
+  "order": 8
  }
 }

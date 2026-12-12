@@ -101,7 +101,9 @@ def test_the_build_writes_the_updates_and_refuses_anything_else(tmp_path):
         lambda d: d["faq"][0]["a"].append("two\nlines"),
         lambda d: d.update(extra=[]),
         lambda d: d.update(schema="carbon.dashboard.updates.v0"),
-        lambda d: d["challenges"][0].update(next=[{"version": "next", "changes": ["x"]}]),
+        lambda d: d["challenges"][0].update(
+            next=[{"version": "next", "changes": ["x"]}]
+        ),
         lambda d: d["challenges"][0].update(live="1.5"),
         lambda d: d["challenges"][0].update(next=[{"version": "2.0", "changes": []}]),
         lambda d: d.update(challenges=[]),
@@ -160,4 +162,4 @@ def test_the_updates_page_renders_in_node(tmp_path):
         "known-issues",
         "faq",
     ]
-    assert out["challenges"] == 4
+    assert out["challenges"] == 8

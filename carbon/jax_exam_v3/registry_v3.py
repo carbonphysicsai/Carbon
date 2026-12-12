@@ -43,6 +43,18 @@ def load_spec_file(path: Path) -> V3Spec:
     train_path = str((path.parent / train_npz).resolve()) if train_npz else None
     sf_tup = tuple(float(v) for v in sf) if sf is not None else None
     max_n = int(raw["max_nodes"]) if raw.get("max_nodes") is not None else None
+    raw_pf = raw.get("oob_positivity_floors", ())
+    v32_kw = {
+        "float_const_bytes_max": int(
+            raw.get("float_const_bytes_max", _c.FLOAT_CONST_BYTES_MAX)
+        ),
+        "forbid_sub32_float_consts": bool(raw.get("forbid_sub32_float_consts", False)),
+        "oob_nan_margin": float(raw.get("oob_nan_margin", 0.0)),
+        "oob_positivity_floors": tuple(
+            (int(k), float(v))
+            for k, v in (raw_pf.items() if isinstance(raw_pf, dict) else raw_pf)
+        ),
+    }
     ports, kind, bnd = (
         tuple(dict(p) for p in raw.get("ports", ())),
         raw.get("kind", "component"),
@@ -91,6 +103,7 @@ def load_spec_file(path: Path) -> V3Spec:
             ports,
             status,
             train_path,
+            **v32_kw,
         )
     if kind == "state_space":
         return _c.StateSpaceSpec(
@@ -119,6 +132,7 @@ def load_spec_file(path: Path) -> V3Spec:
             ports,
             max_nodes=max_n,
             score_transform=_load_symbol(plugins.get("score_transform")),
+            **v32_kw,
         )
     return ComponentSpec(
         raw["challenge_id"],
@@ -149,6 +163,7 @@ def load_spec_file(path: Path) -> V3Spec:
             else None
         ),
         max_nodes=max_n,
+        **v32_kw,
     )
 
 

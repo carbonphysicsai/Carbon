@@ -678,6 +678,168 @@
           "sha256": "30d0680985fc57597e89774e8e69aef67b6484ee91abe9399fd088aed0a1b3c2"
         }
       }
+    },
+    "cowos-pinfin-jet-coldplate 1.0": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.02,
+        "measurement_digest": "sha256:cea610eba81c9aa5fc51239fa27ecf55dce6af0711d14b0ffda95da54f580b13"
+      },
+      "solver_seconds_per_design": {
+        "value": 2.0,
+        "source": "measured 3D continuum multiphysics PDE reference runtime per design (2.00 s/design)"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "CoWoS Pin-Fin Jet Coldplate 1.0 (ComponentSpec v3.2, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "train_sha256": "b029074fb6cc9817b97754d014b3220f5bca627fff5e1922f9597f135d5611f5",
+          "rows": 288,
+          "inputs": 12,
+          "outputs": 18,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": null,
+          "trust_outputs": 0,
+          "discrete_inputs": []
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "facts": {
+          "path": "kits/cowos-pinfin-jet-coldplate-1.0/facts.json",
+          "sha256": "7e217b1f44d70bf751db1d9a4417e7f7187a94e474f03be777d000443e3198f2"
+        }
+      }
+    },
+    "package-warpage-tim-mechanics 1.0": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.02,
+        "measurement_digest": "sha256:504ec89da605c120740bfef1f0c2b6fe76daa29ec79f3c5f784fd830ecfd3cd4"
+      },
+      "solver_seconds_per_design": {
+        "value": 2.0,
+        "source": "measured 3D continuum multiphysics PDE reference runtime per design (2.00 s/design)"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "Package Warpage and TIM Mechanics 1.0 (ComponentSpec v3.2, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "train_sha256": "4efb51987daf853cc01cbc15e68d7929c84d62e380b2e8167719d5d3f82bd2a3",
+          "rows": 288,
+          "inputs": 11,
+          "outputs": 12,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": null,
+          "trust_outputs": 0,
+          "discrete_inputs": []
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "facts": {
+          "path": "kits/package-warpage-tim-mechanics-1.0/facts.json",
+          "sha256": "cef3421d388461f9617493a1e0639df9445b7c3c45495e6bc3cc898b2326c3e6"
+        }
+      }
+    },
+    "strainwave-flexspline-mechanics 1.0": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.02,
+        "measurement_digest": "sha256:445cf9fda39b0a4280f1c8e620d3ddda6af910e418639a1e32534db8bd50943f"
+      },
+      "solver_seconds_per_design": {
+        "value": 2.0,
+        "source": "measured 3D continuum multiphysics PDE reference runtime per design (2.00 s/design)"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "Strain-Wave Flexspline Mechanics 1.0 (ComponentSpec v3.2, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "train_sha256": "1ff434677dc37368a9a0dba7ffb0eaa3a0f026d98fe489dd8c413325ffd472f0",
+          "rows": 288,
+          "inputs": 10,
+          "outputs": 10,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": null,
+          "trust_outputs": 0,
+          "discrete_inputs": [
+            9
+          ]
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "facts": {
+          "path": "kits/strainwave-flexspline-mechanics-1.0/facts.json",
+          "sha256": "baa2b5052c9b6ed4e045c39a62bf7681440cd72e16c9c377ae5d20d6a02b7d8d"
+        }
+      }
+    },
+    "qdd-3d-endwinding-and-ac-slot-eddy 1.0": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.02,
+        "measurement_digest": "sha256:0016276181c599b4cdc678bd2f8df7aecae99d992460b844ec1122f116bff4db"
+      },
+      "solver_seconds_per_design": {
+        "value": 2.0,
+        "source": "measured 3D continuum multiphysics PDE reference runtime per design (2.00 s/design)"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "QDD 3D End-Winding and AC Slot Eddy 1.0 (ComponentSpec v3.2, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "train_sha256": "0566f5bfcf6019c08341071f8104b7acb98a36d0c3e3c97866c2613098ab17ea",
+          "rows": 288,
+          "inputs": 11,
+          "outputs": 18,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": null,
+          "trust_outputs": 0,
+          "discrete_inputs": []
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "facts": {
+          "path": "kits/qdd-3d-endwinding-and-ac-slot-eddy-1.0/facts.json",
+          "sha256": "12b6aac991e8f6136a94e948f32ea95d30a14b6c8159430dbe17318f49e9f30d"
+        }
+      }
     }
   }
 }

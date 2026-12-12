@@ -1,0 +1,15 @@
+{
+  "challenge_id": "package-warpage-tim-mechanics",
+  "dtype": "float64",
+  "max_pde_residual_rel": 0.0,
+  "n_inputs": 11,
+  "n_outputs": 12,
+  "practice_rows": 48,
+  "practice_sha256": "8fbfefb1ad20b683b760065e30edc21b9b092a78ae76fc1b099cdbb55c7cb195",
+  "public_train_rows": 288,
+  "public_train_sha256": "4efb51987daf853cc01cbc15e68d7929c84d62e380b2e8167719d5d3f82bd2a3",
+  "schema": "carbon.v3.solver-evidence.v1",
+  "solver": "sealed_3d_pde_reference",
+  "solver_mode": "container",
+  "version": "1.0"
+}

@@ -1,0 +1,36 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:e3e92abe8ef7845bc7f57815d837c89f0d32239a7feebea7c22dc389617b62df",
+    "id": "qdd-3d-endwinding-and-ac-slot-eddy",
+    "interface_digest": "sha256:ba768330aba51dae8db96f564b48e4bb052793e5bd1548433f5346bc03d49a95",
+    "train_digest": "sha256:0566f5bfcf6019c08341071f8104b7acb98a36d0c3e3c97866c2613098ab17ea",
+    "version": "1.0"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:1852cb04d510aebb3bf1c62507b7e77fbbfaedc739e9832380c196670b9335f6"
+  },
+  "procedure": {
+    "configuration": {
+      "batch_size": 32,
+      "learning_rate": 0.004,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 0,
+      "steps": 180,
+      "train_fraction": 0.5,
+      "trainer": "jax_v3",
+      "weight_decay": 0.006
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.5
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:ba60a216f885f3550b1b22a98121ae1b418e09d986e6c224a37700e8ce9ea5f5"
+  }
+}

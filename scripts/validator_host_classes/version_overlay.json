@@ -154,6 +154,24 @@
       "predecessor": "1.0",
       "rebuild_wall_seconds": 648
     },
+    "cowos-pinfin-jet-coldplate 1.0": {
+      "challenge_id": "cowos-pinfin-jet-coldplate",
+      "version": "1.0",
+      "train": "cowos-pinfin-jet-coldplate-train-1p0-v1",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "cowos-pinfin-jet-coldplate-normal-construction-development-1",
+      "development_evaluation": null,
+      "sealed_evaluation": "cowos-pinfin-jet-coldplate-pool-sealed-v1",
+      "campaign": "direct",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "catalog_entries_from": [],
+      "facts": null,
+      "predecessor": null,
+      "rebuild_wall_seconds": 648
+    },
     "electric-motor-magnetics 1.10": {
       "challenge_id": "electric-motor-magnetics",
       "version": "1.10",
@@ -435,6 +453,60 @@
           "version": "2.2"
         }
       }
+    },
+    "package-warpage-tim-mechanics 1.0": {
+      "challenge_id": "package-warpage-tim-mechanics",
+      "version": "1.0",
+      "train": "package-warpage-tim-mechanics-train-1p0-v1",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "package-warpage-tim-mechanics-normal-construction-development-1",
+      "development_evaluation": null,
+      "sealed_evaluation": "package-warpage-tim-mechanics-pool-sealed-v1",
+      "campaign": "direct",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "catalog_entries_from": [],
+      "facts": null,
+      "predecessor": null,
+      "rebuild_wall_seconds": 648
+    },
+    "qdd-3d-endwinding-and-ac-slot-eddy 1.0": {
+      "challenge_id": "qdd-3d-endwinding-and-ac-slot-eddy",
+      "version": "1.0",
+      "train": "qdd-3d-endwinding-and-ac-slot-eddy-train-1p0-v1",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "qdd-3d-endwinding-and-ac-slot-eddy-normal-construction-development-1",
+      "development_evaluation": null,
+      "sealed_evaluation": "qdd-3d-endwinding-and-ac-slot-eddy-pool-sealed-v1",
+      "campaign": "direct",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "catalog_entries_from": [],
+      "facts": null,
+      "predecessor": null,
+      "rebuild_wall_seconds": 648
+    },
+    "strainwave-flexspline-mechanics 1.0": {
+      "challenge_id": "strainwave-flexspline-mechanics",
+      "version": "1.0",
+      "train": "strainwave-flexspline-mechanics-train-1p0-v1",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "strainwave-flexspline-mechanics-normal-construction-development-1",
+      "development_evaluation": null,
+      "sealed_evaluation": "strainwave-flexspline-mechanics-pool-sealed-v1",
+      "campaign": "direct",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "catalog_entries_from": [],
+      "facts": null,
+      "predecessor": null,
+      "rebuild_wall_seconds": 648
     }
   }
 }

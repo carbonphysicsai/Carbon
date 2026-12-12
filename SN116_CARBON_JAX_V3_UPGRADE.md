@@ -1,14 +1,14 @@
-# SN116 `Carbon-JAX v3` Miner Migration Guide & Challenge Specifications
+# SN116 `Carbon-JAX v3 / v3.2` Miner Migration Guide & Challenge Specifications
 
 Bittensor Subnet 116 (`finney`, `netuid 116`) runs **`Carbon-JAX v3`** (`carbon.jax-v3.state.v1`, `trainer: "jax_v3"`): pure, $C^\infty$-smooth differentiable physics surrogates and causal state-space twins evaluated against sealed 3D PDE reference packs.
 
 - **Starter Kit Index & 3-Command Quickstart:** [`kits/README.md`](kits/README.md)
 - **Live Leaderboard & Validator Feeds:** `https://dashboard.carbonphysics.ai`
-- **Complete 264-Code Refusal & Gate Failure Action Guide:** [`REFUSAL_CODES_V3.md`](REFUSAL_CODES_V3.md) (`python3 -B -m carbon.jax_exam_v3.cli explain-refusal <CODE>`)
+- **Complete 269-Code Refusal & Gate Failure Action Guide:** [`REFUSAL_CODES_V3.md`](REFUSAL_CODES_V3.md) (`python3 -B -m carbon.jax_exam_v3.cli explain-refusal <CODE>`)
 
 ---
 
-## 1. Active Mainnet Doors (`1/4` = `25.00%` Base Slot Each)
+## 1. Active Mainnet Doors (8 Live Challenges · `1/8` = `12.50%` Base Slot Each · `100` Tries/Day · `0.025 TAO` Fee · `1` In-Flight/Hotkey)
 
 | Door | Challenge ID & Version | Contract | Starter Kit | Public Spec & Training Data | Live Validator Endpoint |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -16,6 +16,10 @@ Bittensor Subnet 116 (`finney`, `netuid 116`) runs **`Carbon-JAX v3`** (`carbon.
 | **2** | `coupled-actuator-nextstate-twin` `1.1` | `StateSpaceSpec` | [`kits/actuator-twin-template-1.1/`](kits/actuator-twin-template-1.1/) | [`kits/coupled_actuator_nextstate_twin_1_1/`](kits/coupled_actuator_nextstate_twin_1_1/) | `https://actuator-1-1.carbonphysics.ai` |
 | **3** | `f08-ribbed-bracket` `2.2` | `ComponentSpec` | [`kits/rb-template-2.2/`](kits/rb-template-2.2/) | [`kits/f08_ribbed_bracket_2_2/`](kits/f08_ribbed_bracket_2_2/) | `https://rb-2-2.carbonphysics.ai` |
 | **4** | `electric-motor-magnetics` `1.12` | `ComponentSpec` | [`kits/motor-template-1.12/`](kits/motor-template-1.12/) | [`kits/motor_1_12/`](kits/motor_1_12/) | `https://motor-1-12.carbonphysics.ai` |
+| **5** | `cowos-pinfin-jet-coldplate` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/cowos-pinfin-jet-coldplate-template-1.0/`](kits/cowos-pinfin-jet-coldplate-template-1.0/) | [`kits/cowos-pinfin-jet-coldplate-1.0/`](kits/cowos-pinfin-jet-coldplate-1.0/) | `https://cowos-1-0.carbonphysics.ai` |
+| **6** | `package-warpage-tim-mechanics` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/package-warpage-tim-mechanics-template-1.0/`](kits/package-warpage-tim-mechanics-template-1.0/) | [`kits/package-warpage-tim-mechanics-1.0/`](kits/package-warpage-tim-mechanics-1.0/) | `https://warpage-1-0.carbonphysics.ai` |
+| **7** | `strainwave-flexspline-mechanics` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/strainwave-flexspline-mechanics-template-1.0/`](kits/strainwave-flexspline-mechanics-template-1.0/) | [`kits/strainwave-flexspline-mechanics-1.0/`](kits/strainwave-flexspline-mechanics-1.0/) | `https://flexspline-1-0.carbonphysics.ai` |
+| **8** | `qdd-3d-endwinding-and-ac-slot-eddy` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/qdd-3d-endwinding-and-ac-slot-eddy-template-1.0/`](kits/qdd-3d-endwinding-and-ac-slot-eddy-template-1.0/) | [`kits/qdd-3d-endwinding-and-ac-slot-eddy-1.0/`](kits/qdd-3d-endwinding-and-ac-slot-eddy-1.0/) | `https://endwinding-1-0.carbonphysics.ai` |
 
 > **Sitting-King `Handover` & Unchanged Tokenomics:** SN116's 4-rung emission waterfall (Rung 1 Challenge Kings, Rung 2 Hold Bonus, Rung 3 Community Treasury Vault `UID 498/499`, Rung 4 Loyalty Vault `UID 250/251`, and `UID 0` burn) and winner decay schedules remain 100% unchanged. Sitting `Cold-Plate 1.0`, `Actuator 1.0`, `Motor 1.11`, and `RB 2.1` Kings remain payable under `mainnet-winner-v13` `Handover` until the first `1.1` / `1.12` / `2.2` King clears `0.050`.
 
@@ -44,13 +48,13 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/dev/export_submission_envelope_v3.p
 
 ### Submitting to the Live SN116 Validator Door
 
-Update to the latest `main` (`./scripts/install_miner.sh --update --network finney` for Control Center, or `git pull origin main` for CLI). Both **Control Center** (with all 4 `finney` `netuid 116` `v3` doors pre-registered in `published_endpoints.json`) and the **1-command `scripts/submit_v3_mainnet.py` CLI** submit directly through your running `carbon-miner-signer`:
+Update to the latest `main` (`./scripts/install_miner.sh --update --network finney` for Control Center, or `git pull origin main` for CLI). Both **Control Center** (with all 8 active `finney` `netuid 116` `v3 / v3.2` doors pre-registered in `published_endpoints.json`) and the **1-command `scripts/submit_v3_mainnet.py` CLI** submit directly through your running `carbon-miner-signer`:
 
 ```bash
 # Terminal 1 — keep your external signer running (never pass private keys to scripts):
 carbon-miner-signer --wallet <WALLET_NAME> --hotkey <HOTKEY_NAME> --enable-fee-burns finney
 
-# Terminal 2 — export & submit directly to any of the 4 live SN116 v3 doors:
+# Terminal 2 — export & submit directly to any of the 8 live SN116 v3 / v3.2 doors:
 CARBON_CHAIN_NETWORK=finney PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/submit_v3_mainnet.py \
   --hotkey <YOUR_REGISTERED_SS58_HOTKEY> \
   --challenge ai-coldplate-nextstate-twin --version 1.1 \
@@ -69,7 +73,7 @@ curl -fsSL https://coldplate-1-1.carbonphysics.ai/carbon/v1/koth/ai-coldplate-ne
 
 Write **unbatched single-example** pure JAX (`auditor_v3` and `trainer_v3` apply `jax.jit(jax.vmap(...))` automatically).
 
-### A. `ComponentSpec` (`f08-ribbed-bracket 2.2`, `electric-motor-magnetics 1.12`)
+### A. `ComponentSpec` (`f08-ribbed-bracket 2.2`, `electric-motor-magnetics 1.12`, `cowos-pinfin-jet-coldplate 1.0`, `package-warpage-tim-mechanics 1.0`, `strainwave-flexspline-mechanics 1.0`, `qdd-3d-endwinding-and-ac-slot-eddy 1.0`)
 
 ```python
 def init(key: jax.Array, kit: Mapping[str, jax.Array]) -> dict[str, dict[str, jax.Array]]:
@@ -122,6 +126,9 @@ Because `Carbon-JAX v3` surrogates are differentiated directly inside downstream
 | `jnp.round(theta[14]).astype(jnp.int32)` | `v3_disallowed_op_round` | `w = jax.nn.softmax(-6.0 * (theta[14] - jnp.array([0.0, 1.0, 2.0]))**2); props = w @ kit["alloy_table"]` |
 | `params["trust"]` feeding `y_pred` | `v3_trust_leaks_to_physics` | `y_pred` / `z_next` read **only** `params["physics"]`; `params["trust"]` feeds **only** `log_sigma` |
 | Unused continuous input column | `v3_grad_zero` | Every continuous design/drive coordinate must have nonzero physical sensitivity (`zero_grad_coords == []`) |
+| Inline `float16` / `bfloat16` literal (`v3.2` Doors 5–8) | `v3_disallowed_fp16_const` | Keep constants in native `float64` (`<= 1,024 B` total) or read zero-cost `kit` tensors |
+| Inline `>=2D` float matrix literal (`v3.2` Doors 5–8) | `v3_disallowed_2d_float_const` | Put trainable 2D matrices in `params["physics"]` or read 2D physical tables from `kit` |
+| Unguarded `sqrt(x - c)` / denominator at `±15%` OOB (`v3.2` Doors 5–8) | `v3_oob_nonfinite` | Guard square roots and denominators smoothly (`jnp.sqrt(u * u + 1e-6)` or `softplus`) |
 
 ---
 
@@ -164,6 +171,30 @@ Because `Carbon-JAX v3` surrogates are differentiated directly inside downstream
 - **Typed MoE Ports:** `em_drive_in`, `em_torque_flux_out`, `thermal_boundary_in`, `thermal_hotspot_out`.
 - **Audited Laws:** All Motor 1.11 laws (`J = 0` zero-cogging mean & exact `current_angle_deg` invariance, `J`-monotone torque & Joule heating, field-weakening torque decrease, `magnet_b5_t >= magnet_min_b_t`, `speed_rpm` iron/magnet loss monotonicity, peak >= mean >= housing thermal hierarchy, `limit_crossing_j` headroom) plus `k_ac_slot_eddy_ratio >= 1.0` increasing with `speed_rpm` & `strand_height_mm`, `t_endwinding_peak_c >= winding_temp_c` decreasing with `potting_k_w_mk`, and `0.5 <= torque_axial_fringing_factor <= 1.0` increasing with `stack_length_mm`.
 
+### Door 5: `cowos-pinfin-jet-coldplate` `1.0` (`ComponentSpec`, `v3.2`)
+- **System:** 3D multi-chiplet CoWoS liquid-cooled package (`Logic` die surrounded by 4 asymmetric `HBM4` stacks) cooled by top-inlet PG25 impingement micro-jets and staggered copper micro-pin-fins (`12` continuous `float64` inputs -> `18` `float64` outputs + `18` `log_sigma` channels, including `8` orthonormal `21×21` `DieTop` 2D POD spatial modes from `kit["dietop_pod_1d"]`).
+- **Budgets (`v3.2`):** `max_nodes <= 800`, `float_const_bytes_max <= 1024`, `forbid_sub32_float_consts = true`, `oob_nan_margin = 0.15`, `params <= 128 KiB`, `kit <= 4 KiB` (`760 B`), warm `forward <= 2.5 ms` & `value_and_grad <= 50.0 ms` reference CPU.
+- **Typed MoE Ports:** `die_thermal_in`, `die_thermal_out`, `coolant_in`, `coolant_out`.
+- **Audited Laws:** Positivity & thermal hierarchy (`t_logic_peak_c >= t_logic_mean_c >= inlet_temp_c`, `t_hbm4_max_c >= inlet_temp_c`, `t_fluid_out_c >= inlet_temp_c`, physical `21×21` `DieTop` field), coolant-flow cooling & pressure-drop monotonicity, Logic power heating & lateral HBM4 bleed monotonicity, and `r_tim_k_m2_w` resistance monotonicity.
+
+### Door 6: `package-warpage-tim-mechanics` `1.0` (`ComponentSpec`, `v3.2`)
+- **System:** Coupled thermo-mechanical CoWoS silicon/substrate/copper-cold-plate warpage and nonlinear Winkler compliant TIM bondline compression with localized micro-void degradation (`11` continuous `float64` inputs -> `12` `float64` outputs + `12` `log_sigma` channels, including `bow_edge_mid_um` and `blt_quadrant_skew_um`).
+- **Budgets (`v3.2`):** `max_nodes <= 800`, `float_const_bytes_max <= 1024`, `forbid_sub32_float_consts = true`, `oob_nan_margin = 0.15`, `params <= 128 KiB`, `kit <= 4 KiB` (`96 B`), warm `forward <= 2.5 ms` & `value_and_grad <= 50.0 ms` reference CPU.
+- **Typed MoE Ports:** `die_heat_in`, `tim_contact_out` (unit-matched to Door 5 `die_thermal_in` via `r_contact_k_m2_w`), `clamp_wrench_in`, `warpage_wrench_out`.
+- **Audited Laws:** Positivity, `0 <= corner_liftoff_fraction <= 1`, `r_tim_hotspot_k_m2_w >= r_tim_eff_k_m2_w > 0`, bolt-preload BLT compression & TIM resistance drop, `delta_t_operating_c` warpage/stress rise, and TIM void/conductivity monotonicity.
+
+### Door 7: `strainwave-flexspline-mechanics` `1.0` (`ComponentSpec`, `v3.2`)
+- **System:** Cylindrical cup orthotropic harmonic-drive flexspline shell buckling, circular-spline tooth contact stiffness, overturning tilt moment, bore ovalization, Crossland multiaxial fatigue, and hysteresis loss (`9` continuous `float64` inputs + `1` discrete `steel_grade_index in {0, 1, 2}` indexing `kit["flex_steel_table"]` -> `10` `float64` outputs + `10` `log_sigma` channels).
+- **Budgets (`v3.2`):** `max_nodes <= 800`, `float_const_bytes_max <= 1024`, `forbid_sub32_float_consts = true`, `oob_nan_margin = 0.15`, `params <= 128 KiB`, `kit <= 4 KiB` (`96 B`), warm `forward <= 2.5 ms` & `value_and_grad <= 50.0 ms` reference CPU.
+- **Typed MoE Ports:** `wavegen_wrench_in`, `flexspline_wrench_out` (6-channel SI `mechanical_wrench`), `hysteresis_thermal_out`.
+- **Audited Laws:** Strict positivity across all 10 outputs, torque loading buckling/fatigue drop & windup/stress rise, wall-thickness torsional stiffness & buckling rise, and wave-generator cam radial deflection strain/load/stress monotonicity.
+
+### Door 8: `qdd-3d-endwinding-and-ac-slot-eddy` `1.0` (`ComponentSpec`, `v3.2`)
+- **System:** Two-stage coupled QDD stator 2D harmonic AC slot Helmholtz eddy-current loss ($k_{\text{AC}}$ under fundamental + PWM ripple) and 3D potted overhang thermal conduction (`11` continuous `float64` inputs -> `18` `float64` outputs + `18` `log_sigma` channels, including `8` circumferential/axial overhang & slot-crown thermal modes).
+- **Budgets (`v3.2`):** `max_nodes <= 800`, `float_const_bytes_max <= 1024`, `forbid_sub32_float_consts = true`, `oob_nan_margin = 0.15`, `params <= 128 KiB`, `kit <= 4 KiB` (`56 B`), warm `forward <= 2.5 ms` & `value_and_grad <= 50.0 ms` reference CPU.
+- **Typed MoE Ports:** `phase_drive_in`, `slot_ac_em_out` (7-channel `electromagnetic`), `endwinding_thermal_out`.
+- **Audited Laws:** `k_ac_loss_ratio >= 1.0`, `p_cu_ac_total_w >= p_cu_dc_w > 0`, `t_endwinding_peak_c >= t_active_slot_mean_c >= housing_temp_c`, `0 < axial_housing_heat_fraction < 1`, `0.5 <= torque_axial_fringing_factor <= 1.0`, frequency skin/proximity loss & temperature rise, potting conductivity cooling, and current-density Joule heating monotonicity.
+
 ### Offline-Fitted Constants (`init` vs `forward`/`step`) & `v13` King Carry-Over Rules
-- **Validator From-Scratch Rebuild (`B5`):** Every `Carbon-JAX v3` submission is lowered to portable Level-4 JSON graphs and **re-initialized from scratch** on the validator (`0.05 * normal` for `physics` leaves, `-3.0` for `trust` 1D biases) before `train_v3` runs on the official public `train.npz`. Pre-fitted weights placed inside `init()` are discarded at Level-4 rebuild, and `init()` must not index `kit[...]`. Trainable capacity belongs in `params` (`<= 131,072 B` on `component`/`embedded`, `<= 262,144 B` on `server_cdu`), while small fixed analytical/physical constants in `forward()`/`init_state()`/`step()` must fit within the `<= 8,192 B` inline float constant budget (charged at the exam's native float precision: `8 B`/value = `1,024` floats max on `float64` exams, `4 B`/value = `2,048` floats max on `float32` RB 2.2, inline literal arrays and all graphs included) (or read zero-cost published `kit` tensors).
-- **King Carry-Over Across Version Upgrades (`mainnet-winner-v13` `Handover`):** When a challenge rotates to a new version (`Cold-Plate 1.0 -> 1.1`, `Actuator 1.0 -> 1.1`, `Motor 1.11 -> 1.12`), the sitting King on the closing version **continues earning its `25%` emission slot** via `Handover` until the first eligible challenger crowns on the new version door (`total_score >= 0.050` with all admission gates passed). Previous-version graphs are not auto-ported onto the new board because physical input/output dimensions expanded (`e.g. 20 -> 24 inputs and 248 -> 251 outputs on Motor 1.12`). Unspent submission-fee retry credits (`CREDIT_AVAILABLE`) automatically carry across versions of the same `challenge_id` for the same hotkey.
+- **Validator From-Scratch Rebuild (`B5`):** Every `Carbon-JAX v3` submission is lowered to portable Level-4 JSON graphs and **re-initialized from scratch** on the validator (`0.05 * normal` for `physics` leaves, `-3.0` for `trust` 1D biases) before `train_v3` runs on the official public `train.npz`. Pre-fitted weights placed inside `init()` are discarded at Level-4 rebuild, and `init()` must not index `kit[...]`. Trainable capacity belongs in `params` (`<= 131,072 B` on `component`/`embedded`, `<= 262,144 B` on `server_cdu`), while small fixed analytical/physical constants in `forward()`/`init_state()`/`step()` must fit within the `<= 8,192 B` inline float constant budget on Doors 1–4 and **`<= 1,024 B`** (`float64`-only, 1D-only) on Wave 3A `v3.2` Doors 5–8 (or read zero-cost published `kit` tensors).
+- **King Carry-Over Across Version Upgrades (`mainnet-winner-v13` `Handover`):** When a challenge rotates to a new version (`Cold-Plate 1.0 -> 1.1`, `Actuator 1.0 -> 1.1`, `Motor 1.11 -> 1.12`), the sitting King on the closing version **continues earning its `12.5%` (`1/8`) challenge emission slot** via `Handover` until the first eligible challenger crowns on the new version door (`total_score` strictly above `0.05` with all admission gates passed). Previous-version graphs are not auto-ported onto the new board because physical input/output dimensions expanded (`e.g. 20 -> 24 inputs and 248 -> 251 outputs on Motor 1.12`). Unspent submission-fee retry credits (`CREDIT_AVAILABLE`) automatically carry across versions of the same `challenge_id` for the same hotkey.

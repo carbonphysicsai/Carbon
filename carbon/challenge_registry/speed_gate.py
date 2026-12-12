@@ -45,6 +45,10 @@ SOLVER_SECONDS_BY_VERSION = {
     ("ai-coldplate-nextstate-twin", "1.1"): 1800,
     ("coupled-actuator-nextstate-twin", "1.0"): 2690,
     ("coupled-actuator-nextstate-twin", "1.1"): 2690,
+    ("cowos-pinfin-jet-coldplate", "1.0"): 1800,
+    ("package-warpage-tim-mechanics", "1.0"): 2100,
+    ("strainwave-flexspline-mechanics", "1.0"): 2400,
+    ("qdd-3d-endwinding-and-ac-slot-eddy", "1.0"): 2700,
 }
 
 
@@ -85,6 +89,10 @@ CEILING_SECONDS_BY_VERSION = {
     ("f08-ribbed-bracket", "2.2"): 0.015,
     ("electric-motor-magnetics", "1.11"): 0.015,
     ("electric-motor-magnetics", "1.12"): 0.015,
+    ("cowos-pinfin-jet-coldplate", "1.0"): 0.0025,
+    ("package-warpage-tim-mechanics", "1.0"): 0.0025,
+    ("strainwave-flexspline-mechanics", "1.0"): 0.0025,
+    ("qdd-3d-endwinding-and-ac-slot-eddy", "1.0"): 0.0025,
 }
 
 

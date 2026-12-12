@@ -12,6 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+
 from carbon.challenge_validator import coldkey_waiting, exam_cap
 from carbon.challenge_validator.ladder_store import LadderStore
 from carbon.challenge_validator.ledger import AttemptLedger
@@ -166,12 +167,16 @@ def test_cadence_100_per_day_no_epoch_lock_and_waiting_limits(tmp_path: Path):
     )
     cap.settle(r2, "SCORED_DEVELOPMENT_CANDIDATE")
 
-    # Verify 1 in-flight per hotkey on all 4 active v3 doors
+    # Verify 1 in-flight per hotkey on all 8 active v3 / v3.2 doors
     for cid, ver in (
         ("ai-coldplate-nextstate-twin", "1.1"),
         ("coupled-actuator-nextstate-twin", "1.1"),
         ("electric-motor-magnetics", "1.12"),
         ("f08-ribbed-bracket", "2.2"),
+        ("cowos-pinfin-jet-coldplate", "1.0"),
+        ("package-warpage-tim-mechanics", "1.0"),
+        ("strainwave-flexspline-mechanics", "1.0"),
+        ("qdd-3d-endwinding-and-ac-slot-eddy", "1.0"),
     ):
         assert coldkey_waiting.rule_for(cid, ver) == (1, "hotkey")
 

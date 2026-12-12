@@ -69,6 +69,38 @@
     {
       "network": "finney",
       "netuid": 116,
+      "challenge": "cowos-pinfin-jet-coldplate",
+      "version": "1.0",
+      "intake_url": "https://cowos-1-0.carbonphysics.ai",
+      "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
+    },
+    {
+      "network": "finney",
+      "netuid": 116,
+      "challenge": "package-warpage-tim-mechanics",
+      "version": "1.0",
+      "intake_url": "https://warpage-1-0.carbonphysics.ai",
+      "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
+    },
+    {
+      "network": "finney",
+      "netuid": 116,
+      "challenge": "strainwave-flexspline-mechanics",
+      "version": "1.0",
+      "intake_url": "https://flexspline-1-0.carbonphysics.ai",
+      "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
+    },
+    {
+      "network": "finney",
+      "netuid": 116,
+      "challenge": "qdd-3d-endwinding-and-ac-slot-eddy",
+      "version": "1.0",
+      "intake_url": "https://endwinding-1-0.carbonphysics.ai",
+      "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
+    },
+    {
+      "network": "finney",
+      "netuid": 116,
       "challenge": "ai-coldplate-nextstate-twin",
       "version": "1.0",
       "intake_url": "https://coldplate-1-0.carbonphysics.ai",

@@ -1,0 +1,36 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:e1713528bedd1c5007bc992af02375abc84bd33ed1c1583c0f68be96971ee56b",
+    "id": "strainwave-flexspline-mechanics",
+    "interface_digest": "sha256:3b25e5f3e760fe266fa34282b62b33292f401d19129c4c1d04e475585b81eabf",
+    "train_digest": "sha256:1ff434677dc37368a9a0dba7ffb0eaa3a0f026d98fe489dd8c413325ffd472f0",
+    "version": "1.0"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:a94e80be591084485c12c2cd94d761e9007d7748725c7f7288d99ec97a6b5207"
+  },
+  "procedure": {
+    "configuration": {
+      "batch_size": 32,
+      "learning_rate": 0.008,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 80,
+      "steps": 600,
+      "train_fraction": 0.72,
+      "trainer": "jax_v3",
+      "weight_decay": 0.0005
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.72
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:3b7d3ba91cdb36aa11ac91078e1e8f7a897d086dd9ccfcb0941cbaded433b103"
+  }
+}

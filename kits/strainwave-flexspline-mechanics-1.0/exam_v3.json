@@ -1,0 +1,253 @@
+{
+  "schema": "carbon.jax-v3.exam.v1",
+  "challenge_id": "strainwave-flexspline-mechanics",
+  "version": "1.0",
+  "status": "open",
+  "kind": "component",
+  "tier": "component",
+  "dtype": "float64",
+  "n_inputs": 10,
+  "n_outputs": 10,
+  "n_trust": 10,
+  "cont_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "disc_indices": [
+    9
+  ],
+  "bounds": [
+    [
+      22.0,
+      55.0
+    ],
+    [
+      18.0,
+      52.0
+    ],
+    [
+      0.25,
+      0.68
+    ],
+    [
+      0.55,
+      1.4
+    ],
+    [
+      0.45,
+      2.2
+    ],
+    [
+      0.18,
+      0.62
+    ],
+    [
+      5.0,
+      140.0
+    ],
+    [
+      0.0,
+      45.0
+    ],
+    [
+      0.0,
+      24.0
+    ],
+    [
+      0.0,
+      2.0
+    ]
+  ],
+  "kit_tensors": {
+    "flex_steel_table": {
+      "dtype": "float64",
+      "data": [
+        [
+          205000.0,
+          0.29,
+          640.0,
+          1420.0
+        ],
+        [
+          207000.0,
+          0.29,
+          760.0,
+          1680.0
+        ],
+        [
+          196000.0,
+          0.28,
+          590.0,
+          1280.0
+        ]
+      ]
+    }
+  },
+  "law_scales": [
+    0.885488502,
+    9.402242587,
+    6.768034873,
+    1.423210142,
+    370.955705246,
+    7.486812155,
+    32.994841588,
+    32.746319691,
+    1.4605e-05,
+    0.070954643
+  ],
+  "physics_law_id": "flexspline_buckling_fatigue_windup",
+  "train_npz": "train.npz",
+  "sigma_floor": [
+    0.02,
+    0.8,
+    1.2,
+    0.02,
+    15.0,
+    0.05,
+    1.5,
+    1.0,
+    2e-06,
+    0.005
+  ],
+  "latency_cpu_ms": 2.5,
+  "ports": [
+    {
+      "name": "wavegen_wrench_in",
+      "direction": "in",
+      "kind": "mechanical_wrench",
+      "channels": [
+        "fx_n",
+        "fy_n",
+        "fz_n",
+        "mx_nm",
+        "my_nm",
+        "mz_nm"
+      ],
+      "units": [
+        "N",
+        "N",
+        "N",
+        "N*m",
+        "N*m",
+        "N*m"
+      ],
+      "slot": "x",
+      "indices": [
+        0,
+        1,
+        2,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "name": "flexspline_wrench_out",
+      "direction": "out",
+      "kind": "mechanical_wrench",
+      "channels": [
+        "fx_n",
+        "fy_n",
+        "fz_n",
+        "mx_nm",
+        "my_nm",
+        "mz_nm"
+      ],
+      "units": [
+        "N",
+        "N",
+        "N",
+        "N*m",
+        "N*m",
+        "N*m"
+      ],
+      "slot": "y",
+      "indices": [
+        1,
+        2,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "name": "hysteresis_thermal_out",
+      "direction": "out",
+      "kind": "thermal_interface",
+      "channels": [
+        "q_flux_w_m2",
+        "t_interface_c",
+        "r_contact_k_m2_w"
+      ],
+      "units": [
+        "W/m^2",
+        "degC",
+        "K*m^2/W"
+      ],
+      "slot": "y",
+      "indices": [
+        9,
+        0,
+        3
+      ]
+    }
+  ],
+  "plugins": {
+    "law_check": "carbon.scoring.v3_plugins.flexspline_1_0_v3:check_laws",
+    "record_extractor": "carbon.scoring.v3_plugins.flexspline_1_0_v3:extract_record"
+  },
+  "max_nodes": 800,
+  "float_const_bytes_max": 1024,
+  "forbid_sub32_float_consts": true,
+  "oob_nan_margin": 0.15,
+  "oob_positivity_floors": [
+    [
+      0,
+      0.0001
+    ],
+    [
+      1,
+      0.0001
+    ],
+    [
+      2,
+      0.0001
+    ],
+    [
+      3,
+      0.0001
+    ],
+    [
+      4,
+      0.0001
+    ],
+    [
+      5,
+      0.0001
+    ],
+    [
+      6,
+      0.0001
+    ]
+  ],
+  "output_weights": [
+    0.8,
+    0.8,
+    1.1,
+    1.2,
+    1.05,
+    1.05,
+    1.05,
+    1.2,
+    0.8,
+    0.8
+  ]
+}

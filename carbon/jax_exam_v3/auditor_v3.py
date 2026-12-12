@@ -61,6 +61,51 @@ def _component_probes(
     return synth, [*probes, up, lo]
 
 
+def _oob_component_probes(spec: ComponentSpec, n_oob: int = 16) -> list[np.ndarray]:
+    m, floors, rng, dt, nc = (
+        float(spec.oob_nan_margin),
+        dict(spec.oob_positivity_floors),
+        np.random.default_rng(3205),
+        spec.np_dtype,
+        max(1, len(spec.cont_indices)),
+    )
+    pts = [np.zeros((spec.n_inputs,), dtype=dt) for _ in range(n_oob)]
+    for d in spec.disc_indices:
+        lo, hi = spec.bounds[d] if d < len(spec.bounds) else (0.0, 1.0)
+        ch = np.arange(round(lo), round(hi) + 1, dtype=dt)
+        for k in range(n_oob):
+            pts[k][d] = ch[k % len(ch)] if len(ch) else dt.type(lo)
+    for j, c in enumerate(spec.cont_indices):
+        lo, hi = spec.bounds[c] if c < len(spec.bounds) else (0.0, 1.0)
+        sp = max(hi - lo, 0.0)
+        olo, ohi = lo - m * sp, hi + m * sp
+        for k in range(n_oob):
+            v = (
+                olo
+                if (
+                    k == 0
+                    or (k == 2 and j % 2 == 0)
+                    or (k == 3 and j % 2 == 1)
+                    or (k >= 4 and (k - 4) % nc == j and ((k - 4) // nc) % 2 == 0)
+                )
+                else (
+                    ohi
+                    if (k in (1, 2, 3) or (k >= 4 and (k - 4) % nc == j))
+                    else (
+                        float(
+                            rng.uniform(olo, lo - 0.35 * m * sp)
+                            if rng.random() < 0.5
+                            else rng.uniform(hi + 0.35 * m * sp, ohi)
+                        )
+                        if sp > 0.0
+                        else lo
+                    )
+                )
+            )
+            pts[k][c] = dt.type(max(v, floors[c]) if c in floors else v)
+    return pts
+
+
 def _statespace_probe_inputs(
     spec: _c.StateSpaceSpec | PolicySpec,
     train_inputs: Any,
@@ -304,27 +349,37 @@ def _run_grad_and_latency(
     allow_vg_ms: float,
     allow_fwd_ms: float,
     collect_errors: bool,
+    timing_lock: Any = None,
 ) -> dict[str, Any]:
+    lk = timing_lock or (lambda _ex=True: contextlib.nullcontext())
     try:
         cpu_dev = jax.devices("cpu")[0]
     except RuntimeError:
         cpu_dev = jax.devices()[0]
-    with jax.default_device(cpu_dev):
-        ak, mems_cpu = _get_audit_kernels(
+    with lk(False), jax.default_device(cpu_dev):
+        ak = _get_audit_kernels(
             spec, model.recipe, len(model.members), f"cpu:{cpu_dev.id}"
-        ), jax.device_put(model.members, cpu_dev)
-        m0, errs = mems_cpu[0], []
+        )
+        mems_cpu = jax.device_put(model.members, cpu_dev)
+        m0 = mems_cpu[0]
+        errs: list[str] = []
 
-    def _fail(code: str, detail: str = ""):
+    def _fail(
+        code: str, detail: str = "", *, vg_runs: tuple[float, float] | None = None
+    ):
         if not collect_errors:
-            raise ContractV3Refused(code, detail)
+            exc = ContractV3Refused(code, detail)
+            if vg_runs is not None:
+                exc.vg_runs_ms = [float(vg_runs[0]), float(vg_runs[1])]  # type: ignore[attr-defined]
+            raise exc
         if code not in errs:
             errs.append(code)
 
     def _taylor_c1(y0_v, yp_v, ym_v, jvp_v, eps: float = 1e-4) -> bool:
-        df_jvp, df_fd = np.asarray(jvp_v, np.float64), (
-            np.asarray(yp_v, np.float64) - np.asarray(ym_v, np.float64)
-        ) / (2.0 * eps)
+        df_jvp = np.asarray(jvp_v, np.float64)
+        df_fd = (np.asarray(yp_v, np.float64) - np.asarray(ym_v, np.float64)) / (
+            2.0 * eps
+        )
         if not (np.all(np.isfinite(df_jvp)) and np.all(np.isfinite(df_fd))):
             _fail("v3_c1_taylor_failed")
             return False
@@ -334,16 +389,14 @@ def _run_grad_and_latency(
             * max(float(np.linalg.norm(np.asarray(y0_v, np.float64))), 1.0)
             / eps
         )
-        err_n, sc_n = float(np.linalg.norm(df_jvp - df_fd)), max(
-            float(np.linalg.norm(df_jvp)), float(np.linalg.norm(df_fd)), 1e-3
-        )
+        err_n = float(np.linalg.norm(df_jvp - df_fd))
+        sc_n = max(float(np.linalg.norm(df_jvp)), float(np.linalg.norm(df_fd)), 1e-3)
         if err_n > 0.05 * sc_n + ulp:
             _fail("v3_c1_taylor_failed", f"rel={err_n / sc_n:.3f}")
             return False
         return True
 
-    def _bench_ms(fn, *a) -> float:
-        jax.block_until_ready(fn(*a))
+    def _bench_ms_warm(fn, *a) -> float:
         ts_list = []
         for _ in range(20):
             ts = time.perf_counter()
@@ -351,28 +404,38 @@ def _run_grad_and_latency(
             ts_list.append((time.perf_counter() - ts) * 1000.0)
         return float(np.median(ts_list))
 
-    zero_coords, nf_coords, synth = [], [], None
+    zero_coords: list[int] = []
+    nf_coords: list[int] = []
+    synth: Any = None
+    vg_runs_ms: list[float] | None = None
     with jax.default_device(cpu_dev), _c.enable_x64(spec.dtype == "float64"):
         if isinstance(spec, ComponentSpec):
-            synth, probes = _component_probes(spec, n_interior=8)
-            vg_fn, y_and_jvp_fn, jac_fn, fwd_bench_fn = (
-                ak["vg_fn"],
-                ak["y_and_jvp_fn"],
-                ak["jac_fn"],
-                ak["fwd_bench_fn"],
-            )
-            xc0 = jnp.asarray(probes[0][list(spec.cont_indices)], dtype=spec.jnp_dtype)
-            xd0 = (
-                jnp.asarray(probes[0][list(spec.disc_indices)], dtype=jnp.int32)
-                if spec.disc_indices
-                else jnp.zeros((0,), jnp.int32)
-            )
-            t0 = time.perf_counter()
-            jax.block_until_ready(vg_fn(m0, xc0, xd0))
-            compile_s = time.perf_counter() - t0
-            if compile_s > allow_compile_s:
-                _fail("v3_jit_compile_timeout", f"{compile_s:.2f}>{allow_compile_s}")
-            vg_ms, min_gn = [], math.inf
+            with lk(False):
+                synth, probes = _component_probes(spec, n_interior=8)
+                vg_fn, y_and_jvp_fn, jac_fn, fwd_bench_fn = (
+                    ak["vg_fn"],
+                    ak["y_and_jvp_fn"],
+                    ak["jac_fn"],
+                    ak["fwd_bench_fn"],
+                )
+                xc0 = jnp.asarray(
+                    probes[0][list(spec.cont_indices)], dtype=spec.jnp_dtype
+                )
+                xd0 = (
+                    jnp.asarray(probes[0][list(spec.disc_indices)], dtype=jnp.int32)
+                    if spec.disc_indices
+                    else jnp.zeros((0,), jnp.int32)
+                )
+                t0 = time.perf_counter()
+                jax.block_until_ready(vg_fn(m0, xc0, xd0))
+                compile_s = time.perf_counter() - t0
+                if compile_s > allow_compile_s:
+                    _fail(
+                        "v3_jit_compile_timeout", f"{compile_s:.2f}>{allow_compile_s}"
+                    )
+                jax.block_until_ready(jac_fn(m0, xc0, xd0))
+            vg_ms: list[float] = []
+            min_gn = math.inf
             spans = np.array(
                 [
                     (
@@ -384,37 +447,39 @@ def _run_grad_and_latency(
                 ],
                 dtype=np.float64,
             )
-            coord_max, coord_nf = np.zeros(
-                (len(spec.cont_indices),), np.float64
-            ), np.zeros((len(spec.cont_indices),), bool)
-            for idx, p in enumerate(probes):
-                xc = jnp.asarray(p[list(spec.cont_indices)], dtype=spec.jnp_dtype)
-                xd = (
-                    jnp.asarray(p[list(spec.disc_indices)], dtype=jnp.int32)
-                    if spec.disc_indices
-                    else jnp.zeros((0,), jnp.int32)
-                )
-                ts = time.perf_counter()
-                val, grad = jax.block_until_ready(vg_fn(m0, xc, xd))
-                vg_ms.append((time.perf_counter() - ts) * 1000.0)
-                g_np = np.asarray(grad, dtype=np.float64)
-                coord_nf |= ~np.isfinite(g_np)
-                if idx < 8:
-                    j_np = np.asarray(
-                        jax.block_until_ready(jac_fn(m0, xc, xd)), dtype=np.float64
+            coord_max = np.zeros((len(spec.cont_indices),), np.float64)
+            coord_nf = np.zeros((len(spec.cont_indices),), bool)
+            with lk(True):
+                for idx, p in enumerate(probes):
+                    xc = jnp.asarray(p[list(spec.cont_indices)], dtype=spec.jnp_dtype)
+                    xd = (
+                        jnp.asarray(p[list(spec.disc_indices)], dtype=jnp.int32)
+                        if spec.disc_indices
+                        else jnp.zeros((0,), jnp.int32)
                     )
-                    coord_nf |= ~np.all(np.isfinite(j_np), axis=0)
-                    coord_max = np.maximum(
-                        coord_max,
-                        np.max(np.where(np.isfinite(j_np), np.abs(j_np), 0.0), axis=0)
-                        * spans,
-                    )
-                if not (np.isfinite(np.asarray(val)) and np.all(np.isfinite(g_np))):
-                    _fail("v3_grad_nonfinite")
-                gn = float(np.linalg.norm(g_np))
-                if not math.isfinite(gn) or gn <= _MIN_GRAD_NORM:
-                    _fail("v3_grad_zero")
-                min_gn = min(min_gn, gn)
+                    ts = time.perf_counter()
+                    val, grad = jax.block_until_ready(vg_fn(m0, xc, xd))
+                    vg_ms.append((time.perf_counter() - ts) * 1000.0)
+                    g_np = np.asarray(grad, dtype=np.float64)
+                    coord_nf |= ~np.isfinite(g_np)
+                    if idx < 8:
+                        j_np = np.asarray(
+                            jax.block_until_ready(jac_fn(m0, xc, xd)), dtype=np.float64
+                        )
+                        coord_nf |= ~np.all(np.isfinite(j_np), axis=0)
+                        coord_max = np.maximum(
+                            coord_max,
+                            np.max(
+                                np.where(np.isfinite(j_np), np.abs(j_np), 0.0), axis=0
+                            )
+                            * spans,
+                        )
+                    if not (np.isfinite(np.asarray(val)) and np.all(np.isfinite(g_np))):
+                        _fail("v3_grad_nonfinite")
+                    gn = float(np.linalg.norm(g_np))
+                    if not math.isfinite(gn) or gn <= _MIN_GRAD_NORM:
+                        _fail("v3_grad_zero")
+                    min_gn = min(min_gn, gn)
             zero_coords = [
                 int(spec.cont_indices[i])
                 for i, v in enumerate(coord_max)
@@ -425,119 +490,177 @@ def _run_grad_and_latency(
                 _fail("v3_grad_nonfinite", f"coords={nf_coords}")
             if zero_coords:
                 _fail("v3_grad_zero", f"coords={zero_coords}")
-            dir_rng, eps, d_scales, z_d = (
-                np.random.default_rng(77),
-                1e-4,
-                np.where(spans > 0.0, spans, 1.0),
-                jnp.zeros((len(spec.cont_indices),), spec.jnp_dtype),
-            )
-            for idx in range(8):
-                p = probes[idx]
-                xc = jnp.asarray(p[list(spec.cont_indices)], dtype=spec.jnp_dtype)
-                xd = (
-                    jnp.asarray(p[list(spec.disc_indices)], dtype=jnp.int32)
-                    if spec.disc_indices
-                    else jnp.zeros((0,), jnp.int32)
-                )
-                u = dir_rng.normal(size=(len(spec.cont_indices),))
-                d_arr = jnp.asarray(
-                    u / max(float(np.linalg.norm(u)), 1e-12) * d_scales,
-                    dtype=spec.jnp_dtype,
-                )
-                y0_v, jvp_v = jax.block_until_ready(y_and_jvp_fn(m0, xc, xd, d_arr))
-                if not _taylor_c1(
-                    y0_v,
-                    jax.block_until_ready(y_and_jvp_fn(m0, xc + eps * d_arr, xd, z_d))[
-                        0
-                    ],
-                    jax.block_until_ready(y_and_jvp_fn(m0, xc - eps * d_arr, xd, z_d))[
-                        0
-                    ],
-                    jvp_v,
-                    eps,
-                ):
-                    break
-            vg_med, fwd_med = float(np.median(vg_ms)), _bench_ms(
-                fwd_bench_fn, mems_cpu, xc0, xd0
-            )
+            with lk(False):
+                dir_rng = np.random.default_rng(77)
+                eps = 1e-4
+                d_scales = np.where(spans > 0.0, spans, 1.0)
+                z_d = jnp.zeros((len(spec.cont_indices),), spec.jnp_dtype)
+                for idx in range(8):
+                    p = probes[idx]
+                    xc = jnp.asarray(p[list(spec.cont_indices)], dtype=spec.jnp_dtype)
+                    xd = (
+                        jnp.asarray(p[list(spec.disc_indices)], dtype=jnp.int32)
+                        if spec.disc_indices
+                        else jnp.zeros((0,), jnp.int32)
+                    )
+                    u = dir_rng.normal(size=(len(spec.cont_indices),))
+                    d_arr = jnp.asarray(
+                        u / max(float(np.linalg.norm(u)), 1e-12) * d_scales,
+                        dtype=spec.jnp_dtype,
+                    )
+                    y0_v, jvp_v = jax.block_until_ready(y_and_jvp_fn(m0, xc, xd, d_arr))
+                    yp_v = jax.block_until_ready(
+                        y_and_jvp_fn(m0, xc + eps * d_arr, xd, z_d)
+                    )[0]
+                    ym_v = jax.block_until_ready(
+                        y_and_jvp_fn(m0, xc - eps * d_arr, xd, z_d)
+                    )[0]
+                    if not _taylor_c1(y0_v, yp_v, ym_v, jvp_v, eps):
+                        break
+                if getattr(spec, "oob_nan_margin", 0.0) > 0.0:
+                    for k, op_pt in enumerate(_oob_component_probes(spec, 16)):
+                        xco = jnp.asarray(
+                            op_pt[list(spec.cont_indices)], dtype=spec.jnp_dtype
+                        )
+                        xdo = (
+                            jnp.asarray(op_pt[list(spec.disc_indices)], dtype=jnp.int32)
+                            if spec.disc_indices
+                            else jnp.zeros((0,), jnp.int32)
+                        )
+                        outs = jax.block_until_ready(fwd_bench_fn(mems_cpu, xco, xdo))
+                        vgs = [
+                            jax.block_until_ready(vg_fn(mem, xco, xdo))
+                            for mem in mems_cpu
+                        ]
+                        if not (
+                            all(
+                                np.all(np.isfinite(np.asarray(yp)))
+                                and np.all(np.isfinite(np.asarray(ls)))
+                                for yp, ls in outs
+                            )
+                            and all(
+                                np.isfinite(np.asarray(vo))
+                                and np.all(np.isfinite(np.asarray(go)))
+                                for vo, go in vgs
+                            )
+                        ):
+                            _fail("v3_oob_nonfinite", f"probe={k}")
+                            break
+            vg_med = float(np.median(vg_ms))
             if vg_med > allow_vg_ms:
-                _fail("v3_grad_latency_exceeded", f"{vg_med:.2f}>{allow_vg_ms}")
+                vg_ms_retry: list[float] = []
+                with lk(True):
+                    for idx, p in enumerate(probes):
+                        xc = jnp.asarray(
+                            p[list(spec.cont_indices)], dtype=spec.jnp_dtype
+                        )
+                        xd = (
+                            jnp.asarray(p[list(spec.disc_indices)], dtype=jnp.int32)
+                            if spec.disc_indices
+                            else jnp.zeros((0,), jnp.int32)
+                        )
+                        ts = time.perf_counter()
+                        _, grad_r = jax.block_until_ready(vg_fn(m0, xc, xd))
+                        vg_ms_retry.append((time.perf_counter() - ts) * 1000.0)
+                        _ = np.asarray(grad_r, dtype=np.float64)
+                        if idx < 8:
+                            _ = np.asarray(
+                                jax.block_until_ready(jac_fn(m0, xc, xd)),
+                                dtype=np.float64,
+                            )
+                vg_med_2 = float(np.median(vg_ms_retry))
+                vg_runs_ms = [vg_med, vg_med_2]
+                if vg_med_2 > allow_vg_ms:
+                    _fail(
+                        "v3_grad_latency_exceeded",
+                        f"runs={vg_med:.2f},{vg_med_2:.2f}>{allow_vg_ms}",
+                        vg_runs=(vg_med, vg_med_2),
+                    )
+                vg_med = vg_med_2
+            with lk(False):
+                jax.block_until_ready(fwd_bench_fn(mems_cpu, xc0, xd0))
+            with lk(True):
+                fwd_med = _bench_ms_warm(fwd_bench_fn, mems_cpu, xc0, xd0)
             if fwd_med > allow_fwd_ms:
                 _fail("v3_forward_latency_exceeded", f"{fwd_med:.2f}>{allow_fwd_ms}")
         else:
-            pol = isinstance(spec, PolicySpec)
-            synth = _statespace_probe_inputs(spec, train_inputs)
-            th_arr, ob_arr, sq_arr = synth
-            sp_b = lambda b, arr, ax: (
-                np.array([max(hi - lo, 0.0) for lo, hi in b], np.float64)
-                if b
-                else np.maximum(np.ptp(np.asarray(arr, np.float64), axis=ax), 1e-3)
-            )
-            th_sp, ob_sp, sq_sp = (
-                sp_b(spec.theta_bounds, th_arr, 0),
-                sp_b(spec.obs_0_bounds if pol else spec.obs0_bounds, ob_arr, 0),
-                sp_b(spec.ref_bounds if pol else spec.u_bounds, sq_arr, (0, 1)),
-            )
-            if pol:
-                fb_rng = np.random.default_rng(2027)
-                ob_fb = (
-                    np.stack(
-                        [
-                            fb_rng.uniform(
-                                lo, hi, size=(len(th_arr), spec.horizon)
-                            ).astype(spec.np_dtype)
-                            for lo, hi in spec.obs_0_bounds[: spec.d_obs]
-                        ],
-                        -1,
+            with lk(False):
+                pol = isinstance(spec, PolicySpec)
+                synth = _statespace_probe_inputs(spec, train_inputs)
+                th_arr, ob_arr, sq_arr = synth
+                sp_b = lambda b, arr, ax: (
+                    np.array([max(hi - lo, 0.0) for lo, hi in b], np.float64)
+                    if b
+                    else np.maximum(np.ptp(np.asarray(arr, np.float64), axis=ax), 1e-3)
+                )
+                th_sp = sp_b(spec.theta_bounds, th_arr, 0)
+                ob_sp = sp_b(spec.obs_0_bounds if pol else spec.obs0_bounds, ob_arr, 0)
+                sq_sp = sp_b(spec.ref_bounds if pol else spec.u_bounds, sq_arr, (0, 1))
+                if pol:
+                    fb_rng = np.random.default_rng(2027)
+                    if spec.obs_0_bounds:
+                        ob_fb = np.stack(
+                            [
+                                fb_rng.uniform(
+                                    lo, hi, size=(len(th_arr), spec.horizon)
+                                ).astype(spec.np_dtype)
+                                for lo, hi in spec.obs_0_bounds[: spec.d_obs]
+                            ],
+                            -1,
+                        )
+                    else:
+                        ob_fb = np.repeat(
+                            ob_arr[:, None, :], spec.horizon, 1
+                        ) + fb_rng.normal(
+                            0.0, 0.1, size=(len(th_arr), spec.horizon, spec.d_obs)
+                        ).astype(
+                            spec.np_dtype
+                        )
+                    p_arrs: tuple[Any, ...] = (th_arr, ob_fb, sq_arr, ob_arr)
+                    p_sps: tuple[Any, ...] = (th_sp, ob_sp, sq_sp, ob_sp)
+                else:
+                    p_arrs, p_sps = (th_arr, ob_arr, sq_arr), (th_sp, ob_sp, sq_sp)
+                vg_fn, y_and_jvp_fn = ak["vg_fn"], ak["y_and_jvp_fn"]
+                t0 = time.perf_counter()
+                jax.block_until_ready(vg_fn(m0, *(jnp.asarray(a[0]) for a in p_arrs)))
+                compile_s = time.perf_counter() - t0
+                if compile_s > allow_compile_s:
+                    _fail(
+                        "v3_jit_compile_timeout", f"{compile_s:.2f}>{allow_compile_s}"
                     )
-                    if spec.obs_0_bounds
-                    else np.repeat(ob_arr[:, None, :], spec.horizon, 1)
-                    + fb_rng.normal(
-                        0.0, 0.1, size=(len(th_arr), spec.horizon, spec.d_obs)
-                    ).astype(spec.np_dtype)
-                )
-                p_arrs, p_sps = (th_arr, ob_fb, sq_arr, ob_arr), (
-                    th_sp,
-                    ob_sp,
-                    sq_sp,
-                    ob_sp,
-                )
-            else:
-                p_arrs, p_sps = (th_arr, ob_arr, sq_arr), (th_sp, ob_sp, sq_sp)
-            vg_fn, y_and_jvp_fn = ak["vg_fn"], ak["y_and_jvp_fn"]
-            t0 = time.perf_counter()
-            jax.block_until_ready(vg_fn(m0, *(jnp.asarray(a[0]) for a in p_arrs)))
-            compile_s = time.perf_counter() - t0
-            if compile_s > allow_compile_s:
-                _fail("v3_jit_compile_timeout", f"{compile_s:.2f}>{allow_compile_s}")
-            vg_ms, min_gn, dir_rng, eps = [], math.inf, np.random.default_rng(77), 1e-4
+            vg_ms = []
+            min_gn = math.inf
+            dir_rng = np.random.default_rng(77)
+            eps = 1e-4
             disc_mask = np.isin(np.arange(spec.d_theta), spec.theta_disc_indices)
             th_max, ob_max, sq_max = (
                 np.zeros_like(th_sp),
                 np.zeros_like(ob_sp),
                 np.zeros_like(sq_sp),
             )
-            for idx in (0, len(th_arr) // 2, len(th_arr) - 1):
-                for sc in (1.0, 1.01):
-                    ai = tuple(
-                        jnp.asarray(
-                            a[idx] * (np.where(disc_mask, 1.0, sc) if j == 0 else sc)
+            probe_indices = (0, len(th_arr) // 2, len(th_arr) - 1)
+            with lk(True):
+                for idx in probe_indices:
+                    for sc in (1.0, 1.01):
+                        ai = tuple(
+                            jnp.asarray(
+                                a[idx]
+                                * (np.where(disc_mask, 1.0, sc) if j == 0 else sc)
+                            )
+                            for j, a in enumerate(p_arrs)
                         )
-                        for j, a in enumerate(p_arrs)
-                    )
-                    ts = time.perf_counter()
-                    val, grads = jax.block_until_ready(vg_fn(m0, *ai))
-                    vg_ms.append((time.perf_counter() - ts) * 1000.0)
-                    gn_list = [np.asarray(g, np.float64) for g in grads]
-                    if not (
-                        np.isfinite(np.asarray(val))
-                        and all(np.all(np.isfinite(g)) for g in gn_list)
-                    ):
-                        _fail("v3_grad_nonfinite")
-                    gt_n, go_n, gsq_n = gn_list[0], gn_list[1], gn_list[2]
-                    th_max, ob_max, sq_max = (
-                        np.maximum(th_max, np.abs(gt_n) * th_sp),
-                        np.maximum(
+                        ts = time.perf_counter()
+                        val, grads = jax.block_until_ready(vg_fn(m0, *ai))
+                        vg_ms.append((time.perf_counter() - ts) * 1000.0)
+                        gn_list = [np.asarray(g, np.float64) for g in grads]
+                        if not (
+                            np.isfinite(np.asarray(val))
+                            and all(np.all(np.isfinite(g)) for g in gn_list)
+                        ):
+                            _fail("v3_grad_nonfinite")
+                        gt_n, go_n, gsq_n = gn_list[0], gn_list[1], gn_list[2]
+                        th_max = np.maximum(th_max, np.abs(gt_n) * th_sp)
+                        ob_max = np.maximum(
                             ob_max,
                             (
                                 np.max(np.abs(go_n), 0)
@@ -545,21 +668,20 @@ def _run_grad_and_latency(
                                 else np.abs(go_n)
                             )
                             * ob_sp,
-                        ),
-                        np.maximum(sq_max, np.max(np.abs(gsq_n), 0) * sq_sp),
-                    )
-                    gn = min(
-                        (
-                            float(np.linalg.norm(gt_n[~disc_mask]))
-                            if np.any(~disc_mask)
-                            else 1.0
-                        ),
-                        float(np.linalg.norm(go_n)),
-                        float(np.linalg.norm(gsq_n)),
-                    )
-                    if not math.isfinite(gn) or gn <= _MIN_GRAD_NORM:
-                        _fail("v3_grad_zero")
-                    min_gn = min(min_gn, gn)
+                        )
+                        sq_max = np.maximum(sq_max, np.max(np.abs(gsq_n), 0) * sq_sp)
+                        gn = min(
+                            (
+                                float(np.linalg.norm(gt_n[~disc_mask]))
+                                if np.any(~disc_mask)
+                                else 1.0
+                            ),
+                            float(np.linalg.norm(go_n)),
+                            float(np.linalg.norm(gsq_n)),
+                        )
+                        if not math.isfinite(gn) or gn <= _MIN_GRAD_NORM:
+                            _fail("v3_grad_zero")
+                        min_gn = min(min_gn, gn)
             zero_coords = [
                 int(i)
                 for i in np.flatnonzero((th_sp > 0.0) & (~disc_mask) & (th_max <= 1e-5))
@@ -577,83 +699,110 @@ def _run_grad_and_latency(
                     d / max(float(np.linalg.norm(d)), 1e-12) * s, spec.jnp_dtype
                 )
 
-            z_da = tuple(jnp.zeros_like(jnp.asarray(a[0])) for a in p_arrs)
-            for k in range(8):
-                idx = (k * max(1, len(th_arr) // 8)) % len(th_arr)
-                ai = tuple(jnp.asarray(a[idx]) for a in p_arrs)
-                da = tuple(
-                    _rd(
-                        x.shape,
-                        (
-                            np.where(disc_mask, 0.0, np.where(s > 0, s, 1.0))
-                            if j == 0
-                            else np.where(s > 0, s, 1.0)
-                        ),
-                        (~disc_mask).astype(np.float64) if j == 0 else None,
+            with lk(False):
+                z_da = tuple(jnp.zeros_like(jnp.asarray(a[0])) for a in p_arrs)
+                for k in range(8):
+                    idx = (k * max(1, len(th_arr) // 8)) % len(th_arr)
+                    ai = tuple(jnp.asarray(a[idx]) for a in p_arrs)
+                    da = tuple(
+                        _rd(
+                            x.shape,
+                            (
+                                np.where(disc_mask, 0.0, np.where(s > 0, s, 1.0))
+                                if j == 0
+                                else np.where(s > 0, s, 1.0)
+                            ),
+                            (~disc_mask).astype(np.float64) if j == 0 else None,
+                        )
+                        for j, (x, s) in enumerate(zip(ai, p_sps))
                     )
-                    for j, (x, s) in enumerate(zip(ai, p_sps))
-                )
-                y0_v, jvp_v = jax.block_until_ready(y_and_jvp_fn(m0, ai, da))
-                if not _taylor_c1(
-                    y0_v,
-                    jax.block_until_ready(
+                    y0_v, jvp_v = jax.block_until_ready(y_and_jvp_fn(m0, ai, da))
+                    yp_v = jax.block_until_ready(
                         y_and_jvp_fn(
                             m0, tuple(x + eps * d for x, d in zip(ai, da)), z_da
                         )
-                    )[0],
-                    jax.block_until_ready(
+                    )[0]
+                    ym_v = jax.block_until_ready(
                         y_and_jvp_fn(
                             m0, tuple(x - eps * d for x, d in zip(ai, da)), z_da
                         )
-                    )[0],
-                    jvp_v,
-                    eps,
-                ):
-                    break
+                    )[0]
+                    if not _taylor_c1(y0_v, yp_v, ym_v, jvp_v, eps):
+                        break
             vg_med = float(np.median(vg_ms))
             if vg_med > allow_vg_ms:
-                _fail("v3_grad_latency_exceeded", f"{vg_med:.2f}>{allow_vg_ms}")
-            if pol and spec.plant_step_fn is not None:
-                cl_jit, th0, ob0_s, rf0 = (
-                    ak["cl_jit"],
-                    jnp.asarray(th_arr[0]),
-                    jnp.asarray(ob_arr[0]),
-                    jnp.asarray(sq_arr[0]),
-                )
-                r1, r2 = jax.block_until_ready(
-                    cl_jit(mems_cpu, th0, ob0_s, rf0)
-                ), jax.block_until_ready(cl_jit(mems_cpu, th0, ob0_s, rf0))
-                if not all(np.all(np.isfinite(np.asarray(a))) for mr in r1 for a in mr):
-                    _fail("v3_policy_rollout_nonfinite")
-                if not all(
-                    np.array_equal(np.asarray(a), np.asarray(b))
-                    for mr1, mr2 in zip(r1, r2)
-                    for a, b in zip(mr1, mr2)
-                ):
-                    _fail("v3_policy_nondeterministic")
-                fwd_med = _bench_ms(cl_jit, mems_cpu, th0, ob0_s, rf0)
-            elif pol:
-                fwd_med = _bench_ms(
-                    ak["fwd_bench_fn"],
-                    mems_cpu,
-                    tuple(jnp.asarray(a[0]) for a in p_arrs),
-                )
-            else:
-                z0_s = jax.block_until_ready(
-                    ak["init_bench_fn"](
-                        mems_cpu, jnp.asarray(th_arr[0]), jnp.asarray(ob_arr[0])
+                vg_ms_retry = []
+                with lk(True):
+                    for idx in probe_indices:
+                        for sc in (1.0, 1.01):
+                            ai = tuple(
+                                jnp.asarray(
+                                    a[idx]
+                                    * (np.where(disc_mask, 1.0, sc) if j == 0 else sc)
+                                )
+                                for j, a in enumerate(p_arrs)
+                            )
+                            ts = time.perf_counter()
+                            _, grads_r = jax.block_until_ready(vg_fn(m0, *ai))
+                            vg_ms_retry.append((time.perf_counter() - ts) * 1000.0)
+                            _ = [np.asarray(g, np.float64) for g in grads_r]
+                vg_med_2 = float(np.median(vg_ms_retry))
+                vg_runs_ms = [vg_med, vg_med_2]
+                if vg_med_2 > allow_vg_ms:
+                    _fail(
+                        "v3_grad_latency_exceeded",
+                        f"runs={vg_med:.2f},{vg_med_2:.2f}>{allow_vg_ms}",
+                        vg_runs=(vg_med, vg_med_2),
                     )
-                )
-                fwd_med = _bench_ms(
-                    ak["step_bench_fn"],
-                    mems_cpu,
-                    z0_s,
-                    jnp.asarray(sq_arr[0, 0]),
-                    jnp.asarray(th_arr[0]),
-                )
+                vg_med = vg_med_2
+            if pol and spec.plant_step_fn is not None:
+                with lk(False):
+                    cl_jit, th0, ob0_s, rf0 = (
+                        ak["cl_jit"],
+                        jnp.asarray(th_arr[0]),
+                        jnp.asarray(ob_arr[0]),
+                        jnp.asarray(sq_arr[0]),
+                    )
+                    r1 = jax.block_until_ready(cl_jit(mems_cpu, th0, ob0_s, rf0))
+                    r2 = jax.block_until_ready(cl_jit(mems_cpu, th0, ob0_s, rf0))
+                    if not all(
+                        np.all(np.isfinite(np.asarray(a))) for mr in r1 for a in mr
+                    ):
+                        _fail("v3_policy_rollout_nonfinite")
+                    if not all(
+                        np.array_equal(np.asarray(a), np.asarray(b))
+                        for mr1, mr2 in zip(r1, r2)
+                        for a, b in zip(mr1, mr2)
+                    ):
+                        _fail("v3_policy_nondeterministic")
+                with lk(True):
+                    fwd_med = _bench_ms_warm(cl_jit, mems_cpu, th0, ob0_s, rf0)
+            elif pol:
+                with lk(False):
+                    a0_t = tuple(jnp.asarray(a[0]) for a in p_arrs)
+                    jax.block_until_ready(ak["fwd_bench_fn"](mems_cpu, a0_t))
+                with lk(True):
+                    fwd_med = _bench_ms_warm(ak["fwd_bench_fn"], mems_cpu, a0_t)
+            else:
+                with lk(False):
+                    th0, ob0_s, u0_s = (
+                        jnp.asarray(th_arr[0]),
+                        jnp.asarray(ob_arr[0]),
+                        jnp.asarray(sq_arr[0, 0]),
+                    )
+                    z0_s = jax.block_until_ready(
+                        ak["init_bench_fn"](mems_cpu, th0, ob0_s)
+                    )
+                    jax.block_until_ready(
+                        ak["step_bench_fn"](mems_cpu, z0_s, u0_s, th0)
+                    )
+                with lk(True):
+                    fwd_med = _bench_ms_warm(
+                        ak["step_bench_fn"], mems_cpu, z0_s, u0_s, th0
+                    )
             if fwd_med > allow_fwd_ms:
                 _fail("v3_forward_latency_exceeded", f"{fwd_med:.2f}>{allow_fwd_ms}")
-    return {
+    out_res: dict[str, Any] = {
         "compile_s": float(compile_s),
         "vg_median_ms": vg_med,
         "fwd_median_ms": fwd_med,
@@ -663,6 +812,9 @@ def _run_grad_and_latency(
         "synth": synth,
         "errors": errs,
     }
+    if vg_runs_ms is not None:
+        out_res["vg_runs_ms"] = vg_runs_ms
+    return out_res
 
 
 def audit_laws_only(
@@ -693,17 +845,17 @@ def audit_model(
     timing_lock: Any = None,
 ) -> dict[str, Any]:
     lk = timing_lock or (lambda _ex=True: contextlib.nullcontext())
-    with lk(True):
-        res = _run_grad_and_latency(
-            spec,
-            model,
-            train_inputs,
-            allow_compile_s=allow_compile_s,
-            allow_vg_ms=allow_vg_ms,
-            allow_fwd_ms=spec.latency_cpu_ms if allow_fwd_ms is None else allow_fwd_ms,
-            collect_errors=False,
-        )
-        synth = res.pop("synth")
+    res = _run_grad_and_latency(
+        spec,
+        model,
+        train_inputs,
+        allow_compile_s=allow_compile_s,
+        allow_vg_ms=allow_vg_ms,
+        allow_fwd_ms=spec.latency_cpu_ms if allow_fwd_ms is None else allow_fwd_ms,
+        collect_errors=False,
+        timing_lock=lk,
+    )
+    synth = res.pop("synth")
     with lk(False):
         if isinstance(spec, ComponentSpec):
             if spec.law_check is not None:
@@ -925,11 +1077,15 @@ def preflight_kit(
                         if mean_z2 > 2.0
                         else ("UNDERCONFIDENT" if mean_z2_low < 0.4 else "CALIBRATED")
                     )
+    flim = int(getattr(spec, "float_const_bytes_max", _c.FLOAT_CONST_BYTES_MAX))
     hint_map = {
         "v3_param_budget_exceeded": f"Reduce trainable params <= {spec.param_bytes_max} B",
         "v3_kit_budget_exceeded": f"Reduce kit_tensors <= {_c.KIT_BYTES_MAX} B",
-        "v3_float_const_budget_exceeded": f"Reduce inline float consts <= {_c.FLOAT_CONST_BYTES_MAX} B",
+        "v3_float_const_budget_exceeded": f"Reduce inline float consts <= {flim} B",
         "v3_non_float_const_budget_exceeded": f"Reduce inline non-float consts <= {_c.NON_FLOAT_CONST_BYTES_MAX} B",
+        "v3_disallowed_fp16_const": "Remove float16/bfloat16 inline constants; put weights in params['physics']",
+        "v3_disallowed_2d_float_const": "Move 2D float matrices out of inline constants into params['physics'] or kit_tensors",
+        "v3_oob_nonfinite": "Guard sqrt/log/divisions smoothly for ±15% out-of-box probes",
         "v3_trust_leaks_to_physics": "Isolate params['trust'] from physics outputs",
         "v3_trust_disconnected": "Connect params['trust'] to log_sigma",
         "v3_insufficient_calibration_rows": "Set train_fraction <= 0.85 (>= 32 cal rows)",
@@ -954,7 +1110,7 @@ def preflight_kit(
             "kit_bytes": static["kit_bytes"],
             "kit_bytes_max": _c.KIT_BYTES_MAX,
             "float_const_bytes": static["float_const_bytes"],
-            "float_const_bytes_max": _c.FLOAT_CONST_BYTES_MAX,
+            "float_const_bytes_max": flim,
             "non_float_const_bytes": static["non_float_const_bytes"],
             "non_float_const_bytes_max": _c.NON_FLOAT_CONST_BYTES_MAX,
         },
