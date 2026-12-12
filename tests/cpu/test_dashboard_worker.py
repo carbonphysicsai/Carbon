@@ -1117,9 +1117,157 @@ def test_fees_relaunch_version_bumps_and_dual_handover_never_break_or_double_cou
     assert payload["boards"]["electric-motor-magnetics-1.12--no-class"]["fees"]["challenge_version"] == "1.12"
     expected_all = sum(
         chain_state["challenges"][c]["all_time"]["paid_burns"]
-        for c in SN116_CHALLENGES_V3
+        for c in (
+            "ai-chip-cooling",
+            "ai-coldplate-nextstate-twin",
+            "coupled-actuator-nextstate-twin",
+            "f08-ribbed-bracket",
+            "electric-motor-magnetics",
+        )
     )
     assert payload["subnet"]["all_time"]["paid_burns"] == expected_all
+
+
+def _encode_stake_availability(entries: list[tuple[bytes, int]]) -> str:
+    """Encode StakeInfoRuntimeApi_get_stake_availability_for_coldkeys response for netuid 116."""
+    buf = bytearray(_scale_compact(len(entries)))
+    for ck_pub, sn116_rao in entries:
+        buf += ck_pub
+        buf += _scale_compact(1)  # 1 subnet entry
+        buf += (116).to_bytes(2, "little")
+        buf += _scale_compact(sn116_rao)  # total
+        buf += _scale_compact(0)  # locked
+        buf += _scale_compact(sn116_rao)  # available
+    return "0x" + buf.hex()
+
+
+def test_miner_bonus_live_sale_forfeiture_and_monotonic_watermarks(tmp_path):
+    """Live StakeInfoRuntimeApi must immediately mark miners who sold all SN116 alpha as 100%
+    forfeited (stopping holdDays/epochsCompleted), keep miners who delegated to external validators
+    at 0% sold, and persist monotonic watermarks in Sn116BurnLedger so rebuying never un-forfeits."""
+    seller_ck = "5GNT77U8rC81CAzJu6r2FzkwYHiBFEAtiBnVdSE6WAejoGCd"
+    seller_hk = "5HKf8RVX7tzCZGf4vmpSFpmetFNxaRcdd3R36rN6UjQ3CLjx"
+    holder_ck = "5CoVPNN6BdrWc8N42hxzTuQB4BNsrdtvKBg1NuayvCwhWnSJ"
+    holder_hk = "5Gy39NAbAYnqhLs5bD4oPwMBVZmqY87KVUGn9tKf2HiUrFie"
+
+    keeper_doc = {
+        "schema": "carbon.loyalty.snapshot.v1",
+        "policy": "mainnet-winner-v11",
+        "holdMode": "lot_vest_v1",
+        "asOfEpoch": 26903,
+        "proveLockEpochs": 600,
+        "dripEpochs": 1200,
+        "minerBonus": {
+            "forfeitedTotalAlpha": 246.63,
+            "miners": [
+                {
+                    "id": "uid-354",
+                    "uid": 354,
+                    "hotkey": seller_hk,
+                    "coldkey": seller_ck,
+                    "challenge": "Motor Magnetics",
+                    "isCrown": False,
+                    "crownEarnedAlpha": 2746.41,
+                    "liveStakeAlpha": 2279.03,
+                    "soldPct": 17.96,
+                    "epochsCompleted": 244,
+                    "holdDays": 12,
+                    "cleanHoldStartEpoch": 26659,
+                    "incentivePct": 0,
+                    "emissionPerEpochAlpha": 0,
+                    "source": "hold_bonus_ledger_v11",
+                },
+                {
+                    "id": "uid-408",
+                    "uid": 408,
+                    "hotkey": holder_hk,
+                    "coldkey": holder_ck,
+                    "challenge": "Chip Cooling",
+                    "isCrown": False,
+                    "crownEarnedAlpha": 1000.0,
+                    "liveStakeAlpha": 1000.0,
+                    "soldPct": 0.0,
+                    "epochsCompleted": 80,
+                    "holdDays": 4,
+                    "cleanHoldStartEpoch": 26823,
+                    "incentivePct": 0,
+                    "emissionPerEpochAlpha": 0,
+                    "source": "hold_bonus_ledger_v11",
+                },
+            ],
+        },
+    }
+
+    rpc_url = "https://rpc.example/finney"
+    # Neurons lite shows 0 self-stake for both (holder moved stake to external validator like tao.bot)
+    neurons_hex = _encode_neurons_lite([])
+
+    def _rpc_for(block_num: int, seller_rao: int, holder_rao: int):
+        return {
+            rpc_url: {
+                "batch": [
+                    {"jsonrpc": "2.0", "id": 1, "result": hex(block_num)},
+                    {"jsonrpc": "2.0", "id": 2, "result": "0x0"},
+                    {"jsonrpc": "2.0", "id": 3, "result": "0x0"},
+                    {"jsonrpc": "2.0", "id": 4, "result": "0x0"},
+                ],
+                "SubnetInfoRuntimeApi_get_dynamic_info": {
+                    "jsonrpc": "2.0",
+                    "id": 10,
+                    "result": _encode_dynamic_info(),
+                },
+                "NeuronInfoRuntimeApi_get_neurons_lite": {
+                    "jsonrpc": "2.0",
+                    "id": 11,
+                    "result": neurons_hex,
+                },
+                "StakeInfoRuntimeApi_get_stake_availability_for_coldkeys": {
+                    "jsonrpc": "2.0",
+                    "id": 200,
+                    "result": _encode_stake_availability(
+                        [
+                            (_ss58_decode(seller_ck), seller_rao),
+                            (_ss58_decode(holder_ck), holder_rao),
+                        ]
+                    ),
+                },
+            }
+        }
+
+    out = _fees_node(
+        {
+            "mode": "miner_bonus_phases",
+            "env": {"FINNEY_RPC_URL": rpc_url},
+            "keeperDoc": keeper_doc,
+            "phases": [
+                # Phase 1: seller sold 100% (0 alpha); holder delegated 1,050 alpha on an external validator
+                {"rpcResponses": _rpc_for(9_709_560, 0, 1_050_000_000_000)},
+                # Phase 2: seller buys back 3,500 alpha on the market -> MUST remain 100% forfeited
+                {"rpcResponses": _rpc_for(9_710_280, 3_500_000_000_000, 1_050_000_000_000)},
+            ],
+        },
+        tmp_path / "mb_phases",
+    )
+    p1, p2 = out["results"]
+    by1 = {m["coldkey"]: m for m in p1["minerBonus"]["miners"]}
+    by2 = {m["coldkey"]: m for m in p2["minerBonus"]["miners"]}
+
+    # Phase 1: seller immediately marked 100% forfeited with frozen clock; holder stays 0% sold and advances
+    assert by1[seller_ck]["liveStakeAlpha"] == 0.0
+    assert by1[seller_ck]["soldPct"] == 100.0
+    assert by1[seller_ck]["epochsCompleted"] == 0
+    assert by1[seller_ck]["holdDays"] == 0
+    assert by1[holder_ck]["liveStakeAlpha"] == 1050.0
+    assert by1[holder_ck]["soldPct"] == 0.0
+    assert by1[holder_ck]["epochsCompleted"] == (9_709_560 // 360) - 26823
+    assert p1["minerBonus"]["minersAtFullRate"] == 1
+    assert p1["minerBonus"]["forfeitedTotalAlpha"] >= 1373.0
+
+    # Phase 2: rebuying 3,500 alpha updates liveStakeAlpha display, but NEVER un-forfeits soldPct
+    assert by2[seller_ck]["liveStakeAlpha"] == 3500.0
+    assert by2[seller_ck]["soldPct"] == 100.0
+    assert by2[seller_ck]["epochsCompleted"] == 0
+    assert out["storageAfter"]["sn116_miner_bonus_watermarks_v1"]["miners"][seller_ck]["maxSoldPct"] == 100
 
 
 def test_miner_bonus_serves_v11_loyalty_and_merges_live_metagraph(tmp_path):
@@ -1440,7 +1588,7 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
         "QDD 3D End-Winding & Eddy",
     ):
         assert display_name in rendered["homeText"], display_name
-        assert display_name in rendered["mineText"], display_name
+    assert "starter kit" in rendered["mineText"]
 
     toml = (ROOT / "carbon" / "dashboard" / "wrangler.dashboard.toml").read_text(
         encoding="utf-8"

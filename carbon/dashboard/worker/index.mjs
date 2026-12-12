@@ -262,9 +262,49 @@ export default {
     }
     if (url.pathname === "/api/miner-bonus.json") {
       const seconds = Math.max(0, Math.min(300, Number(env.CACHE_SECONDS ?? 60) || 0));
-      const keeperDoc = await asset(env, request, "/data/loyalty.json");
+      let keeperDoc = null;
+      if (typeof env.LOYALTY_JSON_URL === "string" && env.LOYALTY_JSON_URL.startsWith("https://")) {
+        try {
+          const r = await fetch(env.LOYALTY_JSON_URL, {headers: FETCH_HEADERS, cf: {cacheTtl: seconds, cacheEverything: true}, signal: AbortSignal.timeout(4000)});
+          if (r.ok) keeperDoc = await r.json();
+        } catch { /* fall back to static loyalty.json */ }
+      }
+      if (!keeperDoc) keeperDoc = await asset(env, request, "/data/loyalty.json");
+      const namesDoc = liveNames(env) ?? await asset(env, request, "/data/names.json");
+      const nameMap = namesDoc && namesDoc.names && typeof namesDoc.names === "object" ? namesDoc.names : {};
+      const labelFor = cid => {
+        const entry = nameMap[cid];
+        if (typeof entry === "string" && entry) return entry;
+        if (entry && typeof entry === "object" && typeof entry.name === "string" && entry.name) return entry.name;
+        return cid;
+      };
+      const challengeByHotkey = {};
+      const kingSinceEpochByHotkey = {};
+      const addIncumbent = (hk, cid, sinceEp = null) => {
+        if (!hk || !cid) return;
+        const lbl = labelFor(cid);
+        if (!challengeByHotkey[hk]) challengeByHotkey[hk] = lbl;
+        else if (!challengeByHotkey[hk].includes(lbl)) challengeByHotkey[hk] += " · " + lbl;
+        if (Number.isSafeInteger(sinceEp) && sinceEp > 0) {
+          kingSinceEpochByHotkey[hk] = kingSinceEpochByHotkey[hk]
+            ? Math.min(kingSinceEpochByHotkey[hk], sinceEp)
+            : sinceEp;
+        }
+      };
+      if (LAST_GOOD.size > 0) {
+        for (const cached of LAST_GOOD.values()) {
+          const b = cached && cached.board;
+          const v2 = cached && cached.boardV2;
+          const sinceEp = v2 && v2.launch && Number.isSafeInteger(v2.launch.king_since_epoch) ? v2.launch.king_since_epoch : null;
+          if (b && b.incumbent && b.challenge && b.challenge.id) addIncumbent(b.incumbent, b.challenge.id, sinceEp);
+        }
+      } else if (Array.isArray(built.boards)) {
+        for (const b of built.boards) {
+          if (b && b.incumbent && b.challenge && b.challenge.id) addIncumbent(b.incumbent, b.challenge.id);
+        }
+      }
       const queryKey = url.searchParams.get("key") || "";
-      const payload = await buildLiveMinerBonusPayload(env, {keeperDoc, queryKey});
+      const payload = await buildLiveMinerBonusPayload(env, {keeperDoc, queryKey, challengeByHotkey, kingSinceEpochByHotkey});
       return withHeaders(
         new Response(JSON.stringify(payload) + "\n", {status: 200, headers: {"Content-Type": "application/json; charset=utf-8"}}),
         {...CORS_API_HEADERS, "Cache-Control": queryKey ? "no-store" : seconds ? `public, max-age=${seconds}` : "no-store"},

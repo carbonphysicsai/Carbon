@@ -100,6 +100,47 @@ if (spec.mode === "ledger") {
     nowMs: spec.nowMs || 1_800_000_000_000,
   });
   process.stdout.write(JSON.stringify(payload));
+} else if (spec.mode === "miner_bonus_phases") {
+  const store = new Map(Object.entries(spec.storage || {}));
+  const storage = {
+    async get(k) { return store.get(k); },
+    async put(k, v) { store.set(k, v); },
+    async setAlarm() {},
+  };
+  const ledger = new fees.Sn116BurnLedger({storage}, {});
+  const env = {
+    ...(spec.env || {}),
+    BURN_LEDGER: {
+      idFromName: name => ({name}),
+      get: () => ({ fetch: (reqOrUrl, init) => ledger.fetch(reqOrUrl instanceof Request ? reqOrUrl : new Request(reqOrUrl, init)) }),
+    },
+  };
+  const results = [];
+  for (const phase of spec.phases) {
+    const fetcher = async (url, init) => {
+      if (phase.rpcResponses && url in phase.rpcResponses) {
+        const rpc = phase.rpcResponses[url];
+        const body = init && init.body ? JSON.parse(init.body) : null;
+        if (Array.isArray(body)) {
+          return new Response(JSON.stringify(rpc.batch || []), {status: 200, headers: {"Content-Type": "application/json"}});
+        }
+        const method = body && Array.isArray(body.params) ? body.params[0] : "";
+        if (method && method in rpc) {
+          return new Response(JSON.stringify(rpc[method]), {status: 200, headers: {"Content-Type": "application/json"}});
+        }
+      }
+      return new Response("down", {status: 502});
+    };
+    results.push(await minerBonus.buildLiveMinerBonusPayload(env, {
+      keeperDoc: phase.keeperDoc ?? spec.keeperDoc ?? null,
+      queryKey: phase.queryKey || "",
+      challengeByHotkey: phase.challengeByHotkey || null,
+      kingSinceEpochByHotkey: phase.kingSinceEpochByHotkey || null,
+      fetcher,
+      nowMs: phase.nowMs || 1_800_000_000_000,
+    }));
+  }
+  process.stdout.write(JSON.stringify({results, storageAfter: Object.fromEntries(store)}));
 } else if (spec.mode === "web_v3") {
   const {createRequire} = await import("node:module");
   const require = createRequire(import.meta.url);

@@ -1534,7 +1534,15 @@
     const liveBlock = isObject(doc) && isObject(doc.minerBonus) && Array.isArray(doc.minerBonus.miners) ? doc.minerBonus : null;
     const sourceRows = liveBlock ? liveBlock.miners.filter(isObject) : [];
     const rows = sourceRows.map(computeMinerHoldMetrics);
-    const presets = rows.map(r => ({
+    const orderedForPresets = rows.slice().sort((a, b) => (
+      ((a.soldPct >= 50 ? 1 : 0) - (b.soldPct >= 50 ? 1 : 0)) ||
+      ((b.isCrown ? 1 : 0) - (a.isCrown ? 1 : 0)) ||
+      (b.pendingBonusAlpha - a.pendingBonusAlpha) ||
+      (b.crownEarnedAlpha - a.crownEarnedAlpha)
+    ));
+    const activePresets = orderedForPresets.filter(r => r.soldPct < 50).slice(0, 6);
+    const presetPool = activePresets.length ? activePresets : orderedForPresets.slice(0, 4);
+    const presets = presetPool.map(r => ({
       ...r,
       presetLabel: r.presetLabel || (r.challenge + (r.uid !== null ? " · UID " + r.uid : "") + " (" + fmt(r.soldPct, 0) + "% sold)"),
     }));
@@ -1771,16 +1779,20 @@
           h("dd", {class: "note"}, forfeitSub)),
         h("div", {class: "mb-cell"},
           h("dt", null, "Holdernomics graduation"),
-          h("dd", {class: m.graduated ? "status-green" : null}, m.graduated ? "◆ Graduated" : "Graduates in " + m.daysToGraduation + "d"),
-          h("dd", {class: "note"},
-            "Day " + m.holdDays + " / 90 · ",
-            h("a", {href: MINER_BONUS_CONFIG.holdersStreakUrl, rel: "noopener noreferrer"}, "Up to " + MINER_BONUS_CONFIG.holdernomicsMultLabel + " at Day 90"))),
+          h("dd", {class: m.graduated ? "status-green" : m.soldPct >= 50 ? "text-red" : null},
+            m.graduated ? "◆ Graduated" : m.soldPct >= 50 ? "Forfeited" : "Graduates in " + m.daysToGraduation + "d"),
+          h("dd", {class: "note"}, m.soldPct >= 50
+            ? "Sold >= 50% · Future Crown wins start clean"
+            : [
+              "Day " + m.holdDays + " / 90 · ",
+              h("a", {href: MINER_BONUS_CONFIG.holdersStreakUrl, rel: "noopener noreferrer"}, "Up to " + MINER_BONUS_CONFIG.holdernomicsMultLabel + " at Day 90"),
+            ])),
         h("div", {class: "mb-cell"},
           h("dt", null, "Retained mined stake"),
-          h("dd", null, alphaQty(fmtComma(m.retainedStakeAlpha, 2))),
-          h("dd", {class: "note"}, [
-            fmtComma(m.retainedCrownAlpha, 2) + " ", alphaSym(), " crown + " + fmtComma(m.retainedBonusAlpha, 2) + " ", alphaSym(), " paid bonus · " + m.challenge,
-          ]))),
+          h("dd", null, alphaQty(fmtComma(m.soldPct >= 50 ? m.liveStakeAlpha : m.retainedStakeAlpha, 2))),
+          h("dd", {class: "note"}, m.soldPct >= 50
+            ? ["Live SN116 stake · " + fmtComma(m.crownEarnedAlpha, 2) + " ", alphaSym(), " crown earned · " + m.challenge]
+            : [fmtComma(m.retainedCrownAlpha, 2) + " ", alphaSym(), " crown + " + fmtComma(m.retainedBonusAlpha, 2) + " ", alphaSym(), " paid bonus · " + m.challenge]))),
       minerRetentionStrip(m));
   }
 
@@ -2046,13 +2058,16 @@
         h("td", {class: "num"},
           h("span", {class: r.forfeitedAlpha > 0 ? "mono text-red" : "mono mb-muted-zero"},
             r.forfeitedAlpha > 0 ? alphaQty("−" + fmtComma(r.forfeitedAlpha, 2)) : alphaQty("0.00"))),
-        h("td", {class: "num"},
-          h("a", {
-            href: cfg.holdersStreakUrl,
-            rel: "noopener noreferrer",
-            class: r.graduated ? "mb-grad-link is-grad" : "mb-grad-link",
-          }, r.graduated ? "◆ Graduated" : "In " + r.daysToGraduation + "d"),
-          h("span", {class: "mb-subline"}, "Day " + r.holdDays + " / 90")));
+        h("td", {class: "num"}, dumped
+          ? [h("span", {class: "mono mb-muted-zero"}, "Forfeited"), h("span", {class: "mb-subline"}, "Streak reset")]
+          : [
+            h("a", {
+              href: cfg.holdersStreakUrl,
+              rel: "noopener noreferrer",
+              class: r.graduated ? "mb-grad-link is-grad" : "mb-grad-link",
+            }, r.graduated ? "◆ Graduated" : "In " + r.daysToGraduation + "d"),
+            h("span", {class: "mb-subline"}, "Day " + r.holdDays + " / 90"),
+          ]));
     });
 
     return section("miner-leaderboard", {class: "block", id: "mb-leaderboard-wrap", "aria-labelledby": "mb-lb-title"},
@@ -2070,10 +2085,12 @@
           h("b", null, "◆ Pinned miner: "),
           shortKey(pinnedEntry.row.hotkey || pinnedEntry.row.coldkey),
           " · Rank #" + pinnedEntry.globalRank + " · ",
-          pinnedEntry.row.pendingBonusAlpha > 0
-            ? alphaQty("+" + fmtComma(pinnedEntry.row.pendingBonusAlpha, 2), " pending")
-            : (pinnedEntry.row.graduated ? "◆ Day-90 Graduated" : "In " + pinnedEntry.row.daysToGraduation + "d to Day 90"),
-          " · Day " + pinnedEntry.row.holdDays + " / 90"),
+          pinnedEntry.row.soldPct >= 50
+            ? "Bonus Forfeited (" + fmt(pinnedEntry.row.soldPct, 0) + "% sold)"
+            : pinnedEntry.row.pendingBonusAlpha > 0
+              ? alphaQty("+" + fmtComma(pinnedEntry.row.pendingBonusAlpha, 2), " pending")
+              : (pinnedEntry.row.graduated ? "◆ Day-90 Graduated" : "In " + pinnedEntry.row.daysToGraduation + "d to Day 90"),
+          pinnedEntry.row.soldPct >= 50 ? "" : " · Day " + pinnedEntry.row.holdDays + " / 90"),
         h("button", {type: "button", class: "mb-btn-sm", "data-mb-clear": "1"}, "Clear")) : null,
       rows.length
         ? table("Subnet 116 Miner Hold Bonus & Day-90 Holdernomics Standings", [
