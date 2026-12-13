@@ -180,12 +180,15 @@ def test_worker_build_inputs_source_identity_and_repo_policy_cleanliness():
     # then by graph trainer v5 (physical_graph_trainer_v5 a new worker source; adapter_v2 and the graph worker stage it
     # for versions naming trainer v5 only; release IDENT relaunch line on 7225a494, 5 Dec 2026), then by the GPU
     # precision fix (level4/interpret.py binds an unset matmul precision at HIGHEST; owner GPU-PRECISION-FIX-NOW-ALL-3;
-    # release IDENT relaunch line on ac198f9b, 6 Dec 2026)
+    # release IDENT relaunch line on ac198f9b, 6 Dec 2026), then by the 9 Dec 2026 public sync (physical_graph_trainer_v6
+    # added as a worker source). Both pins below are what this repository's own tree computes. The live doors run their
+    # own tree's identity (dc72f4ac on 13 Dec 2026), which the door-to-worker gate checks with v3_door_source_identity;
+    # this test is not that gate and does not claim the doors run this value.
     assert (
         lean_recipe._source_identity()
-        == "sha256:fd1e2f5343552f9381c61d540d9cd10741e064a77f73fa25d9e08758fe13188e"
+        == "sha256:d99684f3f9fd625970676d6107b046bf9e3b2638014feab5b4be0df6845d6778"
     )
     assert (
         lean_recipe._implementation_identity()
-        == "sha256:b27aacfec70df0b36a5e0b6c558a2dbc3d38fba698237eec5d10318750a5ea7f"
+        == "sha256:01531a96aa169d0d791bb273df3104fc8a019d1dda2cac9a6b8bd2aee741744a"
     )
