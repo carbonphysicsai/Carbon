@@ -70,6 +70,24 @@
       "predecessor": "1.0",
       "rebuild_wall_seconds": 648
     },
+    "ai-coldplate-nextstate-twin 1.2": {
+      "challenge_id": "ai-coldplate-nextstate-twin",
+      "version": "1.2",
+      "train": "ai-coldplate-nextstate-twin-train-1p2-v1",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "ai-coldplate-nextstate-twin-normal-construction-development-3",
+      "development_evaluation": null,
+      "sealed_evaluation": "ai-coldplate-nextstate-twin-pool-sealed-1p2-v1",
+      "campaign": "direct",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "catalog_entries_from": [],
+      "facts": null,
+      "predecessor": "1.1",
+      "rebuild_wall_seconds": 648
+    },
     "chip-cold-plate 1.7": {
       "challenge_id": "chip-cold-plate",
       "version": "1.7",
@@ -152,6 +170,24 @@
       "catalog_entries_from": [],
       "facts": null,
       "predecessor": "1.0",
+      "rebuild_wall_seconds": 648
+    },
+    "coupled-actuator-nextstate-twin 2.0": {
+      "challenge_id": "coupled-actuator-nextstate-twin",
+      "version": "2.0",
+      "train": "coupled-actuator-nextstate-twin-2p0-train-v1",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "coupled-actuator-nextstate-twin-2p0-normal-construction-development-1",
+      "development_evaluation": null,
+      "sealed_evaluation": "coupled-actuator-nextstate-twin-2p0-pool-sealed-v1",
+      "campaign": "direct",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "catalog_entries_from": [],
+      "facts": null,
+      "predecessor": "1.1",
       "rebuild_wall_seconds": 648
     },
     "cowos-pinfin-jet-coldplate 1.0": {

@@ -10,6 +10,7 @@
 #                        (https://<door>/carbon/v1/feed/<challenge>); a door that answers 404
 #                        has nothing published yet and its Challenge shows "Launching soon"
 #   dashboard-feed-keys  the pinned feed public key(s), 64 hex, from the validator's configuration
+#   closed-feeds/*.json  optional: the saved feed document of each version that is closed to new submissions
 #   cloudflare-dashboard.token / cloudflare-account-id  as DASHBOARD_CLOUDFLARE_SETUP.md section 1
 # Roll back with: npx wrangler@4.151.3 rollback --config carbon/dashboard/wrangler.dashboard.toml
 set -euo pipefail
@@ -21,10 +22,20 @@ wrangler="${WRANGLER:-npx wrangler@4.151.3}"
 public="${DASHBOARD_PUBLIC_URL:-https://dashboard.carbonphysics.ai}"
 toml=carbon/dashboard/wrangler.dashboard.toml
 
+# closed versions keep their last signed board on the page: one saved feed document per closed version, saved while its
+# door still answered (python -m carbon.dashboard fetch --url <feed url> --out "$config/closed-feeds/<name>.json")
+closed_args=()
+for saved in "$config"/closed-feeds/*.json; do
+  if [ -f "$saved" ]; then
+    closed_args+=(--closed-feed-file "$saved")
+  fi
+done
+
 python -m carbon.dashboard live \
   --urls-file "$config/dashboard-feed-urls" \
   --keys-file "$config/dashboard-feed-keys" \
   --names carbon/dashboard/names.launch.json \
+  ${closed_args[@]+"${closed_args[@]}"} \
   --out "$site"
 
 if [ -f carbon/dashboard/loyalty.json ]; then
@@ -85,7 +96,9 @@ index = json.load(sys.stdin)
 print("fixture:", index["fixture"])
 for board in index["boards"]:
     print(board["state"], board["slug"], board["code"] or "")
-if index["fixture"] or not index["boards"] or any(b["state"] != "ACCEPTED" for b in index["boards"]):
+# a version closed to new submissions stays on the page from its saved board, marked version_closed: not a failure
+bad = [b for b in index["boards"] if b["state"] != "ACCEPTED" and b["code"] != "version_closed"]
+if index["fixture"] or not index["boards"] or bad:
     sys.exit("CHECK FAILED: roll back with wrangler rollback")
-print("live: every listed board is ACCEPTED")
+print("live: every listed board is ACCEPTED or a closed version")
 '

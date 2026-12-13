@@ -1,0 +1,142 @@
+{
+  "schema": "carbon.jax-v3.exam.v1",
+  "challenge_id": "ai-coldplate-nextstate-twin",
+  "version": "1.2",
+  "status": "open",
+  "kind": "state_space",
+  "tier": "server_cdu",
+  "dtype": "float64",
+  "d_theta": 12,
+  "theta_disc_indices": [7],
+  "d_obs0": 5,
+  "d_u": 6,
+  "d_y": 11,
+  "d_z_max": 24,
+  "max_nodes": 800,
+  "float_const_bytes_max": 1024,
+  "forbid_sub32_float_consts": true,
+  "oob_nan_margin": 0.15,
+  "oob_positivity_floors": [
+    [0, 0.05],
+    [1, 0.05],
+    [2, 0.1],
+    [3, 0.1],
+    [4, 0.005],
+    [5, 0.2],
+    [8, 25.0],
+    [10, 0.5],
+    [11, 0.0]
+  ],
+  "horizon": 50,
+  "dt_s": 0.05,
+  "latency_cpu_ms": 2.5,
+  "physics_law_id": "coldplate12_warpage_port_qdeim4_advection",
+  "theta_bounds": [
+    [0.22, 0.50],
+    [0.20, 0.50],
+    [1.0, 3.0],
+    [0.8, 2.5],
+    [0.03, 0.15],
+    [1.0, 2.5],
+    [22.0, 42.0],
+    [0.0, 1.0],
+    [160.0, 620.0],
+    [-0.30, 0.30],
+    [4.0, 95.0],
+    [0.0, 0.42]
+  ],
+  "obs0_bounds": [
+    [15.0, 140.0],
+    [20.0, 50.0],
+    [20.0, 80.0],
+    [0.0, 120.0],
+    [0.0, 680.0]
+  ],
+  "u_bounds": [
+    [0.8, 5.5],
+    [25.0, 44.0],
+    [2.0, 165.0],
+    [2.0, 165.0],
+    [2.0, 165.0],
+    [2.0, 165.0]
+  ],
+  "kit_tensors": {
+    "unit_scales": {
+      "dtype": "float64",
+      "data": [0.001, 1.6666666666666667e-05, 273.15, 0.001, 0.05]
+    },
+    "theta_nominal_mid": {
+      "dtype": "float64",
+      "data": [0.36, 0.35, 2.0, 1.65, 0.09, 1.75, 32.0, 0.5, 390.0, 0.0, 49.5, 0.21]
+    },
+    "u_nominal_scales": {
+      "dtype": "float64",
+      "data": [3.0, 34.5, 85.0, 85.0, 85.0, 85.0]
+    },
+    "channel_nominal_scales": {
+      "dtype": "float64",
+      "data": [16.0, 11.0, 8.0, 4.0, 8.5, 3.5, 2.5, 12.0, 12.0, 11.5, 12.0]
+    },
+    "qdeim_4pin_xy_mm": {
+      "dtype": "float64",
+      "data": [
+        [-11.7, -11.7],
+        [11.7, 11.7],
+        [0.0, 0.0],
+        [-11.7, 11.7]
+      ]
+    }
+  },
+  "ports": [
+    {
+      "name": "warpage_tim_contact_in",
+      "direction": "in",
+      "kind": "thermal_interface",
+      "slot": "theta",
+      "indices": [10, 11],
+      "channels": ["r_contact_mm2_k_w", "corner_liftoff_fraction"],
+      "units": ["K*mm^2/W", "1"]
+    },
+    {
+      "name": "die_thermal_out",
+      "direction": "out",
+      "kind": "thermal_interface",
+      "slot": "y",
+      "indices": [0, 1, 5, 6, 7, 8, 9, 10],
+      "channels": [
+        "t_junction_peak_c",
+        "t_die_mean_c",
+        "p_leakage_w",
+        "dt_tim_bow_penalty_c",
+        "t_qdeim_pin0_c",
+        "t_qdeim_pin1_c",
+        "t_qdeim_pin2_c",
+        "t_qdeim_pin3_c"
+      ],
+      "units": ["degC", "degC", "W", "degC", "degC", "degC", "degC", "degC"]
+    },
+    {
+      "name": "coolant_in",
+      "direction": "in",
+      "kind": "hydraulic",
+      "slot": "u",
+      "indices": [0, 1],
+      "channels": ["flow_lpm_t", "inlet_c_t"],
+      "units": ["L/min", "degC"]
+    },
+    {
+      "name": "coolant_out",
+      "direction": "out",
+      "kind": "hydraulic",
+      "slot": "y",
+      "indices": [3, 4, 2],
+      "channels": ["t_outlet_c", "delta_p_kpa", "t_channel_margin_min_c"],
+      "units": ["degC", "kPa", "degC"]
+    }
+  ],
+  "train_npz": "train.npz",
+  "sigma_floor": [0.06, 0.05, 0.06, 0.04, 0.08, 0.12, 0.03, 0.05, 0.05, 0.05, 0.05],
+  "plugins": {
+    "law_check": "carbon.scoring.v3_plugins.coldplate_twin_1_2_v3:check_coldplate12_laws_v3"
+  }
+}

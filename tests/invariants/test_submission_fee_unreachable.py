@@ -184,11 +184,13 @@ def test_worker_build_inputs_source_identity_and_repo_policy_cleanliness():
     # added as a worker source). Both pins below are what this repository's own tree computes. The live doors run their
     # own tree's identity (dc72f4ac on 13 Dec 2026), which the door-to-worker gate checks with v3_door_source_identity;
     # this test is not that gate and does not claim the doors run this value.
+    # The Wave 3B-1 public release moved both pins on purpose: it adds refusal codes to
+    # development_session/build_refusal_v2.py, which is a worker source file.
     assert (
         lean_recipe._source_identity()
-        == "sha256:d99684f3f9fd625970676d6107b046bf9e3b2638014feab5b4be0df6845d6778"
+        == "sha256:0a6caececc8230bdd562cf91da81caf715254faffb6fe8e88225113cf0fefde9"
     )
     assert (
         lean_recipe._implementation_identity()
-        == "sha256:01531a96aa169d0d791bb273df3104fc8a019d1dda2cac9a6b8bd2aee741744a"
+        == "sha256:d34120a4e141c75a2c4ff4217cf4c188fca4b4d325afbb3adb08fdda1e372545"
     )

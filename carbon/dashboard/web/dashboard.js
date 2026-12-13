@@ -362,7 +362,10 @@
 
   function boardBanners(board, ctx) {
     const out = [];
-    if (board.feed_state && board.feed_state.state === "REFUSED") {
+    if (board.feed_state && board.feed_state.state === "REFUSED" && board.feed_state.code === "version_closed") {
+      out.push(h("div", {class: "notice", role: "status"}, h("strong", null, "Closed to new submissions. "),
+        "This is the final board of this version. Its King stays paid until the first crown on the new version."));
+    } else if (board.feed_state && board.feed_state.state === "REFUSED") {
       out.push(h("div", {class: "alert", role: "alert"}, h("strong", null, "Newest feed refused (" + words(board.feed_state.code) + "). "),
         "Showing the last accepted version."));
     }
@@ -1466,7 +1469,7 @@
     return h("a", {class: "card board-card", href: boardHref(entry.slug)},
       h("div", {class: "board-card-head"}, h("h3", null, nameOf(entry.challenge.id)), phase ? chip(phase[0], phase[1]) : null),
       aboutLine(entry.challenge.id),
-      h("div", {class: "chips"}, showClass ? chip(entry.device_class || "no device class", "chip-plain") : null, labelsOf(entry, board).filter(l => l !== "DEVELOPMENT").map(l => chip(l, l === "FIXTURE" ? "chip-warn" : "chip-plain"))),
+      h("div", {class: "chips"}, entry.code === "version_closed" ? chip("Version " + entry.challenge.version + " closed", "chip-warn") : null, showClass ? chip(entry.device_class || "no device class", "chip-plain") : null, labelsOf(entry, board).filter(l => l !== "DEVELOPMENT").map(l => chip(l, l === "FIXTURE" ? "chip-warn" : "chip-plain"))),
       king ? h("div", {class: "board-card-king"},
         h("span", {class: "eyebrow"}, "King"), h("span", {class: "key"}, shortKey(king.hotkey), crown("king")),
         isNum(king.value) ? h("span", {class: "board-card-value"}, total(king.value), h("small", null, " " + sectionLabel(board))) : null)
@@ -1475,7 +1478,9 @@
       board && board.launch ? beatBlock(board) : null,
       board && board.launch ? homeStatus(board) : null,
       queueLine(panel),
-      entry.state !== "ACCEPTED" ? h("p", {class: "fail"}, "Newest feed refused: " + words(entry.code)) : null);
+      entry.state !== "ACCEPTED" && entry.code === "version_closed"
+        ? h("p", {class: "hint"}, "Closed to new submissions. The King stays paid until the first crown on the new version.")
+        : entry.state !== "ACCEPTED" ? h("p", {class: "fail"}, "Newest feed refused: " + words(entry.code)) : null);
   }
 
   function homeStatus(board) {

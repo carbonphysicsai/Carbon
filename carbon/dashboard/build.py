@@ -261,6 +261,32 @@ ABOUT_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._&'+:,()/-]{0,89}$")
 DOOR_PATTERN = re.compile(r"^https://[A-Za-z0-9.-]+(:\d{1,5})?(/[A-Za-z0-9._~/-]*)?$")
 
 
+CLOSED_SCHEMA = "carbon.dashboard.closed.v1"
+
+
+def write_closed(out, documents):
+    """Write `data/closed.json`: the boards of closed versions (their door takes no more submissions) that the Worker keeps
+    showing from the saved boards built into this site. One row per saved feed document: slug, Challenge id and version.
+    """
+    rows = []
+    for document in documents:
+        slug = _slug_of(document)
+        challenge = document.get("challenge") if isinstance(document, dict) else None
+        if not slug or not isinstance(challenge, dict):
+            raise ValueError("a closed feed has no readable board")
+        rows.append(
+            {
+                "slug": slug,
+                "challenge_id": challenge["id"],
+                "version": challenge["version"],
+            }
+        )
+    _write_json(
+        Path(out) / "data" / "closed.json",
+        {"schema": CLOSED_SCHEMA, "boards": sorted(rows, key=lambda r: r["slug"])},
+    )
+
+
 def write_names(out, names):
     """Write `data/names.json`: display names keyed by Challenge id. The page shows a
     name in place of the id and falls back to the id in title case. Public labels

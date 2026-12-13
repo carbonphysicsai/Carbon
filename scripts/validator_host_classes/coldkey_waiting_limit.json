@@ -16,11 +16,19 @@
       "limit": 1,
       "per": "hotkey"
     },
+    "ai-coldplate-nextstate-twin 1.2": {
+      "limit": 1,
+      "per": "hotkey"
+    },
     "coupled-actuator-nextstate-twin 1.0": {
       "limit": 1,
       "per": "hotkey"
     },
     "coupled-actuator-nextstate-twin 1.1": {
+      "limit": 1,
+      "per": "hotkey"
+    },
+    "coupled-actuator-nextstate-twin 2.0": {
       "limit": 1,
       "per": "hotkey"
     },

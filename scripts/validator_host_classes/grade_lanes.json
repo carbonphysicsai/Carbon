@@ -30,6 +30,13 @@
         "finney"
       ]
     },
+    "ai-coldplate-nextstate-twin 1.2": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
     "coupled-actuator-nextstate-twin 1.0": {
       "lanes": 2,
       "networks": [
@@ -38,6 +45,13 @@
       ]
     },
     "coupled-actuator-nextstate-twin 1.1": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
+    "coupled-actuator-nextstate-twin 2.0": {
       "lanes": 2,
       "networks": [
         "testnet",

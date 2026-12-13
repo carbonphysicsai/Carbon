@@ -1,0 +1,194 @@
+{
+  "challenge": "ai-coldplate-nextstate-twin",
+  "design_objective": {
+    "primary": "predict causal 50-step (dt=0.05 s) junction peak, die mean, worst-starved-channel thermal margin, coolant outlet, pressure drop, leakage power, Warpage TIM bow penalty, and 4-pin Q-DEIM virtual sensor pin temperatures"
+  },
+  "error_scale": {
+    "record": "public_train_std",
+    "scales": {
+      "delta_p_kpa": {
+        "unit": "kilopascal",
+        "value": 10.236854542365002
+      },
+      "dt_tim_bow_penalty_c": {
+        "unit": "celsius",
+        "value": 0.7839827037430045
+      },
+      "p_leakage_w": {
+        "unit": "watt",
+        "value": 4.675352213388669
+      },
+      "t_channel_margin_min_c": {
+        "unit": "celsius",
+        "value": 6.789316464254137
+      },
+      "t_die_mean_c": {
+        "unit": "celsius",
+        "value": 11.073329130496498
+      },
+      "t_junction_peak_c": {
+        "unit": "celsius",
+        "value": 15.561847882070518
+      },
+      "t_outlet_c": {
+        "unit": "celsius",
+        "value": 4.274265659172206
+      },
+      "t_qdeim_pin0_c": {
+        "unit": "celsius",
+        "value": 11.794296335553911
+      },
+      "t_qdeim_pin1_c": {
+        "unit": "celsius",
+        "value": 12.10127705682038
+      },
+      "t_qdeim_pin2_c": {
+        "unit": "celsius",
+        "value": 10.326210043331008
+      },
+      "t_qdeim_pin3_c": {
+        "unit": "celsius",
+        "value": 11.5734044982618
+      }
+    }
+  },
+  "important_limit_definition": {
+    "channel_wall_limit_c": 95.0,
+    "coolant_regime": "PG25 W35-W42",
+    "junction_limit_c": 95.0,
+    "pressure_drop_limit_kpa": 48.0
+  },
+  "inputs": {
+    "names": [
+      "channel_width_mm",
+      "fin_width_mm",
+      "channel_depth_mm",
+      "base_thickness_mm",
+      "tim_thickness_mm",
+      "header_area_ratio",
+      "ambient_rack_c",
+      "split_flow_topology",
+      "bolt_preload_n",
+      "fouling_skew",
+      "r_contact_mm2_k_w",
+      "corner_liftoff_fraction",
+      "t_edge_diode_0_c",
+      "t_inlet_0_c",
+      "t_outlet_0_c",
+      "delta_p_0_kpa",
+      "p_total_0_w",
+      "flow_lpm_t",
+      "inlet_c_t",
+      "p_rail0_w_t",
+      "p_rail1_w_t",
+      "p_rail2_w_t",
+      "p_rail3_w_t"
+    ],
+    "units": [
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "millimetre",
+      "dimensionless",
+      "celsius",
+      "index",
+      "newton",
+      "dimensionless",
+      "kelvin_square_millimetre_per_watt",
+      "dimensionless",
+      "celsius",
+      "celsius",
+      "celsius",
+      "kilopascal",
+      "watt",
+      "litre_per_minute",
+      "celsius",
+      "watt",
+      "watt",
+      "watt",
+      "watt"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "t_junction_peak_c",
+      "t_die_mean_c",
+      "t_channel_margin_min_c",
+      "t_outlet_c",
+      "delta_p_kpa",
+      "p_leakage_w",
+      "dt_tim_bow_penalty_c",
+      "t_qdeim_pin0_c",
+      "t_qdeim_pin1_c",
+      "t_qdeim_pin2_c",
+      "t_qdeim_pin3_c"
+    ],
+    "units": [
+      "celsius",
+      "celsius",
+      "celsius",
+      "celsius",
+      "kilopascal",
+      "watt",
+      "celsius",
+      "celsius",
+      "celsius",
+      "celsius",
+      "celsius"
+    ]
+  },
+  "physics_contract": {
+    "exact_outputs": [],
+    "gates": [
+      "coldplate12_nonnegative_delta_p_leakage_bow",
+      "coldplate12_flow_cooling_and_delta_p_monotonicity",
+      "coldplate12_rail_power_heating_monotonicity",
+      "coldplate12_warpage_tim_contact_port_monotonicity",
+      "coldplate12_qdeim_4pin_peak_hierarchy"
+    ],
+    "summary": "Coupled 3D continuum microchannel cold plate (35x35 mm Cu base, Warpage bowed-TIM contact resistance & corner liftoff port, 20x20x0.775 mm Si die with signed BT3.1 exponential leakage, channel-by-channel PG25 advection, split-header maldistribution, and 4-pin Q-DEIM virtual sensor pin temperatures) across 50 x 0.05 s steps."
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "1cbff5d37fb73b25e428ff97d10a5359f4de2e6ff06ad0f54a5a6d8f79e2fe0f"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.coldplate12.interface.v1",
+    "limits": "carbon.coldplate12.limits.v1",
+    "resources": "carbon.coldplate12.resources.v1"
+  },
+  "scope": "PUBLIC_COLDPLATE_12_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "bba504bff9f665d731ed66183a84d4f76e7cd441c89c7a9bfa4a289b16ff9c3f"
+  },
+  "state_space": {
+    "d_obs0": 5,
+    "d_theta": 12,
+    "d_u": 6,
+    "d_y": 11,
+    "dt_s": 0.05,
+    "horizon": 50,
+    "kind": "state_space"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "7e18fcfb757c6f47ec3d3b03f765ed81051967508b79cf69088d51c845db3611"
+  },
+  "train_format": "npz(theta: float64[N,12], obs_0: float64[N,5], u_seq: float64[N,50,6], targets: float64[N,50,11])",
+  "unit_labels": {
+    "celsius": "celsius",
+    "dimensionless": "dimensionless",
+    "index": "index",
+    "kelvin_square_millimetre_per_watt": "kelvin_square_millimetre_per_watt",
+    "kilopascal": "kilopascal",
+    "litre_per_minute": "litre_per_minute",
+    "millimetre": "millimetre",
+    "newton": "newton",
+    "watt": "watt"
+  },
+  "version": "1.2"
+}

@@ -131,8 +131,8 @@ def test_the_launch_names_are_plain_labels_for_the_four_challenges():
 
 def test_eight_live_sn116_feed_urls_build_cleanly(tmp_path, monkeypatch, capsys):
     eight_doors = [
-        ("coldplate-1-1.carbonphysics.ai", "ai-coldplate-nextstate-twin"),
-        ("actuator-1-1.carbonphysics.ai", "coupled-actuator-nextstate-twin"),
+        ("coldplate-1-2.carbonphysics.ai", "ai-coldplate-nextstate-twin"),
+        ("actuator-2-0.carbonphysics.ai", "coupled-actuator-nextstate-twin"),
         ("rb-2-2.carbonphysics.ai", "f08-ribbed-bracket"),
         ("motor-1-12.carbonphysics.ai", "electric-motor-magnetics"),
         ("cowos-1-0.carbonphysics.ai", "cowos-pinfin-jet-coldplate"),
@@ -510,3 +510,42 @@ def test_an_unreadable_saved_feed_stops_the_deploy(tmp_path, monkeypatch, capsys
     assert code == 1
     assert "FEED_FILE_UNREADABLE " + str(missing) in captured.out
     assert "Not safe to deploy" in captured.err
+
+
+def test_a_closed_versions_saved_board_is_built_and_listed_as_closed(
+    tmp_path, monkeypatch, capsys
+):
+    signer = lb.LaunchBoardKey(os.urandom(32))
+    saved = tmp_path / "closed-motor.json"
+    saved.write_text(json.dumps(_board(signer, CHALLENGES[0])), encoding="utf-8")
+    _door(monkeypatch, {URLS[3]: _board(signer, CHALLENGES[3])})
+    out = tmp_path / "site"
+    code = cli.main(
+        ["live", "--trust-key", signer.public_key, "--names", str(NAMES_FILE)]
+        + ["--url", URLS[3], "--closed-feed-file", str(saved), "--out", str(out)]
+    )
+    said = capsys.readouterr().out
+    assert code == 0
+    assert "CLOSED " + str(saved) in said
+    closed = json.loads((out / "data" / "closed.json").read_text(encoding="utf-8"))
+    assert closed["schema"] == "carbon.dashboard.closed.v1"
+    (row,) = closed["boards"]
+    assert row["challenge_id"] == CHALLENGES[0]
+    assert (out / "data" / "boards" / f"{row['slug']}.json").is_file()
+
+
+def test_a_closed_feed_the_pinned_key_does_not_verify_stops_the_deploy(
+    tmp_path, monkeypatch, capsys
+):
+    signer = lb.LaunchBoardKey(os.urandom(32))
+    stranger = lb.LaunchBoardKey(os.urandom(32))
+    saved = tmp_path / "closed-motor.json"
+    saved.write_text(json.dumps(_board(stranger, CHALLENGES[0])), encoding="utf-8")
+    _door(monkeypatch, {URLS[3]: _board(signer, CHALLENGES[3])})
+    code = cli.main(
+        ["live", "--trust-key", signer.public_key, "--names", str(NAMES_FILE)]
+        + ["--url", URLS[3], "--closed-feed-file", str(saved)]
+        + ["--out", str(tmp_path / "site")]
+    )
+    assert code == 1
+    assert "Not safe to deploy" in capsys.readouterr().err

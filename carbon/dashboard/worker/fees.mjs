@@ -1,10 +1,12 @@
 // Public submission buyback & burn aggregator (carbon/challenge_validator/fees_public.py, schema carbon.fees.public.v1).
 //
-// Primary source: each fee-enabled door's GET /carbon/v1/fees/<challenge_id> (derived from FEED_URLS).
-// Seamless live fallback: while a Mainnet SN116 door (*.carbonphysics.ai) still answers 404 (NOT_SERVED) prior to a
-// validator door restart, the Worker indexes finalized Finney SN116 AddStakeBurn extrinsics directly over WebSocket
-// JSON-RPC from an archive-verified checkpoint, persisting rolling block progress in isolate memory + caches.default.
-// As soon as a door serves 200 on /carbon/v1/fees/<id>, the door's own response supersedes the fallback automatically.
+// Source today: the chain. No door serves a fees route; every door answers 404 on /carbon/v1/fees/<challenge_id>, and the
+// Worker indexes finalized Finney SN116 AddStakeBurn extrinsics directly over WebSocket JSON-RPC from an archive-verified
+// checkpoint, persisting rolling block progress in isolate memory + caches.default. That chain view is the fee view.
+// The Worker still asks each Mainnet SN116 door (*.carbonphysics.ai) first, and uses the chain whenever the door answers
+// 404 (NOT_SERVED) or cannot answer at all (5xx, timeout, connection error: see fallbackEligible), so a door that is down
+// or restarting never drops a board from the counts. The door request is optional and unused while no door serves the
+// route; if one ever answers 200, its own response would be used for that door.
 
 export const FEES_SCHEMA = "carbon.fees.public.v1";
 export const DASHBOARD_FEES_SCHEMA = "carbon.dashboard.fees.v1";
@@ -747,9 +749,18 @@ function panelFromChainState(state, challengeId, liveVersion = null, allowEmpty 
   };
 }
 
+// A door that does not serve fees yet (404) or cannot answer (5xx, timeout, connection error) is filled in from the
+// chain, so one door being down or restarting never drops a board from the counts or the totals. A door that answers
+// with something else (a refused or malformed document, a 4xx other than 404) stays a refusal.
+export function fallbackEligible(panel) {
+  if (!panel) return false;
+  if (panel.state === "NOT_SERVED") return true;
+  return panel.state === "UNAVAILABLE" && (panel.code === "fees_unreachable" || /^fees_http_5\d\d$/u.test(String(panel.code)));
+}
+
 export async function doorFeesWithFallback(feedUrl, fetcher, headers, ttl, env = {}, board = null) {
   const panel = await doorFees(feedUrl, fetcher, headers, ttl);
-  if (panel.state !== "NOT_SERVED") return panel;
+  if (!fallbackEligible(panel)) return panel;
   const target = feesUrl(feedUrl);
   if (!isLiveSn116Door(target, env, board)) return panel;
   const wsList = env.FINNEY_WS_URL ? [env.FINNEY_WS_URL, ...FINNEY_WS_URLS] : FINNEY_WS_URLS;
@@ -838,7 +849,7 @@ export async function liveFees(site, fetcher, headers, ttl, env = {}) {
   const boardOf = slug => (site && site.boards && typeof site.boards.get === "function" ? site.boards.get(slug) : null);
   let chainState = null;
   const hasSn116Doors = entries.some(([slug, feedUrl]) => isLiveSn116Door(feesUrl(feedUrl), env, boardOf(slug)));
-  const needsFallback = entries.some(([slug, feedUrl], idx) => rawPanels[idx].state === "NOT_SERVED" && isLiveSn116Door(feesUrl(feedUrl), env, boardOf(slug)));
+  const needsFallback = entries.some(([slug, feedUrl], idx) => fallbackEligible(rawPanels[idx]) && isLiveSn116Door(feesUrl(feedUrl), env, boardOf(slug)));
   if (needsFallback || (hasSn116Doors && env && (env.BURN_LEDGER || env.FINNEY_WS_URL))) {
     const wsList = env.FINNEY_WS_URL ? [env.FINNEY_WS_URL, ...FINNEY_WS_URLS] : FINNEY_WS_URLS;
     chainState = await sn116ChainState(wsList, env);
@@ -879,7 +890,7 @@ export async function liveFees(site, fetcher, headers, ttl, env = {}) {
     const [slug, feedUrl] = entries[i];
     const board = boardOf(slug);
     let panel = rawPanels[i];
-    if (panel.state === "NOT_SERVED" && chainState) {
+    if (fallbackEligible(panel) && chainState) {
       const target = feesUrl(feedUrl);
       if (isLiveSn116Door(target, env, board)) {
         const liveVer = board && board.challenge && typeof board.challenge.version === "string" ? board.challenge.version : null;

@@ -144,6 +144,7 @@ _V3_REFUSED_CODES = (
     "v3_physics_law_coldplate_power_margin_monotonicity",
     "v3_physics_law_coldplate_preload_bow_penalty",
     "v3_physics_law_coldplate_preload_junction_cooling",
+    "v3_physics_law_coldplate_qdeim_pin_above_peak",
     "v3_physics_law_coldplate_split_flow_delta_p",
     "v3_physics_law_cowos_below_inlet",
     "v3_physics_law_cowos_flow_monotonicity",

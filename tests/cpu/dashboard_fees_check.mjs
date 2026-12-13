@@ -45,6 +45,7 @@ if (spec.mode === "ledger") {
   const fetcher = async url => {
     if (spec.responses && url in spec.responses) {
       const r = spec.responses[url];
+      if (r.throw) throw new Error("unreachable");
       return new Response(r.body ?? "", {status: r.status ?? 200});
     }
     return new Response("not found", {status: 404});
@@ -72,6 +73,7 @@ if (spec.mode === "ledger") {
   const fetcher = async url => {
     if (spec.responses && url in spec.responses) {
       const r = spec.responses[url];
+      if (r.throw) throw new Error("unreachable");
       return new Response(r.body ?? "", {status: r.status ?? 200});
     }
     return new Response(JSON.stringify({refused: "not_found"}), {status: 404});

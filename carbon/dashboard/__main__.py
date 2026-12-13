@@ -15,7 +15,7 @@ build --feed FILE [--feed FILE ...] --trust-key HEX [...] --out DIR
     Build from fetched feed documents, accepted only when signed by a pinned
     key. The fixture key is refused here.
 live --url URL [...] | --urls-file FILE  --trust-key HEX [...] | --keys-file FILE
-     [--feed-file FILE ...] [--names FILE] --out NEWDIR
+     [--feed-file FILE ...] [--closed-feed-file FILE ...] [--names FILE] --out NEWDIR
     The go-live build: fetch each launch feed, build with the pinned keys (no showcase),
     write the display names. A feed the door answers 404 is "not published yet" (that
     Challenge shows "Launching soon"); a failed fetch or a refused feed exits 1, as does
@@ -24,6 +24,9 @@ live --url URL [...] | --urls-file FILE  --trust-key HEX [...] | --keys-file FIL
     door no longer answers (a RETIRED door: its board stands as it was); it is checked
     against the same pinned keys as a fetched one, so a file the keys do not verify is
     refused and stops the deploy. Its URL is then left out of the --url list.
+    --closed-feed-file FILE is the same, for a version that is closed to new submissions: its board is built from the
+    saved document and listed in data/closed.json, which the Worker shows marked closed until the first crown on a newer
+    version of that Challenge (no feed URL is needed for it).
 fetch --url URL --out FILE
     Save one validator's feed document (GET /carbon/v1/feed/<challenge>) as
     fetched. It is checked only when built, against a pinned key.
@@ -72,8 +75,11 @@ def _live(args, parser):
     urls = _words(args.url, args.urls_file)
     keys = _words(args.trust_key, args.keys_file)
     saved = list(args.feed_file)
-    if not urls and not saved:
-        parser.error("live needs at least one --url, --urls-file or --feed-file")
+    closed = list(args.closed_feed_file)
+    if not urls and not saved and not closed:
+        parser.error(
+            "live needs at least one --url, --urls-file, --feed-file or --closed-feed-file"
+        )
     if any(not u.startswith("https://") for u in urls):
         parser.error("every feed URL must be https")
     if not keys or not all(HEX_KEY.fullmatch(k) for k in keys):
@@ -109,11 +115,28 @@ def _live(args, parser):
             failed += 1
             continue
         print("SAVED", path)
+    closed_documents = []
+    for path in closed:
+        # a closed version's board, saved while its door answered: verified at build like any fetched feed
+        try:
+            raw = Path(path).read_bytes()
+            if len(raw) > MAX_FEED_BYTES:
+                raise ValueError("feed too large")
+            document = json.loads(raw)
+        except (OSError, ValueError) as error:
+            print("FEED_FILE_UNREADABLE", path, error)
+            failed += 1
+            continue
+        documents.append(document)
+        closed_documents.append(document)
+        print("CLOSED", path)
     index = build.build(
         args.out, documents, feed.Trust(keys=frozenset(keys)), showcase=False
     )
     if args.names:
         build.write_names(args.out, json.loads(args.names.read_text(encoding="utf-8")))
+    if closed_documents:
+        build.write_closed(args.out, closed_documents)
     boards = index["boards"]
     for board in boards:
         print(board["state"], board["slug"] or "-", board["code"] or "")
@@ -121,7 +144,7 @@ def _live(args, parser):
     refused = len(boards) - accepted
     print(
         f"{accepted} accepted, {refused} refused, {failed} not fetched, "
-        f"{len(urls) + len(saved) - len(documents) - failed} not published yet"
+        f"{len(urls) + len(saved) + len(closed) - len(documents) - failed} not published yet"
     )
     if refused or failed:
         print("Not safe to deploy: fix the lines above first.", file=sys.stderr)
@@ -171,6 +194,7 @@ def main(argv=None):
     live.add_argument("--keys-file", action="append", default=[], type=Path)
     live.add_argument("--names", type=Path)
     live.add_argument("--feed-file", action="append", default=[], type=Path)
+    live.add_argument("--closed-feed-file", action="append", default=[], type=Path)
     pull = commands.add_parser("fetch")
     pull.add_argument("--url", required=True)
     pull.add_argument("--out", required=True, type=Path)

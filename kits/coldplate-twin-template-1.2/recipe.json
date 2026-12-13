@@ -1,0 +1,36 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:89e7e10bdc253b67d44a0cd7698efa0c86b5197e17a0980753a0ec47711ce7f6",
+    "id": "ai-coldplate-nextstate-twin",
+    "interface_digest": "sha256:4b3dd5a9eba7edda495cb4f389a12b3eafd1a9000697ab5b6dff220237caf44c",
+    "train_digest": "sha256:7e18fcfb757c6f47ec3d3b03f765ed81051967508b79cf69088d51c845db3611",
+    "version": "1.2"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:dd2b289cb890e1134249fccdfd1cbf07c6b550857be3ae692919f1ab812ffd07"
+  },
+  "procedure": {
+    "configuration": {
+      "batch_size": 64,
+      "learning_rate": 0.003,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 3,
+      "steps": 135,
+      "train_fraction": 0.85,
+      "trainer": "jax_v3",
+      "weight_decay": 0.0025
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.85
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:d77f2e0d2ee5a5ee401a8c67838dce721714e18e01429311c4ed100b58a410d0"
+  }
+}

@@ -164,6 +164,22 @@ async function resolveBuiltSlugForFeedUrl(env, request, feedUrl, takenBoards) {
   return candidate;
 }
 
+const CLOSED_SCHEMA = "carbon.dashboard.closed.v1";
+const CLOSED_CODE = "version_closed";
+
+// True when version a is newer than version b (dotted numbers, e.g. "1.2" > "1.1").
+function newerVersion(a, b) {
+  const pa = String(a ?? "").split(".").map(Number);
+  const pb = String(b ?? "").split(".").map(Number);
+  if (pa.some(Number.isNaN) || pb.some(Number.isNaN)) return false;
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] ?? 0;
+    const y = pb[i] ?? 0;
+    if (x !== y) return x > y;
+  }
+  return false;
+}
+
 // Every board, as build.py's index and boards, from the live feeds.
 export async function liveSite(env, request, fetcher = fetch, now = Math.floor(Date.now() / 1000)) {
   const {urls, pinned} = config(env);
@@ -238,6 +254,26 @@ export async function liveSite(env, request, fetcher = fetch, now = Math.floor(D
       }
     }
     n += 1;
+  }
+  // Boards of closed versions (their door takes no more submissions) stay on the page from the saved, signed boards built
+  // into this site (data/closed.json), marked version_closed, until the first crown on a newer version of the same
+  // Challenge. They need no feed URL: the door may be gone.
+  const closed = await asset(env, request, "/data/closed.json");
+  if (closed && closed.schema === CLOSED_SCHEMA && Array.isArray(closed.boards)) {
+    for (const row of closed.boards) {
+      const slug = row && typeof row.slug === "string" ? row.slug : null;
+      if (!slug || boards.has(slug)) continue;
+      const crowned = [...boards.values()].some(b => b.challenge && b.challenge.id === row.challenge_id
+        && newerVersion(b.challenge.version, row.version) && b.incumbent !== null && b.incumbent !== undefined);
+      if (crowned) continue;
+      const saved = await asset(env, request, `/data/boards/${slug}.json`);
+      if (!saved || saved.fixture !== false) continue;
+      const keptBoard = {...saved, feed_state: {state: "REFUSED", code: CLOSED_CODE}};
+      boards.set(slug, keptBoard);
+      entries.set(slug, entry(keptBoard));
+      const savedV2 = await asset(env, request, `/data/v2/${slug}.json`);
+      if (savedV2 && savedV2.fixture === false) boardsV2.set(slug, {...restamp(savedV2, now), slug, feed_state: keptBoard.feed_state});
+    }
   }
   const keys = [...entries.keys()].sort();
   // a version-less slug (links made before Lead audit #3) opens the newest version's board

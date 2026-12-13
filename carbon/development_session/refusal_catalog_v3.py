@@ -599,14 +599,14 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
             "Function return tuple length or output tensor shapes do not match `exam_v3.json` (or `d_z` exceeds `d_z_max`).",
-            "Write UNBATCHED single-case functions: `ComponentSpec.forward` -> `(y_pred[n_outputs], log_sigma[n_trust])`; `StateSpaceSpec.init_state` -> `z_0[d_z]` with `1 <= d_z <= d_z_max` (`24` on Cold-Plate 1.1, `40` on Actuator 1.1, `64` on 1.0) and `step` -> `(z_next[d_z], y_t[d_y], log_sigma_t[d_y])`.",
+            "Write UNBATCHED single-case functions: `ComponentSpec.forward` -> `(y_pred[n_outputs], log_sigma[n_trust])`; `StateSpaceSpec.init_state` -> `z_0[d_z]` with `1 <= d_z <= d_z_max` (`24` on Cold-Plate 1.2/1.1, `32` on Actuator 2.0, `64` on 1.1/1.0) and `step` -> `(z_next[d_z], y_t[d_y], log_sigma_t[d_y])`.",
         ),
         _e(
             "v3_max_nodes_exceeded",
             "recipe_and_budgets",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Lowered Level-4 Jaxpr equation/node count exceeds `exam_v3.json['max_nodes']` (`1000` on Cold-Plate 1.1 & Actuator 1.1, `1200` on Motor 1.12).",
+            "Lowered Level-4 Jaxpr equation/node count exceeds `exam_v3.json['max_nodes']` (`800` on v3.2 Cold-Plate 1.2, Actuator 2.0 & Doors 5–8; `1000` on Cold-Plate 1.1 & Actuator 1.1; `1200` on Motor 1.12).",
             "Avoid unrolling deep Python loops or fine-grid finite-difference stencils inside `step`/`forward`; use vectorized matrix/einsum ops and compact latent operators (`<= 4` substeps).",
         ),
         _e(
@@ -630,7 +630,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "recipe_and_budgets",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Inline constant floating-point arrays and multi-element literals exceeded `exam_v3.json['float_const_bytes_max']` (`1,024 B` on v3.2 Doors 5–8; `8,192 B` on v3.1 Doors 1–4) charged at the exam's native float precision (`8 B`/element on `float64` exams; `4 B`/element on `float32` RB 2.2), summed across all graphs in the submission.",
+            "Inline constant floating-point arrays and multi-element literals exceeded `exam_v3.json['float_const_bytes_max']` (`1,024 B` on v3.2 Doors 1, 2, 5–8; `8,192 B` on v3.1 Doors 3–4) charged at the exam's native float precision (`8 B`/element on `float64` exams; `4 B`/element on `float32` RB 2.2), summed across all graphs in the submission.",
             "Put trainable weights in `init(key, kit)` (`params['physics']`, where `131,072–262,144 B` is provided), read published basis tensors from `kit[...]` (`0 B`), and vectorize repeated `jax.nn.softplus`/`silu` calls so scalar subgraph literals stay minimal.",
         ),
         _e(
@@ -943,7 +943,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Cold-Plate 1.1 predicted TIM bow thermal penalty `dt_tim_bow_penalty_c` (channel 6) `< 0`.",
+            "Cold-Plate 1.1 / 1.2 predicted TIM bow thermal penalty `dt_tim_bow_penalty_c` (channel 6) `< 0`.",
             "Parameterize `dt_tim_bow_penalty_c` as `jax.nn.softplus(...)` so TIM warpage resistance penalty is always `>= 0 °C`.",
         ),
         _e(
@@ -951,8 +951,16 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Predicted `t_junction_peak_c` (channel 0) dropped below `t_die_mean_c` (channel 1).",
+            "Cold-Plate 1.1: predicted `t_junction_peak_c` (channel 0) dropped below `t_die_mean_c` (channel 1).",
             "Construct peak temperature structurally as `t_junction_peak_c = t_die_mean_c + jax.nn.softplus(delta_hot_spot)`.",
+        ),
+        _e(
+            "v3_physics_law_coldplate_qdeim_pin_above_peak",
+            "physics_law",
+            "MINER_FIX_REQUIRED",
+            _NO_CHARGE,
+            "Cold-Plate 1.2: a Q-DEIM pin temperature `y[7..10]` (`t_qdeim_pin0_c`..`t_qdeim_pin3_c`) exceeded `t_junction_peak_c` (`y[0]`) by more than `1.0 °C`.",
+            "Build each Q-DEIM pin as `t_junction_peak_c - jax.nn.softplus(...)` so no pin can exceed the junction peak.",
         ),
         _e(
             "v3_physics_law_coldplate_peak_below_inlet",
@@ -983,7 +991,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Increasing coolant flow from `1.0 LPM` to `4.0 LPM` (fixed geometry & power) failed to increase `delta_p_kpa`.",
+            "Cold-Plate 1.2 (`1.0 -> 4.5 LPM` at `75 W/rail`, `32 °C` inlet; gap `> 0.2 kPa`) / Cold-Plate 1.1 (`1.0 -> 4.0 LPM`): raising coolant flow failed to raise `delta_p_kpa`.",
             "Include a positive monotone hydraulic flow term (e.g. `softplus(k_lam) * flow + softplus(k_turb) * flow**1.75`) in `delta_p_kpa`.",
         ),
         _e(
@@ -991,7 +999,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Cold-Plate 1.1: Increasing flow from `1.0` to `4.0 LPM` failed to increase `t_channel_margin_min_c` (channel 2, boiling/thermal safety margin).",
+            "Cold-Plate 1.2 (`1.0 -> 4.5 LPM` at `75 W/rail`, `32 °C` inlet; gap `> 0.05 °C`) / Cold-Plate 1.1 (`1.0 -> 4.0 LPM`): raising coolant flow failed to raise `t_channel_margin_min_c` (channel 2).",
             "Ensure higher coolant flow cools fluid/wall temperatures and strictly increases `t_channel_margin_min_c`.",
         ),
         _e(
@@ -1007,7 +1015,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Increasing coolant flow from `1.0` to `4.0 LPM` at fixed power failed to lower `t_junction_peak_c` (channel 0).",
+            "Cold-Plate 1.2 (`1.0 -> 4.5 LPM` at `75 W/rail`, `32 °C` inlet; drop `> 0.1 °C`) / Cold-Plate 1.1 (`1.0 -> 4.0 LPM`): raising coolant flow failed to lower `t_junction_peak_c` (channel 0).",
             "Make convective conductance `G_conv(flow_lpm)` strictly increasing in `flow_lpm` (`u_t[0]`) via `jax.nn.softplus` weights.",
         ),
         _e(
@@ -1015,7 +1023,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Increasing rail power from `5 W/rail` to `120 W/rail` failed to increase both `t_junction_peak_c` and `t_outlet_c`.",
+            "Cold-Plate 1.2 (`8 -> 150 W/rail`, `t_junction_peak_c` rise `> 1.0 °C`) / Cold-Plate 1.1 (`5 -> 120 W/rail`, `t_junction_peak_c` & `t_outlet_c`): raising rail power failed thermal heating monotonicity.",
             "Drive thermal state heating from `u_t[2:6]` through strictly positive `jax.nn.softplus` thermal input gains.",
         ),
         _e(
@@ -1023,7 +1031,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Cold-Plate 1.1: Increasing rail power from `5 W/rail` to `120 W/rail` failed to decrease `t_channel_margin_min_c` (channel 2).",
+            "Cold-Plate 1.2 (`8 -> 150 W/rail`, drop `> 0.5 °C`) / Cold-Plate 1.1 (`5 -> 120 W/rail`): raising rail power failed to lower `t_channel_margin_min_c` (channel 2).",
             "Define `t_channel_margin_min_c` so higher wall/coolant temperatures reduce remaining margin to the thermal ceiling.",
         ),
         _e(
@@ -1039,8 +1047,8 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Cold-Plate 1.1: Higher mounting bolt preload (`theta[8] = 600 N` vs `170 N` at `110 W/rail`) failed to reduce `dt_tim_bow_penalty_c` (channel 6).",
-            "Model TIM bow contact resistance as decreasing with bolt preload `theta[8]` (higher clamping force suppresses thermal bow liftoff).",
+            "Cold-Plate 1.2: raising `theta[10]` (`r_contact_mm2_k_w`) `8 -> 80 K*mm^2/W` and `theta[11]` (`corner_liftoff_fraction`) `0.01 -> 0.30` failed to raise `t_junction_peak_c` (`> 0.2 °C`) and `dt_tim_bow_penalty_c` (`> 0.05 °C`). (Cold-Plate 1.1: `600 N` vs `170 N` bolt preload on `dt_tim_bow_penalty_c`).",
+            "Route `r_contact_mm2_k_w` (`theta[10]`) and `corner_liftoff_fraction` (`theta[11]`) positively into TIM resistance and `dt_tim_bow_penalty_c` (and decrease bow resistance with bolt preload `theta[8]`).",
         ),
         _e(
             "v3_physics_law_coldplate_preload_junction_cooling",
@@ -1058,39 +1066,39 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Actuator 1.1 rollout returned `NaN`/`Inf` or wrong `(64, 50, 8)` trajectory shape on off-bank law probes.",
-            "Use bounded state updates and damped mechanical integration in `step` so 50-step (`dt=0.1 s`) rollouts stay finite.",
+            "Actuator 2.0 (`(64, 64, 11)`, `dt = 0.001 s`) / Actuator 1.1 (`(64, 50, 8)`, `dt = 0.1 s`): rollout returned `NaN`/`Inf` or wrong trajectory shape on off-bank law probes.",
+            "Use bounded state updates and damped mechanical integration in `step`, returning all `d_y` outputs (`11` on `2.0`, `8` on `1.1`) per step.",
         ),
         _e(
             "law_passivity_violated",
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Actuator 1.1 quiescent passivity failed: at rest (`omega_r_0=0`, `i_d=i_q=0`, `tau_load=0`, `T_0=T_cool`), model drifted (`|omega_r| > 25`, `|torque_out| > 12`, or `|d_theta_out| > 2.5`).",
-            "Make mechanical velocity/torque updates bias-free at zero drive/velocity (`drive_vec @ W` with no nonzero drift bias when `i_d=i_q=tau_load=omega_r=0`).",
+            "Actuator 2.0 (`|omega_r_rad_s| > 20` or `|torque_out_nm| > 10`) / Actuator 1.1 (`|omega_r| > 25`, `|torque_out| > 12`, or `|d_theta_out| > 2.5`): quiescent passivity failed from rest with zero drive (`i_d = i_q = tau_load = 0`).",
+            "Make mechanical velocity/torque updates bias-free at zero drive and zero mechanical state (`drive_vec @ W` with no nonzero drift bias when `i_d = i_q = tau_load = omega_r = 0`).",
         ),
         _e(
             "law_thermal_monotonicity",
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Actuator 1.1 Joule heating law failed: sustained `i_d=-8 A, i_q=+32 A` failed to raise `t_endwinding_rtd_c` (`>= +0.50 °C` vs quiescent & `>= +0.25 °C` self-rise) and `t_housing_ntc_c` (`>= +0.02 °C`).",
-            "Add strictly positive quadratic current dissipation `(i_d**2 + i_q**2) * softplus(k_joule)` into end-winding and housing thermal states.",
+            "Actuator 2.0 (`i_d = -10 A`, `i_q = +38 A` failed to raise `t_endwinding_rtd_c` above quiescent by `> 1e-3 °C` at step `64`) / Actuator 1.1 (`i_d = -8 A`, `i_q = +32 A` on RTD & NTC): Joule heating law failed.",
+            "Feed strictly positive quadratic copper loss (`(i_d**2 + i_q**2) * softplus(k_joule)`) into the end-winding temperature state.",
         ),
         _e(
             "law_torque_polarity",
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Actuator 1.1 torque sign law failed: `+i_q = +22 A` vs `-i_q = -22 A` did not produce `mean_tq_pos > +0.5 N*m`, `mean_tq_neg < -0.5 N*m`, and gap `> 2.0 N*m`.",
-            "Couple `i_q_ref_a` (`u_t[1]`) odd/antisymmetrically with positive `softplus(k_t)` gain into electromagnetic/output torque.",
+            "Actuator 2.0 (`i_q = +26 A` vs `-26 A` over steps `8..63` failed mean `torque_out_nm` gap `> 1.0 N*m` or `|m_mount_y_nm|` gap `> 0.5 N*m`) / Actuator 1.1 (`i_q = ±22 A` torque sign & gap `> 2.0 N*m`): torque polarity law failed.",
+            "Couple `i_q_ref_a` (`u_t[1]`) antisymmetrically with positive `softplus(k_t)` gain into `torque_out_nm` and the mount moment `m_mount_y_nm`.",
         ),
         _e(
             "law_velocity_polarity",
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Actuator 1.1 rotor velocity sign law failed: unloaded `+i_q = +22 A` vs `-i_q = -22 A` did not produce `omega_r > +2 rad/s` and `< -2 rad/s` (gap `> 10 rad/s`).",
+            "Actuator 2.0 (`i_q = +26 A` vs `-26 A` over steps `8..63` failed mean `omega_r_rad_s` gap `> 1.0 rad/s`) / Actuator 1.1 (`i_q = ±22 A` gap `> 10 rad/s`): rotor velocity polarity law failed.",
             "Integrate rotor acceleration positively from electromagnetic torque (`d_omega_r = (tau_em - damp * omega_r - ...) / J_eff`).",
         ),
         _e(
@@ -2220,7 +2228,7 @@ def render_markdown_guide() -> str:
     out: list[str] = [
         "# SN116 `Carbon-JAX v3 / v3.2` Complete Refusal & Gate Failure Action Guide",
         "",
-        f"Every refusal and gate status on Subnet 116 (`finney`, `netuid 116`) maps to a deterministic, closed code (`{sum(1 for e in CATALOG.values() if e.layer != 'validator_internal')}` miner-facing refusal & status codes explained below; `{len(CATALOG)}` entries in `refusal_catalog_v3.CATALOG` including `{sum(1 for e in CATALOG.values() if e.layer == 'validator_internal')}` internal validator pack-seal checks; `303` total registered codes in `build_refusal_v2.CODES`).",
+        f"Every refusal and gate status on Subnet 116 (`finney`, `netuid 116`) maps to a deterministic, closed code (`{sum(1 for e in CATALOG.values() if e.layer != 'validator_internal')}` miner-facing refusal & status codes explained below; `{len(CATALOG)}` entries in `refusal_catalog_v3.CATALOG` including `{sum(1 for e in CATALOG.values() if e.layer == 'validator_internal')}` internal validator pack-seal checks; `304` total registered codes in `build_refusal_v2.CODES`).",
         "",
         "### Instant CLI Lookup & Local Pre-Check (Zero TAO / Zero Quota Used)",
         "```bash",
@@ -2280,6 +2288,27 @@ def render_markdown_guide() -> str:
             fq = f"`{e.fault}`<br>{e.quota_impact}".replace("|", "\\|")
             out.append(f"| `{e.code}` | {fq} | {wf} | {hf} |")
         out.append("")
+        if layer_key == "physics_law":
+            out.extend(
+                [
+                    "### Cold-Plate `1.2` and Actuator `2.0`: version-specific checks",
+                    "",
+                    "On `ai-coldplate-nextstate-twin` `1.2` and `coupled-actuator-nextstate-twin` `2.0`, the active physical-law plugin checks are:",
+                    "",
+                    "| Code | Cold-Plate `1.2` / Actuator `2.0` check | Actionable Fix |",
+                    "| :--- | :--- | :--- |",
+                    "| `v3_physics_law_coldplate_qdeim_pin_above_peak` | Cold-Plate 1.2: a Q-DEIM pin temperature `y[7..10]` (`t_qdeim_pin0_c`..`t_qdeim_pin3_c`) exceeded `t_junction_peak_c` by more than `1.0 °C`. | Build each pin as `t_junction_peak_c - jax.nn.softplus(...)` so it cannot exceed the junction peak. |",
+                    "| `v3_physics_law_coldplate_flow_junction_cooling`, `..._flow_delta_p_monotonicity`, `..._flow_margin_monotonicity` | Cold-Plate 1.2: raising coolant flow from `1.0` to `4.5 LPM` (at `75 W/rail`, `32 °C` inlet) failed to lower `t_junction_peak_c` by more than `0.1 °C`, raise `delta_p_kpa` by more than `0.2 kPa`, or raise `t_channel_margin_min_c` by more than `0.05 °C`. | Make flow enter the convective resistance and pressure drop with the right sign. |",
+                    "| `v3_physics_law_coldplate_power_heating_monotonicity`, `..._power_margin_monotonicity` | Cold-Plate 1.2: raising rail power from `8` to `150 W/rail` failed to raise `t_junction_peak_c` by more than `1.0 °C` or lower `t_channel_margin_min_c` by more than `0.5 °C`. | Drive the thermal state from the rail-power inputs `u_t[2..5]`. |",
+                    "| `v3_physics_law_coldplate_preload_bow_penalty` | Cold-Plate 1.2: raising `theta[10]` (`r_contact_mm2_k_w`) from `8` to `80 K*mm^2/W` and `theta[11]` (`corner_liftoff_fraction`) from `0.01` to `0.30` failed to raise `t_junction_peak_c` by more than `0.2 °C` and `dt_tim_bow_penalty_c` by more than `0.05 °C`. | Route `r_contact_mm2_k_w` and `corner_liftoff_fraction` into the TIM resistance and bow penalty. |",
+                    "| `law_nonfinite_or_shape` | Actuator 2.0: `NaN`/`Inf`, or a rollout shape other than `(64, 64, 11)`. | Bounded state updates; return all `11` outputs per step. |",
+                    r"| `law_passivity_violated` | Actuator 2.0: from rest with zero drive, `\|omega_r_rad_s\|` exceeded `20` or `\|torque_out_nm\|` exceeded `10`. | Damp the rest state; no self-excitation without input. |",
+                    "| `law_thermal_monotonicity` | Actuator 2.0: `i_d = -10 A`, `i_q = +38 A` failed to raise `t_endwinding_rtd_c` above quiescent at step `64`. | Feed copper loss (`i_d^2 + i_q^2`) into the end-winding temperature state. |",
+                    "| `law_velocity_polarity` | Actuator 2.0: `i_q = +26 A` vs `-26 A` failed to give a mean `omega_r_rad_s` gap above `1.0 rad/s` over steps `8..63`. | Make shaft speed follow the sign of `i_q`. |",
+                    "| `law_torque_polarity` | Actuator 2.0: the same probe failed to give a mean `torque_out_nm` gap above `1.0 N*m`, or an `m_mount_y_nm` gap above `0.5 N*m` in size. | Make output torque and the mount moment follow the sign of `i_q`. |",
+                    "",
+                ]
+            )
     return "\n".join(out)
 
 

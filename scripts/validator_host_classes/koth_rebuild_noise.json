@@ -8,6 +8,10 @@
       "measurement_digest": "sha256:f83a7427964c9f07ca8561dfbac19c555a218c857771d75479ad543189f164f0",
       "value": 0.0086
     },
+    "ai-coldplate-nextstate-twin 1.2": {
+      "measurement_digest": "sha256:bba504bff9f665d731ed66183a84d4f76e7cd441c89c7a9bfa4a289b16ff9c3f",
+      "value": 0.0086
+    },
     "chip-cold-plate": {
       "measurement_digest": "sha256:8d560e25c55b2e44c7950f9c3dbf9b9aea731d8edc088b70da6a69461b4a0929",
       "value": 0.01570813655321609
@@ -18,6 +22,10 @@
     },
     "coupled-actuator-nextstate-twin 1.1": {
       "measurement_digest": "sha256:aa62f0129a3b740fd9504c60efea094550c872056b972c2ee1cf5a5524edaa91",
+      "value": 0.0086
+    },
+    "coupled-actuator-nextstate-twin 2.0": {
+      "measurement_digest": "sha256:3aec5bd31c91a099e9ff2efb3bddc8f99cc86ba28743b846d86f63c033ba96c7",
       "value": 0.0086
     },
     "cowos-pinfin-jet-coldplate 1.0": {

@@ -2,15 +2,15 @@
  "ai-coldplate-nextstate-twin": {
   "name": "AI Cold-Plate Twin",
   "status": "Open: crowns live",
-  "door": "https://coldplate-1-1.carbonphysics.ai",
-  "about": "3D conjugate microchannel cold-plate & thermo-elastic TIM bow state-space twin (v1.1).",
+  "door": "https://coldplate-1-2.carbonphysics.ai",
+  "about": "3D conjugate cold-plate, Warpage bowed-TIM port & 4-pin Q-DEIM twin (v1.2).",
   "order": 1
  },
  "coupled-actuator-nextstate-twin": {
   "name": "Coupled Actuator Twin",
   "status": "Open: crowns live",
-  "door": "https://actuator-1-1.carbonphysics.ai",
-  "about": "Coupled EM-thermal PM actuator, compliant QDD stage & ribbed bracket twin (v1.1).",
+  "door": "https://actuator-2-0.carbonphysics.ai",
+  "about": "1,000 Hz EM-thermal actuator, resonance & 3-axis mount wrench twin (v2.0).",
   "order": 2
  },
  "f08-ribbed-bracket": {

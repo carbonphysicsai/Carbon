@@ -1696,3 +1696,152 @@ def test_fees_tracker_has_no_hardcoded_host_list_and_auto_tracks_future_exams(tm
     assert single["panel"]["state"] == "ACCEPTED"
     assert single["panel"]["fees"]["challenge_version"] == future_ver
     assert single["panel"]["fees"]["all_time"]["paid_burns"] == 17
+
+
+CURRENT_SN116_DOORS = [
+    ("coldplate-1-2.carbonphysics.ai", "ai-coldplate-nextstate-twin"),
+    ("actuator-2-0.carbonphysics.ai", "coupled-actuator-nextstate-twin"),
+    ("rb-2-3.carbonphysics.ai", "f08-ribbed-bracket"),
+    ("motor-1-13.carbonphysics.ai", "electric-motor-magnetics"),
+    ("cowos-1-0.carbonphysics.ai", "cowos-pinfin-jet-coldplate"),
+    ("warpage-1-0.carbonphysics.ai", "package-warpage-tim-mechanics"),
+    ("flexspline-1-0.carbonphysics.ai", "strainwave-flexspline-mechanics"),
+    ("endwinding-1-0.carbonphysics.ai", "qdd-3d-endwinding-and-ac-slot-eddy"),
+]
+
+
+def test_fees_all_eight_current_doors_fall_back_to_the_chain_when_down(tmp_path):
+    """A door that answers 404, 5xx or not at all is filled in from the chain; a refusal (4xx, bad document) is not."""
+    chain_state = _sample_chain_state(last_block=9_686_000)
+    items = [
+        {"name": cid, "feedUrl": f"https://{host}/carbon/v1/feed/{cid}"}
+        for host, cid in CURRENT_SN116_DOORS
+    ]
+    # 404 (not served yet): all eight current hosts match the SN116 door test
+    served = _fees_node(
+        {"mode": "door_fallback", "items": items, "burnLedgerState": chain_state},
+        tmp_path / "door_404",
+    )
+    for _host, cid in CURRENT_SN116_DOORS:
+        assert served[cid]["state"] == "ACCEPTED", cid
+    # 5xx and a door that cannot answer (connection error): still the chain, not UNAVAILABLE (the board is not dropped)
+    responses = {
+        f"https://{host}/carbon/v1/fees/{cid}": (
+            {"throw": True} if status == "throw" else {"status": status, "body": "down"}
+        )
+        for (host, cid), status in zip(
+            CURRENT_SN116_DOORS, (500, 502, 503, 504, "throw", "throw", "throw", "throw")
+        )
+    }
+    down = _fees_node(
+        {
+            "mode": "door_fallback",
+            "items": items,
+            "responses": responses,
+            "burnLedgerState": chain_state,
+        },
+        tmp_path / "door_5xx",
+    )
+    for _host, cid in CURRENT_SN116_DOORS:
+        assert down[cid]["state"] == "ACCEPTED", cid
+    # a door that refuses (403) is a refusal, not a gap to fill: it stays UNAVAILABLE
+    refused_cid = CURRENT_SN116_DOORS[0][1]
+    refused = _fees_node(
+        {
+            "mode": "door_fallback",
+            "items": items[:1],
+            "responses": {
+                f"https://{CURRENT_SN116_DOORS[0][0]}/carbon/v1/fees/{refused_cid}": {
+                    "status": 403,
+                    "body": "no",
+                }
+            },
+            "burnLedgerState": chain_state,
+        },
+        tmp_path / "door_403",
+    )
+    assert refused[refused_cid]["state"] == "UNAVAILABLE"
+    assert refused[refused_cid]["code"] == "fees_http_403"
+
+
+def _closed_version_documents(key):
+    old = _fixture()
+    old["challenge"]["version"] = "1.1"
+    new = _fixture()
+    new["challenge"]["version"] = "1.2"
+    return _production(old, key), _production(new, key)
+
+
+def test_worker_keeps_a_closed_version_board_until_the_new_version_is_crowned(tmp_path):
+    """The closed version stays visible, marked closed, while the new version has no crown; the first crown drops it."""
+    key = Ed25519PrivateKey.generate()
+    trust = feed.Trust(keys=frozenset({_public(key)}))
+    old, new = _closed_version_documents(key)
+    old_slug = feed.project(old, trust)["slug"]
+    new_board = feed.project(new, trust)
+    assert new_board["slug"] != old_slug and new_board["incumbent"] is not None
+    site = tmp_path / "site"
+    build.build(site, [old], trust)
+    build.write_closed(site, [old])
+    cid = old["challenge"]["id"]
+    url = f"https://validator.example/carbon/v1/feed/{cid}"
+    env = {"FEED_URLS": url, "FEED_KEYS": _public(key)}
+
+    # new door not published yet (404): the closed board is the one board, marked closed
+    (index, board, v2) = _node(
+        {
+            "mode": "worker",
+            "site": str(site),
+            "env": env,
+            "feeds": {},
+            "missing": [url],
+            "requests": [
+                "/data/index.json",
+                f"/data/boards/{old_slug}.json",
+                f"/data/v2/{old_slug}.json",
+            ],
+        },
+        tmp_path,
+    )
+    assert index["status"] == board["status"] == v2["status"] == 200
+    (entry,) = json.loads(index["body"])["boards"]
+    assert entry["slug"] == old_slug
+    assert entry["state"] == "REFUSED" and entry["code"] == "version_closed"
+    assert entry["version"] == old["version"]
+    assert json.loads(board["body"])["feed_state"]["code"] == "version_closed"
+    assert json.loads(v2["body"])["feed_state"]["code"] == "version_closed"
+
+    # new version accepted and crowned: the closed board is dropped, the new board stands alone
+    (index,) = _node(
+        {
+            "mode": "worker",
+            "site": str(site),
+            "env": env,
+            "feeds": {url: json.dumps(new)},
+            "requests": ["/data/index.json"],
+        },
+        tmp_path,
+    )
+    slugs = [b["slug"] for b in json.loads(index["body"])["boards"]]
+    assert slugs == [new_board["slug"]]
+
+
+def test_worker_without_closed_json_is_unchanged(tmp_path):
+    key = Ed25519PrivateKey.generate()
+    trust = feed.Trust(keys=frozenset({_public(key)}))
+    old, _new = _closed_version_documents(key)
+    site = _site(tmp_path, [old], trust)
+    cid = old["challenge"]["id"]
+    url = f"https://validator.example/carbon/v1/feed/{cid}"
+    (index,) = _node(
+        {
+            "mode": "worker",
+            "site": site,
+            "env": {"FEED_URLS": url, "FEED_KEYS": _public(key)},
+            "feeds": {},
+            "missing": [url],
+            "requests": ["/data/index.json"],
+        },
+        tmp_path,
+    )
+    assert json.loads(index["body"])["boards"] == []
