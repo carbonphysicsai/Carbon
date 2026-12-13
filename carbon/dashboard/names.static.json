@@ -16,15 +16,15 @@
  "f08-ribbed-bracket": {
   "name": "Ribbed Bracket",
   "status": "Open: crowns live",
-  "door": "https://rb-2-2.carbonphysics.ai",
-  "about": "Cantilever ribbed bracket static, modal, harmonic, and strain-gauge physics (v2.2).",
+  "door": "https://rb-2-3.carbonphysics.ai",
+  "about": "3D float64 ribbed bracket, multi-axis hub wrench, modal/FRF & gauges (v2.3).",
   "order": 3
  },
  "electric-motor-magnetics": {
   "name": "Motor",
   "status": "Open: crowns live",
-  "door": "https://motor-1-12.carbonphysics.ai",
-  "about": "8-pole 24-slot PM motor nonlinear magnetics, AC copper loss & hotspot thermal (v1.12).",
+  "door": "https://motor-1-13.carbonphysics.ai",
+  "about": "8-pole 24-slot PM motor magnetics, AC eddy & voided 3D overhang thermal (v1.13).",
   "order": 4
  },
  "cowos-pinfin-jet-coldplate": {

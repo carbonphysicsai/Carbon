@@ -614,6 +614,77 @@
         }
       }
     },
+    "electric-motor-magnetics 1.13": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.02,
+        "measurement_digest": "sha256:54a0f53ed9e11241e455f0e2167e2540cfc51de55a3d1da5850ee612f8e86ffb"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "Electric-motor magnetics 1.13 (ComponentSpec v3.2 float64, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "train_sha256": "dd0c910a6cb5496bb248ef558766c0984edb5dbe376015b4d0f04f0adbe0d86e",
+          "rows": 288,
+          "inputs": 26,
+          "outputs": 251,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": {
+            "slices": 4,
+            "steps": 60,
+            "periodic": [
+              0
+            ],
+            "spectral_slice": 0,
+            "limits": {
+              "min_mean_torque_nm": 4.0,
+              "max_ripple_fraction": 0.3
+            }
+          },
+          "trust_outputs": 14,
+          "discrete_inputs": []
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "trust": {
+          "derive": {
+            "module": "carbon.scoring.motor112_curve_trust",
+            "sha256": "a84ef16e9347b38f0bb3c263f93cc5a224f6c6c6fc80081774e33a4f4ccb1883"
+          },
+          "sigma_floor": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "epochs": 512,
+          "learning_rate": 0.002
+        },
+        "facts": {
+          "path": "kits/motor_1_13/facts.json",
+          "sha256": "2af46225dbae3e4cb0b9ef5e9c5a25032e14ea056a696a8b4d923ca611eee518"
+        }
+      }
+    },
     "electric-motor-magnetics 1.9": {
       "published": {
         "path": "kits/motor_1_9/published_exam.json",
@@ -808,6 +879,79 @@
         "facts": {
           "path": "kits/f08_ribbed_bracket_2_2/facts.json",
           "sha256": "30d0680985fc57597e89774e8e69aef67b6484ee91abe9399fd088aed0a1b3c2"
+        }
+      }
+    },
+    "f08-ribbed-bracket 2.3": {
+      "rebuild_gpu_lane_hours": {
+        "value": 0.02,
+        "measurement_digest": "sha256:5f84b3d2becbdd5924ba0709346b093a0ca5b47d7520c85c7456db475e5576d6"
+      },
+      "terms": {
+        "version": "carbon-submission-terms-v1",
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0"
+      },
+      "entry": {
+        "title": "Ribbed Bracket 2.3 (ComponentSpec v3.2 float64, allowlist v8)",
+        "portfolio": "launch_pending_readiness",
+        "status": "open"
+      },
+      "build": {
+        "module": "carbon.challenge_kit.data_family_build",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201",
+        "graph_spec": {
+          "train_sha256": "62a81950dd8243a072997a1c381ab601ca6dfcb7fc95c215ad66805f5935766b",
+          "rows": 288,
+          "inputs": 31,
+          "outputs": 24,
+          "dtype": "float64",
+          "trainer": "v6",
+          "layout": null,
+          "trust_outputs": 24,
+          "discrete_inputs": [
+            7,
+            28
+          ]
+        },
+        "inference_program": "compiled",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "trust": {
+          "derive": {
+            "module": "carbon.challenge_kit.f08_22_trust_derive",
+            "sha256": "66cf0333be8bbb0d3f6171ee9977012f753fa3a801225934afeb9bba524e3fa5"
+          },
+          "sigma_floor": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "epochs": 256,
+          "learning_rate": 0.002
+        },
+        "facts": {
+          "path": "kits/f08_ribbed_bracket_2_3/facts.json",
+          "sha256": "36477089e97db3828d8b598ac6b5be3f8de08b7132ccbf6ac005f9a88b67f6cf"
         }
       }
     },

@@ -87,7 +87,7 @@ _DISALLOWED_OP_FIXES: dict[str, tuple[str, str]] = {
     ),
     "convert_element_type": (
         "Graph casts continuous floating-point intermediates to integers/booleans or mismatched precision.",
-        "Keep all arrays in the exam's native floating dtype (`float64` on Cold-Plate/Actuator/Motor, `float32` on RB 2.2); read discrete inputs from `x_disc` (`ComponentSpec`) or smooth `softmax` basis weights.",
+        "Keep all arrays in the exam's native floating dtype (`float64` on Cold-Plate/Actuator/Motor/RB 2.3, `float32` on RB 2.2); read discrete inputs from `x_disc` (`ComponentSpec`) or smooth `softmax` basis weights.",
     ),
     "bitcast_convert_type": (
         "Graph performs a low-level bitcast on tensor values.",
@@ -583,7 +583,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
             "Submitted a `ComponentSpec` (`forward`) recipe to a `StateSpaceSpec` (`init_state` + `step`) exam, or vice versa.",
-            "Check `exam_v3.json['kind']`: use `forward` for `component` (`RB 2.2`, `Motor 1.11/1.12`) and `init_state` + `step` for `state_space` (`Cold-Plate 1.0/1.1`, `Actuator 1.0/1.1`).",
+            "Check `exam_v3.json['kind']`: use `forward` for `component` (`RB 2.2/2.3`, `Motor 1.11/1.12/1.13`) and `init_state` + `step` for `state_space` (`Cold-Plate 1.0/1.1/1.2`, `Actuator 1.0/1.1/2.0`).",
         ),
         _e(
             "v3_params_structure_invalid",
@@ -591,7 +591,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
             "`init(key, kit)` did not return a two-branch dict `{'physics': {...}, 'trust': {...}}` of floating-point JAX arrays matching the exam's `dtype`.",
-            "Ensure `init` returns `{'physics': {...}, 'trust': {...}}` where every leaf array has `dtype=jnp.float64` (Cold-Plate/Actuator/Motor) or `jnp.float32` (RB 2.2) and non-empty leaves.",
+            "Ensure `init` returns `{'physics': {...}, 'trust': {...}}` where every leaf array has `dtype=jnp.float64` (Cold-Plate/Actuator/Motor/RB 2.3) or `jnp.float32` (RB 2.2 only) and non-empty leaves.",
         ),
         _e(
             "v3_shape_mismatch",
@@ -606,7 +606,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "recipe_and_budgets",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Lowered Level-4 Jaxpr equation/node count exceeds `exam_v3.json['max_nodes']` (`800` on v3.2 Cold-Plate 1.2, Actuator 2.0 & Doors 5–8; `1000` on Cold-Plate 1.1 & Actuator 1.1; `1200` on Motor 1.12).",
+            "Lowered Level-4 Jaxpr equation/node count exceeds `exam_v3.json['max_nodes']` (`800` on v3.2 Cold-Plate 1.2, Actuator 2.0, RB 2.3 & Doors 5–8; `900` on Motor 1.13; `1000` on Cold-Plate 1.1 & Actuator 1.1; `1200` on Motor 1.12).",
             "Avoid unrolling deep Python loops or fine-grid finite-difference stencils inside `step`/`forward`; use vectorized matrix/einsum ops and compact latent operators (`<= 4` substeps).",
         ),
         _e(
@@ -630,7 +630,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "recipe_and_budgets",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Inline constant floating-point arrays and multi-element literals exceeded `exam_v3.json['float_const_bytes_max']` (`1,024 B` on v3.2 Doors 1, 2, 5–8; `8,192 B` on v3.1 Doors 3–4) charged at the exam's native float precision (`8 B`/element on `float64` exams; `4 B`/element on `float32` RB 2.2), summed across all graphs in the submission.",
+            "Inline constant floating-point arrays and multi-element literals exceeded `exam_v3.json['float_const_bytes_max']` (`1,024 B` on v3.2 Cold-Plate 1.2, Actuator 2.0, RB 2.3, Motor 1.13 & Doors 5–8; `8,192 B` on v3.1 RB 2.2 & Motor 1.12) charged at the exam's native float precision (`8 B`/element on `float64` exams; `4 B`/element on `float32` RB 2.2), summed across all graphs in the submission.",
             "Put trainable weights in `init(key, kit)` (`params['physics']`, where `131,072–262,144 B` is provided), read published basis tensors from `kit[...]` (`0 B`), and vectorize repeated `jax.nn.softplus`/`silu` calls so scalar subgraph literals stay minimal.",
         ),
         _e(
@@ -1214,14 +1214,14 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
             "Ribbed Bracket `forward` produced `NaN` or `Inf` on off-bank structural probes.",
-            "Guard divisions/roots across all 27 continuous geometry/load inputs and all discrete `(alloy_index, rib_count)` combinations.",
+            "Guard divisions/roots across every continuous geometry/load input (27 on RB 2.2; 29 on RB 2.3, which adds the two hub-wrench inputs) and all discrete `(alloy_index, rib_count)` combinations.",
         ),
         _e(
             "v3_physics_law_g2_freq_nonpositive",
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Ribbed Bracket natural modal frequency (`f1..f4`, cols 4..7) was `<= 0 Hz`.",
+            "Ribbed Bracket first-mode frequency (col 4), one of the ten modal frequencies (cols 7..16) or the patch dynamic frequency (col 17) was `<= 0 Hz`.",
             "Parameterize `f1 = jax.nn.softplus(raw_f1) + 1.0` so all eigenfrequencies are strictly positive.",
         ),
         _e(
@@ -1229,15 +1229,15 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Ribbed Bracket modal frequencies violated strict ordering `f1 <= f2 <= f3 <= f4` (cols 4..7).",
-            "Construct `f2 = f1 + softplus(df2)`, `f3 = f2 + softplus(df3)`, `f4 = f3 + softplus(df4)` so mode ordering holds algebraically everywhere!",
+            "Ribbed Bracket modal frequencies were not in non-decreasing order (col 4, then cols 7..16, with a `0.1 %` tolerance).",
+            "Build each later mode from the previous one as `f_next = f_prev + softplus(delta)` so the modes stay in order.",
         ),
         _e(
             "v3_physics_law_g4_stress_negative",
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Ribbed Bracket non-negative magnitude output (tip deflection, von Mises stress, dynamic compliance, cols `[0, 2, 3, 19]`) went `< 0`.",
+            "Ribbed Bracket output that must not be negative went `< 0`: cols `[2, 3, 6, 18, 19]` on RB 2.2; cols `[0, 2, 3, 5, 6, 18, 19]` on RB 2.3, which also needs the static tip response (col 1) `> 0` on its aluminum and steel probes.",
             "Compute norm-like outputs via `jnp.sqrt(sum_sq + 1e-12)` or `jax.nn.softplus(...)`.",
         ),
         _e(
@@ -1245,32 +1245,32 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Ribbed Bracket worst frequency-response peak frequency (col 18) fell outside the `[80.0, 600.0] Hz` sweep band.",
-            "Map col 18 structurally into `[80, 600]` via `80.0 + 520.0 * jax.nn.sigmoid(raw_peak_freq)`.",
+            "Ribbed Bracket patch dynamic frequency (col 17) fell outside the `[80.0, 600.0] Hz` sweep band (checked with a `0.1 %` margin).",
+            "Map col 17 structurally into `[80, 600]` via `80.0 + 520.0 * jax.nn.sigmoid(raw_peak_freq)`.",
         ),
         _e(
             "v3_physics_law_l1_superposition",
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Ribbed Bracket linear signed load responses (cols `[1, 20, 21, 22, 23]`: signed displacement/strains) failed linear superposition `f(a*L1 + b*L2) == a*f(L1) + b*f(L2)`.",
-            "Compute a geometry-only compliance matrix `C(geom, alloy, ribs)` and form signed responses strictly linearly as `C(geom) @ load_vector` (zero bias on `load_vector`!).",
+            "Ribbed Bracket 2.2 / 2.3: linear signed load responses (cols `[1, 20..23]`) failed superposition (`<= 0.25 u`), or on 2.3 hub bending moment (`±55 N*m`) / shear (`±40 N`) had disconnected `G1` (`col 22`) strain response.",
+            "Compute a geometry-only compliance matrix `C(geom, alloy, ribs)` and form signed responses strictly linearly as `C(geom) @ load_vector` (zero bias on `load_vector`).",
         ),
         _e(
             "v3_physics_law_l2_triangle",
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Ribbed Bracket unsigned norm outputs (cols `[0, 2, 3, 19]`) violated homogeneity `f(|c|*L) = |c|*f(L)` or triangle inequality `f(L1 + L2) <= f(L1) + f(L2)`.",
-            "Form each norm output as an authentic Euclidean norm `jnp.sqrt(jnp.sum((M_k(geom) @ load_vector)**2) + 1e-16)`—Euclidean norms satisfy positive homogeneity and triangle inequality identically!",
+            "Ribbed Bracket unsigned norm outputs (cols `[0, 2, 3, 19]`) exceeded the convex combination of two load responses by more than `0.15 u` (probe: the response to `0.37 * L1 + 0.63 * L2` must stay at or below `0.37 * f(L1) + 0.63 * f(L2)`).",
+            "Form each norm output as an authentic Euclidean norm `jnp.sqrt(jnp.sum((M_k(geom) @ load_vector)**2) + 1e-16)`; a Euclidean norm of a linear map of the load is convex in the load, which is what the probe checks.",
         ),
         _e(
             "v3_physics_law_l3_load_independence",
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Ribbed Bracket free-vibration modal outputs (`cols 4..16`: eigenfrequencies & modal participation) changed when applied static/harmonic load inputs changed.",
-            "Feed ONLY geometry, alloy, damping, and rib-count features (NEVER load-map columns!) into the modal network branch predicting `cols 4..16`!",
+            "Ribbed Bracket 2.2 / 2.3: free-vibration modal/base outputs (`cols [4..16]`) changed when applied load-map or (on 2.3) hub-wrench inputs (`x[29..30]`) changed.",
+            "Feed ONLY geometry, alloy, damping, and rib-count features (never load-map columns) into the modal network branch predicting `cols 4..16`.",
         ),
         _e(
             "v3_physics_law_alloy_stiffness",
@@ -1285,26 +1285,26 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Ribbed Bracket: Increasing structural damping ratio failed to decrease resonant dynamic peak response (col 3).",
+            "Ribbed Bracket: Increasing structural damping ratio failed to decrease resonant dynamic response (cols 0 and 3: `worst_dynamic_mm_per_n` and `dynamic_fillet_stress_mpa_per_n`).",
             "Scale resonant peak amplification inversely with `zeta` (`1.0 / (2.0 * zeta + softplus(...))`).",
         ),
         # =====================================================================
-        # 6D. PHYSICS LAWS — ELECTRIC MOTOR MAGNETICS (1.11 & 1.12)
+        # 6D. PHYSICS LAWS — ELECTRIC MOTOR MAGNETICS (1.11, 1.12 & 1.13)
         # =====================================================================
         _e(
             "v3_physics_law_motor_nonfinite",
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Motor `forward` produced `NaN` or `Inf` on one of the `64 x 17` off-bank electromagnetic/thermal probe designs.",
-            "Guard all divisions and square roots across the full `20`-input (`1.11`) or `24`-input (`1.12`) design box including `J = 0`.",
+            "Motor `forward` produced `NaN` or `Inf` on one of the off-bank electromagnetic/thermal probe designs (`64` designs times `11` probe sets on 1.11, `17` on 1.12, `21` on 1.13).",
+            "Guard all divisions and square roots across the full `20`-input (`1.11`), `24`-input (`1.12`), or `26`-input (`1.13`) design box including `J = 0`.",
         ),
         _e(
             "v3_physics_law_motor_torque_nonpositive",
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Mean electromagnetic torque `mean(y[:60])` was `<= 0 N*m` at positive current density `J >= 1.5 A/mm^2` and normal phase advance `[0°, 40°]`.",
+            "Mean electromagnetic torque `mean(y[:60])` was `<= 0 N*m` on the base probes (`J` in `[1.5, 15] A/mm^2` and phase advance `[0°, 40°]` on 1.11/1.12; `J` in `[2, 15] A/mm^2` and phase advance `[8°, 40°]` on 1.13).",
             "Construct mean torque with positive `J * cos(gamma) * softplus(...)` scaling plus zero-mean 6th/12th harmonic cogging/ripple waves `(wave - jnp.mean(wave))`.",
         ),
         _e(
@@ -1312,7 +1312,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Increasing current density `J` (`1.5x`) failed to non-decreasingly raise mean torque `mean(y[:60])`.",
+            "Increasing current density `J` (`1.5x`, capped at `24 A/mm^2`) failed to non-decreasingly raise mean torque `mean(y[:60])`.",
             "Use a monotonically increasing saturating torque curve in `J` (e.g. `a * J + b * jnp.tanh(c * J)` with `a, b, c > 0` via `softplus`).",
         ),
         _e(
@@ -1320,7 +1320,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Advancing field-weakening angle `current_angle_deg` (`+5°` in `[0°, 48°]`) failed to reduce mean torque `mean(y[:60])` in an SPM/weak-saliency QDD geometry.",
+            "Advancing field-weakening angle `current_angle_deg` (`+5°` on 1.11/1.12, `+6°` on 1.13, capped at `48°`) failed to reduce mean torque `mean(y[:60])` in an SPM/weak-saliency QDD geometry.",
             "Modulate mean torque with `jnp.cos(gamma_rad)` (and restrained reluctance `sin(2*gamma_rad)` weight `< 0.15`) so torque decreases monotonically across `gamma in [0°, 48°]`.",
         ),
         _e(
@@ -1337,7 +1337,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
             "At zero current `J = 0`, changing `current_angle_deg` (`0°` vs `35°`) changed outputs (`max |y(J=0, 0°) - y(J=0, 35°)| > 1e-5`).",
-            "NEVER pass raw `current_angle_deg` (`x[7]`) directly into layers! Only pass `(J_d, J_q) = (-J * jnp.sin(rad), J * jnp.cos(rad))` so when `J = 0`, `(J_d, J_q) == (0, 0)` identically for EVERY angle!",
+            "Never pass raw `current_angle_deg` (`x[7]`) directly into layers. Only pass `(J_d, J_q) = (-J * jnp.sin(rad), J * jnp.cos(rad))` so when `J = 0`, `(J_d, J_q) == (0, 0)` identically for every angle.",
         ),
         _e(
             "v3_physics_law_motor_demag_order",
@@ -1352,7 +1352,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Increasing `speed_rpm` from `1000` to `8000 RPM` failed to strictly increase iron/magnet eddy core loss `y[242]`.",
+            "Increasing `speed_rpm` from `1000` to `4500` (1.11), `8000` (1.12) or `8500 RPM` (1.13) failed to strictly increase iron/magnet eddy core loss `y[242]`.",
             "Include positive Steinmetz/eddy frequency terms `softplus(k_hyst) * rpm + softplus(k_eddy) * rpm**2` in `y[242]`.",
         ),
         _e(
@@ -1377,7 +1377,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
             "Mean winding temperature `y[243]` or mean magnet temperature `y[244]` dropped below `housing_temp_c` (`x[19]`).",
-            "Construct all motor temperatures as `housing_temp_c + jax.nn.softplus(delta_T_rise)`!",
+            "Construct all motor temperatures as `housing_temp_c + jax.nn.softplus(delta_T_rise)`.",
         ),
         _e(
             "v3_physics_law_motor_peak_below_mean",
@@ -1392,7 +1392,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Raising `housing_temp_c` from `25 °C` to `85 °C` increased allowable `limit_crossing_j` (`y[245]`) instead of reducing thermal current headroom.",
+            "Raising `housing_temp_c` (`25 -> 85 °C`), or on Motor 1.13 raising `overhang_len_mm` (`9 -> 25 mm`) or `endturn_void_fraction` (`0.03 -> 0.26`), increased allowable `limit_crossing_j` (`y[245]`) instead of reducing thermal headroom.",
             "Make `y[245]` decrease smoothly with `housing_temp_c` (hotter housing leaves smaller `Delta T` margin before insulation/magnet thermal limit).",
         ),
         _e(
@@ -1400,7 +1400,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Motor 1.12: AC-to-DC slot copper resistance ratio `k_ac_eddy` (`y[248]`) dropped below `1.0`.",
+            "Motor 1.12 / 1.13: AC-to-DC slot copper resistance ratio `k_ac_eddy` (`y[248]`) dropped below `1.0`.",
             "Construct `y_248 = 1.0 + jax.nn.softplus(...) * rpm_strand_factor` so `k_ac >= 1.0` everywhere.",
         ),
         _e(
@@ -1408,7 +1408,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Motor 1.12: Increasing `speed_rpm` (`1000 -> 8000 RPM`) failed to strictly increase `k_ac_eddy` (`y[248]`).",
+            "Motor 1.12 / 1.13: Increasing `speed_rpm` (`1000 -> 8000 RPM` on 1.12, `1000 -> 8500 RPM` on 1.13) failed to strictly increase `k_ac_eddy` (`y[248]`).",
             "Include positive frequency dependence (`(rpm / 1000)**2 * softplus(...)`) in `y_248 - 1.0` (high-frequency skin/proximity loss).",
         ),
         _e(
@@ -1416,7 +1416,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Motor 1.12: Increasing conductor `strand_height_mm` (`x[21]: 0.7 -> 2.2 mm`) failed to strictly increase `k_ac_eddy` (`y[248]`).",
+            "Motor 1.12 / 1.13: Increasing conductor `strand_height_mm` (`x[21]: 0.7 -> 2.2 mm`) failed to strictly increase `k_ac_eddy` (`y[248]`).",
             "Scale AC proximity/skin excess `(y_248 - 1.0)` positively with `strand_height_mm` (`x[21]`, high-frequency `h_strand^4` scaling).",
         ),
         _e(
@@ -1424,7 +1424,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Motor 1.12: Uncooled 3D end-winding hotspot peak `T_ew_peak` (`y[249]`) dropped below mean slot winding temperature (`y[243]`).",
+            "Motor 1.12 / 1.13: Uncooled 3D end-winding hotspot peak `T_ew_peak` (`y[249]`) dropped below mean slot winding temperature (`y[243]`).",
             "Construct `y_249 = y_243 + jax.nn.softplus(delta_ew_overhang)`.",
         ),
         _e(
@@ -1432,7 +1432,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Motor 1.12: Increasing end-winding potting thermal conductivity `potting_k_w_mk` (`x[22]: 0.12 -> 2.2 W/(m*K)`) failed to reduce `T_ew_peak` (`y[249]`).",
+            "Motor 1.12 / 1.13: Increasing `potting_k_w_mk` (`0.12 -> 2.2 W/(m*K)`) failed to reduce `t_endwinding_peak_c` (`y[249]`), or on 1.13 raising `overhang_len_mm` (`9 -> 25 mm`) or `endturn_void_fraction` (`0.03 -> 0.26`) failed to raise `y[249]`.",
             "Divide or attenuate the end-winding overhang temperature rise `(y_249 - y_243)` smoothly as `potting_k_w_mk` (`x[22]`) increases.",
         ),
         _e(
@@ -1440,7 +1440,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Motor 1.12: 3D axial short-stack torque fringing factor (`y[250]`) fell outside `[0.5, 1.0]`.",
+            "Motor 1.12 / 1.13: 3D axial short-stack torque fringing factor (`y[250]`) fell outside `[0.5, 1.0]`.",
             "Parameterize `y_250 = 0.5 + 0.5 * jax.nn.sigmoid(...)` (or `1.0 - 0.5 * jax.nn.sigmoid(...)`) so it stays strictly within `(0.5, 1.0)`.",
         ),
         _e(
@@ -1448,7 +1448,7 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "physics_law",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Motor 1.12: Increasing `stack_length_mm` (`x[20]: 18 -> 55 mm`) failed to increase the 3D axial torque factor (`y[250]`) toward `1.0`.",
+            "Motor 1.12 / 1.13: Increasing `stack_length_mm` (`x[20]: 18 -> 55 mm`) failed to increase the 3D axial torque factor (`y[250]`) toward `1.0`.",
             "Model 3D end-leakage loss as `L_end / stack_length_mm` so longer axial stacks reduce end-effect penalty and increase `y[250]`.",
         ),
         # =====================================================================

@@ -87,6 +87,13 @@
         "finney"
       ]
     },
+    "electric-motor-magnetics 1.13": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
     "electric-motor-magnetics 1.8": {
       "lanes": 2,
       "remote_lanes": 8
@@ -116,6 +123,13 @@
       "remote_lanes": 8
     },
     "f08-ribbed-bracket 2.2": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
+    "f08-ribbed-bracket 2.3": {
       "lanes": 2,
       "networks": [
         "testnet",

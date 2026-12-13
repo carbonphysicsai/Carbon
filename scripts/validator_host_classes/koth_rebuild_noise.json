@@ -44,6 +44,10 @@
       "measurement_digest": "sha256:e52a668dfe928f333441333bd56cd780b809f85393b41102791c68b73669ee62",
       "value": 0.0086
     },
+    "electric-motor-magnetics 1.13": {
+      "measurement_digest": "sha256:54a0f53ed9e11241e455f0e2167e2540cfc51de55a3d1da5850ee612f8e86ffb",
+      "value": 0.0086
+    },
     "electric-motor-magnetics 1.8": {
       "measurement_digest": "sha256:e288cdaa42338e4eaa89a8447760a7183889f555e7e94956f53ca23734d43597",
       "value": 0.0079
@@ -58,6 +62,10 @@
     },
     "f08-ribbed-bracket 2.2": {
       "measurement_digest": "sha256:3ecb4be9a8ee8cb55031d521bdd7cae27bb195a55160c7e95bfdb0da8b03a588",
+      "value": 0.0086
+    },
+    "f08-ribbed-bracket 2.3": {
+      "measurement_digest": "sha256:5f84b3d2becbdd5924ba0709346b093a0ca5b47d7520c85c7456db475e5576d6",
       "value": 0.0086
     },
     "package-warpage-tim-mechanics 1.0": {

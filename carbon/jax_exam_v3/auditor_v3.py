@@ -889,6 +889,35 @@ def preflight_kit(
     n_rows = len(train_inputs[0]) if traj else len(train_inputs)
     static = _c.audit_contract_static(spec, recipe, collect_errors=True)
     all_errors: list[str] = list(static["errors"])
+    flim = int(getattr(spec, "float_const_bytes_max", _c.FLOAT_CONST_BYTES_MAX))
+    float_const_bytes = int(static["float_const_bytes"])
+    non_float_const_bytes = int(static["non_float_const_bytes"])
+    if not recipe.graph_docs:
+        # A door builds the submitted Level-4 graph docs, and its static audit counts their listed constants
+        # (max of the jaxpr and the docs). A kit recipe loaded from Python carries no docs, so preflight exports the
+        # same portable graphs here and counts them the same way; otherwise preflight passes what the door refuses
+        # (v2 B9: RB 2.3 1496 B and Motor 1.13 1936 B of listed float constants against a 1024 B limit).
+        try:
+            with _c.enable_x64(spec.dtype == "float64"):
+                p_init = recipe.init(
+                    jax.random.PRNGKey(seed), _c.build_kit_jax(spec.kit_tensors)
+                )
+                l4_docs, _ = _c.export_portable_graphs(spec, recipe, p_init)
+        except ContractV3Refused as exc:
+            if exc.code not in all_errors:
+                all_errors.append(exc.code)
+        else:
+            l4_fb, l4_nfb = _c._l4_docs_const_bytes(
+                l4_docs,
+                int(spec.np_dtype.itemsize),
+                bool(getattr(spec, "forbid_sub32_float_consts", False)),
+                all_errors,
+            )
+            float_const_bytes = max(float_const_bytes, int(l4_fb))
+            non_float_const_bytes = max(non_float_const_bytes, int(l4_nfb))
+            _c._check_consts(
+                float_const_bytes, non_float_const_bytes, all_errors, flim=flim
+            )
     steps, lr, lbfgs, frac, n_mem, _, _, _, _ = _t._validate_cfg(
         cfg, n_rows, all_errors
     )
@@ -1077,7 +1106,6 @@ def preflight_kit(
                         if mean_z2 > 2.0
                         else ("UNDERCONFIDENT" if mean_z2_low < 0.4 else "CALIBRATED")
                     )
-    flim = int(getattr(spec, "float_const_bytes_max", _c.FLOAT_CONST_BYTES_MAX))
     hint_map = {
         "v3_param_budget_exceeded": f"Reduce trainable params <= {spec.param_bytes_max} B",
         "v3_kit_budget_exceeded": f"Reduce kit_tensors <= {_c.KIT_BYTES_MAX} B",
@@ -1109,9 +1137,9 @@ def preflight_kit(
             "param_bytes_max": spec.param_bytes_max,
             "kit_bytes": static["kit_bytes"],
             "kit_bytes_max": _c.KIT_BYTES_MAX,
-            "float_const_bytes": static["float_const_bytes"],
+            "float_const_bytes": float_const_bytes,
             "float_const_bytes_max": flim,
-            "non_float_const_bytes": static["non_float_const_bytes"],
+            "non_float_const_bytes": non_float_const_bytes,
             "non_float_const_bytes_max": _c.NON_FLOAT_CONST_BYTES_MAX,
         },
         "hyperparams": {

@@ -27,12 +27,22 @@ from carbon.challenge_kit import (
 from carbon.challenge_registry import campaigns, exam_build, pinned_module, registry
 from carbon.development_session import physical_graph_adapter_v2
 from carbon.direct_campaign import registered
+from carbon.jax_exam_v3 import registry_v3
 from carbon.scoring import pool_version
 
 ROOT = Path(__file__).resolve().parents[2]
 #: The rows as this process serves them: a stand-in-listed version is absent off an explicitly testnet door (path C).
 EXAMS = registry_rows.served_exams()
-ROW_VERSIONS = sorted(name for name, row in EXAMS.items() if "build" in row)
+ALL_ROW_VERSIONS = sorted(name for name, row in EXAMS.items() if "build" in row)
+#: Carbon-JAX v3 versions (a kit `exam_v3.json` spec): built, graded and crowned by `carbon.jax_exam_v3` and the v3 crown
+#: rows, never by the v2 overlay dispatch, pool constants or data-family module. They take the v3 route checks below.
+V3_ROW_VERSIONS = [
+    name
+    for name in ALL_ROW_VERSIONS
+    if registry_v3.serves_v3(*name.split(), allow_retired=True)
+]
+#: The versions the v2 route serves: overlay, pool row and (for a data family) the static family check.
+ROW_VERSIONS = [name for name in ALL_ROW_VERSIONS if name not in V3_ROW_VERSIONS]
 #: Every COMMITTED build row, served here or not (registry_rows.row_versions is the served set).
 COMMITTED_ROW_VERSIONS = sorted(
     name for name, row in registry_rows.committed_exams().items() if "build" in row
@@ -56,7 +66,7 @@ CODE_FAMILY_DATA_VERSIONS = [
 #: The versions whose entry row offers them (a retired one is listed and has no campaign).
 OFFERED = [
     name
-    for name in ROW_VERSIONS
+    for name in ALL_ROW_VERSIONS
     if EXAMS[name].get("entry", {}).get("status", "retired") != "retired"
 ]
 
@@ -78,7 +88,34 @@ def _pins(value):
 
 
 def test_the_committed_registry_registers_at_least_one_version_by_rows():
-    assert ROW_VERSIONS and OFFERED
+    assert ALL_ROW_VERSIONS and OFFERED
+
+
+@pytest.mark.parametrize("name", V3_ROW_VERSIONS)
+def test_a_v3_row_version_is_served_by_its_v3_spec_and_train(name):
+    # the build row's TRAIN digest and shape are the v3 spec's own TRAIN file (the file the door trains on)
+    key = _key(name)
+    spec = registry_v3.spec_for(*key, allow_retired=True)
+    assert (spec.challenge_id, spec.version) == key
+    declared = EXAMS[name]["build"]["graph_spec"]
+    assert hashlib.sha256(Path(spec.train_npz_path).read_bytes()).hexdigest() == (
+        declared["train_sha256"]
+    )
+    inputs, targets, _ = registry_v3.default_train_data(spec)
+    first = inputs[0] if isinstance(inputs, tuple) else inputs
+    assert len(first) == declared["rows"] == len(targets)
+
+
+@pytest.mark.parametrize("name", V3_ROW_VERSIONS)
+def test_a_v3_row_version_has_its_crown_row_and_one_speed_ceiling(name):
+    from carbon.challenge_registry import speed_gate
+
+    key = _key(name)
+    crown = json.loads(
+        (ROOT / "scripts/validator_host_classes/crown_official_score.json").read_bytes()
+    )
+    assert "minimum_total" in crown["versions"][name]
+    assert speed_gate.ceiling_seconds(*key) > 0
 
 
 @pytest.mark.parametrize("name", COMMITTED_ROW_VERSIONS)
@@ -149,7 +186,7 @@ def test_the_pool_row_parses_or_waits_on_a_human_input(name):
         assert pool_version.HUMAN_INPUT in json.dumps(row)
 
 
-@pytest.mark.parametrize("name", ROW_VERSIONS)
+@pytest.mark.parametrize("name", ALL_ROW_VERSIONS)
 def test_every_row_version_has_an_entry_row(name):
     # without one it would skip the entry and campaign test as if it were retired
     assert EXAMS[name].get("entry", {}).get("status"), name

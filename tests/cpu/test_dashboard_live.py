@@ -133,8 +133,8 @@ def test_eight_live_sn116_feed_urls_build_cleanly(tmp_path, monkeypatch, capsys)
     eight_doors = [
         ("coldplate-1-2.carbonphysics.ai", "ai-coldplate-nextstate-twin"),
         ("actuator-2-0.carbonphysics.ai", "coupled-actuator-nextstate-twin"),
-        ("rb-2-2.carbonphysics.ai", "f08-ribbed-bracket"),
-        ("motor-1-12.carbonphysics.ai", "electric-motor-magnetics"),
+        ("rb-2-3.carbonphysics.ai", "f08-ribbed-bracket"),
+        ("motor-1-13.carbonphysics.ai", "electric-motor-magnetics"),
         ("cowos-1-0.carbonphysics.ai", "cowos-pinfin-jet-coldplate"),
         ("warpage-1-0.carbonphysics.ai", "package-warpage-tim-mechanics"),
         ("flexspline-1-0.carbonphysics.ai", "strainwave-flexspline-mechanics"),

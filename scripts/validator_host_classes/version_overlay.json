@@ -286,6 +286,24 @@
       "predecessor": "1.11",
       "rebuild_wall_seconds": 648
     },
+    "electric-motor-magnetics 1.13": {
+      "challenge_id": "electric-motor-magnetics",
+      "version": "1.13",
+      "train": "electric-motor-magnetics-train-1p13-v1",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "electric-motor-magnetics-normal-construction-development-13",
+      "development_evaluation": null,
+      "sealed_evaluation": "electric-motor-magnetics-pool-sealed-1p13-v1",
+      "campaign": "direct",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "catalog_entries_from": [],
+      "facts": null,
+      "predecessor": "1.12",
+      "rebuild_wall_seconds": 648
+    },
     "electric-motor-magnetics 1.6": {
       "challenge_id": "electric-motor-magnetics",
       "version": "1.6",
@@ -489,6 +507,24 @@
           "version": "2.2"
         }
       }
+    },
+    "f08-ribbed-bracket 2.3": {
+      "challenge_id": "f08-ribbed-bracket",
+      "version": "2.3",
+      "train": "f08-ribbed-bracket-train-2p3-v1",
+      "allowlist": "v8",
+      "step_caps": false,
+      "pack_version": "f08-ribbed-bracket-normal-construction-development-4",
+      "development_evaluation": null,
+      "sealed_evaluation": "f08-ribbed-bracket-pool-sealed-2p3-v1",
+      "campaign": "direct",
+      "catalog": true,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "catalog_entries_from": [],
+      "facts": null,
+      "predecessor": "2.2",
+      "rebuild_wall_seconds": 648
     },
     "package-warpage-tim-mechanics 1.0": {
       "challenge_id": "package-warpage-tim-mechanics",

@@ -91,6 +91,12 @@
       "minimum_total": 0.05,
       "records": "all"
     },
+    "electric-motor-magnetics 1.13": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
     "electric-motor-magnetics 1.8": {
       "margin": 0.0129,
       "score": "A"
@@ -127,6 +133,12 @@
       "records": "all"
     },
     "f08-ribbed-bracket 2.2": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
+    "f08-ribbed-bracket 2.3": {
       "baseline_floor": 0.0,
       "margin": 0.0086,
       "minimum_total": 0.05,

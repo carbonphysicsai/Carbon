@@ -4,14 +4,14 @@
 
 **Want to mine?** Start with **[SN116 `Carbon-JAX v3.2` Starter Kits](kits/README.md)** · **[`v3.2` Migration Guide & Challenge Specs](SN116_CARBON_JAX_V3_UPGRADE.md)** · **[270-Code Refusal & Troubleshooting Guide](REFUSAL_CODES_V3.md)** · **[Mining on Carbon](docs/MINING.md)** · **[Live Leaderboard](https://dashboard.carbonphysics.ai)**.
 
-## SN116 Mainnet `Carbon-JAX v3 / v3.2` Starter Kits (8 Live Challenges · `12.5%` Equal Share · `100` Tries/Day · `0.025 TAO` Fee · `1` In-Flight/Hotkey)
+## SN116 Mainnet `Carbon-JAX v3.2` Starter Kits (8 Live Challenges · `12.5%` Equal Share · `100` Tries/Day · `0.025 TAO` Fee · `1` In-Flight/Hotkey)
 
 | Challenge | Contract | Starter Kit | Public Spec & Training Data | Live Validator Door |
 | :--- | :--- | :--- | :--- | :--- |
 | **`ai-coldplate-nextstate-twin` `1.2`** | `StateSpaceSpec` (`float64`, `v3.2`) | [`kits/coldplate-twin-template-1.2/`](kits/coldplate-twin-template-1.2/) | [`kits/ai_coldplate_nextstate_twin_1_2/`](kits/ai_coldplate_nextstate_twin_1_2/) | `https://coldplate-1-2.carbonphysics.ai` |
 | **`coupled-actuator-nextstate-twin` `2.0`** | `StateSpaceSpec` (`float64`, `v3.2`) | [`kits/actuator-twin-template-2.0/`](kits/actuator-twin-template-2.0/) | [`kits/coupled_actuator_nextstate_twin_2_0/`](kits/coupled_actuator_nextstate_twin_2_0/) | `https://actuator-2-0.carbonphysics.ai` |
-| **`f08-ribbed-bracket` `2.2`** | `ComponentSpec` (`float32`) | [`kits/rb-template-2.2/`](kits/rb-template-2.2/) | [`kits/f08_ribbed_bracket_2_2/`](kits/f08_ribbed_bracket_2_2/) | `https://rb-2-2.carbonphysics.ai` |
-| **`electric-motor-magnetics` `1.12`** | `ComponentSpec` (`float64`) | [`kits/motor-template-1.12/`](kits/motor-template-1.12/) | [`kits/motor_1_12/`](kits/motor_1_12/) | `https://motor-1-12.carbonphysics.ai` |
+| **`f08-ribbed-bracket` `2.3`** | `ComponentSpec` (`float64`, `v3.2`) | [`kits/rb-template-2.3/`](kits/rb-template-2.3/) | [`kits/f08_ribbed_bracket_2_3/`](kits/f08_ribbed_bracket_2_3/) | `https://rb-2-3.carbonphysics.ai` |
+| **`electric-motor-magnetics` `1.13`** | `ComponentSpec` (`float64`, `v3.2`) | [`kits/motor-template-1.13/`](kits/motor-template-1.13/) | [`kits/motor_1_13/`](kits/motor_1_13/) | `https://motor-1-13.carbonphysics.ai` |
 | **`cowos-pinfin-jet-coldplate` `1.0`** | `ComponentSpec` (`float64`, `v3.2`) | [`kits/cowos-pinfin-jet-coldplate-template-1.0/`](kits/cowos-pinfin-jet-coldplate-template-1.0/) | [`kits/cowos-pinfin-jet-coldplate-1.0/`](kits/cowos-pinfin-jet-coldplate-1.0/) | `https://cowos-1-0.carbonphysics.ai` |
 | **`package-warpage-tim-mechanics` `1.0`** | `ComponentSpec` (`float64`, `v3.2`) | [`kits/package-warpage-tim-mechanics-template-1.0/`](kits/package-warpage-tim-mechanics-template-1.0/) | [`kits/package-warpage-tim-mechanics-1.0/`](kits/package-warpage-tim-mechanics-1.0/) | `https://warpage-1-0.carbonphysics.ai` |
 | **`strainwave-flexspline-mechanics` `1.0`** | `ComponentSpec` (`float64`, `v3.2`) | [`kits/strainwave-flexspline-mechanics-template-1.0/`](kits/strainwave-flexspline-mechanics-template-1.0/) | [`kits/strainwave-flexspline-mechanics-1.0/`](kits/strainwave-flexspline-mechanics-1.0/) | `https://flexspline-1-0.carbonphysics.ai` |

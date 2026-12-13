@@ -48,6 +48,10 @@
       "limit": 1,
       "per": "hotkey"
     },
+    "electric-motor-magnetics 1.13": {
+      "limit": 1,
+      "per": "hotkey"
+    },
     "electric-motor-magnetics 1.8": {
       "limit": 1,
       "per": "hotkey"
@@ -65,6 +69,10 @@
       "per": "hotkey"
     },
     "f08-ribbed-bracket 2.2": {
+      "limit": 1,
+      "per": "hotkey"
+    },
+    "f08-ribbed-bracket 2.3": {
       "limit": 1,
       "per": "hotkey"
     },

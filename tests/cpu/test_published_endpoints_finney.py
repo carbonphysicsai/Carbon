@@ -17,8 +17,8 @@ FINNEY_RECEIVER = "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
 FINNEY_DOORS = {
     ("ai-coldplate-nextstate-twin", "1.2"): "https://coldplate-1-2.carbonphysics.ai",
     ("coupled-actuator-nextstate-twin", "2.0"): "https://actuator-2-0.carbonphysics.ai",
-    ("f08-ribbed-bracket", "2.2"): "https://rb-2-2.carbonphysics.ai",
-    (MOTOR, "1.12"): "https://motor-1-12.carbonphysics.ai",
+    ("f08-ribbed-bracket", "2.3"): "https://rb-2-3.carbonphysics.ai",
+    (MOTOR, "1.13"): "https://motor-1-13.carbonphysics.ai",
     ("cowos-pinfin-jet-coldplate", "1.0"): "https://cowos-1-0.carbonphysics.ai",
     ("package-warpage-tim-mechanics", "1.0"): "https://warpage-1-0.carbonphysics.ai",
     (
@@ -31,6 +31,8 @@ FINNEY_DOORS = {
     ): "https://endwinding-1-0.carbonphysics.ai",
     ("ai-coldplate-nextstate-twin", "1.1"): "https://coldplate-1-1.carbonphysics.ai",
     ("coupled-actuator-nextstate-twin", "1.1"): "https://actuator-1-1.carbonphysics.ai",
+    ("f08-ribbed-bracket", "2.2"): "https://rb-2-2.carbonphysics.ai",
+    (MOTOR, "1.12"): "https://motor-1-12.carbonphysics.ai",
     ("ai-coldplate-nextstate-twin", "1.0"): "https://coldplate-1-0.carbonphysics.ai",
     ("coupled-actuator-nextstate-twin", "1.0"): "https://actuator-1-0.carbonphysics.ai",
     (MOTOR, "1.11"): "https://motor-1-11.carbonphysics.ai",
