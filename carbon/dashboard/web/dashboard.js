@@ -434,6 +434,7 @@
     "ai-coldplate-nextstate-twin": {
       sys: "cooling", pin: "[TWIN]", flowPin: "[TWIN]", isTwin: true, short: "AI Cold-Plate Twin", spec: "StateSpaceSpec",
       role: "Full-Stack Transient Twin",
+      cardDesc: "5.0 s full-stack thermal twin inferring chip and coolant temperatures from perimeter diode sensors.",
       fitTitle: "Where it fits · System Integrator",
       fitText: "Evolves the coupled 4-rail package, clamped TIM and split-flow cold-plate over 5.0 s (50 × 0.10 s) from sparse perimeter diode telemetry.",
       flowDesc: "Full-stack 5.0 s transient twin inferring 4-rail die temperatures, leakage and split-flow advection from perimeter diode obs_0.",
@@ -443,6 +444,7 @@
     "package-warpage-tim-mechanics": {
       sys: "cooling", pin: "[01]", flowPin: "[01] TIM", isTwin: false, short: "Warpage & TIM", spec: "ComponentSpec",
       role: "Die-to-Cold-Plate Interface",
+      cardDesc: "Predicts CoWoS silicon bowing, bolt preload, and thermal contact resistance across the bondline.",
       fitTitle: "Where it fits · Bottom Interface Layer",
       fitText: "Sits between CoWoS silicon and Cu baseplate; solves CTE bow, bolt preload and lift-off, feeding contact resistance r_contact to the cold-plate.",
       flowDesc: "Thermo-elastic CoWoS CTE bow, bolt preload and micro-voiding across the die-to-cold-plate bondline.",
@@ -452,6 +454,7 @@
     "cowos-pinfin-jet-coldplate": {
       sys: "cooling", pin: "[02]", flowPin: "[02] CHT", isTwin: false, short: "CoWoS Pin-Fin", spec: "ComponentSpec",
       role: "Micro-Jet Pin-Fin Cooler",
+      cardDesc: "Predicts micro-jet coolant pressure drop, thermal resistance, and 2D Logic/HBM4 die hotspots.",
       fitTitle: "Where it fits · Active Heat-Sink Core",
       fitText: "Receives r_contact via die_thermal_in; solves PG25 jet-impingement ΔP, thermal resistance and 21×21 Logic/HBM4 DieTop hotspot modes.",
       flowDesc: "3D top-inlet PG25 micro-jets + staggered Cu pin-fin bank solving ΔP, K/W and 21×21 Logic/HBM4 DieTop POD modes.",
@@ -461,6 +464,7 @@
     "coupled-actuator-nextstate-twin": {
       sys: "actuator", pin: "[TWIN]", flowPin: "[TWIN]", isTwin: true, isBanner: true, short: "Actuator Twin", spec: "StateSpaceSpec",
       role: "End-to-End Coupled System Twin",
+      cardDesc: "5.0 s full-joint dynamic twin coupling PM motor magnetics, harmonic gearing, and bracket vibration from 5 sensors.",
       fitTitle: "Where it fits · Full-Assembly Transient State-Space Integrator",
       fitText: "Couples the 8p/24s PM actuator, compliant QDD harmonic stage and root-notched ribbed bracket over a 50-step (5.0 s) trajectory, inferring unobserved notch strain, tip acceleration and back-EMF from 5 initial sensors.",
       flowDesc: "End-to-end 5.0 s rollout coupling SPM motor EM-thermal, compliant QDD stage and notched bracket strain/vibration.",
@@ -470,6 +474,7 @@
     "electric-motor-magnetics": {
       sys: "actuator", pin: "[01]", flowPin: "[01] EM", isTwin: false, short: "Motor", spec: "ComponentSpec",
       role: "Stage 1 · Electromagnetic Core",
+      cardDesc: "Predicts 8-pole PM motor torque, 60-angle ripple, and stator core loss under nonlinear saturation.",
       fitTitle: "Where it fits · Airgap Torque & Core Loss",
       fitText: "8-pole / 24-slot PM rotor-stator core generating torque across 60 angles under nonlinear (I_d, I_q) saturation and axial fringing.",
       flowDesc: "2D nonlinear (I_d, I_q) torque/ripple core paired with 3D high-freq AC slot Helmholtz eddy loss and potted overhang modes.",
@@ -479,6 +484,7 @@
     "qdd-3d-endwinding-and-ac-slot-eddy": {
       sys: "actuator", pin: "[02]", flowPin: "[02] 3D", isTwin: false, short: "3D End-Winding", spec: "ComponentSpec",
       role: "Stage 2 · 3D Stator & Overhang",
+      cardDesc: "Predicts high-frequency PWM AC copper proximity loss and 3D epoxy-potted end-winding hotspots.",
       fitTitle: "Where it fits · High-Freq Copper & Potted Thermal",
       fitText: "Closes the 3D stator gap: maps phase_drive_in → slot_ac_em_out for PWM/fundamental slot Helmholtz proximity loss and 8 potted overhang modes.",
       flowDesc: "3D high-frequency PWM/fundamental AC slot Helmholtz proximity loss and 8 epoxy-potted end-winding hotspot modes.",
@@ -488,6 +494,7 @@
     "strainwave-flexspline-mechanics": {
       sys: "actuator", pin: "[03]", flowPin: "[03] GEAR", isTwin: false, short: "Flexspline", spec: "ComponentSpec",
       role: "Stage 3 · Harmonic Gearbox Stage",
+      cardDesc: "Predicts harmonic-drive gear cup buckling, tooth-root fatigue, and torsional windup under joint load.",
       fitTitle: "Where it fits · Rotor-to-Joint Torque Reduction",
       fitText: "Driven by rotor wave-generator cam (wavegen_wrench_in); bounds cup shell buckling, Crossland tooth-root fatigue and torsional windup.",
       flowDesc: "Harmonic-drive cup shell buckling, Crossland tooth-root fatigue and torsional windup transmitting 6-axis joint wrench.",
@@ -497,6 +504,7 @@
     "f08-ribbed-bracket": {
       sys: "actuator", pin: "[04]", flowPin: "[04] MOUNT", isTwin: false, short: "Ribbed Bracket", spec: "ComponentSpec",
       role: "Stage 4 · Structural Chassis Mount",
+      cardDesc: "Predicts cantilevered 3-rib chassis mount stiffness, vibration modes, warping, and notch strain.",
       fitTitle: "Where it fits · Actuator-to-Frame Load Anchor",
       fitText: "Root-notched 3-rib cantilever mount absorbing joint reaction wrenches; solves static stiffness, modal eigenfrequencies, warping and strain gauges.",
       flowDesc: "Root-notched 3-rib cantilever mount static stiffness, modal eigenfrequencies, Vlasov warping and virtual strain gauges.",
@@ -562,19 +570,18 @@
     const sub1 = (isAll ? other.paid_burns.toLocaleString("en-US") + " in v" + ver : other.paid_burns.toLocaleString("en-US") + " all-time") + " · " + minersWord;
     const sub2 = isAll ? fmtTao(other.tao_burned_rao) + " τ in Exam " + ver : fmtTao(other.tao_burned_rao) + " τ all-time";
     const usdActive = taoUsd !== null ? (active.tao_burned_rao / 1e9) * taoUsd : null;
-    const usdOther = taoUsd !== null ? (other.tao_burned_rao / 1e9) * taoUsd : null;
     const third = usdActive !== null
-      ? burnStat("Bought & Burned", fmtUsd(usdActive, true), fmtAlpha(active.alpha_burned_rao) + " α · " + (isAll ? "$" + taoUsd.toFixed(2) + "/τ spot" : fmtUsd(usdOther, true) + " all-time"))
-      : burnStat("Alpha Destroyed", [fmtAlpha(active.alpha_burned_rao), h("span", {class: "burn-unit"}, "α")], "100% Subtensor burn");
-    const perSub = "Paid on-chain burns · 0.025 τ" + (taoUsd !== null ? " ($" + (0.025 * taoUsd).toFixed(2) + ")" : "") + " / sub";
+      ? burnStat("Bought & Burned", fmtUsd(usdActive, true), fmtAlpha(active.alpha_burned_rao) + " α burned · $" + taoUsd.toFixed(2) + "/τ")
+      : burnStat("Alpha Burned", [fmtAlpha(active.alpha_burned_rao), h("span", {class: "burn-unit"}, "α")], "100% Subtensor burn");
+    const perSub = "On-chain burns · 0.025 τ" + (taoUsd !== null ? " ($" + (0.025 * taoUsd).toFixed(2) + ")" : "") + " / try → 100% α burn";
     const rightFoot = Number.isSafeInteger(f.latest_burn_block) && f.latest_burn_block > 0
       ? ["Latest burn: ", h("strong", null, "block " + f.latest_burn_block.toLocaleString("en-US"))]
       : "Subtensor SN" + f.netuid;
     return h("aside", {class: "burn-panel", "aria-label": nameOf(board.challenge.id) + " submission buyback and burn"},
       burnHead(nameOf(board.challenge.id) + " · Buyback & Burn", "Exam " + ver, f.as_of, (ctx || {}).now),
       h("dl", {class: "burn-totals"},
-        burnStat("Submissions", active.paid_burns.toLocaleString("en-US"), sub1),
-        burnStat("TAO Burned", [fmtTao(active.tao_burned_rao), h("span", {class: "burn-unit"}, "τ")], sub2),
+        burnStat("Paid Submissions", active.paid_burns.toLocaleString("en-US"), sub1),
+        burnStat("Fee Volume", [fmtTao(active.tao_burned_rao), h("span", {class: "burn-unit"}, "τ")], sub2),
         third),
       h("div", {class: "burn-foot"}, h("span", null, perSub), h("span", null, rightFoot)));
   }
@@ -592,12 +599,12 @@
     const other = isAll ? sub.exam : sub.all_time;
     const nBoards = Number.isSafeInteger(sub.boards_counted) && sub.boards_counted > 0 ? sub.boards_counted : 0;
     const boardsWord = nBoards ? " · " + nBoards + (nBoards === 1 ? " board" : " boards") : "";
-    const sub1 = (isAll ? other.paid_burns.toLocaleString("en-US") + " since open" : other.paid_burns.toLocaleString("en-US") + " all-time") + boardsWord;
+    const sub1 = (isAll ? other.paid_burns.toLocaleString("en-US") + " in current exams" : other.paid_burns.toLocaleString("en-US") + " all-time") + boardsWord;
+    const sub2 = isAll ? fmtTao(other.tao_burned_rao) + " τ in current exams" : fmtTao(other.tao_burned_rao) + " τ all-time";
     const usdActive = taoUsd !== null ? (active.tao_burned_rao / 1e9) * taoUsd : null;
-    const usdOther = taoUsd !== null ? (other.tao_burned_rao / 1e9) * taoUsd : null;
     const third = usdActive !== null
-      ? burnStat("Bought & Burned", fmtUsd(usdActive, true), (isAll ? "Spot MTM" : fmtUsd(usdOther, true) + " all") + " · $" + taoUsd.toFixed(2) + "/τ")
-      : burnStat("Alpha Destroyed", [fmtAlpha(active.alpha_burned_rao), h("span", {class: "burn-unit"}, "α")], "100% Subtensor burn");
+      ? burnStat("Bought & Burned", fmtUsd(usdActive, true), fmtAlpha(active.alpha_burned_rao) + " α burned · $" + taoUsd.toFixed(2) + "/τ")
+      : burnStat("Alpha Burned", [fmtAlpha(active.alpha_burned_rao), h("span", {class: "burn-unit"}, "α")], "100% Subtensor burn");
 
     const rowItems = [];
     const seen = new Set();
@@ -677,15 +684,15 @@
       ? ["Latest burn: ", h("strong", null, "block " + sub.latest_burn_block.toLocaleString("en-US"))]
       : "Subtensor SN116";
     return h("aside", {class: "burn-panel", "aria-label": "Subnet 116 submission buyback and burn"},
-      burnHead("SN116 Buyback & Burn", "Since Open", sub.as_of, c.now),
+      burnHead("SN116 Buyback & Burn", "Current Exams", sub.as_of, c.now),
       h("dl", {class: "burn-totals"},
-        burnStat("Total Submissions", active.paid_burns.toLocaleString("en-US"), sub1),
-        burnStat("Total TAO Burned", [fmtTao(active.tao_burned_rao), h("span", {class: "burn-unit"}, "τ")], fmtAlpha(active.alpha_burned_rao) + " α destroyed"),
+        burnStat("Paid Submissions", active.paid_burns.toLocaleString("en-US"), sub1),
+        burnStat("Fee Volume", [fmtTao(active.tao_burned_rao), h("span", {class: "burn-unit"}, "τ")], sub2),
         third),
       rows.length ? h("div", {class: "burn-table-wrap"}, h("table", {class: "burn-table"},
-        h("thead", null, h("tr", null, h("th", null, firstColHead), h("th", {class: "num"}, "Subs"), h("th", {class: "num"}, "TAO"), h("th", {class: "num"}, taoUsd !== null ? "USD Burned" : "Alpha Burned"))),
+        h("thead", null, h("tr", null, h("th", null, firstColHead), h("th", {class: "num"}, "Subs"), h("th", {class: "num"}, "Fee (τ)"), h("th", {class: "num"}, taoUsd !== null ? "USD Burned" : "Alpha Burned"))),
         h("tbody", null, rows))) : null,
-      h("div", {class: "burn-foot"}, h("span", null, "Paid on-chain burns · 0.025 τ → 100% α burn"), h("span", null, rightFoot)));
+      h("div", {class: "burn-foot"}, h("span", null, "On-chain burns · 0.025 τ fee → 100% α buyback & burn"), h("span", null, rightFoot)));
   }
 
   // `inTarget`: the target panel carries the page's one rules line instead.
@@ -762,7 +769,8 @@
     return h("section", {class: "ctx-bar", "aria-label": "System position and coupled ports"},
       h("div", {class: "ctx-copy"},
         h("p", {class: "eyebrow ctx-kicker"}, "System " + sysDef.num + " · " + sysDef.title + " · " + meta.ctxStage),
-        h("p", {class: "ctx-desc"}, meta.ctxDesc)),
+        h("p", {class: "ctx-desc"}, meta.ctxDesc),
+        h("p", {class: "ctx-gates"}, "Mandatory v3 exam gates: smooth pure-JAX build from scratch · physical conservation laws · out-of-distribution transfer · calibrated uncertainty · runtime speed limits")),
       h("nav", {class: "ctx-chain", "aria-label": sysDef.shortTitle + " coupled pipeline"}, chain));
   }
 
@@ -1132,12 +1140,45 @@
         : "The margin is not yet registered, so no crown can change hands yet."};
     return {label: "Score to beat", value: "Not registered", pending: true, line: "No crown can change hands yet."};
   }
+  function crownStepChart(chron) {
+    if (!Array.isArray(chron) || chron.length < 2) return null;
+    const W = 680, H = 96, L = 10, R = 10, T = 14, B = 14;
+    const vals = chron.map(c => c.total);
+    const [y0, y1] = niceRange(Math.min(...vals), Math.max(...vals));
+    const sx = i => L + (i / (chron.length - 1)) * (W - L - R);
+    const sy = y => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+    const segs = [];
+    chron.forEach((c, i) => {
+      const x = sx(i).toFixed(1), y = sy(c.total).toFixed(1);
+      if (i > 0) segs.push("L" + x + " " + sy(chron[i - 1].total).toFixed(1));
+      segs.push((i ? "L" : "M") + x + " " + y);
+    });
+    const svg = h("svg", {viewBox: `0 0 ${W} ${H}`, class: "spark crown-spark", role: "img", "aria-label": "Crown score progression"});
+    svg.children.push(
+      h("line", {x1: L, x2: W - R, y1: sy(y1).toFixed(1), y2: sy(y1).toFixed(1), class: "grid"}),
+      h("line", {x1: L, x2: W - R, y1: sy(y0).toFixed(1), y2: sy(y0).toFixed(1), class: "grid"}),
+      h("path", {d: segs.join(" "), class: "line"}),
+      ...chron.map((c, i) => h("circle", {
+        cx: sx(i).toFixed(1),
+        cy: sy(c.total).toFixed(1),
+        r: i === chron.length - 1 ? 4.5 : 3,
+        class: i === chron.length - 1 ? "dot last" : "dot",
+      })));
+    return h("figure", {class: "card chart crown-chart"},
+      h("div", {class: "spark-y"},
+        h("span", null, "Recorded frontier climb: " + total(chron[0].total) + " → " + total(chron[chron.length - 1].total)),
+        h("span", null, chron.length + " recent crown records")),
+      svg);
+  }
   function crownChanges(board) {
     const list = board.launch && board.launch.crown_changes;
     if (!Array.isArray(list)) return null;
     const rows = list.slice(0, 5).filter(c => isObject(c) && typeof c.hotkey === "string" && Number.isSafeInteger(c.since_epoch) && c.since_epoch >= 0);
+    const chron = rows.filter(c => isNum(c.total)).slice().reverse();
+    const showStep = chron.length >= 2 && chron[chron.length - 1].total > chron[0].total + 1e-9;
     return section("crown-changes", {class: "block crown-changes", "aria-labelledby": "cc-title"},
       h("div", {class: "block-head"}, h("h2", {id: "cc-title"}, "Recent crown changes")),
+      showStep ? crownStepChart(chron) : null,
       rows.length ? h("ol", {class: "cc-list"}, rows.map(c => h("li", null,
         h("span", {class: "key", title: c.hotkey}, shortKey(c.hotkey)),
         c.from_hotkey === c.hotkey ? " re-took the crown" : [" took the crown from ",
@@ -1184,8 +1225,12 @@
   }
   function countsStrip(board) {
     const l = board.launch;
-    return h("dl", {class: "counts-strip", "aria-label": "Standing"},
-      LAUNCH_COUNTS.map(([key, label]) => h("div", {class: "count-cell"}, h("dt", null, label), h("dd", null, String(l.counts[key])))));
+    const cells = LAUNCH_COUNTS.map(([key, label]) => [label, String(l.counts[key])]);
+    if (Number.isSafeInteger(l.unique_designs) && l.unique_designs > 0) {
+      cells.splice(2, 0, ["Unique models", l.unique_designs.toLocaleString("en-US")]);
+    }
+    return h("dl", {class: cells.length === 5 ? "counts-strip has-five" : "counts-strip", "aria-label": "Standing"},
+      cells.map(([label, val]) => h("div", {class: "count-cell"}, h("dt", null, label), h("dd", null, val))));
   }
   // v5: a hotkey whose latest result stopped at the inference time limit (counted, not scored); its best keeps its rank.
   const STOP_WORDS = {TIMED_OUT: "stopped at the inference time limit", STOPPED_EARLY: "stopped early: it could not finish inside the time limit"};
@@ -1273,7 +1318,7 @@
       const pre = board.phase === "PRE_FIRST_RELEASE";
       const parts = [boardHead(board, true, c), boardBanners(board, c), systemContextBar(board, c)];
       if (pre) parts.push(launchHero(board), beatBlock(board), stabilityLine(board), crownChanges(board), countsStrip(board));
-      else parts.push(leaderCard(board), stabilityLine(board), queueBlock(c.queue), crownCheckBlock(board), crownChanges(board), countsStrip(board), leaderboard(board), gateFailures(board), stops(board));
+      else parts.push(leaderCard(board), stabilityLine(board), countsStrip(board), crownCheckBlock(board), crownChanges(board), leaderboard(board), queueBlock(c.queue), gateFailures(board), stops(board));
       parts.push(showcaseCard(), examLine(board), feedBlock(board));
       return h("div", {class: "page launch-page"}, parts);
     }
@@ -1379,7 +1424,9 @@
     if (!Array.isArray(r.rows) || !r.rows.length) return h("p", {class: "hint"}, "Nothing is waiting right now.");
     const paged = r.rows.length > QUEUE_PAGE;
     const step = (n, label) => h("button", {type: "button", class: "btn", "data-step": n, disabled: n < 0}, label);
-    return [
+    const totalWaiting = r.rows.length + (r.more_rows > 0 ? r.more_rows : 0);
+    return h("details", {class: "more queue-drawer"},
+      h("summary", null, "Show waiting submissions (" + totalWaiting.toLocaleString("en-US") + ")"),
       r.rows.length > 7 ? finder("queue-rows ladder") : null,
       h("div", {class: "table-wrap"}, h("table", {class: "queue-table", id: "queue-rows", "data-at": paged ? "0" : null},
         h("thead", null, h("tr", null, ["#", "Hotkey", "State", "In queue"].map(t => h("th", {scope: "col"}, t)))),
@@ -1387,7 +1434,7 @@
           h("td", null, String(w.position)), h("td", {class: "key"}, w.hotkey || "unknown"), h("td", null, w.state), h("td", null, inQueueText(w.in_queue_s))))))),
       paged ? h("div", {class: "pager", id: "queue-rows-pager"}, step(-1, "Previous"), h("span", {class: "hint", "aria-live": "polite"}, pagerText(0, r.rows.length, null)), step(1, "Next")) : null,
       h("p", {class: "hint"}, "This list is a snapshot from " + r.rows_as_of.replace("T", " ").replace("Z", " UTC") + ", refreshed about every 5 minutes. The counts above are live, so a submission that was graded in the last few minutes can still show here as waiting."),
-      h("p", {class: "hint"}, (r.more_rows > 0 ? "and " + r.more_rows + " more, not listed yet: only the oldest " + r.rows.length + " waiting submissions are shown, so a later one cannot be found here. " : "") + "Oldest first; hotkeys shortened; times rounded down to 5 minutes. A crown check row means the grade beat the king's screening. No recipe, score or the exam is shown. From the door (unsigned), as of " + r.rows_as_of.replace("T", " ").replace("Z", " UTC") + ".")];
+      h("p", {class: "hint"}, (r.more_rows > 0 ? "and " + r.more_rows + " more, not listed yet: only the oldest " + r.rows.length + " waiting submissions are shown, so a later one cannot be found here. " : "") + "Oldest first; hotkeys shortened; times rounded down to 5 minutes. A crown check row means the grade beat the king's screening. No recipe, score or the exam is shown. From the door (unsigned), as of " + r.rows_as_of.replace("T", " ").replace("Z", " UTC") + "."));
   }
   function queueBlock(panel) {
     if (!isObject(panel)) return null;
@@ -1698,37 +1745,91 @@
       suffix || null);
   }
 
+  function cardFrontierLine(board) {
+    if (!board || !board.launch) return null;
+    const l = board.launch;
+    const kVal = board.king && isNum(board.king.value) ? board.king.value : null;
+    if (kVal === null) return null;
+    const list = Array.isArray(l.crown_changes)
+      ? l.crown_changes.filter(c => isObject(c) && isNum(c.total) && Number.isSafeInteger(c.since_epoch) && c.since_epoch >= 0)
+      : [];
+    const base = isNum(l.baseline_total) ? l.baseline_total : (list.length >= 2 ? list[list.length - 1].total : null);
+    if (base !== null && kVal > base + 1e-6) {
+      return "Frontier " + total(base) + " → " + total(kVal) + (list.length >= 2 ? " (" + list.length + " crowns)" : "");
+    }
+    return lastCrown(board);
+  }
+
+  function cardTelemetryLine(board, feeBk, panel) {
+    const bits = [];
+    const l = board && board.launch;
+    if (l && l.counts && Number.isSafeInteger(l.counts.graded) && l.counts.graded > 0) {
+      bits.push(l.counts.graded.toLocaleString("en-US") + (l.counts.graded === 1 ? " miner" : " miners"));
+    }
+    if (l && Number.isSafeInteger(l.unique_designs) && l.unique_designs > 0) {
+      bits.push(l.unique_designs.toLocaleString("en-US") + " models");
+    }
+    if (feeBk && feeBk.paid_burns > 0) {
+      bits.push(feeBk.paid_burns.toLocaleString("en-US") + " subs (" + fmtTaoShort(feeBk.tao_burned_rao) + " τ)");
+    }
+    if (isObject(panel) && panel.state === "ACCEPTED" && isObject(panel.queue)) {
+      const q = panel.queue;
+      const active = (q.building_now || 0) + (q.grading_now || 0);
+      const wait = waitText(q.wait_24h && q.wait_24h.median_s);
+      bits.push("door " + q.door_state + (active ? " · " + active + " running" : "") + (wait ? " · " + wait : ""));
+    }
+    return bits.length ? bits.join(" · ") : null;
+  }
+
+  function cardMetricsStrip(board, king) {
+    if (!king) {
+      if (board && board.phase === "PRE_FIRST_RELEASE") {
+        return h("p", {class: "hint"}, board.launch ? "No hotkey graded yet" : "First scores after the first release");
+      }
+      if (board && board.launch && board.launch.counts && board.launch.counts.graded > 0) {
+        return h("p", {class: "hint"}, board.launch.counts.graded + " hotkeys graded, no leader yet" + (best(board) !== null ? ". Best total " + total(best(board)) : ""));
+      }
+      return board && board.launch ? beatBlock(board) : null;
+    }
+    const f = board && board.launch ? beatFacts(board) : null;
+    return h("div", {class: "bcard-metrics"},
+      h("div", {class: "bcard-mcol"},
+        h("div", {class: "bcard-mhead"},
+          h("span", {class: "eyebrow"}, "King"),
+          h("span", {class: "key"}, shortKey(king.hotkey), crown("king"))),
+        isNum(king.value) ? h("span", {class: "bcard-mval"}, total(king.value)) : null),
+      f && f.value ? h("div", {class: "bcard-mcol is-beat"},
+        h("span", {class: "eyebrow"}, "Score to beat"),
+        h("span", {class: "bcard-mval is-beat-val" + (f.pending ? " is-pending" : "")}, f.pending ? f.value : "> " + f.value)) : null);
+  }
+
   function systemBoardCard(entry, board, showClass, panel, feesDoc, slotPct) {
     setPlaces(board);
     if (!entry.slug) return h("div", {class: "card board-card"}, eyebrow("Feed refused"), h("p", {class: "fail"}, words(entry.code)));
     const cid = entry.challenge ? entry.challenge.id : "";
-    const meta = stageMetaOf(cid) || {pin: "[MOD]", role: "Active Challenge", isTwin: false, fitTitle: "Where it fits", fitText: ""};
+    const meta = stageMetaOf(cid) || {pin: "[MOD]", role: "Active Challenge", isTwin: false, cardDesc: ""};
     const phase = board ? PHASES[board.phase] || [words(board.phase), ""] : null;
     const king = board && board.king;
     const feeBk = boardFeeBucket(entry.slug, feesDoc);
     const ver = (entry.challenge && entry.challenge.version) || (board && board.challenge && board.challenge.version) || "";
     const slotMeta = [ver ? "v" + ver : null, slotPct ? slotPct + "% slot" : null].filter(Boolean).join(" · ");
-    const feePill = feeBk ? h("span", {class: "bcard-fee-note"}, feeBk.paid_burns.toLocaleString("en-US") + " subs · " + fmtTaoShort(feeBk.tao_burned_rao) + " τ") : null;
+    const frontier = cardFrontierLine(board);
+    const telemetry = cardTelemetryLine(board, feeBk, panel);
     return h("a", {class: meta.isTwin ? "card board-card sys-bcard is-twin" : "card board-card sys-bcard", href: boardHref(entry.slug)},
       h("div", {class: "bcard-rolebar"},
         h("span", {class: "bcard-role-left"}, h("span", {class: "bcard-role-pin"}, meta.pin), meta.role),
         slotMeta ? h("span", null, slotMeta) : null),
       h("div", {class: "bcard-inner"},
-        h("div", {class: "board-card-head"}, h("h3", null, nameOf(cid)), phase ? chip(phase[0], phase[1]) : null),
-        meta.fitText ? h("div", {class: "fit-box"}, h("b", null, meta.fitTitle), meta.fitText) : aboutLine(cid),
-        h("div", {class: "chips"},
-          showClass ? chip(entry.device_class || "no device class", "chip-plain") : null,
-          labelsOf(entry, board).filter(l => l !== "DEVELOPMENT").map(l => chip(l, l === "FIXTURE" ? "chip-warn" : "chip-plain"))),
-        king ? h("div", {class: "board-card-king"},
-          h("span", {class: "eyebrow"}, "King"),
-          h("span", {class: "key"}, shortKey(king.hotkey), crown("king")),
-          feePill,
-          isNum(king.value) ? h("span", {class: "board-card-value"}, total(king.value), h("small", null, " " + sectionLabel(board))) : null)
-          : board && board.phase === "PRE_FIRST_RELEASE" ? h("p", {class: "hint"}, board.launch ? "No hotkey graded yet" : "First scores after the first release")
-          : board && board.launch && board.launch.counts.graded > 0 ? h("p", {class: "hint"}, board.launch.counts.graded + " hotkeys graded, no leader yet" + (best(board) !== null ? ". Best total " + total(best(board)) : "")) : null,
-        board && board.launch ? beatBlock(board) : null,
-        board && board.launch ? homeStatus(board) : null,
-        queueLine(panel),
+        h("div", {class: "board-card-head"},
+          h("h3", null, nameOf(cid)),
+          h("div", {class: "chips"},
+            showClass ? chip(entry.device_class || "no device class", "chip-plain") : null,
+            phase ? chip(phase[0], phase[1]) : null)),
+        meta.cardDesc ? h("p", {class: "bcard-desc"}, meta.cardDesc) : aboutLine(cid),
+        cardMetricsStrip(board, king),
+        frontier || telemetry ? h("div", {class: "bcard-foot"},
+          frontier ? h("p", {class: "bcard-frontier"}, frontier) : null,
+          telemetry ? h("p", {class: "bcard-tele"}, telemetry) : null) : null,
         entry.state !== "ACCEPTED" ? h("p", {class: "fail"}, "Newest feed refused: " + words(entry.code)) : null));
   }
 
@@ -1741,7 +1842,8 @@
     const feeBk = boardFeeBucket(entry.slug, feesDoc);
     const ver = (entry.challenge && entry.challenge.version) || (board && board.challenge && board.challenge.version) || "";
     const slotMeta = [ver ? "v" + ver : null, meta.spec || null, slotPct ? slotPct + "% slot" : null].filter(Boolean).join(" · ");
-    const feeLine = feeBk ? feeBk.paid_burns.toLocaleString("en-US") + " submissions · " + fmtTao(feeBk.tao_burned_rao) + " τ burned" : null;
+    const frontier = cardFrontierLine(board);
+    const telemetry = cardTelemetryLine(board, feeBk, panel);
     return h("a", {class: "card board-card sys-bcard is-twin twin-banner", href: boardHref(entry.slug)},
       h("div", {class: "bcard-rolebar"},
         h("span", {class: "bcard-role-left"}, h("span", {class: "bcard-role-pin"}, meta.pin), meta.role + " · Integrates Stages [01]–[04]"),
@@ -1752,21 +1854,14 @@
             h("div", {class: "twin-title-row"},
               h("h3", null, nameOf(cid)),
               phase ? chip(phase[0], phase[1]) : null,
-              showClass ? chip(entry.device_class || "no device class", "chip-plain") : null,
-              labelsOf(entry, board).filter(l => l !== "DEVELOPMENT").map(l => chip(l, l === "FIXTURE" ? "chip-warn" : "chip-plain")))),
-          h("div", {class: "fit-box"}, h("b", null, meta.fitTitle), meta.fitText),
-          feeLine ? h("p", {class: "twin-fee-meta"}, feeLine) : null,
-          board && board.launch ? homeStatus(board) : null,
-          queueLine(panel),
+              showClass ? chip(entry.device_class || "no device class", "chip-plain") : null)),
+          h("p", {class: "bcard-desc"}, meta.cardDesc || meta.fitText),
+          frontier || telemetry ? h("div", {class: "bcard-foot"},
+            frontier ? h("p", {class: "bcard-frontier"}, frontier) : null,
+            telemetry ? h("p", {class: "bcard-tele"}, telemetry) : null) : null,
           entry.state !== "ACCEPTED" ? h("p", {class: "fail"}, "Newest feed refused: " + words(entry.code)) : null),
         h("div", {class: "twin-banner-right"},
-          king ? h("div", {class: "board-card-king twin-king-row"},
-            h("span", {class: "eyebrow"}, "King"),
-            h("span", {class: "key"}, shortKey(king.hotkey), crown("king")),
-            isNum(king.value) ? h("span", {class: "board-card-value twin-score-val"}, total(king.value), h("small", null, " " + sectionLabel(board))) : null)
-            : board && board.phase === "PRE_FIRST_RELEASE" ? h("p", {class: "hint"}, board.launch ? "No hotkey graded yet" : "First scores after the first release")
-            : board && board.launch && board.launch.counts.graded > 0 ? h("p", {class: "hint"}, board.launch.counts.graded + " hotkeys graded, no leader yet" + (best(board) !== null ? ". Best total " + total(best(board)) : "")) : null,
-          board && board.launch ? beatBlock(board) : null)));
+          cardMetricsStrip(board, king))));
   }
 
   function pctShare(n, d) {
@@ -1889,10 +1984,17 @@
         else extraEntries.push(e);
       }
       const nWord = COUNT_WORDS[listed.length] || String(listed.length);
+      const slotShare = pctShare(1, listed.length);
+      const uDesigns = uniqueDesigns(index, boards);
       const introLeft = h("div", {class: "intro-main"},
-        h("p", {class: "eyebrow section-label"}, "Carbon Subnet 116 · Differentiable Engineering"),
+        h("p", {class: "eyebrow section-label"}, "Carbon Subnet 116 · Blind Physics Evaluation"),
         h("h1", null, "Leaders by System Design"),
-        h("p", {class: "lede"}, nWord + " live pure-JAX physics challenges co-optimizing two coupled hardware assemblies: an AI Chip & CoWoS liquid-cooling stack and a robotic QDD actuator drivetrain."),
+        h("p", {class: "lede"}, nWord + " live JAX physics challenges modeling two real hardware systems — AI data-center chip liquid cooling and robotic joint actuators — rebuilt from scratch on validator GPUs and graded blind against reference physics."),
+        h("div", {class: "chips intro-specs"},
+          chip(slotShare + "% Equal Emission Slot", "chip-label"),
+          chip("0.025 τ Submission Fee", "chip-plain"),
+          chip("Pure-JAX v3.2 · Sealed 3D Exams", "chip-plain"),
+          isNum(uDesigns) && uDesigns > 0 ? chip(uDesigns.toLocaleString("en-US") + " Unique Models Graded", "chip-plain") : null),
         h("div", {class: "actions"},
           h("a", {class: "btn btn-primary", href: "#/mine"}, "How to mine"),
           h("a", {class: "btn", href: "#/miner-bonus"}, "Miner Hold Bonus (+50%)"),
@@ -1985,15 +2087,15 @@
     return (Number(v) || 0).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
   }
 
-  // ---- Miner Hold Bonus & Day-90 Holdernomics Graduation (#/miner-bonus) ----
+  // ---- Miner Hold Bonus (#/miner-bonus) ----
   // Verified against carbon/rewards/waterfall.py + mainnet-winner-v11.json (hold_mode: "lot_vest_v1"):
   //   - Stage 1 (Prove): prove_lock_epochs = 600 (Days 1–30, 0 bonus drip while base staking yield accrues)
   //   - Stage 2 (Drip): drip_epochs = 1200 (Days 31–90, +50% bonus α streamed every ~72m; unpaid capped balance carries over)
-  //   - Stage 3 (Graduate): hold_window_epochs = 1800 (Day 90+, retained Crown α >= 50 α graduates into Permanent Holdernomics up to 3.3×)
+  //   - Stage 3 (Complete): hold_window_epochs = 1800 (Day 90, full +50% Miner Hold Bonus completed in self-custody)
   //   - 20% Penalty-Free GPU Cost Allowance: free_sell_bps = 2000 (0–20% sold keeps full +50% rate on held Crown),
   //     linear taper (50% - S) / 30% from 20% to 50% sold, 0% (forfeited) at >= 50% sold; no clawback of prior paid drips
   //   - Chronological LIFO + Option A bonus harvest: paid Hold Bonus harvests first penalty-free; reign_gap_epochs = 40 (~48h)
-  //   - Hold Bonus epoch cap: 40% of anchored challenge pool (funded from active-King post-24h decay; overflow -> Treasury/Holders, 0% burn)
+  //   - Hold Bonus epoch cap: 40% of anchored challenge pool (funded from active-King post-24h decay; unpaid drips carry over)
   const MINER_BONUS_CONFIG = {
     netuid: 116,
     holdMode: "lot_vest_v1",
@@ -2011,20 +2113,12 @@
     zeroBonusSoldBps: 5000,
     reignGapEpochs: 40,
     graduationDays: 90,
-    treasuryCapAlpha: 50000,
-    minHoldernomicsAlpha: 50,
-    holdernomicsMultLabel: "3.3×",
-    holdersRootUrl: "https://holders.carbonphysics.ai/",
-    holdersStreakUrl: "https://holders.carbonphysics.ai/#streak",
     rewardsSourceUrl: "https://github.com/carbonphysicsai/Carbon/tree/main/carbon/rewards",
     // Protocol ceiling at 1.0 α/block SN116 emission & 41% miner share (overridden live by /api/miner-bonus.json).
     defaultMaxDailyPoolAlpha: 1180.8,
-    baseDailyPer1kAlpha: 3.20,
-    loyalty1xDailyPer1kAlpha: 5.00,
-    loyaltyMaxDailyPer1kAlpha: 7.50,
   };
 
-  // Shared single-source-of-truth Miner Hold Bonus & Day-90 Graduation calculator (matches waterfall.py lot_vest_v1 100%).
+  // Shared single-source-of-truth Miner Hold Bonus calculator (matches waterfall.py lot_vest_v1 100%).
   function computeMinerHoldMetrics(raw) {
     const cfg = MINER_BONUS_CONFIG;
     const crownAlpha = Math.max(0, Number(raw && raw.crownEarnedAlpha) || 0);
@@ -2070,21 +2164,14 @@
     const daysToGraduation = Math.max(0, cfg.graduationDays - holdDays);
     const daysToDripStart = Math.max(0, cfg.proveLockDays - holdDays);
     const dripDone = !dumped && epochs >= cfg.holdWindowEpochs;
-    const graduated = !dumped && holdDays >= cfg.graduationDays && retainedCrownAlpha >= cfg.minHoldernomicsAlpha;
+    const graduated = !dumped && (holdDays >= cfg.graduationDays || dripDone);
     const phase = dumped
       ? "forfeited"
       : graduated
-        ? "graduated"
+        ? "completed"
         : epochs < cfg.proveLockEpochs
           ? "proving"
-          : epochs < cfg.holdWindowEpochs
-            ? "dripping"
-            : "completed";
-    const scale1k = retainedCrownAlpha / 1000;
-    const day90BaseDaily = (fullFinishStakeAlpha / 1000) * cfg.baseDailyPer1kAlpha;
-    const day90Loyalty1xDaily = retainedCrownAlpha >= cfg.minHoldernomicsAlpha ? scale1k * cfg.loyalty1xDailyPer1kAlpha : 0;
-    const day90LoyaltyMaxDaily = retainedCrownAlpha >= cfg.minHoldernomicsAlpha ? scale1k * cfg.loyaltyMaxDailyPer1kAlpha : 0;
-    const day90TotalMaxDaily = day90BaseDaily + day90LoyaltyMaxDaily;
+          : "dripping";
     return {
       id: String(raw && raw.id || raw && raw.hotkey || raw && raw.coldkey || ""),
       uid: isNum(raw && raw.uid) ? Number(raw.uid) : null,
@@ -2133,10 +2220,6 @@
       fullFinishStakeAlpha,
       daysToGraduation,
       graduated,
-      day90BaseDaily,
-      day90Loyalty1xDaily,
-      day90LoyaltyMaxDaily,
-      day90TotalMaxDaily,
     };
   }
 
@@ -2164,16 +2247,12 @@
     const snapshotBlock = isObject(doc) && isNum(doc.snapshotBlock) ? doc.snapshotBlock : null;
     const currentEpoch = isObject(doc) && isNum(doc.currentEpoch) ? doc.currentEpoch : null;
     const livePollOk = Boolean(isObject(doc) && (doc.livePollOk || liveBlock));
-    const loyaltyVaultAlpha = isObject(doc) && isObject(doc.vaults) && isNum(doc.vaults.loyaltyVaultAlpha)
-      ? doc.vaults.loyaltyVaultAlpha
-      : null;
     return {
       livePollOk,
       snapshotBlock,
       currentEpoch,
       dailyPoolAlpha,
       maxDailyBonusCeilingAlpha,
-      loyaltyVaultAlpha,
       forfeitedAlpha,
       fullHoldMiners: fullRateMiners,
       rows,
@@ -2203,7 +2282,7 @@
       : m.phase === "forfeited"
         ? "DAY " + m.holdDays + " / 90 FORFEITED"
         : m.graduated
-          ? "DAY " + m.holdDays + " / 90 GRADUATED"
+          ? "DAY " + m.holdDays + " / 90 COMPLETE"
           : "DAY " + m.holdDays + " / 90 DRIPPING";
     const leadSec = m.phase === "proving"
       ? " (" + m.proveDaysLeft + "d until 60-day drip starts)"
@@ -2235,8 +2314,8 @@
         h("div", {class: "mb-ms-labels"},
           h("span", {class: "mb-ms-lbl mb-pos-0"}, "Crown Won"),
           h("span", {class: "mb-ms-lbl mb-pos-1"}, h("b", null, "Day 30 (Drip Starts)")),
-          h("span", {class: "mb-ms-lbl mb-pos-2"}, "Day 60 (50% Paid)"),
-          h("span", {class: "mb-ms-lbl mb-pos-3"}, h("b", null, "Day 90 (Holdernomics)")))));
+          h("span", {class: "mb-ms-lbl mb-pos-2"}, "Day 60 (Half Paid)"),
+          h("span", {class: "mb-ms-lbl mb-pos-3"}, h("b", null, "Day 90 (+50% Complete)")))));
   }
 
   function copyIconButton(value, label) {
@@ -2267,8 +2346,7 @@
   function minerRetentionStrip(m) {
     if (m.graduated) {
       return h("div", {class: "mb-retention is-grad"},
-        h("span", null, "◆ Day-90 Holdernomics active (+", fmtComma(m.bankedBonusAlpha, 2), " ", alphaSym(), " 60-day Miner Hold Bonus paid)."),
-        h("a", {class: "mb-ret-link", href: MINER_BONUS_CONFIG.holdersStreakUrl, rel: "noopener noreferrer"}, "Open Holdernomics ↗"));
+        h("span", null, "◆ 90-day schedule complete (+", fmtComma(m.bankedBonusAlpha, 2), " ", alphaSym(), " Miner Hold Bonus paid in self-custody)."));
     }
     const simLink = h("button", {
       type: "button",
@@ -2285,7 +2363,7 @@
       const lostPending = Math.max(0, m.pendingBonusAlpha - sim35.pendingBonusAlpha);
       return h("div", {class: "mb-retention"},
         h("span", {class: "mb-ret-warn"},
-          "Up to 20% sold is GPU-cost penalty-free. Selling 35% today cuts bonus rate by 50% (−" + fmtComma(lostPending, 2) + " ", alphaSym(), " pending lost) and delays Day-90 graduation."),
+          "Up to 20% sold is GPU-cost penalty-free. Selling 35% today cuts bonus rate by 50% (−" + fmtComma(lostPending, 2) + " ", alphaSym(), " pending lost)."),
         simLink);
     }
     if (m.soldPct < 50) {
@@ -2296,7 +2374,7 @@
     }
     return h("div", {class: "mb-retention"},
       h("span", {class: "mb-ret-warn"},
-        "Reign bonus forfeited at >= 50% sold (−" + fmtComma(m.forfeitedAlpha, 2) + " ", alphaSym(), " routed to Holders & Treasury). Future Crown Reigns start clean."),
+        "Reign bonus forfeited at >= 50% sold (−" + fmtComma(m.forfeitedAlpha, 2) + " ", alphaSym(), " unearned). Paid drips stay yours; future Crown Reigns start clean."),
       simLink);
   }
 
@@ -2315,25 +2393,22 @@
           h("p", {class: "notice"},
             "Live Finney SN116 stake: ", h("strong", null, alphaQty(fmtComma(liveLookup.liveStakeAlpha, 2))),
             " · Incentive: ", fmt(liveLookup.incentivePct, 2), "%. ",
-            "No active Challenge Crown Hold Bonus Reign is recorded for this key yet. Switch to Sell-Impact Simulator above to model a Crown position, or check 90-day holder standings on ",
-            h("a", {href: MINER_BONUS_CONFIG.holdersStreakUrl, rel: "noopener noreferrer"}, "Holdernomics ↗"), "."));
+            "No active Challenge Crown Hold Bonus Reign is recorded for this key yet. Switch to Sell-Impact Simulator above to model any Crown position."));
       }
       return h("div", {class: "card"},
         h("p", {class: "notice"},
           h("strong", null, validKey ? "No active or recent 90-day Crown bonus record for this key. " : "Enter a valid SS58 hotkey or coldkey (5...). "),
-          "Switch to Sell-Impact Simulator above to model any Crown position, or check 90-day holder standings on ",
-          h("a", {href: MINER_BONUS_CONFIG.holdersStreakUrl, rel: "noopener noreferrer"}, "Holdernomics ↗"), "."));
+          "Switch to Sell-Impact Simulator above to model any Crown position."));
     }
     if (!match) {
       return h("div", {class: "card"},
         h("p", {class: "notice"},
           h("strong", null, model.livePollOk ? "No active Challenge Crown Hold Bonus positions on Subnet 116 yet. " : "Connecting to live Finney SN116 telemetry… "),
-          "Use the Sell-Impact Simulator tab above to model any Crown position, or inspect 90-day holder standings on ",
-          h("a", {href: MINER_BONUS_CONFIG.holdersStreakUrl, rel: "noopener noreferrer"}, "Holdernomics ↗"), "."));
+          "Use the Sell-Impact Simulator tab above to model any Crown position."));
     }
     const m = match;
     const statusChip = m.graduated
-      ? chip("◆ Holdernomics Active", "chip-green")
+      ? chip("◆ +50% Complete", "chip-green")
       : m.soldPct >= 50
         ? chip("Bonus Forfeited (>=50% Sold)", "chip-warn")
         : m.phase === "proving"
@@ -2353,7 +2428,7 @@
       ? "◆ 0% sold · Full +50% bonus rate"
       : m.inGpuAllowance
         ? fmt(m.soldPct, 1) + "% sold · Within 20% GPU allowance (+50% on held)"
-        : fmt(m.soldPct, 1) + "% sold · Tapered / routed to Holders & Treasury";
+        : fmt(m.soldPct, 1) + "% sold · Tapered above 20% GPU allowance";
     return h("div", {class: "card mb-card mb-hero-right"},
       h("div", {class: "mb-card-head"},
         h("div", {class: "chips"},
@@ -2380,11 +2455,9 @@
             m.forfeitedAlpha > 0 ? alphaQty("−" + fmtComma(m.forfeitedAlpha, 2)) : alphaQty("0.00")),
           h("dd", {class: "note"}, forfeitSub)),
         h("div", {class: "mb-cell"},
-          h("dt", null, "Holdernomics graduation"),
-          h("dd", {class: m.graduated ? "status-green" : null}, m.graduated ? "◆ Graduated" : "Graduates in " + m.daysToGraduation + "d"),
-          h("dd", {class: "note"},
-            "Day " + m.holdDays + " / 90 · ",
-            h("a", {href: MINER_BONUS_CONFIG.holdersStreakUrl, rel: "noopener noreferrer"}, "Up to " + MINER_BONUS_CONFIG.holdernomicsMultLabel + " at Day 90"))),
+          h("dt", null, "90-day schedule"),
+          h("dd", {class: m.graduated ? "status-green" : null}, m.graduated ? "◆ +50% Complete" : m.soldPct >= 50 ? "Forfeited" : "Completes in " + m.daysToGraduation + "d"),
+          h("dd", {class: "note"}, "Day " + m.holdDays + " / 90 · Zero lockups · Self-custody")),
         h("div", {class: "mb-cell"},
           h("dt", null, "Retained mined stake"),
           h("dd", null, alphaQty(fmtComma(m.retainedStakeAlpha, 2))),
@@ -2439,20 +2512,20 @@
       ? "MID-SCHEDULE SALE IMPACT (" + (sim.phase === "proving"
         ? sim.proveDaysLeft + "D PROVE + 60D DRIP LEFT"
         : sim.dripDaysLeft + "D DRIP LEFT · NO CLAWBACK") + ")"
-      : "PROVE 30 -> DRIP 60 & DAY-90 HOLDERNOMICS PROJECTION";
+      : "90-DAY MINER HOLD BONUS PROJECTION (PROVE 30D -> DRIP 60D)";
     return h("div", {class: "card mb-card mb-hero-left"},
       h("div", {class: "mb-card-head"},
         h("span", {class: "eyebrow"}, simHead),
         h("div", {class: "chips"},
           ep > 0 ? h("button", {type: "button", class: "mb-btn-sm", "data-mb-sim-reset-ep": "1"}, "Full 90d schedule") : null,
-          chip("20% GPU allowance · 0% burn", "chip-plain"))),
+          chip("20% GPU allowance · Zero lockups", "chip-plain"))),
       h("div", {class: "mb-split-box"},
         h("svg", {viewBox: "0 0 100 10", preserveAspectRatio: "none", class: "mb-split-svg", role: "img", "aria-label": "Kept vs forfeited Miner Hold Bonus"},
           h("rect", {x: 0, y: 0, width: keptWidth, height: 10, class: "mb-split-kept"}),
           h("rect", {x: keptWidth, y: 0, width: lostWidth, height: 10, class: "mb-split-lost"})),
         h("div", {class: "mb-split-meta"},
           h("span", null, "◆ 60d bonus kept (Days 31–90): " + fmt(sim.payoutKeepPct, 1) + "% (+" + fmtComma(showKept, 2) + " ", alphaSym(), ")"),
-          h("span", null, (sim.inGpuAllowance ? "Unearned on sold crown: " : "Forfeited to Holders & Treasury: ") + fmt(100 - sim.payoutKeepPct, 1) + "% (−" + fmtComma(showLost, 2) + " ", alphaSym(), ")"))),
+          h("span", null, (sim.inGpuAllowance ? "Unearned on sold crown: " : "Bonus forfeited on sale: ") + fmt(100 - sim.payoutKeepPct, 1) + "% (−" + fmtComma(showLost, 2) + " ", alphaSym(), ")"))),
       h("dl", {class: "mb-grid-4"},
         h("div", {class: "mb-cell"},
           h("dt", null, "Bonus rate on held"),
@@ -2476,16 +2549,12 @@
             ? "◆ Zero forfeiture at 0% sold"
             : sim.inGpuAllowance
               ? "0% taper penalty · Sold crown earns no bonus"
-              : ["Incl. −" + fmtComma(sim.ratePenaltyAlpha, 2) + " ", alphaSym(), " taper penalty · Routed to Holders"])),
+              : ["Incl. −" + fmtComma(sim.ratePenaltyAlpha, 2) + " ", alphaSym(), " taper penalty · Zero clawback"])),
         h("div", {class: "mb-cell"},
-          h("dt", null, "Day-90 Holdernomics"),
-          h("dd", {class: sim.retainedCrownAlpha >= cfg.minHoldernomicsAlpha ? "status-green" : null},
-            sim.retainedCrownAlpha >= cfg.minHoldernomicsAlpha
-              ? alphaQty("Up to +" + fmtComma(sim.day90TotalMaxDaily, 2), "/d")
-              : ["Below 50 ", alphaSym(), " floor"]),
-          h("dd", {class: "note"}, sim.retainedCrownAlpha >= cfg.minHoldernomicsAlpha
-            ? ["Up to " + cfg.holdernomicsMultLabel + " yield on ", h("a", {href: cfg.holdersStreakUrl, rel: "noopener noreferrer"}, "Holdernomics ↗")]
-            : ["Hold >= 50 ", alphaSym(), " crown through Day 90"]))),
+          h("dt", null, "Day-90 total stake"),
+          h("dd", {class: sim.fullFinishStakeAlpha > 0 ? "status-green" : null},
+            alphaQty(fmtComma(sim.fullFinishStakeAlpha, 2))),
+          h("dd", {class: "note"}, [fmtComma(sim.retainedCrownAlpha, 2) + " ", alphaSym(), " held + " + fmtComma(sim.totalKeptBonusAlpha, 2) + " ", alphaSym(), " bonus"]))),
       h("div", {class: "mb-card-foot"},
         h("button", {type: "button", class: "mb-link-btn", "data-mb-modal": "rules"}, "Full rules & math (20% GPU allowance · 40% cap · LIFO) ↗")));
   }
@@ -2657,17 +2726,15 @@
           h("span", {class: r.forfeitedAlpha > 0 ? "mono text-red" : "mono mb-muted-zero"},
             r.forfeitedAlpha > 0 ? alphaQty("−" + fmtComma(r.forfeitedAlpha, 2)) : alphaQty("0.00"))),
         h("td", {class: "num"},
-          h("a", {
-            href: cfg.holdersStreakUrl,
-            rel: "noopener noreferrer",
-            class: r.graduated ? "mb-grad-link is-grad" : "mb-grad-link",
-          }, r.graduated ? "◆ Graduated" : "In " + r.daysToGraduation + "d"),
+          h("span", {
+            class: r.graduated ? "mono status-green" : r.soldPct >= 50 ? "mono mb-muted-zero" : "mono",
+          }, r.graduated ? "◆ Complete" : r.soldPct >= 50 ? "Forfeited" : "In " + r.daysToGraduation + "d"),
           h("span", {class: "mb-subline"}, "Day " + r.holdDays + " / 90")));
     });
 
     return section("miner-leaderboard", {class: "block", id: "mb-leaderboard-wrap", "aria-labelledby": "mb-lb-title"},
       h("div", {class: "block-head"},
-        h("h2", {id: "mb-lb-title"}, "Miner Hold & Graduation Leaderboard"),
+        h("h2", {id: "mb-lb-title"}, "Miner Hold Bonus Leaderboard"),
         h("div", {class: "mb-seg mb-seg-compact", role: "group", "aria-label": "Sort miner leaderboard"},
           sortOptions.map(([key, label]) => h("button", {
             type: "button",
@@ -2682,11 +2749,11 @@
           " · Rank #" + pinnedEntry.globalRank + " · ",
           pinnedEntry.row.pendingBonusAlpha > 0
             ? alphaQty("+" + fmtComma(pinnedEntry.row.pendingBonusAlpha, 2), " pending")
-            : (pinnedEntry.row.graduated ? "◆ Day-90 Graduated" : "In " + pinnedEntry.row.daysToGraduation + "d to Day 90"),
+            : (pinnedEntry.row.graduated ? "◆ Day-90 Complete" : "In " + pinnedEntry.row.daysToGraduation + "d to Day 90"),
           " · Day " + pinnedEntry.row.holdDays + " / 90"),
         h("button", {type: "button", class: "mb-btn-sm", "data-mb-clear": "1"}, "Clear")) : null,
       rows.length
-        ? table("Subnet 116 Miner Hold Bonus & Day-90 Holdernomics Standings", [
+        ? table("Subnet 116 Miner Hold Bonus Standings", [
           ["Rank", "num"],
           ["Miner"],
           ["Challenge"],
@@ -2700,9 +2767,9 @@
           ? "No active Challenge Crown Hold Bonus reigns on Subnet 116 yet. Active winners appear here automatically from live Finney state."
           : "Loading live Subnet 116 on-chain standings from Finney…"),
       h("p", {class: "hint"},
-        "Forfeited bonuses route to Community Treasury & Holders (0% burn). Click any miner row to inspect its Prove 30 -> Drip 60 schedule above; chronological LIFO blocks market-bought ",
+        "Click any miner row to inspect its 90-day Prove 30 -> Drip 60 schedule above. Chronological LIFO blocks market-bought ",
         alphaSym(),
-        " from masking sales while paid Hold Bonus harvests penalty-free."));
+        " from masking sales while paid Hold Bonus drips harvest penalty-free."));
   }
 
   function minerRulesModalTree(focusTopic) {
@@ -2721,8 +2788,8 @@
       h("div", {class: "mb-modal-card"},
         h("div", {class: "mb-card-head"},
           h("div", null,
-            eyebrow(isRouting ? "Subnet 116 · Forfeiture & Overflow Routing" : "Subnet 116 · Verified Settlement Mechanics (lot_vest_v1)"),
-            h("h2", {id: "mb-modal-title"}, isRouting ? "How forfeiture routing works" : "Full rules & math")),
+            eyebrow(isRouting ? "Subnet 116 · Epoch Cap & Carryover Mechanics" : "Subnet 116 · Verified Settlement Mechanics (lot_vest_v1)"),
+            h("h2", {id: "mb-modal-title"}, isRouting ? "How the 40% epoch cap & carryover work" : "Full rules & math")),
           h("button", {type: "button", class: "mb-btn-sm", "data-mb-modal-close": "1", "aria-label": "Close modal"}, "Close ✕")),
         h("div", {class: "mb-rules-grid"},
           h("section", {class: !isRouting ? "mb-rule-box is-focus" : "mb-rule-box"},
@@ -2756,34 +2823,25 @@
               alphaSym(),
               " forfeited). Paid bonus harvests first penalty-free; remaining sells use chronological LIFO.")),
           h("section", {class: isRouting ? "mb-rule-box is-focus" : "mb-rule-box"},
-            h("span", {class: "mb-rule-kicker"}, "03 · 40% EPOCH CAP & FORFEITURE ROUTING"),
-            h("h3", null, "Community Treasury & Holder Loyalty Pool"),
+            h("span", {class: "mb-rule-kicker"}, "03 · 40% EPOCH CAP & CARRYOVER"),
+            h("h3", null, "Post-24h Decay Pool & Full Carryover"),
             h("p", null,
               "Miner Hold Bonus has first claim on post-24h active-King decay up to ",
               h("b", null, cfg.holdEpochCapPct + "% of the challenge pool"),
-              " each epoch (scaling pro-rata if oversubscribed, with unpaid balance carrying forward). Unused decay and forfeited bonuses route to the Community Treasury (up to its " + fmtComma(cfg.treasuryCapAlpha, 0) + " ",
+              " each epoch. If multiple holding winners exceed the 40% cap in an epoch, payouts scale pro-rata and every unpaid ",
               alphaSym(),
-              " cap; dialed to 0% during launch pre-fill) and the Holder Loyalty Pool (",
-              h("b", null, "100% to Holders"),
-              " during pre-fill and once capped) with ",
-              h("b", null, "0% burn"),
-              ".")),
+              " carries forward automatically past Day 90 until 100% of your earned bonus is paid.")),
           h("section", {class: "mb-rule-box"},
-            h("span", {class: "mb-rule-kicker"}, "04 · DAY-90 HOLDERNOMICS GRADUATION"),
-            h("h3", null, "Miner-to-Holder Path (Up to " + cfg.holdernomicsMultLabel + ")"),
+            h("span", {class: "mb-rule-kicker"}, "04 · SELF-CUSTODY & ZERO CLAWBACK"),
+            h("h3", null, "No Lockups · Validator-Portable Streak"),
             h("p", null,
-              "Retained mined Crown ",
+              "Your mined ",
               alphaSym(),
-              " (>= " + cfg.minHoldernomicsAlpha + " ",
-              alphaSym(),
-              ") held on the winning coldkey through ",
-              h("b", null, "Day 90"),
-              " completes its 60-day Hold Bonus drip and graduates directly into Permanent Holdernomics (",
-              h("b", null, "Up to " + cfg.holdernomicsMultLabel),
-              " base staking yield), with zero overlap and zero gap. Switching SN116 validators preserves your streak."))),
+              " stays in your own coldkey at all times — never deposited into a contract. Already-paid Hold Bonus drips are ",
+              h("b", null, "never clawed back"),
+              ", switching SN116 validators preserves your streak, and any future Crown Reign separated by >48h starts with a clean 0%-sold slate."))),
         h("div", {class: "mb-modal-foot"},
           h("div", {class: "chips"},
-            h("a", {class: "mb-btn-sm", href: cfg.holdersStreakUrl, rel: "noopener noreferrer"}, "Holdernomics Board ↗"),
             h("a", {class: "mb-btn-sm", href: cfg.rewardsSourceUrl, rel: "noopener noreferrer"}, "Settlement Source ↗")),
           h("span", null, "Press Esc or click outside to close"))));
   }
@@ -2801,10 +2859,8 @@
       ? ["Live 40% decay pool (max " + fmtComma(model.maxDailyBonusCeilingAlpha, 0) + " ", alphaSym(), "/d)"]
       : ["Daily ", alphaSym(), " available for holding winners"];
     const forfeitSub = model.forfeitedAlpha > 0
-      ? "From miner sales (0% burn)"
-      : model.loyaltyVaultAlpha !== null
-        ? ["0 early exits · Loyalty Pool: " + fmtComma(model.loyaltyVaultAlpha, 2) + " ", alphaSym(), " live"]
-        : "0 early exits · 0% burn";
+      ? "From >20% early miner sales · zero clawback"
+      : "0 early exits · 100% self-custody";
 
     return h("div", {class: "page"},
       h("section", {class: "intro"},
@@ -2812,12 +2868,14 @@
           h("p", {class: "eyebrow section-label"}, "Subnet 116 · Miner Hold Bonus"),
           h("div", {class: "chips"},
             livePill,
-            chip("0% burn", "chip-plain"))),
+            chip("Zero lockups · Self-custody", "chip-plain"))),
         h("h1", {class: "mb-h1"}, "Win the crown. Retain Alpha. Earn +50% more."),
         h("p", {class: "lede mb-lede"},
           "Hold your mined Subnet 116 Crown ",
           alphaSym(),
-          " for 30 days to activate a +50% bonus paid over Days 31–90, then graduate into Holdernomics. Zero lockups.")),
+          " for 30 days (with a 20% penalty-free GPU cost allowance) to stream +50% bonus ",
+          alphaSym(),
+          " over Days 31–90. Zero lockups.")),
 
       h("dl", {class: "mb-kpi-strip", "aria-label": "Miner Hold Bonus telemetry"},
         h("div", {class: "mb-kpi-cell"},
@@ -2829,19 +2887,19 @@
           h("dd", {class: "mb-kpi-val display-red"}, alphaQty("+50% Bonus")),
           h("dd", {class: "mb-kpi-sub"}, "Prove 30d · Paid over 60d (Days 31–90)")),
         h("div", {class: "mb-kpi-cell"},
-          h("dt", null, "Forfeited to holders & council"),
-          h("dd", {class: "mb-kpi-val"}, model.forfeitedAlpha > 0 ? alphaQty("+" + fmtComma(model.forfeitedAlpha, 2)) : alphaQty("0.00")),
+          h("dt", null, "Early-sell bonus forfeited"),
+          h("dd", {class: "mb-kpi-val"}, model.forfeitedAlpha > 0 ? alphaQty("−" + fmtComma(model.forfeitedAlpha, 2)) : alphaQty("0.00")),
           h("dd", {class: "mb-kpi-sub"}, forfeitSub)),
         h("div", {class: "mb-kpi-cell"},
           h("dt", null, "Miners at full +50% rate"),
           h("dd", {class: "mb-kpi-val status-green"}, "◆ " + model.fullHoldMiners + (model.fullHoldMiners === 1 ? " miner" : " miners")),
-          h("dd", {class: "mb-kpi-sub"}, "Within 0–20% GPU allowance · full rate"))),
+          h("dd", {class: "mb-kpi-sub"}, "0–20% sold (within GPU cost allowance)"))),
 
       h("div", {class: "mb-duo"},
         h("article", {class: "card mb-hero-card mb-hero-left"},
           h("div", {class: "mb-card-head"},
             eyebrow("Miner Hold Incentive"),
-            chip("Zero lockups · Self-custody", "chip-plain")),
+            chip("20% GPU OPEX Free", "chip-plain")),
           h("h2", null, "The +50% Miner Hold Edge"),
           h("div", {class: "mb-yield-box"},
             h("div", {class: "mb-mult-col"},
@@ -2869,42 +2927,37 @@
 
         h("article", {class: "card mb-hero-card mb-hero-right"},
           h("div", {class: "mb-card-head"},
-            eyebrow("Miner-to-Holder Path"),
-            h("a", {class: "chip chip-green", href: MINER_BONUS_CONFIG.holdersStreakUrl, rel: "noopener noreferrer"},
-              "◆ Up to " + MINER_BONUS_CONFIG.holdernomicsMultLabel + " at Day 90 ↗")),
-          h("h2", null, "Keep Holding to Day 90"),
+            eyebrow("90-Day Payout Timeline"),
+            chip("◆ Full +50% Paid by Day 90", "chip-green")),
+          h("h2", null, "Prove 30 Days. Stream 60 Days."),
           h("ol", {class: "mb-stages"},
             h("li", {class: "mb-stage is-stage0"},
               h("div", {class: "mb-stage-top"}, h("b", null, "Stage 1 · Days 1–30"), h("span", null, "30 Days · Prove")),
               h("p", {class: "mb-stage-desc"},
-                "Hold mined Crown ", alphaSym(), " (up to 20% GPU allowance) to prove conviction; 0 bonus drips while base staking yield accrues.")),
+                "Hold mined Crown ", alphaSym(), " (up to 20% GPU cost allowance) in your own coldkey; 0 bonus drips while base staking yield accrues.")),
             h("li", {class: "mb-stage is-stage1"},
               h("div", {class: "mb-stage-top"}, h("b", null, "Stage 2 · Days 31–90"), h("span", null, "60 Days · +50% Drip")),
               h("p", {class: "mb-stage-desc"},
                 "Stream +50% bonus ", alphaSym(), " every ~72m over 60 days; paid Hold Bonus harvests penalty-free and capped drips carry over.")),
             h("li", {class: "mb-stage is-stage2"},
-              h("div", {class: "mb-stage-top"}, h("b", null, "Stage 3 · Day 90+"), h("span", null, "Graduate")),
+              h("div", {class: "mb-stage-top"}, h("b", null, "Stage 3 · Day 90"), h("span", null, "+50% Complete")),
               h("p", {class: "mb-stage-desc"},
-                "Retained Crown ",
-                alphaSym(),
-                " graduates into Permanent ",
-                h("a", {href: MINER_BONUS_CONFIG.holdersRootUrl, rel: "noopener noreferrer"}, "Holdernomics ↗"),
-                " (up to " + MINER_BONUS_CONFIG.holdernomicsMultLabel + " base staking yield)."))),
+                "Complete your 90-day Crown window with the full +50% Miner Hold Bonus paid in self-custody and base staking yield continuing seamlessly."))),
           h("div", {class: "mb-card-foot"},
             h("button", {type: "button", class: "mb-link-btn", "data-mb-modal": "routing"},
-              "How forfeiture routing works ↗")))),
+              "How the 40% epoch cap & carryover work ↗")))),
 
       minerInspectorSection(model, st),
       minerLeaderboardBlock(model, st),
 
       h("div", {class: "mb-route-bar"},
         h("span", null,
-          "Forfeited Miner Hold Bonuses route to the Community Treasury (up to its 50,000 ",
+          "Mined ",
           alphaSym(),
-          " cap; 0% during launch pre-fill) and the Holder Loyalty Pool (100% to Holders during pre-fill and once capped) with 0% burn."),
+          " remains 100% self-custodied in your own Substrate coldkey with zero lockups and zero clawback of paid drips. Verify settlement logic directly in the open-source waterfall module."),
         h("div", {class: "chips"},
           h("button", {type: "button", class: "btn", "data-mb-modal": "rules"}, "Full rules & math"),
-          h("a", {class: "btn btn-primary", href: MINER_BONUS_CONFIG.holdersStreakUrl, rel: "noopener noreferrer"}, "Holdernomics Board ↗"))));
+          h("a", {class: "btn btn-primary", href: MINER_BONUS_CONFIG.rewardsSourceUrl, rel: "noopener noreferrer"}, "Settlement Source ↗"))));
   }
 
   function keyShort(board) {
@@ -3107,7 +3160,7 @@
       ctx.fillStyle = muted;
       ctx.font = "15px ui-monospace, SFMono-Regular, Menlo, monospace";
       ctx.fillText(m.graduated
-        ? "◆ Holdernomics Active (Up to 3.3×)"
+        ? "◆ +50% Hold Bonus Complete"
         : m.phase === "proving"
           ? ("Proving " + m.proveDaysDone + " / 30d · Drip starts Day 31")
           : ("Dripping " + m.dripDaysDone + " / 60d (Days 31–90)"), 430, 384);
@@ -3134,8 +3187,8 @@
       const stops = [
         [trackX + 8, true, false, "CROWN WON", 80],
         [trackX + Math.round(trackW * 0.3333), m.soldPct < 50 && m.epochsCompleted >= 600, false, "DAY 30 (DRIP STARTS)", 350],
-        [trackX + Math.round(trackW * 0.6667), m.soldPct < 50 && m.epochsCompleted >= 1200, false, "DAY 60 (50% PAID)", 705],
-        [trackX + trackW - 8, m.soldPct < 50 && (m.graduated || m.dripDone), true, "DAY 90 (3.3× HOLDERNOMICS)", 912],
+        [trackX + Math.round(trackW * 0.6667), m.soldPct < 50 && m.epochsCompleted >= 1200, false, "DAY 60 (HALF PAID)", 705],
+        [trackX + trackW - 8, m.soldPct < 50 && (m.graduated || m.dripDone), true, "DAY 90 (+50% COMPLETE)", 920],
       ];
       for (const [sx, done, isGrn, lbl, lx] of stops) {
         ctx.beginPath();
@@ -3158,7 +3211,7 @@
       ctx.fillRect(80, 540, 1040, 1);
       ctx.fillStyle = muted;
       ctx.font = "15px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillText("ZERO LOCKUPS · SELF-CUSTODY · 0% BURN", 80, 584);
+      ctx.fillText("ZERO LOCKUPS · SELF-CUSTODY · 20% GPU ALLOWANCE", 80, 584);
       ctx.fillStyle = fg;
       ctx.fillText("dashboard.carbonphysics.ai", 882, 584);
     }
@@ -3212,9 +3265,18 @@
     for (const e of app.querySelectorAll("[data-until]")) e.textContent = countdown(Number(e.getAttribute("data-until")) - now);
     for (const e of app.querySelectorAll("[data-since]")) e.textContent = "Live · " + span(Math.max(0, Math.floor(now - Number(e.getAttribute("data-since"))))) + " ago";
   }
+  function chromeLabels(labels) {
+    const raw = Array.isArray(labels) ? labels : [];
+    if (raw.includes("FIXTURE")) return ["FIXTURE", "DEVELOPMENT"];
+    if (raw.includes("TESTNET") && !raw.includes("MAINNET")) return ["TESTNET"];
+    return ["MAINNET", "SN116"];
+  }
   function setLabels(labels) {
+    const shown = chromeLabels(labels);
     const box = document.getElementById("labels");
-    box.replaceChildren(...labels.map(l => mount(chip(l, l === "FIXTURE" ? "chip-warn" : "chip-label"), document)));
+    if (box) box.replaceChildren(...shown.map(l => mount(chip(l, l === "FIXTURE" ? "chip-warn" : "chip-label"), document)));
+    const foot = document.getElementById("footlabel");
+    if (foot) foot.textContent = shown.join(" · ");
   }
   function setStamp(text, board) {
     const e = document.getElementById("feedstamp");
@@ -3466,6 +3528,10 @@
     for (const id of input.getAttribute("data-filter").split(" ")) {
       const target = document.getElementById(id);
       if (!target) continue;
+      if (query && target.closest) {
+        const det = target.closest("details");
+        if (det) det.open = true;
+      }
       showRows(target, query);
     }
   });
@@ -3482,8 +3548,10 @@
       }
       document.title = "Carbon Leaderboard";
       if (route.view === "miner-bonus") {
+        const idx = await optional("data/index.json");
+        if (idx) SHOWCASE = idx.showcase !== false;
         const nav = document.querySelector(".topnav [data-view=showcase]");
-        if (nav) nav.hidden = true;
+        if (nav) nav.hidden = !SHOWCASE;
         setLabels(["MAINNET", "SN116"]);
         document.title = "Miner Bonus · Carbon Leaderboard";
         currentLoyalty = await optional("api/miner-bonus.json") || await optional("data/loyalty.json");
@@ -3505,9 +3573,9 @@
         setStamp("Verified signed feed");
         return await root.CarbonShowcase.render(app, route, getJson, setLabels);
       }
-      if (route.view === "mine") { setLabels(["DEVELOPMENT"]); setStamp("Verified signed feed"); return show(minePage()); }
+      if (route.view === "mine") { setLabels(index.fixture ? ["FIXTURE"] : index.boards.length ? ["MAINNET", "SN116"] : ["TESTNET"]); setStamp("Verified signed feed"); return show(minePage()); }
       if (route.view === "updates") {
-        setLabels(["DEVELOPMENT"]); setStamp("Verified signed feed");
+        setLabels(index.fixture ? ["FIXTURE"] : index.boards.length ? ["MAINNET", "SN116"] : ["TESTNET"]); setStamp("Verified signed feed");
         document.title = "Updates · " + document.title;
         const updates = await optional("updates.json");
         return show(updates ? updatesPage(index, updates) : h("p", {class: "notice"}, "The updates could not be loaded. ", h("a", {href: "#/"}, "All boards")));
@@ -3523,7 +3591,7 @@
           })),
           net === "mainnet" ? optional("data/fees.json") : Promise.resolve(null),
         ]);
-        setLabels(index.fixture ? ["DEVELOPMENT", "FIXTURE"] : index.boards.length ? ["DEVELOPMENT"] : ["DEVELOPMENT", "TESTNET"]);
+        setLabels(index.fixture ? ["DEVELOPMENT", "FIXTURE"] : index.boards.length ? ["MAINNET", "SN116"] : ["DEVELOPMENT", "TESTNET"]);
         const first = Object.values(boards).find(Boolean);
         setStamp(first ? footerStamp(first, now) : "No board published yet", first);
         // Fetched only when the index says a signed snapshot exists (S3).

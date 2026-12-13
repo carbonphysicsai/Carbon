@@ -25,21 +25,17 @@
   <div class="labels" id="labels" aria-label="Labels"></div>
   <button type="button" class="theme" id="theme" aria-pressed="false" aria-label="Switch between light and dark">Dark</button>
 </header>
-<div class="banner" role="note">
-  <strong>Development display.</strong> Scores are rounded and carry no
-  qualification. They do not show that any model or design is correct in
-  practice.
-</div>
 <main id="app" tabindex="-1">
   <p class="hint" role="status">Loading the latest standings…</p>
   <noscript><p class="notice">The leaderboard draws its pages with JavaScript.</p></noscript>
 </main>
 <footer class="footer">
-  <div class="foot-row"><span class="chip chip-label">DEVELOPMENT</span><span id="feedstamp">Verified signed feed</span></div>
+  <div class="foot-row"><span class="chip chip-label" id="footlabel">MAINNET · SN116</span><span id="feedstamp">Verified signed feed</span></div>
   <p class="hint">Kings, ranks and scores come from the Carbon Validator's signed score feed, checked
-    again by this site. Rule statements appear only from the Validator's rules card. Recipes and
-    per-case values are not shown. The design showcase replays public cases and public reference
-    solves only.</p>
+    again by this site. Scores are rounded, measure blind reference-solver benchmarks only, and carry
+    no engineering qualification — they do not show that any model or design is correct in practice.
+    Rule statements appear only from the Validator's rules card. Recipes and per-case values are not
+    shown. The design showcase replays public cases and public reference solves only.</p>
   <div class="foot-row"><a href="https://github.com/carbonphysicsai/Carbon/tree/main/carbon/dashboard">Source</a><a href="#/miner-bonus">Miner Bonus</a><a href="#/mine">How to mine</a><a href="#/updates">Updates</a></div>
 </footer>
 <script src="showcase.js"></script>

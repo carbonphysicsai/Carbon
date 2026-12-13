@@ -119,17 +119,27 @@ if (spec.mode === "ledger") {
   const fullSample = sampleBoard ? Object.assign({eligible_leaderboard: {label: "Ladder", entries: []}}, sampleBoard) : null;
   const boardTree = fullSample ? D.boardPage(fullSample, {now, index: spec.index}) : null;
   const ctxHrefs = [];
+  let crownSparkCount = 0;
   if (boardTree) {
     D.walk(boardTree, n => {
       if (n.tag === "a" && String(n.attrs.class || "").split(" ").includes("ctx-node")) ctxHrefs.push(n.attrs.href);
+      if (n.tag === "svg" && String(n.attrs.class || "").split(" ").includes("crown-spark")) crownSparkCount += 1;
     });
   }
+  const mbTree = D.minerBonusPage(spec.loyaltyDoc || null, {});
+  const mbHrefs = [];
+  D.walk(mbTree, n => { if (n.attrs && n.attrs.href) mbHrefs.push(n.attrs.href); });
+  const burnTree = spec.feesDoc ? D.subnetBurnPanel(spec.index, spec.boards, spec.feesDoc, {now}) : null;
   process.stdout.write(JSON.stringify({
     homeText: D.textOf(home),
     mineText: D.textOf(mine),
     boardText: boardTree ? D.textOf(boardTree) : "",
+    mbText: D.textOf(mbTree),
+    mbHrefs,
+    burnText: burnTree ? D.textOf(burnTree) : "",
     netTabHrefs,
     sysSvgCount,
+    crownSparkCount,
     ctxHrefs,
     routeMainnet: D.parseRoute("#/mainnet"),
     routeTestnet: D.parseRoute("#/testnet"),

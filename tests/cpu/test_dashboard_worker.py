@@ -1281,21 +1281,56 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
             "phase": "LIVE",
             "feed_state": {"state": "ACCEPTED", "code": None},
             "freshness": {"age_seconds": 15},
+            "king": {"hotkey": "5H3gQJ1b" + "A" * 40, "value": 0.65, "margin": 0.02},
             "launch": {
                 "network": "mainnet",
-                "counts": {"graded": 4, "scored": 4, "not_scored": 0},
+                "counts": {"graded": 4, "scored": 4, "gate_failed": 0, "not_scored": 0},
                 "king": {"hotkey": "5H3gQJ1b" + "A" * 40, "total": 0.65},
+                "crown_changes": [
+                    {
+                        "hotkey": "5H3gQJ1b" + "A" * 40,
+                        "from_hotkey": "5H3gQJ1b" + "A" * 40,
+                        "since_epoch": 26970,
+                        "total": 0.65,
+                    },
+                    {
+                        "hotkey": "5H3gQJ1b" + "A" * 40,
+                        "from_hotkey": None,
+                        "since_epoch": 26960,
+                        "total": 0.54,
+                    },
+                ],
                 "margin": 0.02,
                 "to_beat": 0.67,
                 "unique_designs": 12,
             },
         }
+    fees_doc = {
+        "tao_usd": 150.0,
+        "subnet": {
+            "as_of": "2026-12-13T07:00:00Z",
+            "boards_counted": 9,
+            "latest_burn_block": 9_686_123,
+            "all_time": {
+                "paid_burns": 200,
+                "tao_burned_rao": 5_000_000_000,
+                "alpha_burned_rao": 280_000_000_000,
+            },
+            "exam": {
+                "paid_burns": 160,
+                "tao_burned_rao": 4_000_000_000,
+                "alpha_burned_rao": 220_000_000_000,
+            },
+        },
+        "boards": {},
+    }
     rendered = _fees_node(
         {
             "mode": "web_v3",
             "names": names,
             "index": {"fixture": False, "boards": v3_entries},
             "boards": v3_boards,
+            "feesDoc": fees_doc,
             "jsText": js,
         },
         tmp_path / "web_v3",
@@ -1329,8 +1364,34 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
     ):
         assert phrase in rendered["homeText"], phrase
     assert "Stage [02] of 3 · Micro-Jet Pin-Fin Cooler" in rendered["boardText"]
+    assert "Mandatory v3 exam gates:" in rendered["boardText"]
+    assert "Unique models 12" in rendered["boardText"]
+    assert "Recorded frontier climb: 0.540 → 0.650" in rendered["boardText"]
+    assert rendered["crownSparkCount"] == 1
+    assert "12.5% Equal Emission Slot" in rendered["homeText"]
+    assert "0.025 τ Submission Fee" in rendered["homeText"]
+    assert "96 Unique Models Graded" in rendered["homeText"]
+    assert "Frontier 0.540 → 0.650" in rendered["homeText"]
+    assert "Current Exams" in rendered["burnText"]
+    assert "Paid Submissions" in rendered["burnText"]
+    assert "Fee Volume" in rendered["burnText"]
+    assert "280.00 α burned" in rendered["burnText"]
+    assert "Since Open" not in rendered["burnText"]
+    assert "Spot MTM" not in rendered["burnText"]
     assert "#/b/package-warpage-tim-mechanics-1.0--no-class" in rendered["ctxHrefs"]
     assert "#/b/ai-coldplate-nextstate-twin-1.1--no-class" in rendered["ctxHrefs"]
+    for forbidden_ref in (
+        "holdernomics",
+        "holders.carbonphysics",
+        "council",
+        "community treasury",
+        "loyalty pool",
+    ):
+        assert forbidden_ref not in rendered["mbText"].lower(), forbidden_ref
+        assert forbidden_ref not in js.lower(), forbidden_ref
+        assert all(forbidden_ref not in h.lower() for h in rendered["mbHrefs"]), (
+            forbidden_ref
+        )
 
     toml = (ROOT / "carbon" / "dashboard" / "wrangler.dashboard.toml").read_text(
         encoding="utf-8"

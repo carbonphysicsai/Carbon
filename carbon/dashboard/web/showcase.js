@@ -192,9 +192,9 @@
       el("p", doc.decision, "lede"));
     const notice = el("p", null, "notice");
     const leader = doc.model.kind === "LEADER";
-    notice.append(el("strong", leader ? (doc.model.incumbent === "LIVE" ? "Current incumbent, public cases. " : "The released incumbent's model. ") : "Synthetic control, not a miner. "),
+    notice.append(el("strong", leader ? (doc.model.incumbent === "LIVE" ? "Current incumbent, public cases. " : "The released incumbent's model. ") : "Illustrative benchmark replay, not a live exam. "),
       document.createTextNode(doc.model.label + ". " + (leader ? doc.model.note + " " : "") +
-        "Public EV4 cases and public reference solves only; nothing here comes from a hidden or live exam."));
+        "Public EV4 reference cases showing how Carbon checks a fast surrogate model against a full physics solver; nothing here comes from a sealed exam."));
     view.append(notice);
     if (!index.replays.some(r => r.kind === "LEADER")) {
       const why = (index.leaders_unavailable || []).map(u => u.code || "unavailable").join(", ");
