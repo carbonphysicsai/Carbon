@@ -499,11 +499,12 @@ tr[data-mb-pick]{cursor:pointer}
 .burn-stat dt{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-fg)}
 .burn-val{margin:0;font-size:clamp(22px,4.5vw,28px);font-weight:600;letter-spacing:-.03em;line-height:1.05;color:var(--fg)}
 .burn-unit{font-size:.58em;font-weight:400;color:var(--muted-fg);margin-left:3px}
-.burn-sub{margin:0;font-family:var(--mono);font-size:10px;color:var(--muted-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.burn-table{width:100%;border-collapse:collapse;border-top:1px solid var(--border);font-size:13px}
-.burn-table th,.burn-table td{padding:7px 14px;border-bottom:1px solid var(--border)}
-.burn-table th{font-size:10px;background:var(--card)}
-.burn-table td.num{font-family:var(--mono);font-size:12.5px}
+.burn-sub{margin:0;font-family:var(--mono);font-size:9.5px;letter-spacing:-.01em;color:var(--muted-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.burn-table-wrap{max-height:302px;overflow-y:auto;border-top:1px solid var(--border)}
+.burn-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.burn-table th,.burn-table td{padding:6px 14px;border-bottom:1px solid var(--border)}
+.burn-table th{position:sticky;top:0;z-index:1;font-size:10px;background:var(--card);box-shadow:0 1px 0 var(--border)}
+.burn-table td.num{font-family:var(--mono);font-size:12px}
 .burn-table tr:last-child td{border-bottom:0}
 .burn-cname{font-weight:600}
 .burn-cname a{text-decoration:none}
@@ -512,6 +513,6 @@ tr[data-mb-pick]{cursor:pointer}
 .burn-foot{display:flex;justify-content:space-between;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:7px 14px;border-top:1px solid var(--border);background:var(--muted);font-family:var(--mono);font-size:10.5px;color:var(--muted-fg)}
 .burn-foot strong{color:var(--fg);font-weight:600}
 @media (min-width:960px){
-  .intro-with-burn{grid-template-columns:minmax(0,1fr) 546px;gap:32px}
-  .board-head-with-burn{grid-template-columns:minmax(0,1fr) 546px;gap:32px;align-items:end}
+  .intro-with-burn{grid-template-columns:minmax(0,1fr) 556px;gap:32px}
+  .board-head-with-burn{grid-template-columns:minmax(0,1fr) 556px;gap:32px;align-items:end}
 }

@@ -370,10 +370,10 @@ export default {
       const key = site.resolve(slug);
       const feed = key ? site.feeds.get(key) : undefined;
       if (!feed || !feesUrl(feed)) return plain("No such board", 404);
-      const liveVersion = site.boards.get(key)?.challenge?.version || null;
+      const board = key && site.boards ? site.boards.get(key) : null;
       const [tao_usd, panel] = await Promise.all([
         taoUsdSpot(fetch, FETCH_HEADERS, Math.max(60, cfg.seconds), env.TAO_USD_URL || null),
-        doorFeesWithFallback(feed, fetch, FETCH_HEADERS, cfg.seconds, env, liveVersion),
+        doorFeesWithFallback(feed, fetch, FETCH_HEADERS, cfg.seconds, env, board),
       ]);
       const ttl = cfg.seconds ? Math.min(30, cfg.seconds) : 0;
       return withHeaders(
