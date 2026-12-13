@@ -1056,6 +1056,143 @@ def test_fees_v3_doors_fall_back_on_404_and_include_retired_cooling(tmp_path):
     )
 
 
+def _encode_stake_availability(entries: list[tuple[bytes, int]]) -> str:
+    """Encode StakeInfoRuntimeApi_get_stake_availability_for_coldkeys response for netuid 116."""
+    buf = bytearray(_scale_compact(len(entries)))
+    for ck_pub, sn116_rao in entries:
+        buf += ck_pub
+        buf += _scale_compact(1)
+        buf += (116).to_bytes(2, "little")
+        buf += _scale_compact(sn116_rao)
+        buf += _scale_compact(0)
+        buf += _scale_compact(sn116_rao)
+    return "0x" + buf.hex()
+
+
+def test_miner_bonus_live_sale_forfeiture_and_monotonic_watermarks(tmp_path):
+    """Live StakeInfoRuntimeApi must immediately mark miners who sold all SN116 alpha as 100%
+    forfeited (stopping holdDays/epochsCompleted), keep miners who delegated to external validators
+    at 0% sold, and persist monotonic watermarks in Sn116BurnLedger so rebuying never un-forfeits."""
+    seller_ck = "5GNT77U8rC81CAzJu6r2FzkwYHiBFEAtiBnVdSE6WAejoGCd"
+    seller_hk = "5HKf8RVX7tzCZGf4vmpSFpmetFNxaRcdd3R36rN6UjQ3CLjx"
+    holder_ck = "5CoVPNN6BdrWc8N42hxzTuQB4BNsrdtvKBg1NuayvCwhWnSJ"
+    holder_hk = "5Gy39NAbAYnqhLs5bD4oPwMBVZmqY87KVUGn9tKf2HiUrFie"
+
+    keeper_doc = {
+        "schema": "carbon.loyalty.snapshot.v1",
+        "policy": "mainnet-winner-v11",
+        "holdMode": "lot_vest_v1",
+        "asOfEpoch": 26903,
+        "proveLockEpochs": 600,
+        "dripEpochs": 1200,
+        "minerBonus": {
+            "forfeitedTotalAlpha": 246.63,
+            "miners": [
+                {
+                    "id": "uid-354",
+                    "uid": 354,
+                    "hotkey": seller_hk,
+                    "coldkey": seller_ck,
+                    "challenge": "Motor Magnetics",
+                    "isCrown": False,
+                    "crownEarnedAlpha": 2746.41,
+                    "liveStakeAlpha": 2279.03,
+                    "soldPct": 17.96,
+                    "epochsCompleted": 244,
+                    "holdDays": 12,
+                    "cleanHoldStartEpoch": 26659,
+                    "incentivePct": 0,
+                    "emissionPerEpochAlpha": 0,
+                    "source": "hold_bonus_ledger_v11",
+                },
+                {
+                    "id": "uid-408",
+                    "uid": 408,
+                    "hotkey": holder_hk,
+                    "coldkey": holder_ck,
+                    "challenge": "Chip Cooling",
+                    "isCrown": False,
+                    "crownEarnedAlpha": 1000.0,
+                    "liveStakeAlpha": 1000.0,
+                    "soldPct": 0.0,
+                    "epochsCompleted": 80,
+                    "holdDays": 4,
+                    "cleanHoldStartEpoch": 26823,
+                    "incentivePct": 0,
+                    "emissionPerEpochAlpha": 0,
+                    "source": "hold_bonus_ledger_v11",
+                },
+            ],
+        },
+    }
+
+    rpc_url = "https://rpc.example/finney"
+    neurons_hex = _encode_neurons_lite([])
+
+    def _rpc_for(block_num: int, seller_rao: int, holder_rao: int):
+        return {
+            rpc_url: {
+                "batch": [
+                    {"jsonrpc": "2.0", "id": 1, "result": hex(block_num)},
+                    {"jsonrpc": "2.0", "id": 2, "result": "0x0"},
+                    {"jsonrpc": "2.0", "id": 3, "result": "0x0"},
+                    {"jsonrpc": "2.0", "id": 4, "result": "0x0"},
+                ],
+                "SubnetInfoRuntimeApi_get_dynamic_info": {
+                    "jsonrpc": "2.0",
+                    "id": 10,
+                    "result": _encode_dynamic_info(),
+                },
+                "NeuronInfoRuntimeApi_get_neurons_lite": {
+                    "jsonrpc": "2.0",
+                    "id": 11,
+                    "result": neurons_hex,
+                },
+                "StakeInfoRuntimeApi_get_stake_availability_for_coldkeys": {
+                    "jsonrpc": "2.0",
+                    "id": 200,
+                    "result": _encode_stake_availability(
+                        [
+                            (_ss58_decode(seller_ck), seller_rao),
+                            (_ss58_decode(holder_ck), holder_rao),
+                        ]
+                    ),
+                },
+            }
+        }
+
+    out = _fees_node(
+        {
+            "mode": "miner_bonus_phases",
+            "env": {"FINNEY_RPC_URL": rpc_url},
+            "keeperDoc": keeper_doc,
+            "phases": [
+                {"rpcResponses": _rpc_for(9_709_560, 0, 1_050_000_000_000)},
+                {"rpcResponses": _rpc_for(9_710_280, 3_500_000_000_000, 1_050_000_000_000)},
+            ],
+        },
+        tmp_path / "mb_phases",
+    )
+    p1, p2 = out["results"]
+    by1 = {m["coldkey"]: m for m in p1["minerBonus"]["miners"]}
+    by2 = {m["coldkey"]: m for m in p2["minerBonus"]["miners"]}
+
+    assert by1[seller_ck]["liveStakeAlpha"] == 0.0
+    assert by1[seller_ck]["soldPct"] == 100.0
+    assert by1[seller_ck]["epochsCompleted"] == 0
+    assert by1[seller_ck]["holdDays"] == 0
+    assert by1[holder_ck]["liveStakeAlpha"] == 1050.0
+    assert by1[holder_ck]["soldPct"] == 0.0
+    assert by1[holder_ck]["epochsCompleted"] == (9_709_560 // 360) - 26823
+    assert p1["minerBonus"]["minersAtFullRate"] == 1
+    assert p1["minerBonus"]["forfeitedTotalAlpha"] >= 1373.0
+
+    assert by2[seller_ck]["liveStakeAlpha"] == 3500.0
+    assert by2[seller_ck]["soldPct"] == 100.0
+    assert by2[seller_ck]["epochsCompleted"] == 0
+    assert out["storageAfter"]["sn116_miner_bonus_watermarks_v1"]["miners"][seller_ck]["maxSoldPct"] == 100
+
+
 def test_miner_bonus_serves_v11_loyalty_and_merges_live_metagraph(tmp_path):
     key = Ed25519PrivateKey.generate()
     trust = feed.Trust(keys=frozenset({_public(key)}))

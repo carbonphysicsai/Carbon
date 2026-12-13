@@ -34,6 +34,7 @@ const DO_ALARM_IDLE_MS = 60_000;
 const DO_ALARM_CATCHUP_MS = 2_000;
 const DO_INSTANCE_NAME = "sn116-mainnet-v1";
 const DO_STATE_KEY = "sn116_chain_state_v2";
+const DO_MINER_WATERMARKS_KEY = "sn116_miner_bonus_watermarks_v1";
 const MAX_CATCHUP_BLOCKS_PER_TICK = 600;
 const RETIRED_CHALLENGE_SLUGS = {
   "ai-chip-cooling": "ai-chip-cooling-1.1--no-class",
@@ -514,7 +515,63 @@ export class Sn116BurnLedger {
     this.ctx = ctx;
     this.env = env || {};
     this.mem = null;
+    this.minerWm = null;
     this.inflight = null;
+  }
+
+  async _loadMinerWatermarks() {
+    if (this.minerWm && isDict(this.minerWm.miners)) return this.minerWm;
+    const stored = await this.ctx.storage.get(DO_MINER_WATERMARKS_KEY);
+    if (isDict(stored) && isDict(stored.miners)) {
+      this.minerWm = stored;
+      return this.minerWm;
+    }
+    this.minerWm = {schema: "carbon.miner_bonus.watermarks.v1", updated_ms: 0, miners: {}};
+    return this.minerWm;
+  }
+
+  async _mergeMinerWatermarks(payload) {
+    const cur = await this._loadMinerWatermarks();
+    const updates = isDict(payload) && isDict(payload.miners) ? payload.miners : {};
+    let changed = false;
+    const nextMiners = {...cur.miners};
+    for (const [ck, obs] of Object.entries(updates)) {
+      if (typeof ck !== "string" || !/^[1-9A-HJ-NP-Za-km-z]{46,50}$/.test(ck) || !isDict(obs)) continue;
+      const prev = isDict(nextMiners[ck]) ? nextMiners[ck] : {};
+      const maxCrownEarnedAlpha = Math.max(
+        Number(prev.maxCrownEarnedAlpha) || 0,
+        Number(obs.crownEarnedAlpha) || 0,
+      );
+      const maxSoldPct = Math.min(100, Math.max(
+        Number(prev.maxSoldPct) || 0,
+        Number(obs.soldPct) || 0,
+      ));
+      const prevFirst = Number.isSafeInteger(prev.firstSeenEpoch) && prev.firstSeenEpoch > 0 ? prev.firstSeenEpoch : null;
+      const obsFirst = Number.isSafeInteger(obs.firstSeenEpoch) && obs.firstSeenEpoch > 0 ? obs.firstSeenEpoch : null;
+      const firstSeenEpoch = prevFirst !== null && obsFirst !== null ? Math.min(prevFirst, obsFirst) : (prevFirst ?? obsFirst);
+      const nextChallenge = (typeof obs.challenge === "string" && obs.challenge && obs.challenge !== "Subnet 116 Active Crown")
+        ? obs.challenge
+        : (prev.challenge || obs.challenge || "Subnet 116 Active Crown");
+      const merged = {
+        uid: Number.isSafeInteger(obs.uid) ? obs.uid : (Number.isSafeInteger(prev.uid) ? prev.uid : null),
+        hotkey: typeof obs.hotkey === "string" && obs.hotkey ? obs.hotkey : (prev.hotkey || null),
+        challenge: nextChallenge,
+        maxCrownEarnedAlpha: Math.round(maxCrownEarnedAlpha * 100) / 100,
+        maxSoldPct: Math.round(maxSoldPct * 100) / 100,
+        firstSeenEpoch,
+        lastSeenEpoch: Math.max(Number(prev.lastSeenEpoch) || 0, Number(obs.lastSeenEpoch) || 0) || null,
+        lastLiveStakeAlpha: Number.isFinite(Number(obs.liveStakeAlpha)) ? Math.round(Number(obs.liveStakeAlpha) * 100) / 100 : (prev.lastLiveStakeAlpha ?? null),
+      };
+      if (JSON.stringify(prev) !== JSON.stringify(merged)) {
+        nextMiners[ck] = merged;
+        changed = true;
+      }
+    }
+    if (changed) {
+      this.minerWm = {schema: "carbon.miner_bonus.watermarks.v1", updated_ms: Date.now(), miners: nextMiners};
+      await this.ctx.storage.put(DO_MINER_WATERMARKS_KEY, this.minerWm);
+    }
+    return this.minerWm;
   }
 
   async _load() {
@@ -567,6 +624,22 @@ export class Sn116BurnLedger {
 
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === "/miner-watermarks") {
+      if (request.method === "POST") {
+        let body = null;
+        try { body = await request.json(); } catch { body = null; }
+        const state = await this._mergeMinerWatermarks(body);
+        return new Response(JSON.stringify(state), {
+          status: 200,
+          headers: {"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store"},
+        });
+      }
+      const state = await this._loadMinerWatermarks();
+      return new Response(JSON.stringify(state), {
+        status: 200,
+        headers: {"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store"},
+      });
+    }
     const force = url.searchParams.get("force") === "1";
     const state = await this.sync(force);
     return new Response(JSON.stringify(state), {

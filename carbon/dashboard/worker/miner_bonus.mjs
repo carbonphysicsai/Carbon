@@ -283,6 +283,7 @@ function decodeNeuronsLite(hex) {
     [stakeLen, o] = readCompact(b, o);
     let totalStakeRao = 0n;
     let selfStakeRao = 0n;
+    const stakers = [];
     const ckHex = bytesToHex(ckBytes);
     for (let s = 0; s < Number(stakeLen); s++) {
       const stakerHex = bytesToHex(b.subarray(o, o + 32));
@@ -290,6 +291,7 @@ function decodeNeuronsLite(hex) {
       let amt;
       [amt, o] = readCompact(b, o);
       totalStakeRao += amt;
+      if (amt > 0n) stakers.push([stakerHex, amt]);
       if (stakerHex === ckHex) selfStakeRao += amt;
     }
     let rank, emission, incentive, consensus, trust2, vtrust, dividends, lastUpdate;
@@ -315,6 +317,7 @@ function decodeNeuronsLite(hex) {
       ckBytes: new Uint8Array(ckBytes),
       totalStakeRao,
       selfStakeRao,
+      stakers,
       incentive: Number(incentive),
       emissionRao: emission,
       dividends: Number(dividends),
@@ -323,6 +326,128 @@ function decodeNeuronsLite(hex) {
     });
   }
   return out;
+}
+function encodeCompactHex(n) {
+  const v = Number(n) >>> 0;
+  if (v < 64) return (v << 2).toString(16).padStart(2, "0");
+  if (v < 16384) {
+    const w = (v << 2) | 1;
+    return (w & 0xff).toString(16).padStart(2, "0") + ((w >>> 8) & 0xff).toString(16).padStart(2, "0");
+  }
+  const w = ((v << 2) | 2) >>> 0;
+  return [w & 0xff, (w >>> 8) & 0xff, (w >>> 16) & 0xff, (w >>> 24) & 0xff]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+function decodeStakeAvailabilityHex(rawHex, outRaoByHex) {
+  if (typeof rawHex !== "string" || !rawHex.startsWith("0x") || rawHex.length <= 6) return 0;
+  try {
+    const buf = hexToBytes(rawHex);
+    if (buf.length < 2) return 0;
+    let o = 0;
+    let cnt;
+    [cnt, o] = readCompact(buf, o);
+    const n = Number(cnt);
+    let decoded = 0;
+    for (let i = 0; i < n && o + 32 <= buf.length; i++) {
+      const ckHex = bytesToHex(buf.subarray(o, o + 32));
+      o += 32;
+      let sc;
+      [sc, o] = readCompact(buf, o);
+      const sCount = Number(sc);
+      let sn116Rao = 0n;
+      for (let j = 0; j < sCount && o + 2 <= buf.length; j++) {
+        const nu = buf[o] | (buf[o + 1] << 8);
+        o += 2;
+        let tot, locked, avail;
+        [tot, o] = readCompact(buf, o);
+        [locked, o] = readCompact(buf, o);
+        [avail, o] = readCompact(buf, o);
+        void locked;
+        void avail;
+        if (nu === POLICY_V11.netuid) sn116Rao = tot;
+      }
+      outRaoByHex.set(ckHex, sn116Rao);
+      decoded++;
+    }
+    return decoded;
+  } catch {
+    return 0;
+  }
+}
+async function fetchColdkeySn116Stakes(rpcUrl, ckHexList, ttl, fetcher) {
+  const unique = [...new Set(ckHexList.filter((h) => typeof h === "string" && /^[0-9a-f]{64}$/.test(h)))];
+  const out = /* @__PURE__ */ new Map();
+  if (!unique.length) return out;
+  const chunkSize = 50;
+  const reqs = [];
+  for (let i = 0; i < unique.length; i += chunkSize) {
+    const slice = unique.slice(i, i + chunkSize);
+    const callHex = "0x" + encodeCompactHex(slice.length) + slice.join("") + "01047400";
+    reqs.push(
+      rpcCall(
+        rpcUrl,
+        { jsonrpc: "2.0", id: 200 + Math.floor(i / chunkSize), method: "state_call", params: ["StakeInfoRuntimeApi_get_stake_availability_for_coldkeys", callHex] },
+        ttl,
+        fetcher
+      ).catch(() => null)
+    );
+  }
+  const responses = await Promise.all(reqs);
+  for (const res of responses) {
+    if (res && typeof res.result === "string") {
+      decodeStakeAvailabilityHex(res.result, out);
+    }
+  }
+  return out;
+}
+function computeMinerForfeitedAlpha(crownEarnedAlpha, soldPct) {
+  const earned = Math.max(0, Number(crownEarnedAlpha) || 0);
+  const sold = Math.max(0, Math.min(100, Number(soldPct) || 0));
+  const maxBonus = earned * (POLICY_V11.windowBonusRateBps / 1e4);
+  const freePct = POLICY_V11.freeSellBps / 100;
+  const cutoffPct = POLICY_V11.zeroBonusSoldBps / 100;
+  const retainedRatio = 1 - sold / 100;
+  const rateKeepRatio = sold >= cutoffPct ? 0 : sold <= freePct ? 1 : Math.max(0, (cutoffPct - sold) / (cutoffPct - freePct));
+  return maxBonus * (1 - retainedRatio * rateKeepRatio);
+}
+function computeLiveImpliedSoldPct(crownEarnedAlpha, liveStakeAlpha) {
+  const earned = Math.max(0, Number(crownEarnedAlpha) || 0);
+  const live = Math.max(0, Number(liveStakeAlpha) || 0);
+  if (earned <= 0) return 0;
+  const shortfall = Math.max(0, earned - live);
+  if (shortfall <= 0.05) return 0;
+  return Math.min(100, Math.max(0, roundTo((shortfall / earned) * 100, 2)));
+}
+var DO_INSTANCE_NAME = "sn116-mainnet-v1";
+async function readMinerWatermarks(env) {
+  if (!env || !env.BURN_LEDGER || typeof env.BURN_LEDGER.idFromName !== "function") return {};
+  try {
+    const stub = env.BURN_LEDGER.get(env.BURN_LEDGER.idFromName(DO_INSTANCE_NAME));
+    const res = await stub.fetch("https://burn-ledger.internal/miner-watermarks");
+    if (!res || !res.ok) return {};
+    const parsed = await res.json();
+    if (parsed && parsed.schema === "carbon.miner_bonus.watermarks.v1" && parsed.miners && typeof parsed.miners === "object") {
+      return parsed.miners;
+    }
+  } catch {
+    // Ignore DO read errors so live Finney reads still succeed
+  }
+  return {};
+}
+async function persistMinerWatermarks(env, minersByColdkey) {
+  if (!env || !env.BURN_LEDGER || typeof env.BURN_LEDGER.idFromName !== "function") return;
+  if (!minersByColdkey || Object.keys(minersByColdkey).length === 0) return;
+  try {
+    const stub = env.BURN_LEDGER.get(env.BURN_LEDGER.idFromName(DO_INSTANCE_NAME));
+    await stub.fetch("https://burn-ledger.internal/miner-watermarks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ miners: minersByColdkey })
+    });
+  } catch {
+    // Best-effort persistence
+  }
 }
 function roundTo(val, digits = 2) {
   const f = 10 ** digits;
@@ -340,7 +465,7 @@ async function rpcCall(rpcUrl, body, ttl, fetcher) {
   if (!res.ok) throw new Error(`rpc_http_${res.status}`);
   return res.json();
 }
-export async function buildLiveMinerBonusPayload(env = {}, { keeperDoc = null, queryKey = "", fetcher = fetch, nowMs = Date.now() } = {}) {
+export async function buildLiveMinerBonusPayload(env = {}, { keeperDoc = null, queryKey = "", challengeByHotkey = null, kingSinceEpochByHotkey = null, fetcher = fetch, nowMs = Date.now() } = {}) {
   const ttl = Math.max(0, Math.min(300, Number(env.CACHE_SECONDS ?? 60) || 0));
   const rpcUrl = env.FINNEY_RPC_URL && String(env.FINNEY_RPC_URL).startsWith("https://") ? String(env.FINNEY_RPC_URL) : DEFAULT_FINNEY_RPC;
   const sink0Data = `${SEL_GET_STAKE}${LOYALTY_SINK0_HEX}${LOYALTY_VAULT_COLDKEY_HEX}${NETUID_116_WORD}`;
@@ -351,10 +476,11 @@ export async function buildLiveMinerBonusPayload(env = {}, { keeperDoc = null, q
     { jsonrpc: "2.0", id: 3, method: "eth_call", params: [{ to: STAKING_V2, data: sink0Data }, "latest"] },
     { jsonrpc: "2.0", id: 4, method: "eth_call", params: [{ to: STAKING_V2, data: sink1Data }, "latest"] }
   ];
-  const [batchRes, dynRes, metaRes] = await Promise.all([
+  const [batchRes, dynRes, metaRes, persistedWatermarks] = await Promise.all([
     rpcCall(rpcUrl, evmBatch, ttl, fetcher).catch(() => null),
     rpcCall(rpcUrl, { jsonrpc: "2.0", id: 10, method: "state_call", params: ["SubnetInfoRuntimeApi_get_dynamic_info", "0x7400"] }, ttl, fetcher).catch(() => null),
-    rpcCall(rpcUrl, { jsonrpc: "2.0", id: 11, method: "state_call", params: ["NeuronInfoRuntimeApi_get_neurons_lite", "0x7400"] }, ttl, fetcher).catch(() => null)
+    rpcCall(rpcUrl, { jsonrpc: "2.0", id: 11, method: "state_call", params: ["NeuronInfoRuntimeApi_get_neurons_lite", "0x7400"] }, ttl, fetcher).catch(() => null),
+    readMinerWatermarks(env)
   ]);
   let snapshotBlock = null;
   let loyaltyVaultAlpha = 0;
@@ -379,20 +505,75 @@ export async function buildLiveMinerBonusPayload(env = {}, { keeperDoc = null, q
   const dailyMinerPoolAlpha = epochMinerPoolAlpha * epochsPerDay;
   const dailySlotShareAlpha = dailyMinerPoolAlpha / POLICY_V11.totalSlots;
   const maxDailyBonusCeilingAlpha = dailyMinerPoolAlpha * (POLICY_V11.holdCapBps / 1e4);
-  const coldkeyStakeRao = /* @__PURE__ */ new Map();
+  const metagraphColdkeyStakeRao = /* @__PURE__ */ new Map();
   const byHotkeyHex = /* @__PURE__ */ new Map();
   const byColdkeyHex = /* @__PURE__ */ new Map();
   for (const n of neurons) {
     byHotkeyHex.set(n.hkHex, n);
     if (!byColdkeyHex.has(n.ckHex)) byColdkeyHex.set(n.ckHex, []);
     byColdkeyHex.get(n.ckHex).push(n);
-    coldkeyStakeRao.set(n.ckHex, (coldkeyStakeRao.get(n.ckHex) || 0n) + n.totalStakeRao);
+    for (const [stakerHex, amt] of n.stakers) {
+      metagraphColdkeyStakeRao.set(stakerHex, (metagraphColdkeyStakeRao.get(stakerHex) || 0n) + amt);
+    }
   }
-  const treasuryHex = ss58ToPubkeyHex(TREASURY_VAULT_COLDKEY);
-  const treasuryVaultAlpha = treasuryHex ? Number(coldkeyStakeRao.get(treasuryHex) || 0n) / 1e9 : 0;
   const excludedHex = new Set([...EXCLUDED_COLDKEYS].map(ss58ToPubkeyHex).filter(Boolean));
+  const treasuryHex = ss58ToPubkeyHex(TREASURY_VAULT_COLDKEY);
+  const qk = String(queryKey || "").trim();
+  const qHex = qk ? ss58ToPubkeyHex(qk) : null;
+  const stakeQueryHexes = [];
+  if (treasuryHex) stakeQueryHexes.push(treasuryHex);
+  if (qHex) stakeQueryHexes.push(qHex);
+  if (keeperDoc && keeperDoc.minerBonus && Array.isArray(keeperDoc.minerBonus.miners)) {
+    for (const row of keeperDoc.minerBonus.miners) {
+      const h = row && row.coldkey ? ss58ToPubkeyHex(row.coldkey) : null;
+      if (h) stakeQueryHexes.push(h);
+    }
+  }
+  for (const ck of Object.keys(persistedWatermarks || {})) {
+    const h = ss58ToPubkeyHex(ck);
+    if (h) stakeQueryHexes.push(h);
+  }
+  for (const n of neurons) {
+    if (n.uid !== 0 && n.incentive > 0 && !excludedHex.has(n.ckHex)) {
+      stakeQueryHexes.push(n.ckHex);
+    }
+  }
+  const authStakeRaoByHex = livePollOk ? await fetchColdkeySn116Stakes(rpcUrl, stakeQueryHexes, ttl, fetcher) : /* @__PURE__ */ new Map();
+  const hasAuthStake = authStakeRaoByHex.size > 0;
+  const resolveStakeInfo = (ckHex) => {
+    if (!ckHex) return { known: false, alpha: 0 };
+    if (hasAuthStake && authStakeRaoByHex.has(ckHex)) {
+      return { known: true, alpha: Number(authStakeRaoByHex.get(ckHex) || 0n) / 1e9 };
+    }
+    if (neurons.length > 0 && (metagraphColdkeyStakeRao.has(ckHex) || byColdkeyHex.has(ckHex))) {
+      return { known: true, alpha: Number(metagraphColdkeyStakeRao.get(ckHex) || 0n) / 1e9 };
+    }
+    return { known: false, alpha: 0 };
+  };
+  const resolveChallenge = (hotkey, fallbackChallenge) => {
+    if (challengeByHotkey && hotkey && typeof challengeByHotkey[hotkey] === "string" && challengeByHotkey[hotkey]) {
+      return challengeByHotkey[hotkey];
+    }
+    return fallbackChallenge || "Subnet 116 Active Crown";
+  };
+  const treasuryStake = resolveStakeInfo(treasuryHex);
+  const treasuryVaultAlpha = treasuryStake.known ? treasuryStake.alpha : 0;
   const miners = [];
   const seenColdkeyHex = /* @__PURE__ */ new Set();
+  const watermarkUpdates = {};
+  const recordWatermark = (m, startEpoch) => {
+    if (!m || !m.coldkey) return;
+    watermarkUpdates[m.coldkey] = {
+      uid: Number.isSafeInteger(m.uid) ? m.uid : null,
+      hotkey: m.hotkey || null,
+      challenge: m.challenge || "Subnet 116 Active Crown",
+      crownEarnedAlpha: roundTo(Number(m.crownEarnedAlpha) || 0, 2),
+      soldPct: roundTo(Number(m.soldPct) || 0, 2),
+      firstSeenEpoch: Number.isSafeInteger(startEpoch) && startEpoch > 0 ? startEpoch : null,
+      lastSeenEpoch: currentEpoch,
+      liveStakeAlpha: roundTo(Number(m.liveStakeAlpha) || 0, 2)
+    };
+  };
   if (keeperDoc && keeperDoc.minerBonus && Array.isArray(keeperDoc.minerBonus.miners) && keeperDoc.minerBonus.miners.length > 0) {
     for (const row of keeperDoc.minerBonus.miners) {
       if (!row || typeof row !== "object") continue;
@@ -400,6 +581,7 @@ export async function buildLiveMinerBonusPayload(env = {}, { keeperDoc = null, q
       const hkHex = ss58ToPubkeyHex(row.hotkey);
       const ckHex = ss58ToPubkeyHex(row.coldkey);
       if (ckHex) seenColdkeyHex.add(ckHex);
+      const wm = row.coldkey && persistedWatermarks && persistedWatermarks[row.coldkey] ? persistedWatermarks[row.coldkey] : null;
       if (neurons.length > 0) {
         const ckNeurons = ckHex ? (byColdkeyHex.get(ckHex) || []) : [];
         const bestNeuron = (hkHex && byHotkeyHex.get(hkHex)) || ckNeurons.slice().sort((a, b) => (
@@ -407,9 +589,6 @@ export async function buildLiveMinerBonusPayload(env = {}, { keeperDoc = null, q
           (b.emissionRao > a.emissionRao ? 1 : b.emissionRao < a.emissionRao ? -1 : 0) ||
           (a.uid - b.uid)
         ))[0] || null;
-        if (ckHex) {
-          merged.liveStakeAlpha = roundTo(Number(coldkeyStakeRao.get(ckHex) || 0n) / 1e9, 2);
-        }
         if (bestNeuron) {
           merged.uid = bestNeuron.uid;
           if (!merged.hotkey) merged.hotkey = pubkeyBytesToSs58(bestNeuron.hkBytes);
@@ -422,16 +601,34 @@ export async function buildLiveMinerBonusPayload(env = {}, { keeperDoc = null, q
           merged.emissionPerEpochAlpha = 0;
         }
       }
-      if (
-        currentEpoch !== null &&
-        Number.isFinite(Number(row.cleanHoldStartEpoch)) &&
-        Number(row.cleanHoldStartEpoch) > 0 &&
-        Number(row.soldPct) < 50
-      ) {
-        const liveEpochs = Math.max(Number(row.epochsCompleted) || 0, currentEpoch - Number(row.cleanHoldStartEpoch));
+      const stakeInfo = resolveStakeInfo(ckHex);
+      if (stakeInfo.known) {
+        merged.liveStakeAlpha = roundTo(stakeInfo.alpha, 2);
+      } else if (neurons.length > 0 && ckHex && !hasAuthStake) {
+        merged.liveStakeAlpha = roundTo(Number(metagraphColdkeyStakeRao.get(ckHex) || 0n) / 1e9, 2);
+      }
+      const earnedBase = Math.max(
+        Number(row.crownEarnedAlpha) || 0,
+        Number(wm && wm.maxCrownEarnedAlpha) || 0,
+        merged.isCrown && stakeInfo.known ? stakeInfo.alpha : 0
+      );
+      merged.crownEarnedAlpha = roundTo(earnedBase, 2);
+      const prevSoldPct = Math.max(Number(row.soldPct) || 0, Number(wm && wm.maxSoldPct) || 0);
+      const liveImpliedSoldPct = stakeInfo.known ? computeLiveImpliedSoldPct(earnedBase, stakeInfo.alpha) : 0;
+      merged.soldPct = roundTo(Math.min(100, Math.max(prevSoldPct, liveImpliedSoldPct)), 2);
+      const startEpoch = Number.isFinite(Number(row.cleanHoldStartEpoch)) && Number(row.cleanHoldStartEpoch) > 0
+        ? Number(row.cleanHoldStartEpoch)
+        : (wm && Number.isSafeInteger(wm.firstSeenEpoch) ? wm.firstSeenEpoch : null);
+      if (merged.soldPct >= 50) {
+        merged.epochsCompleted = 0;
+        merged.holdDays = 0;
+      } else if (currentEpoch !== null && startEpoch !== null && startEpoch > 0) {
+        const liveEpochs = Math.max(Number(row.epochsCompleted) || 0, currentEpoch - startEpoch);
         merged.epochsCompleted = liveEpochs;
         merged.holdDays = Math.floor(liveEpochs / epochsPerDay);
       }
+      merged.challenge = resolveChallenge(merged.hotkey, merged.challenge);
+      if (stakeInfo.known) recordWatermark(merged, startEpoch);
       miners.push(merged);
     }
   } else {
@@ -440,22 +637,24 @@ export async function buildLiveMinerBonusPayload(env = {}, { keeperDoc = null, q
       const ckHex = ss58ToPubkeyHex(lot.coldkey);
       if (!hkHex || !ckHex) continue;
       seenColdkeyHex.add(ckHex);
+      const wm = persistedWatermarks && persistedWatermarks[lot.coldkey] ? persistedWatermarks[lot.coldkey] : null;
       const neuron = byHotkeyHex.get(hkHex) || null;
-      const liveStakeRao = coldkeyStakeRao.get(ckHex) || 0n;
-      const liveStakeAlpha = liveStakeRao > 0n ? Number(liveStakeRao) / 1e9 : lot.verifiedCleanStakeAlpha;
-      const epochsCompleted = currentEpoch !== null ? Math.max(0, currentEpoch - lot.cleanHoldStartEpoch) : 0;
+      const stakeInfo = resolveStakeInfo(ckHex);
+      const liveStakeAlpha = stakeInfo.known ? stakeInfo.alpha : lot.verifiedCleanStakeAlpha;
+      const baselineAlpha = Math.max(lot.initialCrownAlpha, lot.verifiedCleanStakeAlpha, Number(wm && wm.maxCrownEarnedAlpha) || 0);
+      const impliedSold = stakeInfo.known ? computeLiveImpliedSoldPct(baselineAlpha, liveStakeAlpha) : 0;
+      const soldPct = roundTo(Math.min(100, Math.max(Number(wm && wm.maxSoldPct) || 0, impliedSold)), 2);
+      const epochsCompleted = soldPct >= 50 ? 0 : (currentEpoch !== null ? Math.max(0, currentEpoch - lot.cleanHoldStartEpoch) : 0);
       const holdDays = Math.floor(epochsCompleted / epochsPerDay);
-      const baselineAlpha = Math.max(lot.initialCrownAlpha, lot.verifiedCleanStakeAlpha);
-      const soldPct = liveStakeAlpha >= baselineAlpha ? 0 : Math.min(100, roundTo((baselineAlpha - liveStakeAlpha) / baselineAlpha * 100, 2));
-      const crownEarnedAlpha = soldPct === 0 ? roundTo(liveStakeAlpha, 2) : roundTo(baselineAlpha, 2);
+      const crownEarnedAlpha = soldPct === 0 ? roundTo(Math.max(baselineAlpha, liveStakeAlpha), 2) : roundTo(baselineAlpha, 2);
       const emissionPerEpochAlpha = neuron ? Number(neuron.emissionRao) / 1e9 : 0;
       const incentivePct = neuron ? roundTo(neuron.incentive / 65535 * 100, 2) : 0;
-      miners.push({
+      const item = {
         id: lot.id,
         uid: neuron ? neuron.uid : lot.uid,
         hotkey: lot.hotkey,
         coldkey: lot.coldkey,
-        challenge: lot.challenge,
+        challenge: resolveChallenge(lot.hotkey, lot.challenge),
         isCrown: neuron ? neuron.incentive > 0 : true,
         crownEarnedAlpha,
         liveStakeAlpha: roundTo(liveStakeAlpha, 2),
@@ -466,32 +665,75 @@ export async function buildLiveMinerBonusPayload(env = {}, { keeperDoc = null, q
         incentivePct,
         emissionPerEpochAlpha: roundTo(emissionPerEpochAlpha, 4),
         source: "finney_live_v11_lot"
-      });
+      };
+      if (stakeInfo.known) recordWatermark(item, lot.cleanHoldStartEpoch);
+      miners.push(item);
     }
   }
+  // Include live active crowns AND previously observed crowns persisted in DO watermarks
+  const liveCrownNeuronsByCk = /* @__PURE__ */ new Map();
   for (const n of neurons) {
     if (n.uid === 0 || n.incentive <= 0) continue;
     if (excludedHex.has(n.ckHex) || seenColdkeyHex.has(n.ckHex)) continue;
-    seenColdkeyHex.add(n.ckHex);
-    const hk = pubkeyBytesToSs58(n.hkBytes);
-    const ck = pubkeyBytesToSs58(n.ckBytes);
-    const liveStakeAlpha = Number(coldkeyStakeRao.get(n.ckHex) || n.totalStakeRao) / 1e9;
-    miners.push({
-      id: "uid-" + n.uid,
-      uid: n.uid,
+    const prev = liveCrownNeuronsByCk.get(n.ckHex);
+    if (!prev || n.incentive > prev.incentive || (n.incentive === prev.incentive && n.emissionRao > prev.emissionRao)) {
+      liveCrownNeuronsByCk.set(n.ckHex, n);
+    }
+  }
+  const extraColdkeys = new Set([...liveCrownNeuronsByCk.keys()]);
+  for (const ck of Object.keys(persistedWatermarks || {})) {
+    const h = ss58ToPubkeyHex(ck);
+    if (h && !excludedHex.has(h) && !seenColdkeyHex.has(h)) extraColdkeys.add(h);
+  }
+  for (const ckHex of extraColdkeys) {
+    seenColdkeyHex.add(ckHex);
+    const n = liveCrownNeuronsByCk.get(ckHex) || (byColdkeyHex.get(ckHex) || [])[0] || null;
+    const ck = n ? pubkeyBytesToSs58(n.ckBytes) : pubkeyBytesToSs58(hexToBytes(ckHex));
+    const wm = persistedWatermarks && persistedWatermarks[ck] ? persistedWatermarks[ck] : null;
+    const isCrown = Boolean(liveCrownNeuronsByCk.has(ckHex));
+    const hk = n ? pubkeyBytesToSs58(n.hkBytes) : (wm && wm.hotkey ? wm.hotkey : null);
+    const uid = n ? n.uid : (wm && Number.isSafeInteger(wm.uid) ? wm.uid : null);
+    const stakeInfo = resolveStakeInfo(ckHex);
+    const liveStakeAlpha = stakeInfo.known ? stakeInfo.alpha : (n ? Number(n.selfStakeRao || n.totalStakeRao) / 1e9 : (Number(wm && wm.lastLiveStakeAlpha) || 0));
+    const earnedAlpha = Math.max(
+      Number(wm && wm.maxCrownEarnedAlpha) || 0,
+      isCrown ? liveStakeAlpha : 0
+    );
+    if (earnedAlpha <= 0 && !isCrown) continue;
+    const impliedSold = stakeInfo.known ? computeLiveImpliedSoldPct(earnedAlpha, liveStakeAlpha) : 0;
+    const soldPct = roundTo(Math.min(100, Math.max(Number(wm && wm.maxSoldPct) || 0, impliedSold)), 2);
+    const boardStartEp = kingSinceEpochByHotkey && hk && Number.isSafeInteger(kingSinceEpochByHotkey[hk]) && kingSinceEpochByHotkey[hk] > 0
+      ? kingSinceEpochByHotkey[hk]
+      : null;
+    const wmStartEp = wm && Number.isSafeInteger(wm.firstSeenEpoch) && wm.firstSeenEpoch > 0 ? wm.firstSeenEpoch : null;
+    const startCandidates = [wmStartEp, boardStartEp, currentEpoch].filter((x) => Number.isSafeInteger(x) && x > 0);
+    const startEpoch = startCandidates.length ? Math.min(...startCandidates) : null;
+    const epochsCompleted = soldPct >= 50
+      ? 0
+      : (currentEpoch !== null && startEpoch !== null && startEpoch > 0 ? Math.max(0, currentEpoch - startEpoch) : 0);
+    const holdDays = Math.floor(epochsCompleted / epochsPerDay);
+    const item = {
+      id: uid !== null ? "uid-" + uid : "ck-" + ck.slice(0, 10),
+      uid,
       hotkey: hk,
       coldkey: ck,
-      challenge: "Subnet 116 Active Crown",
-      isCrown: true,
-      crownEarnedAlpha: roundTo(liveStakeAlpha, 2),
+      challenge: resolveChallenge(hk, wm && wm.challenge ? wm.challenge : "Subnet 116 Active Crown"),
+      isCrown,
+      crownEarnedAlpha: roundTo(earnedAlpha, 2),
       liveStakeAlpha: roundTo(liveStakeAlpha, 2),
-      soldPct: 0,
-      epochsCompleted: 0,
-      holdDays: 0,
-      incentivePct: roundTo(n.incentive / 65535 * 100, 2),
-      emissionPerEpochAlpha: roundTo(Number(n.emissionRao) / 1e9, 4),
-      source: "finney_live_metagraph"
-    });
+      soldPct,
+      epochsCompleted,
+      holdDays,
+      cleanHoldStartEpoch: startEpoch,
+      incentivePct: n ? roundTo(n.incentive / 65535 * 100, 2) : 0,
+      emissionPerEpochAlpha: n ? roundTo(Number(n.emissionRao) / 1e9, 4) : 0,
+      source: isCrown ? "finney_live_metagraph" : "finney_live_watermark"
+    };
+    if (stakeInfo.known || isCrown) recordWatermark(item, startEpoch);
+    miners.push(item);
+  }
+  if (livePollOk && hasAuthStake) {
+    await persistMinerWatermarks(env, watermarkUpdates);
   }
   const activeCrowns = miners.filter((m) => m.isCrown);
   let activeDecayedDailyAlpha = 0;
@@ -501,37 +743,54 @@ export async function buildLiveMinerBonusPayload(env = {}, { keeperDoc = null, q
   }
   const activeDailyBonusPoolAlpha = activeCrowns.length > 0 ? Math.min(maxDailyBonusCeilingAlpha, activeDecayedDailyAlpha) : maxDailyBonusCeilingAlpha;
   let keyLookup = null;
-  const qk = String(queryKey || "").trim();
-  if (qk) {
-    const qHex = ss58ToPubkeyHex(qk);
-    if (qHex && neurons.length > 0) {
-      const hitHk = byHotkeyHex.get(qHex);
-      const hitCk = byColdkeyHex.get(qHex);
-      if (hitHk || hitCk && hitCk.length > 0) {
-        const ref = hitHk || hitCk[0];
-        const ckHex = ref.ckHex;
-        const matchedUids = (byColdkeyHex.get(ckHex) || [ref]).map((x) => x.uid);
-        const totalStakeAlpha = Number(coldkeyStakeRao.get(ckHex) || ref.totalStakeRao) / 1e9;
-        keyLookup = {
-          query: qk,
-          registeredOnSn116: true,
-          uid: ref.uid,
-          uids: matchedUids,
-          hotkey: pubkeyBytesToSs58(ref.hkBytes),
-          coldkey: pubkeyBytesToSs58(ref.ckBytes),
-          liveStakeAlpha: roundTo(totalStakeAlpha, 4),
-          incentivePct: roundTo(ref.incentive / 65535 * 100, 2),
-          emissionPerEpochAlpha: roundTo(Number(ref.emissionRao) / 1e9, 4),
-          isExcludedProtocolKey: excludedHex.has(ckHex)
-        };
-      } else {
-        keyLookup = { query: qk, registeredOnSn116: false };
-      }
+  if (qk && qHex && (neurons.length > 0 || hasAuthStake)) {
+    const hitHk = byHotkeyHex.get(qHex);
+    const hitCk = byColdkeyHex.get(qHex);
+    if (hitHk || hitCk && hitCk.length > 0) {
+      const ref = hitHk || hitCk[0];
+      const ckHex = ref.ckHex;
+      const matchedUids = (byColdkeyHex.get(ckHex) || [ref]).map((x) => x.uid);
+      const stakeInfo = resolveStakeInfo(ckHex);
+      const totalStakeAlpha = stakeInfo.known ? stakeInfo.alpha : Number(ref.selfStakeRao || ref.totalStakeRao) / 1e9;
+      keyLookup = {
+        query: qk,
+        registeredOnSn116: true,
+        uid: ref.uid,
+        uids: matchedUids,
+        hotkey: pubkeyBytesToSs58(ref.hkBytes),
+        coldkey: pubkeyBytesToSs58(ref.ckBytes),
+        liveStakeAlpha: roundTo(totalStakeAlpha, 4),
+        incentivePct: roundTo(ref.incentive / 65535 * 100, 2),
+        emissionPerEpochAlpha: roundTo(Number(ref.emissionRao) / 1e9, 4),
+        isExcludedProtocolKey: excludedHex.has(ckHex)
+      };
+    } else if (hasAuthStake && authStakeRaoByHex.has(qHex)) {
+      const totalStakeAlpha = Number(authStakeRaoByHex.get(qHex) || 0n) / 1e9;
+      keyLookup = {
+        query: qk,
+        registeredOnSn116: totalStakeAlpha > 0,
+        uid: null,
+        uids: [],
+        hotkey: null,
+        coldkey: qk,
+        liveStakeAlpha: roundTo(totalStakeAlpha, 4),
+        incentivePct: 0,
+        emissionPerEpochAlpha: 0,
+        isExcludedProtocolKey: excludedHex.has(qHex)
+      };
+    } else {
+      keyLookup = { query: qk, registeredOnSn116: false };
     }
   }
   const freePct = POLICY_V11.freeSellBps / 100;
   const minersAtFullRate = miners.filter((m) => (Number(m.soldPct) || 0) <= freePct).length;
-  const forfeitedTotalAlpha = keeperDoc && keeperDoc.minerBonus && Number.isFinite(Number(keeperDoc.minerBonus.forfeitedTotalAlpha)) ? Number(keeperDoc.minerBonus.forfeitedTotalAlpha) : 0;
+  const keeperForfeited = keeperDoc && keeperDoc.minerBonus && Number.isFinite(Number(keeperDoc.minerBonus.forfeitedTotalAlpha)) ? Number(keeperDoc.minerBonus.forfeitedTotalAlpha) : 0;
+  const keeperRowsForfeited = keeperDoc && keeperDoc.minerBonus && Array.isArray(keeperDoc.minerBonus.miners)
+    ? keeperDoc.minerBonus.miners.reduce((sum, r) => sum + computeMinerForfeitedAlpha(r && r.crownEarnedAlpha, r && r.soldPct), 0)
+    : 0;
+  const historicalOffset = Math.max(0, keeperForfeited - keeperRowsForfeited);
+  const liveForfeited = miners.reduce((sum, m) => sum + computeMinerForfeitedAlpha(m.crownEarnedAlpha, m.soldPct), 0);
+  const forfeitedTotalAlpha = roundTo(Math.max(keeperForfeited, historicalOffset + liveForfeited), 2);
   const policyVersion = keeperDoc && typeof keeperDoc.policy === "string" && keeperDoc.policy ? keeperDoc.policy : POLICY_V11.version;
   const holdMode = keeperDoc && typeof keeperDoc.holdMode === "string" && keeperDoc.holdMode ? keeperDoc.holdMode : POLICY_V11.holdMode;
   return {

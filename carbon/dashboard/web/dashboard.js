@@ -2227,7 +2227,15 @@
     const liveBlock = isObject(doc) && isObject(doc.minerBonus) && Array.isArray(doc.minerBonus.miners) ? doc.minerBonus : null;
     const sourceRows = liveBlock ? liveBlock.miners.filter(isObject) : [];
     const rows = sourceRows.map(computeMinerHoldMetrics);
-    const presets = rows.map(r => ({
+    const orderedForPresets = rows.slice().sort((a, b) => (
+      ((a.soldPct >= 50 ? 1 : 0) - (b.soldPct >= 50 ? 1 : 0)) ||
+      ((b.isCrown ? 1 : 0) - (a.isCrown ? 1 : 0)) ||
+      (b.pendingBonusAlpha - a.pendingBonusAlpha) ||
+      (b.crownEarnedAlpha - a.crownEarnedAlpha)
+    ));
+    const activePresets = orderedForPresets.filter(r => r.soldPct < 50).slice(0, 6);
+    const presetPool = activePresets.length ? activePresets : orderedForPresets.slice(0, 4);
+    const presets = presetPool.map(r => ({
       ...r,
       presetLabel: r.presetLabel || (r.challenge + (r.uid !== null ? " · UID " + r.uid : "") + " (" + fmt(r.soldPct, 0) + "% sold)"),
     }));
@@ -2456,14 +2464,14 @@
           h("dd", {class: "note"}, forfeitSub)),
         h("div", {class: "mb-cell"},
           h("dt", null, "90-day schedule"),
-          h("dd", {class: m.graduated ? "status-green" : null}, m.graduated ? "◆ +50% Complete" : m.soldPct >= 50 ? "Forfeited" : "Completes in " + m.daysToGraduation + "d"),
-          h("dd", {class: "note"}, "Day " + m.holdDays + " / 90 · Zero lockups · Self-custody")),
+          h("dd", {class: m.graduated ? "status-green" : m.soldPct >= 50 ? "text-red" : null}, m.graduated ? "◆ +50% Complete" : m.soldPct >= 50 ? "Forfeited" : "Completes in " + m.daysToGraduation + "d"),
+          h("dd", {class: "note"}, m.soldPct >= 50 ? "Sold >= 50% · Future Crown wins start clean" : "Day " + m.holdDays + " / 90 · Zero lockups · Self-custody")),
         h("div", {class: "mb-cell"},
           h("dt", null, "Retained mined stake"),
-          h("dd", null, alphaQty(fmtComma(m.retainedStakeAlpha, 2))),
-          h("dd", {class: "note"}, [
-            fmtComma(m.retainedCrownAlpha, 2) + " ", alphaSym(), " crown + " + fmtComma(m.retainedBonusAlpha, 2) + " ", alphaSym(), " paid bonus · " + m.challenge,
-          ]))),
+          h("dd", null, alphaQty(fmtComma(m.soldPct >= 50 ? m.liveStakeAlpha : m.retainedStakeAlpha, 2))),
+          h("dd", {class: "note"}, m.soldPct >= 50
+            ? ["Live SN116 stake · " + fmtComma(m.crownEarnedAlpha, 2) + " ", alphaSym(), " crown earned · " + m.challenge]
+            : [fmtComma(m.retainedCrownAlpha, 2) + " ", alphaSym(), " crown + " + fmtComma(m.retainedBonusAlpha, 2) + " ", alphaSym(), " paid bonus · " + m.challenge]))),
       minerRetentionStrip(m));
   }
 
@@ -2729,7 +2737,7 @@
           h("span", {
             class: r.graduated ? "mono status-green" : r.soldPct >= 50 ? "mono mb-muted-zero" : "mono",
           }, r.graduated ? "◆ Complete" : r.soldPct >= 50 ? "Forfeited" : "In " + r.daysToGraduation + "d"),
-          h("span", {class: "mb-subline"}, "Day " + r.holdDays + " / 90")));
+          h("span", {class: "mb-subline"}, r.soldPct >= 50 ? "Streak reset" : "Day " + r.holdDays + " / 90")));
     });
 
     return section("miner-leaderboard", {class: "block", id: "mb-leaderboard-wrap", "aria-labelledby": "mb-lb-title"},
@@ -2747,10 +2755,12 @@
           h("b", null, "◆ Pinned miner: "),
           shortKey(pinnedEntry.row.hotkey || pinnedEntry.row.coldkey),
           " · Rank #" + pinnedEntry.globalRank + " · ",
-          pinnedEntry.row.pendingBonusAlpha > 0
-            ? alphaQty("+" + fmtComma(pinnedEntry.row.pendingBonusAlpha, 2), " pending")
-            : (pinnedEntry.row.graduated ? "◆ Day-90 Complete" : "In " + pinnedEntry.row.daysToGraduation + "d to Day 90"),
-          " · Day " + pinnedEntry.row.holdDays + " / 90"),
+          pinnedEntry.row.soldPct >= 50
+            ? "Bonus Forfeited (" + fmt(pinnedEntry.row.soldPct, 0) + "% sold)"
+            : pinnedEntry.row.pendingBonusAlpha > 0
+              ? alphaQty("+" + fmtComma(pinnedEntry.row.pendingBonusAlpha, 2), " pending")
+              : (pinnedEntry.row.graduated ? "◆ Day-90 Complete" : "In " + pinnedEntry.row.daysToGraduation + "d to Day 90"),
+          pinnedEntry.row.soldPct >= 50 ? "" : " · Day " + pinnedEntry.row.holdDays + " / 90"),
         h("button", {type: "button", class: "mb-btn-sm", "data-mb-clear": "1"}, "Clear")) : null,
       rows.length
         ? table("Subnet 116 Miner Hold Bonus Standings", [
@@ -2852,12 +2862,15 @@
     const livePill = model.snapshotBlock
       ? chip("Live Finney " + block(model.snapshotBlock), "chip-live")
       : chip("Live Finney SN116", "chip-live");
-    const poolVal = model.dailyPoolAlpha !== null
+    const poolActiveNow = model.dailyPoolAlpha !== null && model.dailyPoolAlpha > 0;
+    const poolVal = poolActiveNow
       ? ["Up to " + fmtComma(model.dailyPoolAlpha, 0) + " ", alphaSym(), "/d"]
       : ["Up to " + fmtComma(model.maxDailyBonusCeilingAlpha, 0) + " ", alphaSym(), "/d"];
-    const poolSub = model.dailyPoolAlpha !== null
+    const poolSub = poolActiveNow
       ? ["Live 40% decay pool (max " + fmtComma(model.maxDailyBonusCeilingAlpha, 0) + " ", alphaSym(), "/d)"]
-      : ["Daily ", alphaSym(), " available for holding winners"];
+      : model.dailyPoolAlpha === 0
+        ? ["40% decay cap · active crowns in 24h full-share window"]
+        : ["Daily ", alphaSym(), " available for holding winners"];
     const forfeitSub = model.forfeitedAlpha > 0
       ? "From >20% early miner sales · zero clawback"
       : "0 early exits · 100% self-custody";
