@@ -232,7 +232,7 @@
     if (parts[0] === "miner-bonus" || parts[0] === "waterfall") return {view: "miner-bonus"};
     if (parts[0] === "updates") return {view: "updates"};
     if (parts[0] === "showcase") return {view: "showcase", file: parts[1] || null};
-    return parts[0] === "testnet" ? {view: "home", net: "testnet"} : {view: "home"};
+    return {view: "home"};
   }
   function boardHref(slug) { return "#/b/" + encodeURIComponent(slug); }
   // A link made before the version was in the slug (`<id>--<class>`, Lead audit #3) names the NEWEST live version of that
@@ -387,13 +387,143 @@
   function rulesLine() { return h("p", {class: "rules-line"}, RULES_LINE); }
   // ---- Submission buyback & burn panels (All-Time default, live spot MTM, paid on-chain burns only) ----
   let BURN_SCOPE = "all_time";
+  let BURN_VIEW = "systems";
   const burnBoardName = id => NAMES[id] ? NAMES[id] : nameOf(id).replace(/\bAi\b/g, "AI").replace(/\bQdd\b/g, "QDD").replace(/\bTim\b/g, "TIM").replace(/\bCowos\b/g, "CoWoS");
   const validFeeBucket = b => isObject(b) && ["paid_burns", "unique_miners", "tao_burned_rao", "alpha_burned_rao"].every(k => Number.isSafeInteger(b[k]) && b[k] >= 0) && b.unique_miners <= b.paid_burns;
   const validDoorFees = f => isObject(f) && Number.isSafeInteger(f.netuid) && f.netuid >= 1 && typeof f.challenge_id === "string" && typeof f.challenge_version === "string" && validFeeBucket(f.all_time) && validFeeBucket(f.exam);
   const fmtTao = rao => (rao / 1e9).toLocaleString("en-US", {minimumFractionDigits: 3, maximumFractionDigits: 3});
+  const fmtTaoShort = rao => (rao / 1e9).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const fmtAlpha = rao => (rao / 1e9).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const fmtUsd = (usd, compact) => "$" + (compact && usd >= 100 ? Math.round(usd).toLocaleString("en-US") : usd.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2}));
   const taoUsdOf = doc => isObject(doc) && isNum(doc.tao_usd) && doc.tao_usd > 0 ? doc.tao_usd : null;
+
+  // ---- Two-System Hardware Design Catalog (AI Chip & CoWoS Cooling + Robotic QDD Actuator & Motor) ----
+  const SYSTEM_DEFS = {
+    cooling: {
+      key: "cooling",
+      domId: "sys-cooling",
+      num: "01",
+      jumpKicker: "System Design 01 · Thermal & Silicon Packaging",
+      eyebrow: "System 01 · AI Chip & CoWoS Cooling Design",
+      title: "AI Chip & CoWoS Liquid-Cooling Stack",
+      shortTitle: "AI Chip & CoWoS Cooling",
+      summary: "Models heat extraction from multi-kilowatt Logic + HBM4 silicon through a bolt-clamped compliant TIM bondline into a micro-jet copper pin-fin cold-plate, wrapped by a 5.0 s transient state-space twin.",
+      diagramLeft: "Physical Stack Cross-Section",
+      diagramRight: "PG25 Jet → Cu Pin-Fin → TIM → CoWoS",
+      flowLeft: "Where Each Challenge Fits · Typed MoE Port Chain",
+      retiredIds: ["ai-chip-cooling"],
+      cardOrderIds: ["ai-coldplate-nextstate-twin", "package-warpage-tim-mechanics", "cowos-pinfin-jet-coldplate"],
+    },
+    actuator: {
+      key: "actuator",
+      domId: "sys-actuator",
+      num: "02",
+      jumpKicker: "System Design 02 · Robotics & Electromechanics",
+      eyebrow: "System 02 · Actuator & Motor System Design",
+      title: "Robotic QDD Actuator & Motor Drivetrain",
+      shortTitle: "QDD Actuator & Motor",
+      summary: "Models a high-torque-density robotic joint from 3-phase inverter excitation through the 8p/24s PM core, 3D potted end-windings, cup strain-wave gearbox, and cantilevered ribbed chassis mount.",
+      diagramLeft: "Drivetrain & Structural Load-Path Schematic",
+      diagramRight: "Mount ← Stator/EM → Flexspline → Out",
+      flowLeft: "Where Each Challenge Fits · Power, Thermal & Wrench Chain",
+      retiredIds: [],
+      cardOrderIds: ["coupled-actuator-nextstate-twin", "electric-motor-magnetics", "qdd-3d-endwinding-and-ac-slot-eddy", "strainwave-flexspline-mechanics", "f08-ribbed-bracket"],
+    },
+  };
+  const STAGE_CATALOG = {
+    "ai-coldplate-nextstate-twin": {
+      sys: "cooling", pin: "[TWIN]", flowPin: "[TWIN]", isTwin: true, short: "AI Cold-Plate Twin", spec: "StateSpaceSpec",
+      role: "Full-Stack Transient Twin",
+      fitTitle: "Where it fits · System Integrator",
+      fitText: "Evolves the coupled 4-rail package, clamped TIM and split-flow cold-plate over 5.0 s (50 × 0.10 s) from sparse perimeter diode telemetry.",
+      flowDesc: "Full-stack 5.0 s transient twin inferring 4-rail die temperatures, leakage and split-flow advection from perimeter diode obs_0.",
+      ctxStage: "Full-Stack State-Space Integrator",
+      ctxDesc: "Wraps the 4-rail CoWoS package, clamped TIM and split-flow cold-plate in a 50-step (5.0 s) transient state-space loop, inferring unobserved die temperatures and coolant advection from sparse perimeter diode obs_0.",
+    },
+    "package-warpage-tim-mechanics": {
+      sys: "cooling", pin: "[01]", flowPin: "[01] TIM", isTwin: false, short: "Warpage & TIM", spec: "ComponentSpec",
+      role: "Die-to-Cold-Plate Interface",
+      fitTitle: "Where it fits · Bottom Interface Layer",
+      fitText: "Sits between CoWoS silicon and Cu baseplate; solves CTE bow, bolt preload and lift-off, feeding contact resistance r_contact to the cold-plate.",
+      flowDesc: "Thermo-elastic CoWoS CTE bow, bolt preload and micro-voiding across the die-to-cold-plate bondline.",
+      ctxStage: "Stage [01] of 3 · Die-to-Cold-Plate Interface",
+      ctxDesc: "Sits at the silicon-to-cooler interface: solves thermo-elastic CoWoS CTE bow, bolt preload compression and bondline micro-voiding, exporting contact thermal resistance tim_contact_out: r_contact (K·m²/W) into CoWoS Pin-Fin Cold-Plate.",
+    },
+    "cowos-pinfin-jet-coldplate": {
+      sys: "cooling", pin: "[02]", flowPin: "[02] CHT", isTwin: false, short: "CoWoS Pin-Fin", spec: "ComponentSpec",
+      role: "Micro-Jet Pin-Fin Cooler",
+      fitTitle: "Where it fits · Active Heat-Sink Core",
+      fitText: "Receives r_contact via die_thermal_in; solves PG25 jet-impingement ΔP, thermal resistance and 21×21 Logic/HBM4 DieTop hotspot modes.",
+      flowDesc: "3D top-inlet PG25 micro-jets + staggered Cu pin-fin bank solving ΔP, K/W and 21×21 Logic/HBM4 DieTop POD modes.",
+      ctxStage: "Stage [02] of 3 · Micro-Jet Pin-Fin Cooler",
+      ctxDesc: "Receives contact thermal resistance r_contact (K·m²/W) from Package Warpage & TIM via die_thermal_in to solve 3D PG25 micro-jet pin-fin CHT (ΔP, K/W) and 21×21 Logic/HBM4 DieTop POD hotspot modes.",
+    },
+    "coupled-actuator-nextstate-twin": {
+      sys: "actuator", pin: "[TWIN]", flowPin: "[TWIN]", isTwin: true, isBanner: true, short: "Actuator Twin", spec: "StateSpaceSpec",
+      role: "End-to-End Coupled System Twin",
+      fitTitle: "Where it fits · Full-Assembly Transient State-Space Integrator",
+      fitText: "Couples the 8p/24s PM actuator, compliant QDD harmonic stage and root-notched ribbed bracket over a 50-step (5.0 s) trajectory, inferring unobserved notch strain, tip acceleration and back-EMF from 5 initial sensors.",
+      flowDesc: "End-to-end 5.0 s rollout coupling SPM motor EM-thermal, compliant QDD stage and notched bracket strain/vibration.",
+      ctxStage: "Full-Assembly State-Space Integrator",
+      ctxDesc: "Integrates Stages [01]–[04] in a 50-step (5.0 s) state-space rollout, coupling 8p/24s PM motor EM-thermal dynamics, compliant QDD harmonic gearing and root-notched bracket vibration from 5 sparse initial sensors.",
+    },
+    "electric-motor-magnetics": {
+      sys: "actuator", pin: "[01]", flowPin: "[01] EM", isTwin: false, short: "Motor", spec: "ComponentSpec",
+      role: "Stage 1 · Electromagnetic Core",
+      fitTitle: "Where it fits · Airgap Torque & Core Loss",
+      fitText: "8-pole / 24-slot PM rotor-stator core generating torque across 60 angles under nonlinear (I_d, I_q) saturation and axial fringing.",
+      flowDesc: "2D nonlinear (I_d, I_q) torque/ripple core paired with 3D high-freq AC slot Helmholtz eddy loss and potted overhang modes.",
+      ctxStage: "Stage [01] of 5 · Electromagnetic Core",
+      ctxDesc: "Forms Stage [01] of the robotic joint: solves 8-pole / 24-slot PM rotor-stator electromagnetic torque, 60-angle ripple and iron core loss under nonlinear (I_d, I_q) saturation, driving the harmonic wave-generator shaft.",
+    },
+    "qdd-3d-endwinding-and-ac-slot-eddy": {
+      sys: "actuator", pin: "[02]", flowPin: "[02] 3D", isTwin: false, short: "3D End-Winding", spec: "ComponentSpec",
+      role: "Stage 2 · 3D Stator & Overhang",
+      fitTitle: "Where it fits · High-Freq Copper & Potted Thermal",
+      fitText: "Closes the 3D stator gap: maps phase_drive_in → slot_ac_em_out for PWM/fundamental slot Helmholtz proximity loss and 8 potted overhang modes.",
+      flowDesc: "3D high-frequency PWM/fundamental AC slot Helmholtz proximity loss and 8 epoxy-potted end-winding hotspot modes.",
+      ctxStage: "Stage [02] of 5 · 3D Stator & Overhang",
+      ctxDesc: "Closes the 3D stator gap alongside Motor: maps phase_drive_in → slot_ac_em_out to solve high-frequency PWM/fundamental AC slot Helmholtz proximity loss and 8 epoxy-potted end-winding hotspot modes.",
+    },
+    "strainwave-flexspline-mechanics": {
+      sys: "actuator", pin: "[03]", flowPin: "[03] GEAR", isTwin: false, short: "Flexspline", spec: "ComponentSpec",
+      role: "Stage 3 · Harmonic Gearbox Stage",
+      fitTitle: "Where it fits · Rotor-to-Joint Torque Reduction",
+      fitText: "Driven by rotor wave-generator cam (wavegen_wrench_in); bounds cup shell buckling, Crossland tooth-root fatigue and torsional windup.",
+      flowDesc: "Harmonic-drive cup shell buckling, Crossland tooth-root fatigue and torsional windup transmitting 6-axis joint wrench.",
+      ctxStage: "Stage [03] of 5 · Harmonic Gearbox Stage",
+      ctxDesc: "Sits between the PM rotor shaft (wavegen_wrench_in) and output joint flange: solves cup flexspline shell buckling, Crossland biaxial tooth-root fatigue and torsional windup, exporting reaction loads via flexspline_wrench_out.",
+    },
+    "f08-ribbed-bracket": {
+      sys: "actuator", pin: "[04]", flowPin: "[04] MOUNT", isTwin: false, short: "Ribbed Bracket", spec: "ComponentSpec",
+      role: "Stage 4 · Structural Chassis Mount",
+      fitTitle: "Where it fits · Actuator-to-Frame Load Anchor",
+      fitText: "Root-notched 3-rib cantilever mount absorbing joint reaction wrenches; solves static stiffness, modal eigenfrequencies, warping and strain gauges.",
+      flowDesc: "Root-notched 3-rib cantilever mount static stiffness, modal eigenfrequencies, Vlasov warping and virtual strain gauges.",
+      ctxStage: "Stage [04] of 5 · Structural Chassis Mount",
+      ctxDesc: "Anchors the QDD actuator housing to the robot frame, absorbing 6-axis joint reaction wrenches (flexspline_wrench_out) across a root-notched 3-rib cantilever mount to bound modal resonance, Vlasov warping and notch strain.",
+    },
+  };
+  function stageMetaOf(id) {
+    const key = String(id || "");
+    if (!key) return null;
+    if (Object.prototype.hasOwnProperty.call(STAGE_CATALOG, key)) return STAGE_CATALOG[key];
+    if (key === "ai-chip-cooling") return {sys: "cooling", pin: "[RET]", isTwin: false, short: "AI Chip Cooling", spec: "ComponentSpec", role: "Retired Cooling Board"};
+    const d = DETAILS[key];
+    const about = d && d.about ? d.about : "";
+    if (/coldplate|cooling|cowos|warpage|tim|thermal|chip|hbm|heatsink/i.test(key)) {
+      return {sys: "cooling", pin: "[MOD]", flowPin: "[MOD]", isTwin: /twin|nextstate/i.test(key), short: nameOf(key), spec: /twin|nextstate/i.test(key) ? "StateSpaceSpec" : "ComponentSpec",
+        role: "Cooling System Challenge", fitTitle: "Where it fits · Cooling Stack Module", fitText: about || "Coupled module in the AI Chip & CoWoS liquid-cooling design program.",
+        flowDesc: about || "Coupled module in the AI Chip & CoWoS liquid-cooling stack.", ctxStage: "Cooling Stack Module", ctxDesc: about || "Active challenge in the AI Chip & CoWoS liquid-cooling design program."};
+    }
+    if (/motor|actuator|qdd|flexspline|gear|bracket|endwinding|stator|rotor|drivetrain/i.test(key)) {
+      return {sys: "actuator", pin: "[MOD]", flowPin: "[MOD]", isTwin: /twin|nextstate/i.test(key), short: nameOf(key), spec: /twin|nextstate/i.test(key) ? "StateSpaceSpec" : "ComponentSpec",
+        role: "Drivetrain System Challenge", fitTitle: "Where it fits · Actuator Drivetrain Module", fitText: about || "Coupled module in the robotic QDD actuator & motor design program.",
+        flowDesc: about || "Coupled module in the robotic QDD actuator & motor drivetrain.", ctxStage: "Actuator Drivetrain Module", ctxDesc: about || "Active challenge in the robotic QDD actuator & motor design program."};
+    }
+    return null;
+  }
+  const systemKeyOf = id => { const m = stageMetaOf(id); return m ? m.sys : null; };
 
   function burnHead(title, secondLabel, asOf, nowSec) {
     const at = utcSeconds(asOf);
@@ -490,7 +620,9 @@
       rowItems.push({slug, live: false, id: p.fees.challenge_id, ver: p.fees.challenge_version, bk});
     }
     rowItems.sort((a, b) => (b.bk.paid_burns - a.bk.paid_burns) || (cardOrder(a.id) - cardOrder(b.id)) || burnBoardName(a.id).localeCompare(burnBoardName(b.id)));
-    const rows = rowItems.map(r => h("tr", null,
+    const hasSysRows = rowItems.some(r => systemKeyOf(r.id) !== null);
+    const showSysSummary = hasSysRows && BURN_VIEW !== "boards";
+    const boardRows = rowItems.map(r => h("tr", null,
       h("td", {class: "burn-cname"},
         r.live ? h("a", {href: boardHref(r.slug)}, burnBoardName(r.id)) : burnBoardName(r.id),
         " ",
@@ -498,6 +630,48 @@
       h("td", {class: "num"}, r.bk.paid_burns.toLocaleString("en-US")),
       h("td", {class: "num"}, fmtTao(r.bk.tao_burned_rao) + " τ"),
       h("td", {class: "num"}, taoUsd !== null ? fmtUsd((r.bk.tao_burned_rao / 1e9) * taoUsd, false) : fmtAlpha(r.bk.alpha_burned_rao) + " α")));
+
+    const sysRows = [];
+    if (showSysSummary) {
+      const buckets = [
+        {key: "cooling", domId: "sys-cooling", pin: "01", label: SYSTEM_DEFS.cooling.shortTitle, subs: 0, tao: 0, alpha: 0, liveN: 0, retN: 0},
+        {key: "actuator", domId: "sys-actuator", pin: "02", label: SYSTEM_DEFS.actuator.shortTitle, subs: 0, tao: 0, alpha: 0, liveN: 0, retN: 0},
+        {key: "other", domId: "sys-extra", pin: "++", label: "Additional Boards", subs: 0, tao: 0, alpha: 0, liveN: 0, retN: 0},
+      ];
+      const byKey = Object.fromEntries(buckets.map(b => [b.key, b]));
+      for (const r of rowItems) {
+        const b = byKey[systemKeyOf(r.id) || "other"];
+        b.subs += r.bk.paid_burns;
+        b.tao += r.bk.tao_burned_rao;
+        b.alpha += r.bk.alpha_burned_rao;
+        if (r.live) b.liveN += 1;
+        else if (r.bk.paid_burns > 0) b.retN += 1;
+      }
+      for (const b of buckets) {
+        if (!b.liveN && !b.subs) continue;
+        const countMeta = b.liveN + " live" + (b.retN ? " + " + b.retN + " ret" : "");
+        sysRows.push(h("tr", null,
+          h("td", {class: "burn-cname"},
+            h("button", {type: "button", class: "burn-sys-link", "data-scroll-sys": b.domId},
+              h("span", {class: b.key === "cooling" ? "burn-sys-pin is-red" : "burn-sys-pin"}, b.pin),
+              b.label),
+            " ",
+            h("span", {class: "burn-ver"}, countMeta)),
+          h("td", {class: "num"}, b.subs.toLocaleString("en-US")),
+          h("td", {class: "num"}, fmtTao(b.tao) + " τ"),
+          h("td", {class: "num"}, taoUsd !== null ? fmtUsd((b.tao / 1e9) * taoUsd, false) : fmtAlpha(b.alpha) + " α")));
+      }
+    }
+    const rows = showSysSummary ? sysRows : boardRows;
+    const vtab = (mode, label) => {
+      const on = (showSysSummary ? "systems" : "boards") === mode;
+      return h("button", {type: "button", class: on ? "burn-vtab is-on" : "burn-vtab", "data-burn-view": mode, "aria-pressed": on ? "true" : "false"}, label);
+    };
+    const firstColHead = hasSysRows
+      ? h("span", {class: "burn-vtabs", role: "group", "aria-label": "Breakdown mode"},
+          vtab("systems", "By System"),
+          vtab("boards", "All " + rowItems.length + " Boards"))
+      : "Challenge";
 
     const rightFoot = Number.isSafeInteger(sub.latest_burn_block) && sub.latest_burn_block > 0
       ? ["Latest burn: ", h("strong", null, "block " + sub.latest_burn_block.toLocaleString("en-US"))]
@@ -509,7 +683,7 @@
         burnStat("Total TAO Burned", [fmtTao(active.tao_burned_rao), h("span", {class: "burn-unit"}, "τ")], fmtAlpha(active.alpha_burned_rao) + " α destroyed"),
         third),
       rows.length ? h("div", {class: "burn-table-wrap"}, h("table", {class: "burn-table"},
-        h("thead", null, h("tr", null, h("th", null, "Challenge"), h("th", {class: "num"}, "Subs"), h("th", {class: "num"}, "TAO"), h("th", {class: "num"}, taoUsd !== null ? "USD Burned" : "Alpha Burned"))),
+        h("thead", null, h("tr", null, h("th", null, firstColHead), h("th", {class: "num"}, "Subs"), h("th", {class: "num"}, "TAO"), h("th", {class: "num"}, taoUsd !== null ? "USD Burned" : "Alpha Burned"))),
         h("tbody", null, rows))) : null,
       h("div", {class: "burn-foot"}, h("span", null, "Paid on-chain burns · 0.025 τ → 100% α burn"), h("span", null, rightFoot)));
   }
@@ -520,18 +694,76 @@
     const phase = PHASES[board.phase] || [words(board.phase), ""];
     const ok = rulesOk(board);
     const burn = challengeBurnPanel(board, c.fees, c);
+    const isMainnetLaunch = Boolean(board.launch && labelsOf(board).includes("MAINNET"));
+    const meta = isMainnetLaunch && board.challenge ? stageMetaOf(board.challenge.id) : null;
+    const sysDef = meta ? SYSTEM_DEFS[meta.sys] : null;
     const left = h("div", {class: "board-head-main"},
-      h("nav", {class: "crumbs", "aria-label": "Breadcrumb"}, h("a", {href: "#/"}, "Boards"), h("span", {"aria-hidden": "true"}, "/"), h("span", {"aria-current": "page"}, nameOf(board.challenge.id))),
+      h("nav", {class: "crumbs", "aria-label": "Breadcrumb"},
+        h("a", {href: "#/"}, "Boards"),
+        sysDef ? [h("span", {"aria-hidden": "true"}, "/"), h("a", {href: "#/"}, "System " + sysDef.num + " · " + sysDef.shortTitle)] : null,
+        h("span", {"aria-hidden": "true"}, "/"),
+        h("span", {"aria-current": "page"}, nameOf(board.challenge.id))),
       h("h1", null, nameOf(board.challenge.id)),
       h("div", {class: "chips"},
         chip(phase[0], phase[1]),
+        meta ? chip(meta.pin + " " + meta.role, meta.isTwin ? "chip-sys-red" : "chip-label") : null,
         board.device_class && classChipShown(c.classes) ? chip(board.device_class, "chip-plain") : null,
         board.launch ? chip(examName(board), "chip-plain") : chip("Era " + shortDigest(board.era), "chip-plain"),
         ok && board.challenge.rule ? chip("Rule " + board.challenge.rule, "chip-plain") : null,
-        chip("Version " + board.challenge.version, "chip-plain")),
+        chip("Version " + board.challenge.version + (meta && meta.spec ? " · " + meta.spec : ""), "chip-plain")),
       // The one place rule text would go while the rules card is not OK.
       ok || inTarget ? null : rulesLine());
     return burn ? h("header", {class: "board-head board-head-with-burn"}, left, burn) : h("header", {class: "board-head"}, left.children);
+  }
+
+  function systemContextBar(board, ctx) {
+    if (!board || !board.launch || !board.challenge || !labelsOf(board).includes("MAINNET")) return null;
+    const cid = board.challenge.id;
+    const meta = stageMetaOf(cid);
+    if (!meta || !SYSTEM_DEFS[meta.sys]) return null;
+    const sysDef = SYSTEM_DEFS[meta.sys];
+    const c = ctx || {};
+    const slugById = {};
+    for (const e of (c.index && c.index.boards) || []) {
+      if (e.slug && e.challenge && e.challenge.id) slugById[e.challenge.id] = e.slug;
+    }
+    const nodeFor = (id, fallbackLabel) => {
+      const m = stageMetaOf(id);
+      const text = (m ? m.pin + " " + m.short : fallbackLabel);
+      if (id === cid) return h("span", {class: "ctx-node is-here", "aria-current": "step"}, text);
+      const slug = slugById[id];
+      return slug
+        ? h("a", {class: "ctx-node", href: boardHref(slug)}, text + " ↗")
+        : h("a", {class: "ctx-node", href: "#/"}, text + " ↗");
+    };
+    const arr = label => h("span", {class: "ctx-arr", "aria-hidden": "true"}, label ? "── " + label + " ──▶" : "──▶");
+    const chain = meta.sys === "cooling"
+      ? [
+          nodeFor("package-warpage-tim-mechanics", "[01] Warpage & TIM"),
+          arr("r_contact"),
+          nodeFor("cowos-pinfin-jet-coldplate", "[02] CoWoS Pin-Fin"),
+          arr(""),
+          nodeFor("ai-coldplate-nextstate-twin", "[TWIN] AI Cold-Plate Twin"),
+        ]
+      : [
+          nodeFor("electric-motor-magnetics", "[01] Motor"),
+          h("span", {class: "ctx-arr", "aria-hidden": "true"}, "+"),
+          nodeFor("qdd-3d-endwinding-and-ac-slot-eddy", "[02] 3D End-Winding"),
+          arr(""),
+          nodeFor("strainwave-flexspline-mechanics", "[03] Flexspline"),
+          arr("wrench"),
+          nodeFor("f08-ribbed-bracket", "[04] Ribbed Bracket"),
+          arr(""),
+          nodeFor("coupled-actuator-nextstate-twin", "[TWIN] Actuator Twin"),
+        ];
+    if (!Object.prototype.hasOwnProperty.call(STAGE_CATALOG, cid)) {
+      chain.push(arr(""), h("span", {class: "ctx-node is-here", "aria-current": "step"}, meta.pin + " " + nameOf(cid)));
+    }
+    return h("section", {class: "ctx-bar", "aria-label": "System position and coupled ports"},
+      h("div", {class: "ctx-copy"},
+        h("p", {class: "eyebrow ctx-kicker"}, "System " + sysDef.num + " · " + sysDef.title + " · " + meta.ctxStage),
+        h("p", {class: "ctx-desc"}, meta.ctxDesc)),
+      h("nav", {class: "ctx-chain", "aria-label": sysDef.shortTitle + " coupled pipeline"}, chain));
   }
 
   function heroPre(board, ctx) {
@@ -1039,7 +1271,7 @@
     const c = ctx || {now: Math.floor(Date.now() / 1000)};
     if (board.launch) {
       const pre = board.phase === "PRE_FIRST_RELEASE";
-      const parts = [boardHead(board, true, c), boardBanners(board, c)];
+      const parts = [boardHead(board, true, c), boardBanners(board, c), systemContextBar(board, c)];
       if (pre) parts.push(launchHero(board), beatBlock(board), stabilityLine(board), crownChanges(board), countsStrip(board));
       else parts.push(leaderCard(board), stabilityLine(board), queueBlock(c.queue), crownCheckBlock(board), crownChanges(board), countsStrip(board), leaderboard(board), gateFailures(board), stops(board));
       parts.push(showcaseCard(), examLine(board), feedBlock(board));
@@ -1294,9 +1526,388 @@
     items.sort((a, b) => { const ka = key(a), kb = key(b); for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] < kb[i] ? -1 : 1; return 0; });
     return items.map(x => x.node);
   }
+  // ---- Two-System Hardware Schematics (pure SVG node trees, theme-aware via style.css) ----
+  function coolingStackSvg() {
+    const pins = [50, 72, 94, 116, 138, 160, 182, 204, 226, 248, 270, 290].map(x => h("rect", {x, y: 82, width: 10, height: 32}));
+    const jets = [82, 142, 202, 262].map(x => [
+      h("line", {x1: x, y1: 56, x2: x, y2: 72, class: "svg-jet-line"}),
+      h("polygon", {points: x + ",75 " + (x - 3) + ",70 " + (x + 3) + ",70", class: "svg-jet-tip"}),
+    ]);
+    return h("svg", {viewBox: "0 0 456 232", class: "sys-svg", "aria-hidden": "true", focusable: "false"},
+      h("defs", null,
+        h("pattern", {id: "sys-cool-hatch", width: 8, height: 8, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)"},
+          h("line", {x1: 0, y1: 0, x2: 0, y2: 8, class: "svg-hatch-stroke"}))),
+      h("rect", {x: 8, y: 10, width: 440, height: 214, class: "svg-loop"}),
+      h("rect", {x: 16, y: 2, width: 204, height: 16, class: "svg-pill-red"}),
+      h("text", {x: 23, y: 13, class: "svg-txt-inv"}, "[TWIN] 5.0s STATE-SPACE LOOP"),
+      h("rect", {x: 34, y: 30, width: 276, height: 26, class: "svg-manifold"}),
+      h("text", {x: 47, y: 46, class: "svg-txt-blue"}, "PG25 MICRO-JET MANIFOLD (L/MIN · T_IN)"),
+      h("g", null, jets),
+      h("rect", {x: 34, y: 76, width: 276, height: 44, class: "svg-pinfin"}),
+      h("g", {class: "svg-cu-pins"}, pins),
+      h("line", {x1: 310, y1: 98, x2: 338, y2: 98, class: "svg-lead-fg"}),
+      h("rect", {x: 338, y: 87, width: 96, height: 22, class: "svg-callout-fg"}),
+      h("text", {x: 346, y: 101, class: "svg-txt-fg"}, "[02] PIN-FIN"),
+      h("path", {d: "M34,123 Q172,129 310,123 L310,135 Q172,141 34,135 Z", class: "svg-tim"}),
+      h("text", {x: 86, y: 133, class: "svg-txt-amber"}, "COMPLIANT TIM BONDLINE (r_contact)"),
+      h("line", {x1: 310, y1: 130, x2: 338, y2: 130, class: "svg-lead-amber"}),
+      h("rect", {x: 338, y: 119, width: 96, height: 22, class: "svg-callout-amber"}),
+      h("text", {x: 346, y: 133, class: "svg-txt-amber-b"}, "[01] TIM/BOW"),
+      h("rect", {x: 50, y: 141, width: 48, height: 24, class: "svg-die-hbm"}),
+      h("text", {x: 59, y: 156, class: "svg-txt-sub"}, "HBM4"),
+      h("rect", {x: 106, y: 141, width: 132, height: 24, class: "svg-die-logic"}),
+      h("text", {x: 123, y: 156, class: "svg-txt-red"}, "CoWoS LOGIC DIE"),
+      h("rect", {x: 246, y: 141, width: 48, height: 24, class: "svg-die-hbm"}),
+      h("text", {x: 255, y: 156, class: "svg-txt-sub"}, "HBM4"),
+      h("circle", {cx: 302, cy: 117, r: 3.5, class: "svg-sensor"}),
+      h("line", {x1: 302, y1: 121, x2: 302, y2: 198, class: "svg-sensor-line"}),
+      h("text", {x: 240, y: 211, class: "svg-txt-green"}, "● DIODE (16,0)mm → obs_0"),
+      h("path", {d: "M28,168 Q172,175 316,168 L316,184 Q172,191 28,184 Z", fill: "url(#sys-cool-hatch)", class: "svg-substrate"}),
+      h("text", {x: 28, y: 211, class: "svg-txt-dim"}, "CTE SUBSTRATE + CLAMP"));
+  }
+
+  function actuatorDrivetrainSvg() {
+    return h("svg", {viewBox: "0 0 456 238", class: "sys-svg", "aria-hidden": "true", focusable: "false"},
+      h("defs", null,
+        h("pattern", {id: "sys-wall-hatch", width: 7, height: 7, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)"},
+          h("line", {x1: 0, y1: 0, x2: 0, y2: 7, class: "svg-hatch-stroke"}))),
+      h("rect", {x: 8, y: 10, width: 440, height: 220, class: "svg-loop"}),
+      h("rect", {x: 16, y: 2, width: 252, height: 16, class: "svg-pill-red"}),
+      h("text", {x: 23, y: 13, class: "svg-txt-inv"}, "[TWIN] COUPLED ACTUATOR 5.0s ROLLOUT"),
+      h("rect", {x: 18, y: 44, width: 16, height: 152, fill: "url(#sys-wall-hatch)", class: "svg-substrate"}),
+      h("path", {d: "M34,64 L62,64 C66,72 74,72 78,64 L118,64 L118,176 L34,176 Z", class: "svg-bracket"}),
+      h("line", {x1: 38, y1: 94, x2: 114, y2: 94, class: "svg-rib"}),
+      h("line", {x1: 38, y1: 146, x2: 114, y2: 146, class: "svg-rib"}),
+      h("circle", {cx: 70, cy: 82, r: 3, class: "svg-sensor"}),
+      h("text", {x: 43, y: 120, class: "svg-txt-fg"}, "3-RIB"),
+      h("text", {x: 43, y: 132, class: "svg-txt-dim"}, "MOUNT"),
+      h("rect", {x: 32, y: 190, width: 92, height: 20, class: "svg-callout-fg"}),
+      h("text", {x: 40, y: 203, class: "svg-txt-fg"}, "[04] BRACKET"),
+      h("line", {x1: 76, y1: 176, x2: 76, y2: 190, class: "svg-lead-fg"}),
+      h("rect", {x: 126, y: 48, width: 138, height: 24, class: "svg-tim"}),
+      h("text", {x: 134, y: 63, class: "svg-txt-amber-b"}, "3D POTTED END-WINDING"),
+      h("rect", {x: 126, y: 168, width: 138, height: 24, class: "svg-tim"}),
+      h("text", {x: 136, y: 183, class: "svg-txt-amber-b"}, "AC SLOT EDDY (PWM)"),
+      h("rect", {x: 144, y: 23, width: 104, height: 19, class: "svg-callout-amber"}),
+      h("text", {x: 152, y: 36, class: "svg-txt-amber-b"}, "[02] END-TURNS"),
+      h("line", {x1: 195, y1: 42, x2: 195, y2: 48, class: "svg-lead-amber"}),
+      h("rect", {x: 126, y: 76, width: 138, height: 88, class: "svg-manifold"}),
+      h("text", {x: 141, y: 108, class: "svg-txt-blue-b"}, "8P / 24S PM CORE"),
+      h("text", {x: 141, y: 122, class: "svg-txt-blue"}, "(I_d, I_q) SATURATION"),
+      h("text", {x: 141, y: 135, class: "svg-txt-blue"}, "60-ANGLE TORQUE RIPPLE"),
+      h("rect", {x: 264, y: 113, width: 28, height: 14, class: "svg-shaft"}),
+      h("rect", {x: 146, y: 198, width: 98, height: 20, class: "svg-callout-blue"}),
+      h("text", {x: 154, y: 211, class: "svg-txt-blue-b"}, "[01] EM MOTOR"),
+      h("line", {x1: 195, y1: 164, x2: 195, y2: 198, class: "svg-jet-line"}),
+      h("path", {d: "M292,74 L382,74 L382,166 L292,166 L292,144 L358,144 L358,96 L292,96 Z", class: "svg-flex"}),
+      h("ellipse", {cx: 324, cy: 120, rx: 18, ry: 21, class: "svg-cam"}),
+      h("text", {x: 311, y: 123, class: "svg-txt-pink-b"}, "CAM"),
+      h("text", {x: 298, y: 88, class: "svg-txt-pink"}, "CUP FLEXSPLINE"),
+      h("rect", {x: 382, y: 104, width: 42, height: 32, class: "svg-flange"}),
+      h("text", {x: 391, y: 123, class: "svg-txt-fg"}, "OUT"),
+      h("rect", {x: 292, y: 190, width: 118, height: 20, class: "svg-callout-pink"}),
+      h("text", {x: 300, y: 203, class: "svg-txt-pink-b"}, "[03] FLEXSPLINE"),
+      h("line", {x1: 350, y1: 166, x2: 350, y2: 190, class: "svg-lead-pink"}));
+  }
+
+  function boardFeeBucket(slug, feesDoc) {
+    if (!slug || !isObject(feesDoc) || !isObject(feesDoc.boards)) return null;
+    const p = feesDoc.boards[slug];
+    if (!isObject(p) || p.state !== "ACCEPTED" || !validDoorFees(p.fees)) return null;
+    return BURN_SCOPE !== "exam" ? p.fees.all_time : p.fees.exam;
+  }
+
+  function systemFeeRollup(sysKey, index, feesDoc) {
+    if (!isObject(feesDoc) || !isObject(feesDoc.boards)) return null;
+    const isAll = BURN_SCOPE !== "exam";
+    const seen = new Set();
+    let subs = 0, tao = 0, found = false;
+    const add = p => {
+      if (!isObject(p) || p.state !== "ACCEPTED" || !validDoorFees(p.fees) || p.fees.netuid !== 116) return;
+      const cid = p.fees.challenge_id;
+      if (seen.has(cid) || systemKeyOf(cid) !== sysKey) return;
+      seen.add(cid);
+      const bk = isAll ? p.fees.all_time : p.fees.exam;
+      subs += bk.paid_burns;
+      tao += bk.tao_burned_rao;
+      found = true;
+    };
+    for (const e of (index && index.boards) || []) if (e.slug) add(feesDoc.boards[e.slug]);
+    for (const p of Object.values(feesDoc.boards)) add(p);
+    return found ? {subs, tao} : null;
+  }
+
+  function flowScoreChip(entry, boards, isTwin) {
+    const b = entry && entry.slug && boards ? boards[entry.slug] : null;
+    if (!b || !b.king || !isNum(b.king.value)) return chip(entry ? "Live" : "Pending", "chip-muted");
+    setPlaces(b);
+    return chip(total(b.king.value) + " King", isTwin ? "chip-sys-red" : "chip-plain");
+  }
+
+  function flowStepSingle(id, byId, boards) {
+    const m = stageMetaOf(id);
+    if (!m) return null;
+    const entry = byId[id] || null;
+    const ver = entry && entry.challenge && entry.challenge.version ? "v" + entry.challenge.version : "";
+    const metaTag = [ver, m.spec].filter(Boolean).join(" · ");
+    const inner = [
+      h("span", {class: m.isTwin ? "sys-pin is-twin" : "sys-pin"}, m.flowPin || m.pin),
+      h("div", {class: "flow-step-copy"},
+        h("div", {class: "flow-step-title"}, nameOf(id), metaTag ? h("span", null, " " + metaTag) : null),
+        h("p", {class: "flow-step-desc"}, m.flowDesc)),
+      flowScoreChip(entry, boards, m.isTwin),
+    ];
+    return entry && entry.slug
+      ? h("a", {class: m.isTwin ? "flow-step is-twin" : "flow-step", href: boardHref(entry.slug)}, inner)
+      : h("div", {class: m.isTwin ? "flow-step is-twin" : "flow-step"}, inner);
+  }
+
+  function flowStepPairedStator(byId, boards) {
+    const e1 = byId["electric-motor-magnetics"] || null;
+    const e2 = byId["qdd-3d-endwinding-and-ac-slot-eddy"] || null;
+    const b1 = e1 && e1.slug && boards ? boards[e1.slug] : null;
+    const b2 = e2 && e2.slug && boards ? boards[e2.slug] : null;
+    let scoreLabel = "Live";
+    const s1 = b1 && b1.king && isNum(b1.king.value) ? (setPlaces(b1), total(b1.king.value)) : null;
+    const s2 = b2 && b2.king && isNum(b2.king.value) ? (setPlaces(b2), total(b2.king.value)) : null;
+    if (s1 && s2) scoreLabel = s1 + " / " + s2;
+    else if (s1 || s2) scoreLabel = (s1 || s2) + " King";
+    const linkOrText = (entry, id) => {
+      const v = entry && entry.challenge && entry.challenge.version ? " v" + entry.challenge.version : "";
+      const txt = nameOf(id) + v;
+      return entry && entry.slug ? h("a", {class: "flow-inline-link", href: boardHref(entry.slug)}, txt) : txt;
+    };
+    return h("div", {class: "flow-step"},
+      h("span", {class: "sys-pin"}, "[01]+[02]"),
+      h("div", {class: "flow-step-copy"},
+        h("div", {class: "flow-step-title"},
+          linkOrText(e1, "electric-motor-magnetics"),
+          " + ",
+          linkOrText(e2, "qdd-3d-endwinding-and-ac-slot-eddy"),
+          h("span", null, " EM & 3D Thermal")),
+        h("p", {class: "flow-step-desc"}, "2D nonlinear (I_d, I_q) torque/ripple core paired with 3D high-freq AC slot Helmholtz eddy loss and potted overhang modes.")),
+      chip(scoreLabel, "chip-plain"));
+  }
+
+  function portArrow(prefix, codeA, mid, codeB, suffix) {
+    return h("div", {class: "port-arrow"},
+      prefix,
+      codeA ? h("code", null, codeA) : null,
+      mid || null,
+      codeB ? h("code", null, codeB) : null,
+      suffix || null);
+  }
+
+  function systemBoardCard(entry, board, showClass, panel, feesDoc, slotPct) {
+    setPlaces(board);
+    if (!entry.slug) return h("div", {class: "card board-card"}, eyebrow("Feed refused"), h("p", {class: "fail"}, words(entry.code)));
+    const cid = entry.challenge ? entry.challenge.id : "";
+    const meta = stageMetaOf(cid) || {pin: "[MOD]", role: "Active Challenge", isTwin: false, fitTitle: "Where it fits", fitText: ""};
+    const phase = board ? PHASES[board.phase] || [words(board.phase), ""] : null;
+    const king = board && board.king;
+    const feeBk = boardFeeBucket(entry.slug, feesDoc);
+    const ver = (entry.challenge && entry.challenge.version) || (board && board.challenge && board.challenge.version) || "";
+    const slotMeta = [ver ? "v" + ver : null, slotPct ? slotPct + "% slot" : null].filter(Boolean).join(" · ");
+    const feePill = feeBk ? h("span", {class: "bcard-fee-note"}, feeBk.paid_burns.toLocaleString("en-US") + " subs · " + fmtTaoShort(feeBk.tao_burned_rao) + " τ") : null;
+    return h("a", {class: meta.isTwin ? "card board-card sys-bcard is-twin" : "card board-card sys-bcard", href: boardHref(entry.slug)},
+      h("div", {class: "bcard-rolebar"},
+        h("span", {class: "bcard-role-left"}, h("span", {class: "bcard-role-pin"}, meta.pin), meta.role),
+        slotMeta ? h("span", null, slotMeta) : null),
+      h("div", {class: "bcard-inner"},
+        h("div", {class: "board-card-head"}, h("h3", null, nameOf(cid)), phase ? chip(phase[0], phase[1]) : null),
+        meta.fitText ? h("div", {class: "fit-box"}, h("b", null, meta.fitTitle), meta.fitText) : aboutLine(cid),
+        h("div", {class: "chips"},
+          showClass ? chip(entry.device_class || "no device class", "chip-plain") : null,
+          labelsOf(entry, board).filter(l => l !== "DEVELOPMENT").map(l => chip(l, l === "FIXTURE" ? "chip-warn" : "chip-plain"))),
+        king ? h("div", {class: "board-card-king"},
+          h("span", {class: "eyebrow"}, "King"),
+          h("span", {class: "key"}, shortKey(king.hotkey), crown("king")),
+          feePill,
+          isNum(king.value) ? h("span", {class: "board-card-value"}, total(king.value), h("small", null, " " + sectionLabel(board))) : null)
+          : board && board.phase === "PRE_FIRST_RELEASE" ? h("p", {class: "hint"}, board.launch ? "No hotkey graded yet" : "First scores after the first release")
+          : board && board.launch && board.launch.counts.graded > 0 ? h("p", {class: "hint"}, board.launch.counts.graded + " hotkeys graded, no leader yet" + (best(board) !== null ? ". Best total " + total(best(board)) : "")) : null,
+        board && board.launch ? beatBlock(board) : null,
+        board && board.launch ? homeStatus(board) : null,
+        queueLine(panel),
+        entry.state !== "ACCEPTED" ? h("p", {class: "fail"}, "Newest feed refused: " + words(entry.code)) : null));
+  }
+
+  function systemTwinBannerCard(entry, board, showClass, panel, feesDoc, slotPct) {
+    setPlaces(board);
+    const cid = entry.challenge ? entry.challenge.id : "";
+    const meta = stageMetaOf(cid) || STAGE_CATALOG["coupled-actuator-nextstate-twin"];
+    const phase = board ? PHASES[board.phase] || [words(board.phase), ""] : null;
+    const king = board && board.king;
+    const feeBk = boardFeeBucket(entry.slug, feesDoc);
+    const ver = (entry.challenge && entry.challenge.version) || (board && board.challenge && board.challenge.version) || "";
+    const slotMeta = [ver ? "v" + ver : null, meta.spec || null, slotPct ? slotPct + "% slot" : null].filter(Boolean).join(" · ");
+    const feeLine = feeBk ? feeBk.paid_burns.toLocaleString("en-US") + " submissions · " + fmtTao(feeBk.tao_burned_rao) + " τ burned" : null;
+    return h("a", {class: "card board-card sys-bcard is-twin twin-banner", href: boardHref(entry.slug)},
+      h("div", {class: "bcard-rolebar"},
+        h("span", {class: "bcard-role-left"}, h("span", {class: "bcard-role-pin"}, meta.pin), meta.role + " · Integrates Stages [01]–[04]"),
+        slotMeta ? h("span", null, slotMeta) : null),
+      h("div", {class: "twin-banner-grid"},
+        h("div", {class: "twin-banner-left"},
+          h("div", {class: "board-card-head"},
+            h("div", {class: "twin-title-row"},
+              h("h3", null, nameOf(cid)),
+              phase ? chip(phase[0], phase[1]) : null,
+              showClass ? chip(entry.device_class || "no device class", "chip-plain") : null,
+              labelsOf(entry, board).filter(l => l !== "DEVELOPMENT").map(l => chip(l, l === "FIXTURE" ? "chip-warn" : "chip-plain")))),
+          h("div", {class: "fit-box"}, h("b", null, meta.fitTitle), meta.fitText),
+          feeLine ? h("p", {class: "twin-fee-meta"}, feeLine) : null,
+          board && board.launch ? homeStatus(board) : null,
+          queueLine(panel),
+          entry.state !== "ACCEPTED" ? h("p", {class: "fail"}, "Newest feed refused: " + words(entry.code)) : null),
+        h("div", {class: "twin-banner-right"},
+          king ? h("div", {class: "board-card-king twin-king-row"},
+            h("span", {class: "eyebrow"}, "King"),
+            h("span", {class: "key"}, shortKey(king.hotkey), crown("king")),
+            isNum(king.value) ? h("span", {class: "board-card-value twin-score-val"}, total(king.value), h("small", null, " " + sectionLabel(board))) : null)
+            : board && board.phase === "PRE_FIRST_RELEASE" ? h("p", {class: "hint"}, board.launch ? "No hotkey graded yet" : "First scores after the first release")
+            : board && board.launch && board.launch.counts.graded > 0 ? h("p", {class: "hint"}, board.launch.counts.graded + " hotkeys graded, no leader yet" + (best(board) !== null ? ". Best total " + total(best(board)) : "")) : null,
+          board && board.launch ? beatBlock(board) : null)));
+  }
+
+  function pctShare(n, d) {
+    if (!d || !n) return "0";
+    const pct = (n / d) * 100;
+    return Number.isInteger(pct) ? String(pct) : pct.toFixed(1).replace(/\.0$/, "");
+  }
+
+  function systemSection(sysKey, entries, boards, queues, feesDoc, totalBoards, showClass) {
+    if (!entries.length) return null;
+    const def = SYSTEM_DEFS[sysKey];
+    const orderIdx = id => {
+      const idx = def.cardOrderIds.indexOf(id);
+      return idx >= 0 ? idx : 50 + cardOrder(id);
+    };
+    const sorted = entries.slice().sort((a, b) => {
+      const ia = a.challenge ? a.challenge.id : "";
+      const ib = b.challenge ? b.challenge.id : "";
+      return (orderIdx(ia) - orderIdx(ib)) || nameOf(ia).localeCompare(nameOf(ib));
+    });
+    const byId = {};
+    for (const e of sorted) if (e.challenge && e.challenge.id && !byId[e.challenge.id]) byId[e.challenge.id] = e;
+    const share = pctShare(sorted.length, totalBoards);
+    const slotPct = pctShare(1, totalBoards);
+    const twinCount = sorted.filter(e => e.challenge && (stageMetaOf(e.challenge.id) || {}).isTwin).length;
+    const compCount = sorted.length - twinCount;
+    const structLabel = [
+      twinCount ? twinCount + (twinCount === 1 ? " State-Space Twin" : " State-Space Twins") : null,
+      compCount ? compCount + (sysKey === "cooling" ? (compCount === 1 ? " Coupled Component" : " Coupled Components") : (compCount === 1 ? " Drivetrain Stage" : " Drivetrain Stages")) : null,
+    ].filter(Boolean).join(" + ");
+
+    const flowNodes = sysKey === "cooling"
+      ? [
+          flowStepSingle("package-warpage-tim-mechanics", byId, boards),
+          portArrow("↓ couples contact resistance ", "tim_contact_out: r_contact (K·m²/W)", " into ", "die_thermal_in", ""),
+          flowStepSingle("cowos-pinfin-jet-coldplate", byId, boards),
+          portArrow("↻ closed-loop ", "50 × 0.10 s", " transient thermal-hydraulic state evolution", null, ""),
+          flowStepSingle("ai-coldplate-nextstate-twin", byId, boards),
+        ]
+      : [
+          flowStepPairedStator(byId, boards),
+          portArrow("↓ electrical drive ", "phase_drive_in → slot_ac_em_out", " · rotor drives cam ", "wavegen_wrench_in", ""),
+          flowStepSingle("strainwave-flexspline-mechanics", byId, boards),
+          portArrow("↓ joint reaction wrench ", "flexspline_wrench_out (N, N·m)", " anchored into chassis mount", null, ""),
+          flowStepSingle("f08-ribbed-bracket", byId, boards),
+          flowStepSingle("coupled-actuator-nextstate-twin", byId, boards),
+        ];
+
+    let cardsTree;
+    if (sysKey === "actuator" && sorted.length >= 3 && sorted[0].challenge && (stageMetaOf(sorted[0].challenge.id) || {}).isBanner) {
+      const lead = sorted[0];
+      const rest = sorted.slice(1);
+      cardsTree = [
+        systemTwinBannerCard(lead, lead.slug ? (boards || {})[lead.slug] : null, showClass, lead.slug ? (queues || {})[lead.slug] : null, feesDoc, slotPct),
+        h("div", {class: "sys-cards-2"}, rest.map(e => systemBoardCard(e, e.slug ? (boards || {})[e.slug] : null, showClass, e.slug ? (queues || {})[e.slug] : null, feesDoc, slotPct))),
+      ];
+    } else {
+      const gridCls = sorted.length === 3 ? "sys-cards-3" : sorted.length === 2 || sorted.length === 4 ? "sys-cards-2" : "board-grid";
+      cardsTree = h("div", {class: gridCls}, sorted.map(e => systemBoardCard(e, e.slug ? (boards || {})[e.slug] : null, showClass, e.slug ? (queues || {})[e.slug] : null, feesDoc, slotPct)));
+    }
+
+    return h("section", {id: def.domId, class: "sys-section", "aria-labelledby": def.domId + "-title"},
+      h("div", {class: sysKey === "cooling" ? "sys-blueprint is-cooling" : "sys-blueprint"},
+        h("div", {class: "sys-bp-head"},
+          h("div", {class: "sys-bp-copy"},
+            h("p", {class: "eyebrow section-label"}, def.eyebrow),
+            h("h2", {id: def.domId + "-title"}, def.title),
+            h("p", null, def.summary)),
+          h("div", {class: "sys-bp-badges"},
+            chip(sorted.length + (sorted.length === 1 ? " Live Exam · " : " Live Exams · ") + share + "% SN116 Emission", sysKey === "cooling" ? "chip-sys-red" : "chip-label"),
+            structLabel ? chip(structLabel, "chip-plain") : null)),
+        h("div", {class: "sys-bp-body"},
+          h("div", {class: "sys-diagram-pane"},
+            h("div", {class: "pane-caption"}, h("span", null, def.diagramLeft), h("span", null, def.diagramRight)),
+            sysKey === "cooling" ? coolingStackSvg() : actuatorDrivetrainSvg()),
+          h("div", {class: "sys-flow-pane"},
+            h("div", {class: "pane-caption"}, h("span", null, def.flowLeft), h("span", null, "Click any stage to open")),
+            flowNodes))),
+      cardsTree);
+  }
+
+  function systemJumpBar(coolingEntries, actuatorEntries, totalBoards, index, feesDoc) {
+    if (!coolingEntries.length || !actuatorEntries.length) return null;
+    const item = (sysKey, entries, isAlt) => {
+      const def = SYSTEM_DEFS[sysKey];
+      const share = pctShare(entries.length, totalBoards);
+      const roll = systemFeeRollup(sysKey, index, feesDoc);
+      return h("button", {type: "button", class: isAlt ? "sys-jump-item is-alt" : "sys-jump-item", "data-scroll-sys": def.domId},
+        h("span", {class: "sys-jump-left"},
+          h("span", {class: "sys-jump-kicker"}, def.jumpKicker),
+          h("span", {class: "sys-jump-title"}, def.title + " ↓")),
+        h("span", {class: "sys-jump-stats"},
+          h("b", null, entries.length + (entries.length === 1 ? " Live Challenge" : " Live Challenges")),
+          " · " + share + "% Emission",
+          roll ? [h("br", null), roll.subs.toLocaleString("en-US") + " subs · " + fmtTao(roll.tao) + " τ burned"] : null));
+    };
+    return h("nav", {class: "sys-jump", "aria-label": "Hardware design programs"},
+      item("cooling", coolingEntries, false),
+      item("actuator", actuatorEntries, true));
+  }
+
+  const COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
   function homePage(index, boards, ctx) {
     const c = ctx || {};
     const burn = subnetBurnPanel(index, boards, c.fees, c);
+    const listed = index.boards.filter(e => !c.net || !e.slug || netOf(e, (boards || {})[e.slug]) === c.net);
+    const useSystems = !index.fixture && c.net !== "testnet"
+      && listed.length >= 2
+      && listed.some(e => e.slug && labelsOf(e, (boards || {})[e.slug]).includes("MAINNET") && systemKeyOf(e.challenge && e.challenge.id));
+
+    if (useSystems) {
+      const showClass = classChipShown(index.boards.map(b => b.device_class));
+      const coolingEntries = [];
+      const actuatorEntries = [];
+      const extraEntries = [];
+      for (const e of listed) {
+        const sk = e.challenge ? systemKeyOf(e.challenge.id) : null;
+        if (sk === "cooling") coolingEntries.push(e);
+        else if (sk === "actuator") actuatorEntries.push(e);
+        else extraEntries.push(e);
+      }
+      const nWord = COUNT_WORDS[listed.length] || String(listed.length);
+      const introLeft = h("div", {class: "intro-main"},
+        h("p", {class: "eyebrow section-label"}, "Carbon Subnet 116 · Differentiable Engineering"),
+        h("h1", null, "Leaders by System Design"),
+        h("p", {class: "lede"}, nWord + " live pure-JAX physics challenges co-optimizing two coupled hardware assemblies: an AI Chip & CoWoS liquid-cooling stack and a robotic QDD actuator drivetrain."),
+        h("div", {class: "actions"},
+          h("a", {class: "btn btn-primary", href: "#/mine"}, "How to mine"),
+          h("a", {class: "btn", href: "#/miner-bonus"}, "Miner Hold Bonus (+50%)"),
+          SHOWCASE ? h("a", {class: "btn", href: "#/showcase"}, "Design showcase") : null));
+      return h("div", {class: "page"},
+        burn ? h("section", {class: "intro intro-with-burn"}, introLeft, burn) : h("section", {class: "intro"}, introLeft.children),
+        networkStrip(c.network),
+        systemJumpBar(coolingEntries, actuatorEntries, listed.length, index, c.fees),
+        systemSection("cooling", coolingEntries, boards, c.queues, c.fees, listed.length, showClass),
+        systemSection("actuator", actuatorEntries, boards, c.queues, c.fees, listed.length, showClass),
+        extraEntries.length ? h("section", {id: "sys-extra", class: "sys-section", "aria-labelledby": "sys-extra-title"},
+          h("div", {class: "block-head"}, h("h2", {id: "sys-extra-title"}, "Additional Active Challenges")),
+          h("div", {class: "board-grid"}, extraEntries.map(e => homeCard(e, e.slug ? (boards || {})[e.slug] : null, showClass, e.slug ? (queues || {})[e.slug] : null)))) : null);
+    }
+
     const introLeft = h("div", {class: "intro-main"},
       h("p", {class: "eyebrow section-label"}, "Carbon subnet"),
       h("h1", null, "Leaders by Challenge"),
@@ -1306,10 +1917,6 @@
       burn ? h("section", {class: "intro intro-with-burn"}, introLeft, burn) : h("section", {class: "intro"}, introLeft.children),
       networkStrip(c.network),
       index.fixture ? h("p", {class: "notice"}, h("strong", null, "Fixture data. "), "These boards are synthetic, made to build and test the page. They are not results of any model or Challenge.") : null,
-      c.net ? h("div", {class: "actions", role: "group", "aria-label": "Network"}, ["Mainnet", "Testnet"].map(t => {
-        const on = c.net === t.toLowerCase();
-        return h("a", {class: on ? "btn btn-primary" : "btn", href: "#/" + t.toLowerCase(), "aria-current": on ? "page" : null}, t);
-      })) : null,
       index.boards.length || Object.keys(NAMES).length
         ? h("div", {class: "board-grid"}, homeCards(index, boards, c.queues, c.net))
         : h("p", {class: "empty"}, "Launching soon on Carbon's test network. No board is published yet; each Challenge appears here, with its leader and the score to beat, as soon as the validator publishes it."));
@@ -2691,6 +3298,22 @@
       }
       return;
     }
+    const viewBtn = event.target.closest && event.target.closest("[data-burn-view]");
+    if (viewBtn) {
+      const nextView = viewBtn.getAttribute("data-burn-view");
+      if ((nextView === "systems" || nextView === "boards") && nextView !== BURN_VIEW) {
+        BURN_VIEW = nextView;
+        const y = window.scrollY;
+        render().then(() => window.scrollTo(0, y));
+      }
+      return;
+    }
+    const scrollBtn = event.target.closest && event.target.closest("[data-scroll-sys]");
+    if (scrollBtn) {
+      const targetEl = document.getElementById(scrollBtn.getAttribute("data-scroll-sys") || "");
+      if (targetEl && targetEl.scrollIntoView) targetEl.scrollIntoView({behavior: "smooth", block: "start"});
+      return;
+    }
     if (!event.target.closest) return;
     const modalBtn = event.target.closest("[data-mb-modal]");
     if (modalBtn) {
@@ -2921,7 +3544,7 @@
       board.feed_state = board.feed_state || {state: entry.state, code: entry.code};
       setLabels(labelsOf(board));
       setStamp(footerStamp(board, now), board);
-      const ctx = {now, queue, fees, eraBefore: route.view === "board" ? eraBefore(board.slug, board.era) : null, classes: index.boards.map(b => b.device_class)};
+      const ctx = {now, queue, fees, index, eraBefore: route.view === "board" ? eraBefore(board.slug, board.era) : null, classes: index.boards.map(b => b.device_class)};
       document.title = nameOf(board.challenge.id) + " · " + document.title;
       return show(route.view === "miner" ? minerPage(board, route.hotkey, ctx) : boardPage(board, ctx));
     } catch (error) {

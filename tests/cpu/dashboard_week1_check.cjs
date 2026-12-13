@@ -163,9 +163,9 @@ assert.equal(D.toBeat(0.828), "0.828");
   assert.ok(text.includes("The exact bar is between " + D.total(0.66 + 0.0129) + " and " + D.toBeat(0.693) + "."), "official: range line");
 }
 
-// ---- 8. the Mainnet | Testnet tabs (owner 15 Nov): filter by the badge's network, mainnet by default, kept in the URL ----
+// ---- 8. network filtering on homePage (owner 13 Dec: Mainnet | Testnet tabs removed, unified mainnet default) ----
 {
-  assert.deepEqual(D.parseRoute("#/testnet"), {view: "home", net: "testnet"});
+  assert.deepEqual(D.parseRoute("#/testnet"), {view: "home"}, "legacy #/testnet opens unified home");
   assert.deepEqual(D.parseRoute("#/mainnet"), {view: "home"}, "mainnet is the home route's default");
   assert.deepEqual(D.parseRoute("#/"), {view: "home"});
   const [a, b2] = Object.values(boardsV2);
@@ -177,10 +177,10 @@ assert.equal(D.toBeat(0.828), "0.828");
   const boards = {[main.slug]: main, [test.slug]: test};
   const links = tree => { const out = []; D.walk(tree, n => { if (n.tag === "a" && /^#\/(mainnet|testnet)$/.test(n.attrs.href)) out.push([n.attrs.href, n.attrs["aria-current"] || null, D.textOf(n).trim()]); }); return out; };
   const onMain = D.homePage(idx, boards, {now, net: "mainnet"});
-  assert.deepEqual(links(onMain), [["#/mainnet", "page", "Mainnet"], ["#/testnet", null, "Testnet"]], "two tabs, Mainnet selected");
-  assert.deepEqual(titles(onMain), [D.nameOf(main.challenge.id)], "mainnet tab: the mainnet card only, no launching cards");
+  assert.deepEqual(links(onMain), [], "Mainnet | Testnet tabs removed");
+  assert.deepEqual(titles(onMain), [D.nameOf(main.challenge.id)], "mainnet view: the mainnet card only, no launching cards");
   const onTest = D.homePage(idx, boards, {now, net: "testnet"});
-  assert.deepEqual(links(onTest), [["#/mainnet", null, "Mainnet"], ["#/testnet", "page", "Testnet"]], "Testnet selected");
+  assert.deepEqual(links(onTest), [], "Mainnet | Testnet tabs removed");
   const testTitles = titles(onTest);
   assert.ok(testTitles.includes(D.nameOf(test.challenge.id)) && !testTitles.includes(D.nameOf(main.challenge.id)), "testnet tab: no mainnet card");
   assert.ok(testTitles.length > 1, "testnet tab keeps the launching-soon cards");

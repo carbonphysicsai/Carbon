@@ -105,11 +105,34 @@ if (spec.mode === "ledger") {
   const require = createRequire(import.meta.url);
   const D = require("../../carbon/dashboard/web/dashboard.js");
   D.setNames({names: spec.names});
-  const home = D.homePage(spec.index, spec.boards, {now: spec.now || 1800000000, net: "mainnet"});
+  const now = spec.now || 1800000000;
+  const home = D.homePage(spec.index, spec.boards, {now, net: "mainnet"});
   const mine = D.minePage();
+  const netTabHrefs = [];
+  let sysSvgCount = 0;
+  D.walk(home, n => {
+    if (n.tag === "a" && /^#\/(mainnet|testnet)$/.test(n.attrs.href || "")) netTabHrefs.push(n.attrs.href);
+    if (n.tag === "svg" && String(n.attrs.class || "").split(" ").includes("sys-svg")) sysSvgCount += 1;
+  });
+  const sampleSlug = "cowos-pinfin-jet-coldplate-1.0--no-class";
+  const sampleBoard = spec.boards[sampleSlug];
+  const fullSample = sampleBoard ? Object.assign({eligible_leaderboard: {label: "Ladder", entries: []}}, sampleBoard) : null;
+  const boardTree = fullSample ? D.boardPage(fullSample, {now, index: spec.index}) : null;
+  const ctxHrefs = [];
+  if (boardTree) {
+    D.walk(boardTree, n => {
+      if (n.tag === "a" && String(n.attrs.class || "").split(" ").includes("ctx-node")) ctxHrefs.push(n.attrs.href);
+    });
+  }
   process.stdout.write(JSON.stringify({
     homeText: D.textOf(home),
     mineText: D.textOf(mine),
+    boardText: boardTree ? D.textOf(boardTree) : "",
+    netTabHrefs,
+    sysSvgCount,
+    ctxHrefs,
+    routeMainnet: D.parseRoute("#/mainnet"),
+    routeTestnet: D.parseRoute("#/testnet"),
     hasMinerBonusPage: typeof D.minerBonusPage === "function" || spec.jsText.includes("minerBonusPage"),
     hasSubmissionsTile: spec.jsText.includes("submissionsTile"),
     hasFeesTile: spec.jsText.includes("feesTile"),

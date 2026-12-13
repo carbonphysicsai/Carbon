@@ -1313,6 +1313,25 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
         assert display_name in rendered["homeText"], display_name
         assert display_name in rendered["mineText"], display_name
 
+    # Two-system hardware redesign: Mainnet/Testnet tabs removed, both blueprints + SVGs + Challenge context bar drawn.
+    assert rendered["netTabHrefs"] == []
+    assert rendered["routeMainnet"] == {"view": "home"}
+    assert rendered["routeTestnet"] == {"view": "home"}
+    assert rendered["sysSvgCount"] == 2
+    for phrase in (
+        "Leaders by System Design",
+        "AI Chip & CoWoS Liquid-Cooling Stack",
+        "3 Live Exams · 37.5% SN116 Emission",
+        "tim_contact_out: r_contact (K·m²/W)",
+        "Robotic QDD Actuator & Motor Drivetrain",
+        "5 Live Exams · 62.5% SN116 Emission",
+        "flexspline_wrench_out (N, N·m)",
+    ):
+        assert phrase in rendered["homeText"], phrase
+    assert "Stage [02] of 3 · Micro-Jet Pin-Fin Cooler" in rendered["boardText"]
+    assert "#/b/package-warpage-tim-mechanics-1.0--no-class" in rendered["ctxHrefs"]
+    assert "#/b/ai-coldplate-nextstate-twin-1.1--no-class" in rendered["ctxHrefs"]
+
     toml = (ROOT / "carbon" / "dashboard" / "wrangler.dashboard.toml").read_text(
         encoding="utf-8"
     )
