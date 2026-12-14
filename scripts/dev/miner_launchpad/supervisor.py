@@ -652,7 +652,9 @@ NEXT_ACTIONS = {
         "queued, building or waiting for its grade on this validator. Nothing was built or graded for this submission "
         "and it used none of your allowance. Submit again once that submission has its result. Another hotkey under "
         "your coldkey may be the one waiting; a submission still queued can be withdrawn from the Launchpad that made "
-        "it (Withdraw (while queued)). Your frozen candidate is kept."
+        "it (Withdraw (while queued)). The live SN116 challenges do not count waiting submissions per coldkey: they allow "
+        "one waiting submission per hotkey (hotkey_submission_waiting), but your daily graded tries are still shared by "
+        "all hotkeys under one coldkey. Your frozen candidate is kept."
     ),
     # The allowance-group refusals, in plain words (the receiver's "funder map" and "chain snapshot" are internal names).
     "allowance_group_unmapped": (
