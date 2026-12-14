@@ -150,12 +150,25 @@ if (spec.mode === "ledger") {
   D.setNames({names: spec.names});
   const now = spec.now || 1800000000;
   const home = D.homePage(spec.index, spec.boards, {now, net: "mainnet"});
+  const homeActuator = D.homePage(spec.index, spec.boards, {now, net: "mainnet", sys: "actuator"});
   const mine = D.minePage();
   const netTabHrefs = [];
-  let sysSvgCount = 0;
+  const collectSysTabs = tree => {
+    const out = [];
+    D.walk(tree, n => {
+      if (n.tag === "a" && /^#\/(cooling|actuator)$/.test(n.attrs.href || "") && String(n.attrs.class || "").includes("sys-tab")) {
+        out.push([n.attrs.href, n.attrs["aria-current"] || null, D.textOf(n).trim()]);
+      }
+    });
+    return out;
+  };
+  const collectCardTitles = tree => {
+    const out = [];
+    D.walk(tree, node => { if (node.tag === "h3") out.push(D.textOf(node).trim()); });
+    return out;
+  };
   D.walk(home, n => {
     if (n.tag === "a" && /^#\/(mainnet|testnet)$/.test(n.attrs.href || "")) netTabHrefs.push(n.attrs.href);
-    if (n.tag === "svg" && String(n.attrs.class || "").split(" ").includes("sys-svg")) sysSvgCount += 1;
   });
   const sampleSlug = "cowos-pinfin-jet-coldplate-1.0--no-class";
   const sampleBoard = spec.boards[sampleSlug];
@@ -175,17 +188,25 @@ if (spec.mode === "ledger") {
   const burnTree = spec.feesDoc ? D.subnetBurnPanel(spec.index, spec.boards, spec.feesDoc, {now}) : null;
   process.stdout.write(JSON.stringify({
     homeText: D.textOf(home),
+    homeActuatorText: D.textOf(homeActuator),
     mineText: D.textOf(mine),
     boardText: boardTree ? D.textOf(boardTree) : "",
     mbText: D.textOf(mbTree),
     mbHrefs,
     burnText: burnTree ? D.textOf(burnTree) : "",
     netTabHrefs,
-    sysSvgCount,
+    coolingTabs: collectSysTabs(home),
+    actuatorTabs: collectSysTabs(homeActuator),
+    coolingCardTitles: collectCardTitles(home),
+    actuatorCardTitles: collectCardTitles(homeActuator),
+    coolingSvgCount: (function () { let n = 0; D.walk(home, x => { if (x.tag === "svg" && String(x.attrs.class || "").split(" ").includes("sys-svg")) n += 1; }); return n; })(),
+    actuatorSvgCount: (function () { let n = 0; D.walk(homeActuator, x => { if (x.tag === "svg" && String(x.attrs.class || "").split(" ").includes("sys-svg")) n += 1; }); return n; })(),
     crownSparkCount,
     ctxHrefs,
     routeMainnet: D.parseRoute("#/mainnet"),
     routeTestnet: D.parseRoute("#/testnet"),
+    routeCooling: D.parseRoute("#/cooling"),
+    routeActuator: D.parseRoute("#/actuator"),
     hasMinerBonusPage: typeof D.minerBonusPage === "function" || spec.jsText.includes("minerBonusPage"),
     hasSubmissionsTile: spec.jsText.includes("submissionsTile"),
     hasFeesTile: spec.jsText.includes("feesTile"),

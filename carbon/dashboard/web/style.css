@@ -534,8 +534,9 @@ tr[data-mb-pick]{cursor:pointer}
 .burn-vtab{font:inherit;font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border:0;background:var(--bg);color:var(--muted-fg);cursor:pointer;line-height:1.3}
 .burn-vtab:hover{color:var(--fg)}
 .burn-vtab.is-on{background:var(--fg);color:var(--on-fg);font-weight:600}
-.burn-sys-link{font:inherit;font-weight:600;padding:0;border:0;background:transparent;color:var(--fg);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-align:left}
+.burn-sys-link{font:inherit;font-weight:600;padding:0;border:0;background:transparent;color:var(--fg);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-align:left;text-decoration:none}
 .burn-sys-link:hover{text-decoration:underline}
+.burn-table tr.is-sys-on td{background:var(--king-row)}
 .burn-sys-pin{display:inline-flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9.5px;font-weight:600;padding:1px 5px;border:1px solid var(--fg);color:var(--fg);line-height:1.2}
 .burn-sys-pin.is-red{border-color:var(--red);background:var(--red-soft);color:var(--red-text)}
 @media (min-width:960px){
@@ -543,26 +544,19 @@ tr[data-mb-pick]{cursor:pointer}
   .board-head-with-burn{grid-template-columns:minmax(0,1fr) 556px;gap:32px;align-items:end}
 }
 
-/* ---- Two-System Hardware Architecture Redesign (Overview & Challenge Context Bar) ---- */
+/* ---- Two-System Hardware Architecture Redesign (System Tabs, Leaderboards First, Learn More Below) ---- */
 .chip-sys-red{border-color:var(--red);color:var(--red-text);background:var(--red-soft);font-weight:600}
-.sys-jump{display:grid;grid-template-columns:1fr;gap:1px;background:var(--border);border:1px solid var(--border)}
-.sys-jump-item{font:inherit;background:var(--card);color:var(--fg);padding:14px 18px;border:0;border-left:3px solid var(--red);display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:left;cursor:pointer;width:100%}
-.sys-jump-item:hover{background:var(--muted)}
-.sys-jump-item.is-alt{border-left-color:var(--fg)}
-.sys-jump-left{display:grid;gap:2px;min-width:0}
-.sys-jump-kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--red-text)}
-.sys-jump-item.is-alt .sys-jump-kicker{color:var(--muted-fg)}
-.sys-jump-title{font-size:16.5px;font-weight:600;letter-spacing:-.02em}
-.sys-jump-stats{text-align:right;font-family:var(--mono);font-size:11px;color:var(--muted-fg);line-height:1.45;flex:none}
-.sys-jump-stats b{color:var(--fg);font-weight:600}
-
-.sys-section{display:grid;gap:16px;padding-top:4px;scroll-margin-top:84px;min-width:0}
+.sys-tabs{margin-top:8px}
+.sys-tab-pane{display:grid;gap:32px;min-width:0}
+.sys-section{display:grid;gap:16px;min-width:0}
+.sys-learn-section{padding-top:4px}
+.sys-section-head{padding-bottom:12px}
 .sys-blueprint{background:var(--card);border:1px solid var(--border);border-top:2px solid var(--fg);min-width:0}
 .sys-blueprint.is-cooling{border-top-color:var(--red)}
 .sys-bp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px 20px;flex-wrap:wrap;padding:18px 20px 16px;border-bottom:1px solid var(--border)}
 .sys-bp-copy{display:grid;gap:6px;min-width:0}
-.sys-bp-copy h2{font-size:clamp(22px,4vw,27px);letter-spacing:-.03em}
-.sys-bp-copy p:not(.eyebrow){font-size:14.5px;color:var(--muted-fg);max-width:72ch}
+.sys-bp-title{font-size:clamp(20px,3.6vw,25px);font-weight:600;letter-spacing:-.03em;line-height:1.12;color:var(--fg)}
+.sys-bp-copy p:not(.eyebrow){font-size:14.5px;color:var(--muted-fg);max-width:76ch}
 .sys-bp-badges{display:flex;gap:6px;flex-wrap:wrap}
 
 .sys-bp-body{display:grid;grid-template-columns:1fr;gap:1px;background:var(--border)}
@@ -672,7 +666,6 @@ a.ctx-node:hover{border-color:var(--fg);color:var(--fg)}
 .ctx-arr{color:var(--red-text);font-size:10.5px;white-space:nowrap}
 
 @media (min-width:720px){
-  .sys-jump{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sys-cards-2{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (min-width:960px){

@@ -1072,7 +1072,8 @@ def _encode_stake_availability(entries: list[tuple[bytes, int]]) -> str:
 def test_miner_bonus_live_sale_forfeiture_and_monotonic_watermarks(tmp_path):
     """Live StakeInfoRuntimeApi must immediately mark miners who sold all SN116 alpha as 100%
     forfeited (stopping holdDays/epochsCompleted), keep miners who delegated to external validators
-    at 0% sold, and persist monotonic watermarks in Sn116BurnLedger so rebuying never un-forfeits."""
+    at 0% sold, and persist monotonic watermarks in Sn116BurnLedger so rebuying never un-forfeits.
+    """
     seller_ck = "5GNT77U8rC81CAzJu6r2FzkwYHiBFEAtiBnVdSE6WAejoGCd"
     seller_hk = "5HKf8RVX7tzCZGf4vmpSFpmetFNxaRcdd3R36rN6UjQ3CLjx"
     holder_ck = "5CoVPNN6BdrWc8N42hxzTuQB4BNsrdtvKBg1NuayvCwhWnSJ"
@@ -1168,7 +1169,11 @@ def test_miner_bonus_live_sale_forfeiture_and_monotonic_watermarks(tmp_path):
             "keeperDoc": keeper_doc,
             "phases": [
                 {"rpcResponses": _rpc_for(9_709_560, 0, 1_050_000_000_000)},
-                {"rpcResponses": _rpc_for(9_710_280, 3_500_000_000_000, 1_050_000_000_000)},
+                {
+                    "rpcResponses": _rpc_for(
+                        9_710_280, 3_500_000_000_000, 1_050_000_000_000
+                    )
+                },
             ],
         },
         tmp_path / "mb_phases",
@@ -1190,7 +1195,12 @@ def test_miner_bonus_live_sale_forfeiture_and_monotonic_watermarks(tmp_path):
     assert by2[seller_ck]["liveStakeAlpha"] == 3500.0
     assert by2[seller_ck]["soldPct"] == 100.0
     assert by2[seller_ck]["epochsCompleted"] == 0
-    assert out["storageAfter"]["sn116_miner_bonus_watermarks_v1"]["miners"][seller_ck]["maxSoldPct"] == 100
+    assert (
+        out["storageAfter"]["sn116_miner_bonus_watermarks_v1"]["miners"][seller_ck][
+            "maxSoldPct"
+        ]
+        == 100
+    )
 
 
 def test_miner_bonus_serves_v11_loyalty_and_merges_live_metagraph(tmp_path):
@@ -1472,34 +1482,60 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
         },
         tmp_path / "web_v3",
     )
-    for display_name in (
+    cooling_names = [
         "AI Cold-Plate Twin",
-        "Coupled Actuator Twin",
-        "Ribbed Bracket",
-        "Motor",
-        "CoWoS Pin-Fin Cold-Plate",
         "Package Warpage & TIM",
-        "Strain-Wave Flexspline",
+        "CoWoS Pin-Fin Cold-Plate",
+    ]
+    actuator_names = [
+        "Coupled Actuator Twin",
+        "Motor",
         "QDD 3D End-Winding & Eddy",
-    ):
-        assert display_name in rendered["homeText"], display_name
+        "Strain-Wave Flexspline",
+        "Ribbed Bracket",
+    ]
+    for display_name in cooling_names + actuator_names:
         assert display_name in rendered["mineText"], display_name
+    assert rendered["coolingCardTitles"] == cooling_names
+    assert rendered["actuatorCardTitles"] == actuator_names
 
-    # Two-system hardware redesign: Mainnet/Testnet tabs removed, both blueprints + SVGs + Challenge context bar drawn.
+    # Two-system tabs: AI Chip Cooling System default, Robotic Actuator & Motor System second,
+    # Challenge Leaderboards first and Learn More About The System They're Improving beneath.
     assert rendered["netTabHrefs"] == []
     assert rendered["routeMainnet"] == {"view": "home"}
     assert rendered["routeTestnet"] == {"view": "home"}
-    assert rendered["sysSvgCount"] == 2
+    assert rendered["routeCooling"] == {"view": "home", "sys": "cooling"}
+    assert rendered["routeActuator"] == {"view": "home", "sys": "actuator"}
+    assert rendered["coolingTabs"] == [
+        ["#/cooling", "page", "AI Chip Cooling System"],
+        ["#/actuator", None, "Robotic Actuator & Motor System"],
+    ]
+    assert rendered["actuatorTabs"] == [
+        ["#/cooling", None, "AI Chip Cooling System"],
+        ["#/actuator", "page", "Robotic Actuator & Motor System"],
+    ]
+    assert rendered["coolingSvgCount"] == 1
+    assert rendered["actuatorSvgCount"] == 1
+    assert "Miner Hold Bonus (+50%)" not in rendered["homeText"]
+    for tab_text in (rendered["homeText"], rendered["homeActuatorText"]):
+        assert "Challenge Leaderboards" in tab_text
+        assert "Learn More About The System They're Improving" in tab_text
+        assert tab_text.index("Challenge Leaderboards") < tab_text.index(
+            "Learn More About The System They're Improving"
+        )
     for phrase in (
         "Leaders by System Design",
         "AI Chip & CoWoS Liquid-Cooling Stack",
-        "3 Live Exams · 37.5% SN116 Emission",
+        "3 Live Challenges · 37.5% SN116 Emission",
         "tim_contact_out: r_contact (K·m²/W)",
-        "Robotic QDD Actuator & Motor Drivetrain",
-        "5 Live Exams · 62.5% SN116 Emission",
-        "flexspline_wrench_out (N, N·m)",
     ):
         assert phrase in rendered["homeText"], phrase
+    for phrase in (
+        "Robotic QDD Actuator & Motor Drivetrain",
+        "5 Live Challenges · 62.5% SN116 Emission",
+        "flexspline_wrench_out (N, N·m)",
+    ):
+        assert phrase in rendered["homeActuatorText"], phrase
     assert "Stage [02] of 3 · Micro-Jet Pin-Fin Cooler" in rendered["boardText"]
     assert "Mandatory v3 exam gates:" in rendered["boardText"]
     assert "Unique models 12" in rendered["boardText"]
@@ -1526,9 +1562,9 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
     ):
         assert forbidden_ref not in rendered["mbText"].lower(), forbidden_ref
         assert forbidden_ref not in js.lower(), forbidden_ref
-        assert all(forbidden_ref not in h.lower() for h in rendered["mbHrefs"]), (
-            forbidden_ref
-        )
+        assert all(
+            forbidden_ref not in h.lower() for h in rendered["mbHrefs"]
+        ), forbidden_ref
 
     toml = (ROOT / "carbon" / "dashboard" / "wrangler.dashboard.toml").read_text(
         encoding="utf-8"
@@ -1730,7 +1766,8 @@ def test_fees_all_eight_current_doors_fall_back_to_the_chain_when_down(tmp_path)
             {"throw": True} if status == "throw" else {"status": status, "body": "down"}
         )
         for (host, cid), status in zip(
-            CURRENT_SN116_DOORS, (500, 502, 503, 504, "throw", "throw", "throw", "throw")
+            CURRENT_SN116_DOORS,
+            (500, 502, 503, 504, "throw", "throw", "throw", "throw"),
         )
     }
     down = _fees_node(
@@ -1788,7 +1825,7 @@ def test_worker_keeps_a_closed_version_board_until_the_new_version_is_crowned(tm
     env = {"FEED_URLS": url, "FEED_KEYS": _public(key)}
 
     # new door not published yet (404): the closed board is the one board, marked closed
-    (index, board, v2) = _node(
+    index, board, v2 = _node(
         {
             "mode": "worker",
             "site": str(site),

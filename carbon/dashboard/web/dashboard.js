@@ -232,6 +232,8 @@
     if (parts[0] === "miner-bonus" || parts[0] === "waterfall") return {view: "miner-bonus"};
     if (parts[0] === "updates") return {view: "updates"};
     if (parts[0] === "showcase") return {view: "showcase", file: parts[1] || null};
+    if (parts[0] === "cooling") return {view: "home", sys: "cooling"};
+    if (parts[0] === "actuator" || parts[0] === "robotics") return {view: "home", sys: "actuator"};
     return {view: "home"};
   }
   function boardHref(slug) { return "#/b/" + encodeURIComponent(slug); }
@@ -406,7 +408,7 @@
       key: "cooling",
       domId: "sys-cooling",
       num: "01",
-      jumpKicker: "System Design 01 · Thermal & Silicon Packaging",
+      tabLabel: "AI Chip Cooling System",
       eyebrow: "System 01 · AI Chip & CoWoS Cooling Design",
       title: "AI Chip & CoWoS Liquid-Cooling Stack",
       shortTitle: "AI Chip & CoWoS Cooling",
@@ -421,7 +423,7 @@
       key: "actuator",
       domId: "sys-actuator",
       num: "02",
-      jumpKicker: "System Design 02 · Robotics & Electromechanics",
+      tabLabel: "Robotic Actuator & Motor System",
       eyebrow: "System 02 · Actuator & Motor System Design",
       title: "Robotic QDD Actuator & Motor Drivetrain",
       shortTitle: "QDD Actuator & Motor",
@@ -643,10 +645,11 @@
 
     const sysRows = [];
     if (showSysSummary) {
+      const curSys = c.sys === "actuator" ? "actuator" : "cooling";
       const buckets = [
-        {key: "cooling", domId: "sys-cooling", pin: "01", label: SYSTEM_DEFS.cooling.shortTitle, subs: 0, tao: 0, alpha: 0, liveN: 0, retN: 0},
-        {key: "actuator", domId: "sys-actuator", pin: "02", label: SYSTEM_DEFS.actuator.shortTitle, subs: 0, tao: 0, alpha: 0, liveN: 0, retN: 0},
-        {key: "other", domId: "sys-extra", pin: "++", label: "Additional Boards", subs: 0, tao: 0, alpha: 0, liveN: 0, retN: 0},
+        {key: "cooling", href: "#/cooling", pin: "01", label: SYSTEM_DEFS.cooling.shortTitle, subs: 0, tao: 0, alpha: 0, liveN: 0, retN: 0},
+        {key: "actuator", href: "#/actuator", pin: "02", label: SYSTEM_DEFS.actuator.shortTitle, subs: 0, tao: 0, alpha: 0, liveN: 0, retN: 0},
+        {key: "other", href: "#/", pin: "++", label: "Additional Boards", subs: 0, tao: 0, alpha: 0, liveN: 0, retN: 0},
       ];
       const byKey = Object.fromEntries(buckets.map(b => [b.key, b]));
       for (const r of rowItems) {
@@ -660,10 +663,11 @@
       for (const b of buckets) {
         if (!b.liveN && !b.subs) continue;
         const countMeta = b.liveN + " live" + (b.retN ? " + " + b.retN + " ret" : "");
-        sysRows.push(h("tr", null,
+        const isCurrent = b.key === curSys;
+        sysRows.push(h("tr", {class: isCurrent ? "is-sys-on" : null},
           h("td", {class: "burn-cname"},
-            h("button", {type: "button", class: "burn-sys-link", "data-scroll-sys": b.domId},
-              h("span", {class: b.key === "cooling" ? "burn-sys-pin is-red" : "burn-sys-pin"}, b.pin),
+            h("a", {class: "burn-sys-link", href: b.href},
+              h("span", {class: isCurrent ? "burn-sys-pin is-red" : "burn-sys-pin"}, b.pin),
               b.label),
             " ",
             h("span", {class: "burn-ver"}, countMeta)),
@@ -710,7 +714,7 @@
     const left = h("div", {class: "board-head-main"},
       h("nav", {class: "crumbs", "aria-label": "Breadcrumb"},
         h("a", {href: "#/"}, "Boards"),
-        sysDef ? [h("span", {"aria-hidden": "true"}, "/"), h("a", {href: "#/"}, "System " + sysDef.num + " · " + sysDef.shortTitle)] : null,
+        sysDef ? [h("span", {"aria-hidden": "true"}, "/"), h("a", {href: meta.sys === "actuator" ? "#/actuator" : "#/cooling"}, sysDef.tabLabel)] : null,
         h("span", {"aria-hidden": "true"}, "/"),
         h("span", {"aria-current": "page"}, nameOf(board.challenge.id))),
       h("h1", null, nameOf(board.challenge.id)),
@@ -1928,50 +1932,36 @@
       cardsTree = h("div", {class: gridCls}, sorted.map(e => systemBoardCard(e, e.slug ? (boards || {})[e.slug] : null, showClass, e.slug ? (queues || {})[e.slug] : null, feesDoc, slotPct)));
     }
 
-    return h("section", {id: def.domId, class: "sys-section", "aria-labelledby": def.domId + "-title"},
-      h("div", {class: sysKey === "cooling" ? "sys-blueprint is-cooling" : "sys-blueprint"},
-        h("div", {class: "sys-bp-head"},
-          h("div", {class: "sys-bp-copy"},
-            h("p", {class: "eyebrow section-label"}, def.eyebrow),
-            h("h2", {id: def.domId + "-title"}, def.title),
-            h("p", null, def.summary)),
+    return h("div", {id: def.domId, class: "sys-tab-pane"},
+      h("section", {class: "sys-section", "aria-labelledby": def.domId + "-boards-title"},
+        h("div", {class: "block-head sys-section-head"},
+          h("h2", {id: def.domId + "-boards-title"}, "Challenge Leaderboards"),
           h("div", {class: "sys-bp-badges"},
-            chip(sorted.length + (sorted.length === 1 ? " Live Exam · " : " Live Exams · ") + share + "% SN116 Emission", sysKey === "cooling" ? "chip-sys-red" : "chip-label"),
-            structLabel ? chip(structLabel, "chip-plain") : null)),
-        h("div", {class: "sys-bp-body"},
-          h("div", {class: "sys-diagram-pane"},
-            h("div", {class: "pane-caption"}, h("span", null, def.diagramLeft), h("span", null, def.diagramRight)),
-            sysKey === "cooling" ? coolingStackSvg() : actuatorDrivetrainSvg()),
-          h("div", {class: "sys-flow-pane"},
-            h("div", {class: "pane-caption"}, h("span", null, def.flowLeft), h("span", null, "Click any stage to open")),
-            flowNodes))),
-      cardsTree);
-  }
-
-  function systemJumpBar(coolingEntries, actuatorEntries, totalBoards, index, feesDoc) {
-    if (!coolingEntries.length || !actuatorEntries.length) return null;
-    const item = (sysKey, entries, isAlt) => {
-      const def = SYSTEM_DEFS[sysKey];
-      const share = pctShare(entries.length, totalBoards);
-      const roll = systemFeeRollup(sysKey, index, feesDoc);
-      return h("button", {type: "button", class: isAlt ? "sys-jump-item is-alt" : "sys-jump-item", "data-scroll-sys": def.domId},
-        h("span", {class: "sys-jump-left"},
-          h("span", {class: "sys-jump-kicker"}, def.jumpKicker),
-          h("span", {class: "sys-jump-title"}, def.title + " ↓")),
-        h("span", {class: "sys-jump-stats"},
-          h("b", null, entries.length + (entries.length === 1 ? " Live Challenge" : " Live Challenges")),
-          " · " + share + "% Emission",
-          roll ? [h("br", null), roll.subs.toLocaleString("en-US") + " subs · " + fmtTao(roll.tao) + " τ burned"] : null));
-    };
-    return h("nav", {class: "sys-jump", "aria-label": "Hardware design programs"},
-      item("cooling", coolingEntries, false),
-      item("actuator", actuatorEntries, true));
+            chip(def.tabLabel, sysKey === "cooling" ? "chip-sys-red" : "chip-label"),
+            chip(sorted.length + (sorted.length === 1 ? " Live Challenge · " : " Live Challenges · ") + share + "% SN116 Emission", "chip-plain"))),
+        cardsTree),
+      h("section", {class: "sys-section sys-learn-section", "aria-labelledby": def.domId + "-learn-title"},
+        h("div", {class: "block-head sys-section-head"},
+          h("h2", {id: def.domId + "-learn-title"}, "Learn More About The System They're Improving"),
+          structLabel ? h("div", {class: "sys-bp-badges"}, chip(structLabel, "chip-plain")) : null),
+        h("div", {class: sysKey === "cooling" ? "sys-blueprint is-cooling" : "sys-blueprint"},
+          h("div", {class: "sys-bp-head"},
+            h("div", {class: "sys-bp-copy"},
+              h("p", {class: "eyebrow section-label"}, def.eyebrow),
+              h("div", {class: "sys-bp-title"}, def.title),
+              h("p", null, def.summary))),
+          h("div", {class: "sys-bp-body"},
+            h("div", {class: "sys-diagram-pane"},
+              h("div", {class: "pane-caption"}, h("span", null, def.diagramLeft), h("span", null, def.diagramRight)),
+              sysKey === "cooling" ? coolingStackSvg() : actuatorDrivetrainSvg()),
+            h("div", {class: "sys-flow-pane"},
+              h("div", {class: "pane-caption"}, h("span", null, def.flowLeft), h("span", null, "Click any stage to open")),
+              flowNodes)))));
   }
 
   const COUNT_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
   function homePage(index, boards, ctx) {
     const c = ctx || {};
-    const burn = subnetBurnPanel(index, boards, c.fees, c);
     const listed = index.boards.filter(e => !c.net || !e.slug || netOf(e, (boards || {})[e.slug]) === c.net);
     const useSystems = !index.fixture && c.net !== "testnet"
       && listed.length >= 2
@@ -1988,9 +1978,24 @@
         else if (sk === "actuator") actuatorEntries.push(e);
         else extraEntries.push(e);
       }
+      let activeSys = c.sys === "actuator" ? "actuator" : "cooling";
+      if (activeSys === "cooling" && !coolingEntries.length && actuatorEntries.length) activeSys = "actuator";
+      if (activeSys === "actuator" && !actuatorEntries.length && coolingEntries.length) activeSys = "cooling";
+      const burn = subnetBurnPanel(index, boards, c.fees, Object.assign({}, c, {sys: activeSys}));
       const nWord = COUNT_WORDS[listed.length] || String(listed.length);
       const slotShare = pctShare(1, listed.length);
       const uDesigns = uniqueDesigns(index, boards);
+      const sysTabs = coolingEntries.length && actuatorEntries.length
+        ? h("div", {class: "actions sys-tabs", role: "group", "aria-label": "System design"},
+            [["cooling", SYSTEM_DEFS.cooling.tabLabel], ["actuator", SYSTEM_DEFS.actuator.tabLabel]].map(([key, label]) => {
+              const on = activeSys === key;
+              return h("a", {
+                class: on ? "btn btn-primary sys-tab is-on" : "btn sys-tab",
+                href: "#/" + key,
+                "aria-current": on ? "page" : null,
+              }, label);
+            }))
+        : null;
       const introLeft = h("div", {class: "intro-main"},
         h("p", {class: "eyebrow section-label"}, "Carbon Subnet 116 · Blind Physics Evaluation"),
         h("h1", null, "Leaders by System Design"),
@@ -2000,20 +2005,18 @@
           chip("0.025 τ Submission Fee", "chip-plain"),
           chip("Pure-JAX v3.2 · Sealed 3D Exams", "chip-plain"),
           isNum(uDesigns) && uDesigns > 0 ? chip(uDesigns.toLocaleString("en-US") + " Unique Models Graded", "chip-plain") : null),
-        h("div", {class: "actions"},
-          h("a", {class: "btn btn-primary", href: "#/mine"}, "How to mine"),
-          h("a", {class: "btn", href: "#/miner-bonus"}, "Miner Hold Bonus (+50%)"),
-          SHOWCASE ? h("a", {class: "btn", href: "#/showcase"}, "Design showcase") : null));
+        sysTabs);
+      const activeEntries = activeSys === "actuator" ? actuatorEntries : coolingEntries;
       return h("div", {class: "page"},
         burn ? h("section", {class: "intro intro-with-burn"}, introLeft, burn) : h("section", {class: "intro"}, introLeft.children),
         networkStrip(c.network),
-        systemJumpBar(coolingEntries, actuatorEntries, listed.length, index, c.fees),
-        systemSection("cooling", coolingEntries, boards, c.queues, c.fees, listed.length, showClass),
-        systemSection("actuator", actuatorEntries, boards, c.queues, c.fees, listed.length, showClass),
+        systemSection(activeSys, activeEntries, boards, c.queues, c.fees, listed.length, showClass),
         extraEntries.length ? h("section", {id: "sys-extra", class: "sys-section", "aria-labelledby": "sys-extra-title"},
           h("div", {class: "block-head"}, h("h2", {id: "sys-extra-title"}, "Additional Active Challenges")),
           h("div", {class: "board-grid"}, extraEntries.map(e => homeCard(e, e.slug ? (boards || {})[e.slug] : null, showClass, e.slug ? (queues || {})[e.slug] : null)))) : null);
     }
+
+    const burn = subnetBurnPanel(index, boards, c.fees, c);
 
     const introLeft = h("div", {class: "intro-main"},
       h("p", {class: "eyebrow section-label"}, "Carbon subnet"),
@@ -3388,12 +3391,6 @@
       }
       return;
     }
-    const scrollBtn = event.target.closest && event.target.closest("[data-scroll-sys]");
-    if (scrollBtn) {
-      const targetEl = document.getElementById(scrollBtn.getAttribute("data-scroll-sys") || "");
-      if (targetEl && targetEl.scrollIntoView) targetEl.scrollIntoView({behavior: "smooth", block: "start"});
-      return;
-    }
     if (!event.target.closest) return;
     const modalBtn = event.target.closest("[data-mb-modal]");
     if (modalBtn) {
@@ -3560,6 +3557,7 @@
       used = new Set();
       failed = false;
       const route = parseRoute(location.hash);
+      lastRenderedView = route.view;
       for (const a of document.querySelectorAll(".topnav a")) {
         const current = a.dataset.view === (route.view === "miner" ? "board" : route.view === "home" ? "board" : route.view);
         if (current) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
@@ -3614,7 +3612,7 @@
         setStamp(first ? footerStamp(first, now) : "No board published yet", first);
         // Fetched only when the index says a signed snapshot exists (S3).
         const network = index.network === true ? await optional("data/network.json") : null;
-        return show(homePage(index, boards, {now, network, queues, fees, net}));
+        return show(homePage(index, boards, {now, network, queues, fees, net, sys: route.sys || "cooling"}));
       }
       const entry = index.boards.find(b => b.slug === route.slug);
       if (!entry) {
@@ -3660,7 +3658,18 @@
     paintTheme(next);
   });
   paintTheme();
-  window.addEventListener("hashchange", () => { closeMinerModal(); render().then(() => { window.scrollTo(0, 0); app.focus({preventScroll: true}); }); });
+  let lastRenderedView = null;
+  window.addEventListener("hashchange", () => {
+    closeMinerModal();
+    const prevView = lastRenderedView;
+    const nextRoute = parseRoute(location.hash);
+    const keepHeroScroll = prevView === "home" && nextRoute.view === "home" && window.scrollY < 260;
+    const savedY = window.scrollY;
+    render().then(() => {
+      window.scrollTo(0, keepHeroScroll ? savedY : 0);
+      app.focus({preventScroll: true});
+    });
+  });
   if (!ticker) ticker = setInterval(tick, 1000);
   async function refreshFees() {
     const field = document.activeElement;
