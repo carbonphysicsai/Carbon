@@ -101,6 +101,38 @@
     {
       "network": "finney",
       "netuid": 116,
+      "challenge": "qdd-active-notch-thermal-simplex-policy",
+      "version": "1.0",
+      "intake_url": "https://qdd-policy-1-0.carbonphysics.ai",
+      "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
+    },
+    {
+      "network": "finney",
+      "netuid": 116,
+      "challenge": "chiplet-qdeim-thermal-pump-policy",
+      "version": "1.0",
+      "intake_url": "https://cooling-policy-1-0.carbonphysics.ai",
+      "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
+    },
+    {
+      "network": "finney",
+      "netuid": 116,
+      "challenge": "rack-cdu-manifold-uqd-maldistribution",
+      "version": "1.0",
+      "intake_url": "https://manifold-1-0.carbonphysics.ai",
+      "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
+    },
+    {
+      "network": "finney",
+      "netuid": 116,
+      "challenge": "cross-roller-bearing-tilt-contact",
+      "version": "1.0",
+      "intake_url": "https://bearing-1-0.carbonphysics.ai",
+      "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
+    },
+    {
+      "network": "finney",
+      "netuid": 116,
       "challenge": "ai-coldplate-nextstate-twin",
       "version": "1.1",
       "intake_url": "https://coldplate-1-1.carbonphysics.ai",

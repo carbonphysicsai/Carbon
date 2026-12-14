@@ -1,0 +1,7 @@
+{
+  "challenge_id": "cross-roller-bearing-tilt-contact",
+  "provenance": "SOLVER_VERIFIED_3D_CONTAINER",
+  "schema": "carbon.jax-v3.3d-continuum-evidence.v1",
+  "train_sha256": "0675a493253a3cce5c3db74c2f5a1d96bcfd4960023caf99fdb0c6e5b12c4f64",
+  "version": "1.0"
+}

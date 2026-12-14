@@ -4,7 +4,7 @@
 
 **Want to mine?** Start with **[SN116 `Carbon-JAX v3.2` Starter Kits](kits/README.md)** · **[`v3.2` Migration Guide & Challenge Specs](SN116_CARBON_JAX_V3_UPGRADE.md)** · **[270-Code Refusal & Troubleshooting Guide](REFUSAL_CODES_V3.md)** · **[Mining on Carbon](docs/MINING.md)** · **[Live Leaderboard](https://dashboard.carbonphysics.ai)**.
 
-## SN116 Mainnet `Carbon-JAX v3.2` Starter Kits (8 Live Challenges · `12.5%` Equal Share · `100` Tries/Day · `0.025 TAO` Fee · `1` In-Flight/Hotkey)
+## SN116 Mainnet `Carbon-JAX v3.2` Starter Kits (12 Live Challenges · Fixed `mainnet-winner-v17` Weights · `100` Tries/Day · `0.025 TAO` Fee · `1` In-Flight/Hotkey)
 
 | Challenge | Contract | Starter Kit | Public Spec & Training Data | Live Validator Door |
 | :--- | :--- | :--- | :--- | :--- |
@@ -16,6 +16,10 @@
 | **`package-warpage-tim-mechanics` `1.0`** | `ComponentSpec` (`float64`, `v3.2`) | [`kits/package-warpage-tim-mechanics-template-1.0/`](kits/package-warpage-tim-mechanics-template-1.0/) | [`kits/package-warpage-tim-mechanics-1.0/`](kits/package-warpage-tim-mechanics-1.0/) | `https://warpage-1-0.carbonphysics.ai` |
 | **`strainwave-flexspline-mechanics` `1.0`** | `ComponentSpec` (`float64`, `v3.2`) | [`kits/strainwave-flexspline-mechanics-template-1.0/`](kits/strainwave-flexspline-mechanics-template-1.0/) | [`kits/strainwave-flexspline-mechanics-1.0/`](kits/strainwave-flexspline-mechanics-1.0/) | `https://flexspline-1-0.carbonphysics.ai` |
 | **`qdd-3d-endwinding-and-ac-slot-eddy` `1.0`** | `ComponentSpec` (`float64`, `v3.2`) | [`kits/qdd-3d-endwinding-and-ac-slot-eddy-template-1.0/`](kits/qdd-3d-endwinding-and-ac-slot-eddy-template-1.0/) | [`kits/qdd-3d-endwinding-and-ac-slot-eddy-1.0/`](kits/qdd-3d-endwinding-and-ac-slot-eddy-1.0/) | `https://endwinding-1-0.carbonphysics.ai` |
+| **`qdd-active-notch-thermal-simplex-policy` `1.0`** | `PolicySpec` (`float64`, `v3.2`) | [`kits/qdd-policy-template-1.0/`](kits/qdd-policy-template-1.0/) | [`kits/qdd_active_notch_thermal_simplex_policy_1_0/`](kits/qdd_active_notch_thermal_simplex_policy_1_0/) | `https://qdd-policy-1-0.carbonphysics.ai` |
+| **`chiplet-qdeim-thermal-pump-policy` `1.0`** | `PolicySpec` (`float64`, `v3.2`) | [`kits/cooling-policy-template-1.0/`](kits/cooling-policy-template-1.0/) | [`kits/chiplet_qdeim_thermal_pump_policy_1_0/`](kits/chiplet_qdeim_thermal_pump_policy_1_0/) | `https://cooling-policy-1-0.carbonphysics.ai` |
+| **`rack-cdu-manifold-uqd-maldistribution` `1.0`** | `ComponentSpec` (`float64`, `v3.2`) | [`kits/manifold-template-1.0/`](kits/manifold-template-1.0/) | [`kits/rack_cdu_manifold_uqd_maldistribution_1_0/`](kits/rack_cdu_manifold_uqd_maldistribution_1_0/) | `https://manifold-1-0.carbonphysics.ai` |
+| **`cross-roller-bearing-tilt-contact` `1.0`** | `ComponentSpec` (`float64`, `v3.2`) | [`kits/bearing-template-1.0/`](kits/bearing-template-1.0/) | [`kits/cross_roller_bearing_tilt_contact_1_0/`](kits/cross_roller_bearing_tilt_contact_1_0/) | `https://bearing-1-0.carbonphysics.ai` |
 
 **Discovery and evidence infrastructure for Physics AI.**
 

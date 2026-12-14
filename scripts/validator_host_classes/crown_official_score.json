@@ -41,6 +41,12 @@
       "minimum_total": 0.05,
       "records": "all"
     },
+    "chiplet-qdeim-thermal-pump-policy 1.0": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
     "coupled-actuator-nextstate-twin 1.0": {
       "baseline_floor": 0.0,
       "margin": 0.0086,
@@ -60,6 +66,12 @@
       "records": "all"
     },
     "cowos-pinfin-jet-coldplate 1.0": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
+    "cross-roller-bearing-tilt-contact 1.0": {
       "baseline_floor": 0.0,
       "margin": 0.0086,
       "minimum_total": 0.05,
@@ -151,6 +163,18 @@
       "records": "all"
     },
     "qdd-3d-endwinding-and-ac-slot-eddy 1.0": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
+    "qdd-active-notch-thermal-simplex-policy 1.0": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
+    "rack-cdu-manifold-uqd-maldistribution 1.0": {
       "baseline_floor": 0.0,
       "margin": 0.0086,
       "minimum_total": 0.05,

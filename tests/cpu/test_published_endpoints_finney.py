@@ -29,6 +29,22 @@ FINNEY_DOORS = {
         "qdd-3d-endwinding-and-ac-slot-eddy",
         "1.0",
     ): "https://endwinding-1-0.carbonphysics.ai",
+    (
+        "qdd-active-notch-thermal-simplex-policy",
+        "1.0",
+    ): "https://qdd-policy-1-0.carbonphysics.ai",
+    (
+        "chiplet-qdeim-thermal-pump-policy",
+        "1.0",
+    ): "https://cooling-policy-1-0.carbonphysics.ai",
+    (
+        "rack-cdu-manifold-uqd-maldistribution",
+        "1.0",
+    ): "https://manifold-1-0.carbonphysics.ai",
+    (
+        "cross-roller-bearing-tilt-contact",
+        "1.0",
+    ): "https://bearing-1-0.carbonphysics.ai",
     ("ai-coldplate-nextstate-twin", "1.1"): "https://coldplate-1-1.carbonphysics.ai",
     ("coupled-actuator-nextstate-twin", "1.1"): "https://actuator-1-1.carbonphysics.ai",
     ("f08-ribbed-bracket", "2.2"): "https://rb-2-2.carbonphysics.ai",

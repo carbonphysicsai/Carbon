@@ -1,0 +1,14 @@
+{
+  "schema": "carbon.jax-v3.recipe.v1",
+  "challenge_id": "cross-roller-bearing-tilt-contact",
+  "version": "1.0",
+  "entrypoint": "recipe_v3.py",
+  "training": {
+    "steps": 175,
+    "learning_rate": 0.004,
+    "polish_lbfgs_steps": 6,
+    "train_fraction": 0.85,
+    "optimizer": "adamw",
+    "weight_decay": 0.02
+  }
+}

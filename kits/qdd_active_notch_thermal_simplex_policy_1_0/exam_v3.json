@@ -1,0 +1,310 @@
+{
+  "challenge_id": "qdd-active-notch-thermal-simplex-policy",
+  "d_h_max": 24,
+  "d_obs": 8,
+  "d_ref": 3,
+  "d_theta": 12,
+  "d_u": 2,
+  "d_xi": 4,
+  "d_y": 9,
+  "delay_steps": 1,
+  "dt_s": 0.001,
+  "dtype": "float64",
+  "float_const_bytes_max": 1024,
+  "forbid_sub32_float_consts": true,
+  "horizon": 64,
+  "kind": "policy",
+  "kit_tensors": {
+    "dt": {
+      "data": [
+        0.001
+      ],
+      "dtype": "float64"
+    },
+    "ob_mid": {
+      "data": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -1.0,
+        86.5,
+        0.0
+      ],
+      "dtype": "float64"
+    },
+    "ob_span": {
+      "data": [
+        0.85,
+        3.2,
+        2.5,
+        3.5,
+        12.0,
+        3.0,
+        51.5,
+        850.0
+      ],
+      "dtype": "float64"
+    },
+    "rf_mid": {
+      "data": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dtype": "float64"
+    },
+    "rf_span": {
+      "data": [
+        1.25,
+        6.5,
+        14.0
+      ],
+      "dtype": "float64"
+    },
+    "th_mid": {
+      "data": [
+        9.75,
+        0.22999999999999998,
+        0.00027,
+        0.0565,
+        4900.0,
+        0.565,
+        150.0,
+        0.02,
+        0.28,
+        0.32,
+        1.3199999999999998,
+        0.5
+      ],
+      "dtype": "float64"
+    },
+    "th_span": {
+      "data": [
+        2.25,
+        0.06999999999999999,
+        0.00015000000000000001,
+        0.0385,
+        2700.0,
+        0.385,
+        38.0,
+        0.008,
+        0.13999999999999999,
+        0.2,
+        0.07999999999999996,
+        0.5
+      ],
+      "dtype": "float64"
+    }
+  },
+  "latency_budget_ms": 2.5,
+  "max_nodes": 384,
+  "obs_0_bounds": [
+    [
+      -0.85,
+      0.85
+    ],
+    [
+      -3.2,
+      3.2
+    ],
+    [
+      -2.5,
+      2.5
+    ],
+    [
+      -3.5,
+      3.5
+    ],
+    [
+      -12.0,
+      12.0
+    ],
+    [
+      -4.0,
+      2.0
+    ],
+    [
+      35.0,
+      138.0
+    ],
+    [
+      -850.0,
+      850.0
+    ]
+  ],
+  "obs_noise_std": [
+    0.0008,
+    0.015,
+    0.025,
+    0.018,
+    0.08,
+    0.08,
+    0.25,
+    6.5
+  ],
+  "oob_nan_margin": 0.15,
+  "param_budget_bytes": 65536,
+  "plugins": {
+    "law_check": "carbon.scoring.v3_plugins.qdd_policy_1_0_v3:qdd_policy_law_check",
+    "plant_step": "carbon.scoring.v3_plugins.qdd_policy_1_0_v3:qdd_plant_step"
+  },
+  "ports": [
+    {
+      "channels": [
+        "q_load_rad",
+        "dq_load_rad_s",
+        "root_strain_ue"
+      ],
+      "direction": "in",
+      "indices": [
+        0,
+        1,
+        7
+      ],
+      "kind": "mechanical_wrench",
+      "name": "joint_sensor_bus_in",
+      "units": [
+        "rad",
+        "rad/s",
+        "1"
+      ]
+    },
+    {
+      "channels": [
+        "iq_effort_res",
+        "id_effort_res",
+        "demag_simplex_res"
+      ],
+      "direction": "out",
+      "indices": [
+        4,
+        5,
+        7
+      ],
+      "kind": "electromagnetic",
+      "name": "stator_dq_cmd_out",
+      "units": [
+        "1",
+        "1",
+        "1"
+      ]
+    }
+  ],
+  "ref_bounds": [
+    [
+      -1.25,
+      1.25
+    ],
+    [
+      -6.5,
+      6.5
+    ],
+    [
+      -14.0,
+      14.0
+    ]
+  ],
+  "schema": "carbon.jax-v3.exam.v1",
+  "sigma_floor": [
+    0.004,
+    0.004,
+    0.004,
+    0.004,
+    0.003,
+    0.003,
+    0.003,
+    0.002,
+    0.002
+  ],
+  "status": "open",
+  "theta_bounds": [
+    [
+      7.5,
+      12.0
+    ],
+    [
+      0.16,
+      0.3
+    ],
+    [
+      0.00012,
+      0.00042
+    ],
+    [
+      0.018,
+      0.095
+    ],
+    [
+      2200.0,
+      7600.0
+    ],
+    [
+      0.18,
+      0.95
+    ],
+    [
+      112.0,
+      188.0
+    ],
+    [
+      0.012,
+      0.028
+    ],
+    [
+      0.14,
+      0.42
+    ],
+    [
+      0.12,
+      0.52
+    ],
+    [
+      1.24,
+      1.4
+    ],
+    [
+      0.0,
+      1.0
+    ]
+  ],
+  "theta_disc_indices": [
+    11
+  ],
+  "tier": "embedded",
+  "train_npz": "train.npz",
+  "u_bounds": [
+    [
+      -36.0,
+      36.0
+    ],
+    [
+      -14.0,
+      6.0
+    ]
+  ],
+  "u_slew_max": [
+    7.5,
+    5.0
+  ],
+  "version": "1.0",
+  "xi_bounds": [
+    [
+      -1.0,
+      1.0
+    ],
+    [
+      -1.0,
+      1.0
+    ],
+    [
+      -1.0,
+      1.0
+    ],
+    [
+      -1.0,
+      1.0
+    ]
+  ]
+}

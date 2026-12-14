@@ -1,0 +1,10 @@
+{
+  "challenge_id": "qdd-active-notch-thermal-simplex-policy",
+  "plant_calibration_provenance": "SOLVER_VERIFIED_3D_GETDP_OPENFOAM_CALCULIX_VAULT",
+  "practice_episodes": 32,
+  "schema": "carbon.jax-v3.policy-plant-evidence.v1",
+  "substep_integration": "RK_SUBSTEPPED_FLOAT64",
+  "train_episodes": 320,
+  "train_sha256": "8fc601ca9cf21b208f263a8bac118af6bef13acec6e12c7ac589235b9147ed4f",
+  "version": "1.0"
+}

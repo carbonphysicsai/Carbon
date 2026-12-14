@@ -1,0 +1,7 @@
+{
+  "challenge_id": "rack-cdu-manifold-uqd-maldistribution",
+  "provenance": "SOLVER_VERIFIED_3D_CONTAINER",
+  "schema": "carbon.jax-v3.3d-continuum-evidence.v1",
+  "train_sha256": "883a79ba947eb2f9da8860c7a726908ab2f79ef66f8a92a56645a84b4bec5879",
+  "version": "1.0"
+}

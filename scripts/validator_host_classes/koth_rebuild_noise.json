@@ -16,6 +16,10 @@
       "measurement_digest": "sha256:8d560e25c55b2e44c7950f9c3dbf9b9aea731d8edc088b70da6a69461b4a0929",
       "value": 0.01570813655321609
     },
+    "chiplet-qdeim-thermal-pump-policy 1.0": {
+      "measurement_digest": "sha256:621c5bfa32fa8d07fd8e10d12278e43aa7f5b7de7ecd1f8440cb046fe15be72c",
+      "value": 0.0086
+    },
     "coupled-actuator-nextstate-twin 1.0": {
       "measurement_digest": "sha256:a746c72089268b1824970746b4b3842212513d71056a19b5432ac151835f0e2e",
       "value": 0.0086
@@ -30,6 +34,10 @@
     },
     "cowos-pinfin-jet-coldplate 1.0": {
       "measurement_digest": "sha256:ddbd089bbb833b5c7665c27348fabfd1659fa89c311a160c760e0f7bbc7f3895",
+      "value": 0.0086
+    },
+    "cross-roller-bearing-tilt-contact 1.0": {
+      "measurement_digest": "sha256:e75867d0cc0ee8f070ace06554e73b924f2b21b318fb3f75cb690f4ee1517b1f",
       "value": 0.0086
     },
     "electric-motor-magnetics": {
@@ -74,6 +82,14 @@
     },
     "qdd-3d-endwinding-and-ac-slot-eddy 1.0": {
       "measurement_digest": "sha256:24e93faece5c61a983a5de5518b7a9d97cea598be7551009c62ef1365b519fdf",
+      "value": 0.0086
+    },
+    "qdd-active-notch-thermal-simplex-policy 1.0": {
+      "measurement_digest": "sha256:ee17fd63349c2ca2526b277253c8631cbde48f1166a6192bb6723b3d29f81ed1",
+      "value": 0.0086
+    },
+    "rack-cdu-manifold-uqd-maldistribution 1.0": {
+      "measurement_digest": "sha256:2fba27de320432330354f06532469698b177af6fca2ac11d539e6b93e28d499a",
       "value": 0.0086
     },
     "strainwave-flexspline-mechanics 1.0": {

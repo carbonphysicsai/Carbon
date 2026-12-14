@@ -2133,6 +2133,10 @@ _V3_MAINNET_EXAMS = {
     ("package-warpage-tim-mechanics", "1.0"): 3.0,
     ("strainwave-flexspline-mechanics", "1.0"): 3.0,
     ("qdd-3d-endwinding-and-ac-slot-eddy", "1.0"): 3.0,
+    ("qdd-active-notch-thermal-simplex-policy", "1.0"): 3.0,
+    ("chiplet-qdeim-thermal-pump-policy", "1.0"): 3.0,
+    ("rack-cdu-manifold-uqd-maldistribution", "1.0"): 3.0,
+    ("cross-roller-bearing-tilt-contact", "1.0"): 3.0,
 }
 
 

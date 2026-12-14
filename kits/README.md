@@ -1,6 +1,6 @@
-# SN116 Mainnet `Carbon-JAX v3.2` Starter Kits (8 Live Challenges · `1/8` = `12.5%` Equal Share)
+# SN116 Mainnet `Carbon-JAX v3.2` Starter Kits (12 Live Challenges · `mainnet-winner-v17` Fixed Weights)
 
-All eight active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run on **`Carbon-JAX v3.2`** (`carbon.jax-v3.state.v1`, `trainer: "jax_v3"`). Each challenge carries an equal **`1/8` (`12.50%`)** base emission slot (`100` graded tries/day, `0.025 TAO` submission fee, `1` in-flight submission per hotkey) under the unchanged SN116 4-rung waterfall & decay mechanism.
+All twelve active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run on **`Carbon-JAX v3.2`** (`carbon.jax-v3.state.v1`, `trainer: "jax_v3"`). Challenges are weighted by the `mainnet-winner-v17` fixed 12-door emission schedule (`10,000` bps total, `0%` burn) (`100` graded tries/day, `0.025 TAO` submission fee, `1` in-flight submission per hotkey) under the unchanged SN116 4-rung waterfall & decay mechanism.
 
 ## 1. Active Mainnet Starter Kits & Endpoints
 
@@ -14,6 +14,10 @@ All eight active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run on
 | **6** | **`package-warpage-tim-mechanics` `1.0`** | `ComponentSpec` (`11 -> 12 + 12`, `float64`, `v3.2`) | [`kits/package-warpage-tim-mechanics-template-1.0/`](package-warpage-tim-mechanics-template-1.0/) | [`kits/package-warpage-tim-mechanics-1.0/`](package-warpage-tim-mechanics-1.0/) | `https://warpage-1-0.carbonphysics.ai` |
 | **7** | **`strainwave-flexspline-mechanics` `1.0`** | `ComponentSpec` (`10 -> 10 + 10`, `float64`, `v3.2`) | [`kits/strainwave-flexspline-mechanics-template-1.0/`](strainwave-flexspline-mechanics-template-1.0/) | [`kits/strainwave-flexspline-mechanics-1.0/`](strainwave-flexspline-mechanics-1.0/) | `https://flexspline-1-0.carbonphysics.ai` |
 | **8** | **`qdd-3d-endwinding-and-ac-slot-eddy` `1.0`** | `ComponentSpec` (`11 -> 18 + 18`, `float64`, `v3.2`) | [`kits/qdd-3d-endwinding-and-ac-slot-eddy-template-1.0/`](qdd-3d-endwinding-and-ac-slot-eddy-template-1.0/) | [`kits/qdd-3d-endwinding-and-ac-slot-eddy-1.0/`](qdd-3d-endwinding-and-ac-slot-eddy-1.0/) | `https://endwinding-1-0.carbonphysics.ai` |
+| **9** | **`qdd-active-notch-thermal-simplex-policy` `1.0`** | `PolicySpec` (`64` steps, `dt = 0.001 s`, `float64`, `v3.2`) | [`kits/qdd-policy-template-1.0/`](qdd-policy-template-1.0/) | [`kits/qdd_active_notch_thermal_simplex_policy_1_0/`](qdd_active_notch_thermal_simplex_policy_1_0/) | `https://qdd-policy-1-0.carbonphysics.ai` |
+| **10** | **`chiplet-qdeim-thermal-pump-policy` `1.0`** | `PolicySpec` (`50` steps, `dt = 0.05 s`, `float64`, `v3.2`) | [`kits/cooling-policy-template-1.0/`](cooling-policy-template-1.0/) | [`kits/chiplet_qdeim_thermal_pump_policy_1_0/`](chiplet_qdeim_thermal_pump_policy_1_0/) | `https://cooling-policy-1-0.carbonphysics.ai` |
+| **11** | **`rack-cdu-manifold-uqd-maldistribution` `1.0`** | `ComponentSpec` (`16 -> 18 + 18`, `float64`, `v3.2`) | [`kits/manifold-template-1.0/`](manifold-template-1.0/) | [`kits/rack_cdu_manifold_uqd_maldistribution_1_0/`](rack_cdu_manifold_uqd_maldistribution_1_0/) | `https://manifold-1-0.carbonphysics.ai` |
+| **12** | **`cross-roller-bearing-tilt-contact` `1.0`** | `ComponentSpec` (`15 -> 14 + 14`, `float64`, `v3.2`) | [`kits/bearing-template-1.0/`](bearing-template-1.0/) | [`kits/cross_roller_bearing_tilt_contact_1_0/`](cross_roller_bearing_tilt_contact_1_0/) | `https://bearing-1-0.carbonphysics.ai` |
 
 - **Live Leaderboard & Feeds:** `https://dashboard.carbonphysics.ai`
 - **Full Migration Cookbook & Tensor Contracts:** [`../SN116_CARBON_JAX_V3_UPGRADE.md`](../SN116_CARBON_JAX_V3_UPGRADE.md)
@@ -47,6 +51,16 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
   --spec-dir kits --challenge strainwave-flexspline-mechanics --version 1.0 --kit kits/strainwave-flexspline-mechanics-template-1.0
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
   --spec-dir kits --challenge qdd-3d-endwinding-and-ac-slot-eddy --version 1.0 --kit kits/qdd-3d-endwinding-and-ac-slot-eddy-template-1.0
+
+# Doors 9-12 (Wave 3C v3.2):
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
+  --spec-dir kits --challenge qdd-active-notch-thermal-simplex-policy --version 1.0 --kit kits/qdd-policy-template-1.0
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
+  --spec-dir kits --challenge chiplet-qdeim-thermal-pump-policy --version 1.0 --kit kits/cooling-policy-template-1.0
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
+  --spec-dir kits --challenge rack-cdu-manifold-uqd-maldistribution --version 1.0 --kit kits/manifold-template-1.0
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
+  --spec-dir kits --challenge cross-roller-bearing-tilt-contact --version 1.0 --kit kits/bearing-template-1.0
 ```
 
 ### Step 2 — Train, audit & export a portable Level-4 submission envelope locally

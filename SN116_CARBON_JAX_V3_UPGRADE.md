@@ -8,7 +8,7 @@ Bittensor Subnet 116 (`finney`, `netuid 116`) runs **`Carbon-JAX v3`** (`carbon.
 
 ---
 
-## 1. Active Mainnet Doors (8 Live Challenges · `1/8` = `12.50%` Base Slot Each · `100` Tries/Day · `0.025 TAO` Fee · `1` In-Flight/Hotkey)
+## 1. Active Mainnet Doors (12 Live Challenges · `mainnet-winner-v17` Fixed Weights · `100` Tries/Day · `0.025 TAO` Fee · `1` In-Flight/Hotkey)
 
 | Door | Challenge ID & Version | Contract | Starter Kit | Public Spec & Training Data | Live Validator Endpoint |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -20,6 +20,10 @@ Bittensor Subnet 116 (`finney`, `netuid 116`) runs **`Carbon-JAX v3`** (`carbon.
 | **6** | `package-warpage-tim-mechanics` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/package-warpage-tim-mechanics-template-1.0/`](kits/package-warpage-tim-mechanics-template-1.0/) | [`kits/package-warpage-tim-mechanics-1.0/`](kits/package-warpage-tim-mechanics-1.0/) | `https://warpage-1-0.carbonphysics.ai` |
 | **7** | `strainwave-flexspline-mechanics` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/strainwave-flexspline-mechanics-template-1.0/`](kits/strainwave-flexspline-mechanics-template-1.0/) | [`kits/strainwave-flexspline-mechanics-1.0/`](kits/strainwave-flexspline-mechanics-1.0/) | `https://flexspline-1-0.carbonphysics.ai` |
 | **8** | `qdd-3d-endwinding-and-ac-slot-eddy` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/qdd-3d-endwinding-and-ac-slot-eddy-template-1.0/`](kits/qdd-3d-endwinding-and-ac-slot-eddy-template-1.0/) | [`kits/qdd-3d-endwinding-and-ac-slot-eddy-1.0/`](kits/qdd-3d-endwinding-and-ac-slot-eddy-1.0/) | `https://endwinding-1-0.carbonphysics.ai` |
+| **9** | `qdd-active-notch-thermal-simplex-policy` `1.0` | `PolicySpec` (`v3.2`) | [`kits/qdd-policy-template-1.0/`](kits/qdd-policy-template-1.0/) | [`kits/qdd_active_notch_thermal_simplex_policy_1_0/`](kits/qdd_active_notch_thermal_simplex_policy_1_0/) | `https://qdd-policy-1-0.carbonphysics.ai` |
+| **10** | `chiplet-qdeim-thermal-pump-policy` `1.0` | `PolicySpec` (`v3.2`) | [`kits/cooling-policy-template-1.0/`](kits/cooling-policy-template-1.0/) | [`kits/chiplet_qdeim_thermal_pump_policy_1_0/`](kits/chiplet_qdeim_thermal_pump_policy_1_0/) | `https://cooling-policy-1-0.carbonphysics.ai` |
+| **11** | `rack-cdu-manifold-uqd-maldistribution` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/manifold-template-1.0/`](kits/manifold-template-1.0/) | [`kits/rack_cdu_manifold_uqd_maldistribution_1_0/`](kits/rack_cdu_manifold_uqd_maldistribution_1_0/) | `https://manifold-1-0.carbonphysics.ai` |
+| **12** | `cross-roller-bearing-tilt-contact` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/bearing-template-1.0/`](kits/bearing-template-1.0/) | [`kits/cross_roller_bearing_tilt_contact_1_0/`](kits/cross_roller_bearing_tilt_contact_1_0/) | `https://bearing-1-0.carbonphysics.ai` |
 
 > **Sitting-King `Handover` & Unchanged Tokenomics:** SN116's 4-rung emission waterfall (Rung 1 Challenge Kings, Rung 2 Hold Bonus, Rung 3 Community Treasury Vault `UID 498/499`, Rung 4 Loyalty Vault `UID 250/251`, and `UID 0` burn) and winner decay schedules remain 100% unchanged. Sitting `Cold-Plate 1.1`, `Actuator 1.1`, `RB 2.2`, and `Motor 1.12` Kings remain payable under `mainnet-winner-v16` `Handover` until the first `1.2` / `2.0` / `2.3` / `1.13` King clears `0.050`.
 
@@ -110,6 +114,31 @@ def step(
     kit: Mapping[str, jax.Array],
 ) -> tuple[jax.Array, jax.Array, jax.Array]:
     return z_next, y_t, log_sigma_t
+```
+
+### C. `PolicySpec` (`qdd-active-notch-thermal-simplex-policy 1.0`, `chiplet-qdeim-thermal-pump-policy 1.0`)
+
+```python
+def init(key: jax.Array, kit: Mapping[str, jax.Array]) -> dict[str, list[jax.Array]]:
+    return {"physics": [...], "trust": [...]}
+
+def init_policy(
+    params: Mapping[str, Any],
+    theta: jax.Array,    # plant hardware parameter vector, shape (d_theta,)
+    obs_0: jax.Array,    # initial noisy sensor vector at t=0, shape (d_obs,)
+    kit: Mapping[str, jax.Array],
+) -> jax.Array:
+    return h_0           # controller recurrent memory state, shape (d_h,), 1 <= d_h <= d_h_max
+
+def act(
+    params: Mapping[str, Any],
+    h_t: jax.Array,      # recurrent controller state, shape (d_h,)
+    obs_t: jax.Array,    # noisy closed-loop plant telemetry, shape (d_obs,)
+    ref_t: jax.Array,    # exogenous command / power trajectory at step t, shape (d_ref,)
+    theta: jax.Array,    # plant hardware parameter vector, shape (d_theta,)
+    kit: Mapping[str, jax.Array],
+) -> tuple[jax.Array, jax.Array, jax.Array]:
+    return h_next, u_cmd_t, log_sigma_t
 ```
 
 ---

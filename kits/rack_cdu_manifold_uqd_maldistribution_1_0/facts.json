@@ -1,0 +1,178 @@
+{
+  "challenge": "rack-cdu-manifold-uqd-maldistribution",
+  "design_objective": {
+    "quantity": "prediction_error",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "scales": {
+      "delta_p_rack_kpa": {
+        "value": 0.1
+      },
+      "header_pod_0_kpa": {
+        "value": 0.1
+      },
+      "header_pod_1_kpa": {
+        "value": 0.1
+      },
+      "header_pod_2_kpa": {
+        "value": 0.1
+      },
+      "header_pod_3_kpa": {
+        "value": 0.1
+      },
+      "maldistribution_std_pct": {
+        "value": 0.1
+      },
+      "npsha_cavitation_margin_kpa": {
+        "value": 0.1
+      },
+      "pump_hydraulic_power_w": {
+        "value": 0.1
+      },
+      "sled1_flow_lpm": {
+        "value": 0.1
+      },
+      "sled2_flow_lpm": {
+        "value": 0.1
+      },
+      "sled3_flow_lpm": {
+        "value": 0.1
+      },
+      "sled4_flow_lpm": {
+        "value": 0.1
+      },
+      "sled5_flow_lpm": {
+        "value": 0.1
+      },
+      "sled6_flow_lpm": {
+        "value": 0.1
+      },
+      "sled7_flow_lpm": {
+        "value": 0.1
+      },
+      "sled8_flow_lpm": {
+        "value": 0.1
+      },
+      "total_rack_flow_lpm": {
+        "value": 0.1
+      },
+      "worst_sled_starvation_dt_c": {
+        "value": 0.1
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "positivity": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "header_inlet_id_mm",
+      "header_taper_ratio",
+      "branch_id_mm",
+      "branch_pitch_mm",
+      "supply_pressure_kpa",
+      "inlet_temp_c",
+      "glycol_frac",
+      "uqd_cv_nom",
+      "uqd_clog_sled1_frac",
+      "uqd_clog_sled8_frac",
+      "sled_power_base_w",
+      "sled_power_top_skew",
+      "elevation_head_m",
+      "return_backpressure_kpa",
+      "pump_speed_ratio",
+      "manifold_layout_disc"
+    ],
+    "units": [
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "sled1_flow_lpm",
+      "sled2_flow_lpm",
+      "sled3_flow_lpm",
+      "sled4_flow_lpm",
+      "sled5_flow_lpm",
+      "sled6_flow_lpm",
+      "sled7_flow_lpm",
+      "sled8_flow_lpm",
+      "total_rack_flow_lpm",
+      "delta_p_rack_kpa",
+      "pump_hydraulic_power_w",
+      "npsha_cavitation_margin_kpa",
+      "worst_sled_starvation_dt_c",
+      "maldistribution_std_pct",
+      "header_pod_0_kpa",
+      "header_pod_1_kpa",
+      "header_pod_2_kpa",
+      "header_pod_3_kpa"
+    ],
+    "units": [
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1"
+    ]
+  },
+  "physics_contract": {
+    "law": "check_laws"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "1e7a03f0eadc610e99222d2f2c2df762912b571b923e17630e3c34c7c1ff0434"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.rack-cdu-manifold-uqd-maldistribution.interface.v1",
+    "limits": "carbon.rack-cdu-manifold-uqd-maldistribution.limits.v1",
+    "resources": "carbon.rack-cdu-manifold-uqd-maldistribution.resources.v1"
+  },
+  "scope": "PUBLIC_RACK_MANIFOLD_1_0_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "2fba27de320432330354f06532469698b177af6fca2ac11d539e6b93e28d499a"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "883a79ba947eb2f9da8860c7a726908ab2f79ef66f8a92a56645a84b4bec5879"
+  },
+  "train_format": "standard component npz (inputs, targets)",
+  "unit_labels": {
+    "1": "dimensionless"
+  },
+  "version": "1.0"
+}

@@ -1,0 +1,35 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:29d4a2930da4b96d8a0bcc0a1f8dba1909e23fbd7f3b65b2dc251e1347fb8d42",
+    "id": "qdd-active-notch-thermal-simplex-policy",
+    "interface_digest": "sha256:1fd41e4f86ab4b72d759356537c4338371078eeb1200f70b66d66a43d801efc3",
+    "train_digest": "sha256:8fc601ca9cf21b208f263a8bac118af6bef13acec6e12c7ac589235b9147ed4f",
+    "version": "1.0"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:d0294c046e7a9a7e7793f783bb4e0a5fe8c865e1af10899fc387ecdf5066a657"
+  },
+  "procedure": {
+    "configuration": {
+      "learning_rate": 0.001,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 0,
+      "steps": 64,
+      "train_fraction": 0.85,
+      "trainer": "jax_v3",
+      "weight_decay": 0.0001
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.85
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:be2236b8e91ea9dba2a0421dbb5c95aace10ddee05e2bd06fbe786560313156e"
+  }
+}

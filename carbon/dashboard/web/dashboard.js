@@ -417,7 +417,7 @@
       diagramRight: "PG25 Jet → Cu Pin-Fin → TIM → CoWoS",
       flowLeft: "Where Each Challenge Fits · Typed MoE Port Chain",
       retiredIds: ["ai-chip-cooling"],
-      cardOrderIds: ["ai-coldplate-nextstate-twin", "package-warpage-tim-mechanics", "cowos-pinfin-jet-coldplate"],
+      cardOrderIds: ["ai-coldplate-nextstate-twin", "package-warpage-tim-mechanics", "cowos-pinfin-jet-coldplate", "rack-cdu-manifold-uqd-maldistribution", "chiplet-qdeim-thermal-pump-policy"],
     },
     actuator: {
       key: "actuator",
@@ -432,10 +432,50 @@
       diagramRight: "Mount ← Stator/EM → Flexspline → Out",
       flowLeft: "Where Each Challenge Fits · Power, Thermal & Wrench Chain",
       retiredIds: [],
-      cardOrderIds: ["coupled-actuator-nextstate-twin", "electric-motor-magnetics", "qdd-3d-endwinding-and-ac-slot-eddy", "strainwave-flexspline-mechanics", "f08-ribbed-bracket"],
+      cardOrderIds: ["coupled-actuator-nextstate-twin", "electric-motor-magnetics", "qdd-3d-endwinding-and-ac-slot-eddy", "strainwave-flexspline-mechanics", "f08-ribbed-bracket", "cross-roller-bearing-tilt-contact", "qdd-active-notch-thermal-simplex-policy"],
     },
   };
   const STAGE_CATALOG = {
+    "chiplet-qdeim-thermal-pump-policy": {
+      sys: "cooling", pin: "[POLICY]", flowPin: "[POLICY]", isTwin: true, short: "Cooling Pump Policy", spec: "PolicySpec",
+      role: "20 Hz Closed-Loop CDU Simplex Controller",
+      cardDesc: "20 Hz closed-loop flow and split-valve Simplex policy inferring Logic/HBM4 hotspots from 4 noisy perimeter diodes.",
+      fitTitle: "Where it fits · Closed-Loop Thermal & Pump Controller",
+      fitText: "Closes the 20 Hz control loop over 4 perimeter Q-DEIM diodes and rail power telemetry while enforcing 88 C Logic and 82 C HBM4 ceilings.",
+      flowDesc: "20 Hz closed-loop flow and split-valve Simplex policy regulating Logic/HBM4 burst headroom from 4 perimeter Q-DEIM diodes.",
+      ctxStage: "Closed-Loop Thermal Simplex Policy",
+      ctxDesc: "Regulates CDU pump flow and jet/HBM4 split valve at 20 Hz from 4 noisy perimeter Q-DEIM diodes under asymmetric AI prefill bursts and bowed-TIM liftoff.",
+    },
+    "rack-cdu-manifold-uqd-maldistribution": {
+      sys: "cooling", pin: "[03]", flowPin: "[03] RACK", isTwin: false, short: "Rack CDU Manifold", spec: "ComponentSpec",
+      role: "Rack Header & Blind-Mate UQD Network",
+      cardDesc: "3D OpenFOAM 8-sled AI-rack supply header predicting branch flow maldistribution, fouled UQD starvation, and NPSHa.",
+      fitTitle: "Where it fits · Rack-Scale Coolant Delivery",
+      fitText: "Solves 3D tapered rack header static recovery, hydrostatic head, partial blind-mate UQD fouling, and cavitation margin feeding all 8 sled cold-plates.",
+      flowDesc: "3D OpenFOAM 8-sled vertical rack supply header, fouled blind-mate UQD maldistribution and NPSHa cavitation margin.",
+      ctxStage: "Stage [03] · Rack CDU Header & UQD Network",
+      ctxDesc: "Feeds coolant from the rack CDU header across 8 parallel AI sleds through blind-mate UQD couplings under partial clogging and top-of-rack heat skew.",
+    },
+    "qdd-active-notch-thermal-simplex-policy": {
+      sys: "actuator", pin: "[POLICY]", flowPin: "[POLICY]", isTwin: true, short: "QDD Simplex Policy", spec: "PolicySpec",
+      role: "1 kHz Active-Notch & Demag Simplex Controller",
+      cardDesc: "1 kHz closed-loop d-q current policy damping structural mount resonance while guarding NdFeB magnets against demagnetization.",
+      fitTitle: "Where it fits · 1 kHz Embedded Joint Controller",
+      fitText: "Runs at 1 kHz with 1 ms transport delay, damping flexible shaft twist and bracket resonance while enforcing the irreversible NdFeB demagnetization Simplex barrier.",
+      flowDesc: "1 kHz closed-loop (i_q, i_d) tracking, active structural-notch damping and NdFeB thermal/demag Simplex controller.",
+      ctxStage: "1 kHz Closed-Loop Joint Simplex Policy",
+      ctxDesc: "Closes the 1 kHz embedded servo loop across the 2-mass harmonic joint, notched mounting bracket, and saturating 48 V PM motor with active i_d flux protection.",
+    },
+    "cross-roller-bearing-tilt-contact": {
+      sys: "actuator", pin: "[05]", flowPin: "[05] BRG", isTwin: false, short: "Cross-Roller Bearing", spec: "ComponentSpec",
+      role: "Stage 5 · Output Cross-Roller Bearing",
+      cardDesc: "3D CalculiX scalloped 4-bolt housing and sliced Hertzian contact predicting overturning tilt, CTE preload liftoff, and L10 life.",
+      fitTitle: "Where it fits · Output Joint Moment Support",
+      fitText: "Supports external limb overturning moments between the harmonic flexspline output and scalloped 4-bolt actuator housing under differential Al/Steel CTE thermal preload.",
+      flowDesc: "3D CalculiX scalloped 4-bolt housing + ISO-16281 sliced Hertzian crossed-roller tilt, edge truncation and L10 fatigue.",
+      ctxStage: "Stage [05] · Output Cross-Roller Bearing",
+      ctxDesc: "Couples 3D CalculiX scalloped 4-bolt housing ovalization with sliced nonlinear Hertzian roller contact, differential CTE preload liftoff, and subsurface L10 fatigue life.",
+    },
     "ai-coldplate-nextstate-twin": {
       sys: "cooling", pin: "[TWIN]", flowPin: "[TWIN]", isTwin: true, short: "AI Cold-Plate Twin", spec: "StateSpaceSpec",
       role: "Full-Stack Transient Twin",
@@ -1909,6 +1949,8 @@
           flowStepSingle("cowos-pinfin-jet-coldplate", byId, boards),
           portArrow("↻ closed-loop ", "50 × 0.10 s", " transient thermal-hydraulic state evolution", null, ""),
           flowStepSingle("ai-coldplate-nextstate-twin", byId, boards),
+          byId["rack-cdu-manifold-uqd-maldistribution"] ? flowStepSingle("rack-cdu-manifold-uqd-maldistribution", byId, boards) : null,
+          byId["chiplet-qdeim-thermal-pump-policy"] ? flowStepSingle("chiplet-qdeim-thermal-pump-policy", byId, boards) : null,
         ]
       : [
           flowStepPairedStator(byId, boards),
@@ -1917,6 +1959,8 @@
           portArrow("↓ joint reaction wrench ", "flexspline_wrench_out (N, N·m)", " anchored into chassis mount", null, ""),
           flowStepSingle("f08-ribbed-bracket", byId, boards),
           flowStepSingle("coupled-actuator-nextstate-twin", byId, boards),
+          byId["cross-roller-bearing-tilt-contact"] ? flowStepSingle("cross-roller-bearing-tilt-contact", byId, boards) : null,
+          byId["qdd-active-notch-thermal-simplex-policy"] ? flowStepSingle("qdd-active-notch-thermal-simplex-policy", byId, boards) : null,
         ];
 
     let cardsTree;

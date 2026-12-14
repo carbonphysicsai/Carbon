@@ -1,0 +1,35 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:787618db642097ba23b3a6bb9209b083cf3a96c850af82673fb644a124bf3cf8",
+    "id": "rack-cdu-manifold-uqd-maldistribution",
+    "interface_digest": "sha256:9f5655e8a111eb5e6522d1f6a4fe82c8c954b0db408da331a5b1c2f5d9240849",
+    "train_digest": "sha256:883a79ba947eb2f9da8860c7a726908ab2f79ef66f8a92a56645a84b4bec5879",
+    "version": "1.0"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:56252a3a6d253da9cf28b862076afb1e812e0de8236751bbc141ecb1c59c9906"
+  },
+  "procedure": {
+    "configuration": {
+      "learning_rate": 0.004,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 6,
+      "steps": 160,
+      "train_fraction": 0.85,
+      "trainer": "jax_v3",
+      "weight_decay": 0.02
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.85
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:9a440385f16bfbe01453f726c5ee593c1e4d6cc95407f082cf177e9ace0f0a29"
+  }
+}

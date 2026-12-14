@@ -1,0 +1,172 @@
+{
+  "challenge": "qdd-active-notch-thermal-simplex-policy",
+  "design_objective": {
+    "quantity": "closed_loop_control_residual",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "scales": {
+      "apparent_current_rate": {
+        "value": 0.1
+      },
+      "bracket_notch_strain_kue": {
+        "value": 0.1
+      },
+      "demag_barrier_violation": {
+        "value": 0.1
+      },
+      "ew_thermal_barrier_violation": {
+        "value": 0.1
+      },
+      "id_effort_scaled": {
+        "value": 0.1
+      },
+      "iq_effort_scaled": {
+        "value": 0.1
+      },
+      "pos_track_err": {
+        "value": 0.1
+      },
+      "twist_osc_rate_scaled": {
+        "value": 0.1
+      },
+      "vel_track_err_scaled": {
+        "value": 0.1
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "closed_loop_simplex": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "gear_ratio",
+      "kt0_nm_per_a",
+      "j_motor_kgm2",
+      "j_load_kgm2",
+      "k_flex_nm_per_rad",
+      "c_flex_nms_per_rad",
+      "f_struct_hz",
+      "zeta_struct",
+      "r_phase20_ohm",
+      "k_ac_eddy_gain",
+      "br20_t",
+      "magnet_grade_disc",
+      "q_load_rad",
+      "dq_load_rad_s",
+      "twist_vel_rad_s",
+      "twist_mrad",
+      "iq_meas_a",
+      "id_meas_a",
+      "t_ew_c",
+      "root_strain_ue",
+      "q_ref_rad",
+      "dq_ref_rad_s",
+      "tau_ext_ff_nm"
+    ],
+    "units": [
+      "1",
+      "N_m/A",
+      "kg_m2",
+      "kg_m2",
+      "N_m/rad",
+      "N_m_s/rad",
+      "Hz",
+      "1",
+      "ohm",
+      "1",
+      "T",
+      "1",
+      "rad",
+      "rad/s",
+      "rad/s",
+      "1",
+      "A",
+      "A",
+      "degC",
+      "1",
+      "rad",
+      "rad/s",
+      "N_m"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "pos_track_err",
+      "vel_track_err_scaled",
+      "bracket_notch_strain_kue",
+      "twist_osc_rate_scaled",
+      "iq_effort_scaled",
+      "id_effort_scaled",
+      "apparent_current_rate",
+      "demag_barrier_violation",
+      "ew_thermal_barrier_violation"
+    ],
+    "units": [
+      "rad",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1"
+    ]
+  },
+  "physics_contract": {
+    "delay_steps": 1,
+    "horizon": 64,
+    "law": "qdd_policy_law_check"
+  },
+  "policy": {
+    "d_obs": 8,
+    "d_ref": 3,
+    "d_theta": 12,
+    "d_u": 2,
+    "d_xi": 4,
+    "d_y": 9,
+    "dt_s": 0.001,
+    "horizon": 64,
+    "kind": "policy"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "bd92f870a280344bb03d8469582702cbc184da4b8a17673e73c9d1c4e5e70403"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.qdd-active-notch-thermal-simplex-policy.interface.v1",
+    "limits": "carbon.qdd-active-notch-thermal-simplex-policy.limits.v1",
+    "resources": "carbon.qdd-active-notch-thermal-simplex-policy.resources.v1"
+  },
+  "scope": "PUBLIC_QDD_POLICY_1_0_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "ee17fd63349c2ca2526b277253c8631cbde48f1166a6192bb6723b3d29f81ed1"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "8fc601ca9cf21b208f263a8bac118af6bef13acec6e12c7ac589235b9147ed4f"
+  },
+  "train_format": "multi-key policy npz (theta, obs_0, ref_seq, targets)",
+  "unit_labels": {
+    "1": "dimensionless",
+    "A": "ampere",
+    "Hz": "hertz",
+    "N_m": "newton_metre",
+    "N_m/A": "newton_metre_per_ampere",
+    "N_m/rad": "newton_metre_per_radian",
+    "N_m_s/rad": "newton_metre_second_per_radian",
+    "T": "tesla",
+    "degC": "celsius",
+    "kg_m2": "kilogram_square_metre",
+    "ohm": "ohm",
+    "rad": "radian",
+    "rad/s": "radian_per_second"
+  },
+  "version": "1.0"
+}

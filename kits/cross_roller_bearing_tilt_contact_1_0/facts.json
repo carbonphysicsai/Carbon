@@ -1,0 +1,156 @@
+{
+  "challenge": "cross-roller-bearing-tilt-contact",
+  "design_objective": {
+    "quantity": "prediction_error",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "scales": {
+      "axial_deflection_um": {
+        "value": 0.1
+      },
+      "bearing_flange_mass_kg": {
+        "value": 0.1
+      },
+      "edge_truncation_ratio": {
+        "value": 0.1
+      },
+      "friction_torque_nm": {
+        "value": 0.1
+      },
+      "log10_l10_fatigue_hours": {
+        "value": 0.1
+      },
+      "overturning_tilt_arcmin": {
+        "value": 0.1
+      },
+      "peak_hertz_subsurface_tau_mpa": {
+        "value": 0.1
+      },
+      "radial_deflection_um": {
+        "value": 0.1
+      },
+      "roller_load_pod_0": {
+        "value": 0.1
+      },
+      "roller_load_pod_1": {
+        "value": 0.1
+      },
+      "roller_load_pod_2": {
+        "value": 0.1
+      },
+      "roller_load_pod_3": {
+        "value": 0.1
+      },
+      "roller_load_pod_4": {
+        "value": 0.1
+      },
+      "roller_load_pod_5": {
+        "value": 0.1
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "positivity": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "pitch_diameter_mm",
+      "roller_diameter_mm",
+      "roller_length_mm",
+      "roller_count_disc",
+      "raceway_crown_um",
+      "preload_interference_um",
+      "flange_thickness_mm",
+      "housing_modulus_gpa",
+      "radial_load_n",
+      "axial_load_n",
+      "overturning_moment_nm",
+      "speed_rpm",
+      "operating_temp_c",
+      "grease_visc_cst",
+      "steel_grade_disc"
+    ],
+    "units": [
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "overturning_tilt_arcmin",
+      "radial_deflection_um",
+      "axial_deflection_um",
+      "peak_hertz_subsurface_tau_mpa",
+      "edge_truncation_ratio",
+      "friction_torque_nm",
+      "log10_l10_fatigue_hours",
+      "bearing_flange_mass_kg",
+      "roller_load_pod_0",
+      "roller_load_pod_1",
+      "roller_load_pod_2",
+      "roller_load_pod_3",
+      "roller_load_pod_4",
+      "roller_load_pod_5"
+    ],
+    "units": [
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1"
+    ]
+  },
+  "physics_contract": {
+    "law": "check_laws"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "f04a75d03bf55ae3f4675c4169442794984669ae447adec1e48500635b8f84c7"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.cross-roller-bearing-tilt-contact.interface.v1",
+    "limits": "carbon.cross-roller-bearing-tilt-contact.limits.v1",
+    "resources": "carbon.cross-roller-bearing-tilt-contact.resources.v1"
+  },
+  "scope": "PUBLIC_CROSS_ROLLER_BEARING_1_0_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "e75867d0cc0ee8f070ace06554e73b924f2b21b318fb3f75cb690f4ee1517b1f"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "0675a493253a3cce5c3db74c2f5a1d96bcfd4960023caf99fdb0c6e5b12c4f64"
+  },
+  "train_format": "standard component npz (inputs, targets)",
+  "unit_labels": {
+    "1": "dimensionless"
+  },
+  "version": "1.0"
+}

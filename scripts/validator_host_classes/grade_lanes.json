@@ -37,6 +37,13 @@
         "finney"
       ]
     },
+    "chiplet-qdeim-thermal-pump-policy 1.0": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
     "coupled-actuator-nextstate-twin 1.0": {
       "lanes": 2,
       "networks": [
@@ -59,6 +66,13 @@
       ]
     },
     "cowos-pinfin-jet-coldplate 1.0": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
+    "cross-roller-bearing-tilt-contact 1.0": {
       "lanes": 2,
       "networks": [
         "testnet",
@@ -144,6 +158,20 @@
       ]
     },
     "qdd-3d-endwinding-and-ac-slot-eddy 1.0": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
+    "qdd-active-notch-thermal-simplex-policy 1.0": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
+    "rack-cdu-manifold-uqd-maldistribution 1.0": {
       "lanes": 2,
       "networks": [
         "testnet",
