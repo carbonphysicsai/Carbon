@@ -39,6 +39,15 @@ SCHEMA = "carbon.challenge-validator.auto-grade-marker.v1"
 _TASK = re.compile(r"rtsk_[0-9a-f]{64}")
 
 
+def _log_detail_none(reason):
+    """Every graded task the detail step leaves without a detail is named in the journal (``grade_detail_none``, a closed
+    `grade_detail_feedback.NONE_REASONS` code; never a task id or a value), so a missing detail is never silent.
+    """
+    from carbon.battery.intake import log
+
+    log("grade_detail_none", reason=reason)
+
+
 def _failure_where(failure):
     """``module.function`` of the innermost frame a bookkeeping failure was raised in: code names only, never a value."""
     frames = traceback.extract_tb(failure.__traceback__)
@@ -447,9 +456,15 @@ class AutoGrader:
             seconds=getattr(self, "sample_seconds", 5.0),
         )
         try:
-            return self._run_once()
+            graded = self._run_once()
         finally:
             host_quiet.deactivate(token)
+        if type(graded) is tuple and len(graded) > 1 and graded[1] == "GRADED":
+            # the detail of the grade this round just committed, now (owner GRADED-FEEDBACK-IMPROVEMENT-GO): a door with
+            # nothing more to grade runs no next round (`has_work`), which left its last grade without a detail (live
+            # 116, 15 Dec 2026: cowos11, warpage10). After the grade, never inside it; never raises.
+            self._record_grade_details()
+        return graded
 
     #: The re-ask bound of `_settle_queue_places`: at least this many seconds between two asks, at most this many asks in all
     #: (the first at the first tick, so the last is about two hours later), after which it stops asking until the next start.
@@ -555,8 +570,10 @@ class AutoGrader:
         exam_key = getattr(snapshot, "manifest_digest", None)
         if ledger is None or type(exam_key) is not str:
             return
-        # only grades retained after this grader started: no backlog walk on a busy door host
-        since = self.__dict__.setdefault("_grade_detail_since", time.time())
+        # every grade retained since the first v15 move (a fixed floor, not this start): a restart never loses a detail;
+        # at most `PER_ROUND` derives a round, inside the budget
+        since = self.__dict__.setdefault("_grade_detail_since", gdf.SINCE_EPOCH)
+        derived = 0
         done = self.__dict__.setdefault("_grade_detail_done", set())
         tries = self.__dict__.setdefault("_grade_detail_tries", {})
         try:
@@ -588,6 +605,7 @@ class AutoGrader:
                 for f in (gdf.RECEIPT_FILE, gdf.PREDICTIONS_FILE)
             ):
                 done.add(task)  # not a graded v3 grade: nothing to derive
+                _log_detail_none("not_graded")
                 continue
             if time.monotonic() >= deadline:
                 break  # the rest next round
@@ -597,8 +615,12 @@ class AutoGrader:
                     done.add(
                         task
                     )  # graded on another exam: never shown against this one
+                    _log_detail_none("other_exam")
                     continue
                 if gdf.read(ledger, task, exam_key) is None:
+                    if derived >= gdf.PER_ROUND:
+                        break  # the rest next round
+                    derived += 1
                     if context is None:
                         context = self._grade_detail_context(
                             adapter, discovery, snapshot
@@ -607,6 +629,7 @@ class AutoGrader:
                         context["anchors"] = gdf.band_anchors(
                             getattr(self.intake, "koth_view", None)
                         )
+                    why = []
                     detail = gdf.derive_retained(
                         directory,
                         context["spec"],
@@ -614,9 +637,12 @@ class AutoGrader:
                         anchors=context["anchors"],
                         output_names=context["output_names"],
                         deadline=deadline,
+                        why=why,
                     )
                     if detail is not None:
                         gdf.record(ledger, task, exam_key, detail)
+                    else:
+                        _log_detail_none(why[0] if why else "detail_empty")
                 done.add(task)
             except Exception as failure:  # noqa: BLE001 - next round, at most 3 times
                 from carbon.battery.intake import log

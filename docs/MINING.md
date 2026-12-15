@@ -375,7 +375,7 @@ The king total and margin are the ones the public king page shows for this chall
 
 **What is never shown.** Any number from your grade: no stratum or output score, no statistic behind a condition, no threshold, count, class or case. Only names leave the validator.
 
-**Using it.** The signer and kits in this release ask for reply `v15` where a challenge offers it. A challenge that has not been updated yet, or an older kit, keeps its current reply unchanged. `grade_detail` appears only for your own submissions.
+**Using it.** The client in this release (public main `20aceb7b` and later) asks for reply `v15` where a challenge offers it. A challenge that has not been updated yet, or an older kit, keeps its current reply unchanged. `grade_detail` appears only for your own submissions.
 
 ## Writing a graph
 

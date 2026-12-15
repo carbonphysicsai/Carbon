@@ -745,6 +745,10 @@ def test_no_changed_file_is_a_grading_path_and_both_rounds_record():
     assert "self._record_grade_details()" in inspect.getsource(
         auto_grade.AutoGrader._run_once
     )
+    # and after the round that graded (an idle door runs no next round)
+    assert "self._record_grade_details()" in inspect.getsource(
+        auto_grade.AutoGrader.run_once
+    )
 
 
 # --- the signed v15 read and its client --------------------------------------------------------------------------------
@@ -935,3 +939,46 @@ def test_a_part_not_started_by_the_deadline_is_skipped_never_guessed(pack):
 
 def test_the_budget_is_operational():
     assert gdf.BUDGET_SECONDS == 10.0
+
+
+@pytest.mark.parametrize(
+    "outcome, records",
+    [
+        (("rtsk_" + "a" * 64, "GRADED"), 1),
+        (("rtsk_" + "a" * 64, "CANDIDATE_FAILED"), 0),
+        (("rtsk_" + "a" * 64, "FAILED"), 0),
+        (None, 0),
+    ],
+)
+def test_the_round_that_grades_records_its_detail_at_once(outcome, records):
+    """Live 116, 15 Dec 2026: the detail step ran only at a round's start, and a door with nothing more to grade runs no
+    next round, so its last grade got no detail (cowos11, warpage10). `run_once` now records right after a GRADED round.
+    """
+    from carbon.challenge_validator import auto_grade
+
+    grader = object.__new__(auto_grade.AutoGrader)
+    calls = []
+    grader._run_once = lambda: outcome
+    grader._record_grade_details = lambda: calls.append(1)
+    assert grader.run_once() == outcome
+    assert len(calls) == records
+
+
+def test_a_graded_task_without_a_detail_is_named_in_the_journal(tmp_path, monkeypatch):
+    """No silent outcome: a graded task the step leaves without a detail logs ``grade_detail_none`` with a closed reason."""
+    from carbon.battery import intake as battery_intake
+    from carbon.challenge_validator import auto_grade
+
+    logged = []
+    monkeypatch.setattr(
+        battery_intake, "log", lambda event, **fields: logged.append((event, fields))
+    )
+    auto_grade._log_detail_none("not_reproduced")
+    assert logged == [("grade_detail_none", {"reason": "not_reproduced"})]
+    assert set(gdf.NONE_REASONS) == {
+        "not_graded",
+        "other_exam",
+        "receipt_invalid",
+        "not_reproduced",
+        "detail_empty",
+    }

@@ -84,6 +84,15 @@ _KING_BANDS = frozenset(
 #: started by the deadline is skipped (None, never a guess).
 BUDGET_SECONDS = 10.0
 
+#: OPERATIONAL (15 Dec 2026): the step takes every GRADED grade retained at or after this
+#: fixed time (2026-12-15T21:50:00Z, just before the first v15 door move at about 21:52Z), not only those after the
+#: receiver's own start, so no restart loses a detail; older retained grades are never walked.
+SINCE_EPOCH = 1797371400.0
+
+#: OPERATIONAL: the most details one round derives (each one `scorer_v3.grade_arrays` call), so a backlog after a restart
+#: drains over a few rounds and never holds one round past `BUDGET_SECONDS`.
+PER_ROUND = 3
+
 #: The retained files of a graded v3 grade (``auto-grade/artifacts/<task>.evaluation/``, written by the grade itself and never
 #: changed here): its predictions and sigmas, and its compact receipt.
 PREDICTIONS_FILE = "predictions.npz"
@@ -407,8 +416,25 @@ def derive(
     return detail if valid(detail) else None
 
 
+#: The closed reasons a graded task gets no detail (`auto_grade` logs them as ``grade_detail_none``).
+NONE_REASONS = (
+    "not_graded",
+    "other_exam",
+    "receipt_invalid",
+    "not_reproduced",
+    "detail_empty",
+)
+
+
 def derive_retained(
-    evaluation_dir, spec, pack_dir, *, anchors=None, output_names=None, deadline=None
+    evaluation_dir,
+    spec,
+    pack_dir,
+    *,
+    anchors=None,
+    output_names=None,
+    deadline=None,
+    why=None,
 ):
     """The detail of a grade from its retained files only, after the grade (owner GRADED-FEEDBACK-IMPROVEMENT-GO), or None.
 
@@ -422,9 +448,14 @@ def derive_retained(
     from carbon.jax_exam_v3 import scorer_v3
 
     directory = Path(evaluation_dir)
+
+    def _none(reason):
+        if type(why) is list:
+            why.append(reason)  # a `NONE_REASONS` code for the caller's log
+
     saved = json.loads((directory / RECEIPT_FILE).read_bytes())
     if type(saved) is not dict:
-        return None
+        return _none("receipt_invalid")
     with np.load(directory / PREDICTIONS_FILE, allow_pickle=False) as arc:
         pred = np.asarray(arc["predictions"])
         sig = np.asarray(arc["sigma"])
@@ -451,8 +482,8 @@ def derive_retained(
         and set(strata) == set(kept)
         and all(_same(strata[k], kept[k]) for k in strata)
     ):
-        return None
-    return derive(
+        return _none("not_reproduced")
+    detail = derive(
         spec,
         pred,
         sig,
@@ -463,6 +494,7 @@ def derive_retained(
         output_names=output_names,
         deadline=deadline,
     )
+    return detail if detail is not None else _none("detail_empty")
 
 
 def band_anchors(view):
