@@ -159,6 +159,13 @@ FEEDBACK_REPLY_SCHEMA_V13 = "carbon.private-exam.ladder-feedback-reply.v13"
 #: ``{"status": "CHARGED_BURN" | "CHARGED_CREDIT" | "CREDITED_INFRA" | "UNCHARGED", "credit_id": str | None}`` for the caller's
 #: own submission on a fee-enabled door (`submission_fee`), else None. Opt-in; advertised as ``exam_feedback_v14``.
 FEEDBACK_REPLY_SCHEMA_V14 = "carbon.private-exam.ladder-feedback-reply.v14"
+#: v15 (owner GRADED-FEEDBACK-IMPROVEMENT-GO, 15 Dec 2026) = v14 plus ``submission.grade_detail``: for the caller's own GRADED
+#: Carbon-JAX v3 grade, ``{"trust_failed", "weakest_stratum", "strata_bands", "weakest_outputs"}`` (`grade_detail_feedback`): the
+#: closed names of the failed public self_trust conditions, the weakest stratum of a failed strata_floor gate, each stratum's band
+#: against zero and the public king total, and the 2 weakest registered output names; else None. Never a median, percentile,
+#: mean, threshold, count or case. Advertised on every grading door (``exam_feedback_v15``); on a door without fees its ``fee`` is None (v14 refuses
+#: there). Opt-in (a kit pins v13's closed keys); a v2..v14 reply is unchanged.
+FEEDBACK_REPLY_SCHEMA_V15 = "carbon.private-exam.ladder-feedback-reply.v15"
 #: The grade state only a v12 reply names: Carbon re-ran this submission, uncharged, as ``rerun_task_id``.
 RERUN_STATE = "RERUN"
 #: The grade state only a v9 reply names (`auto_grade.WITHDRAWN_STATE`).
@@ -251,6 +258,7 @@ def feedback_reply(fields):
         "v12",
         "v13",
         "v14",
+        "v15",
     ):
         return fields["reply"]
     return None
@@ -631,6 +639,13 @@ class DirectRecipeIntake(BatteryIntake):
                             "tool": FEEDBACK_TOOL,
                             "fields": ["reply", "submission_id"],
                             "reply_schema": FEEDBACK_REPLY_SCHEMA_V13,
+                            "path": SUBMIT_PATH,
+                            "owner": "authenticated_hotkey",
+                        },
+                        "exam_feedback_v15": {
+                            "tool": FEEDBACK_TOOL,
+                            "fields": ["reply", "submission_id"],
+                            "reply_schema": FEEDBACK_REPLY_SCHEMA_V15,
                             "path": SUBMIT_PATH,
                             "owner": "authenticated_hotkey",
                         },
@@ -1099,6 +1114,7 @@ class DirectRecipeIntake(BatteryIntake):
                     "v12",
                     "v13",
                     "v14",
+                    "v15",
                 ),
                 v5=reply
                 in (
@@ -1112,6 +1128,7 @@ class DirectRecipeIntake(BatteryIntake):
                     "v12",
                     "v13",
                     "v14",
+                    "v15",
                 ),
                 v6=reply
                 in (
@@ -1124,15 +1141,18 @@ class DirectRecipeIntake(BatteryIntake):
                     "v12",
                     "v13",
                     "v14",
+                    "v15",
                 ),
-                v7=reply in ("v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14"),
-                v8=reply in ("v8", "v9", "v10", "v11", "v12", "v13", "v14"),
-                v9=reply in ("v9", "v10", "v11", "v12", "v13", "v14"),
-                v10=reply in ("v10", "v11", "v12", "v13", "v14"),
-                v11=reply in ("v11", "v12", "v13", "v14"),
-                v12=reply in ("v12", "v13", "v14"),
-                v13=reply in ("v13", "v14"),
-                v14=reply == "v14",
+                v7=reply
+                in ("v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15"),
+                v8=reply in ("v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15"),
+                v9=reply in ("v9", "v10", "v11", "v12", "v13", "v14", "v15"),
+                v10=reply in ("v10", "v11", "v12", "v13", "v14", "v15"),
+                v11=reply in ("v11", "v12", "v13", "v14", "v15"),
+                v12=reply in ("v12", "v13", "v14", "v15"),
+                v13=reply in ("v13", "v14", "v15"),
+                v14=reply in ("v14", "v15"),
+                v15=reply == "v15",
             )
         if received.call.tool == WITHDRAW_TOOL:
             return self._withdraw(received.receipt.hotkey, fields)
@@ -1481,6 +1501,7 @@ class DirectRecipeIntake(BatteryIntake):
         v12=False,
         v13=False,
         v14=False,
+        v15=False,
     ):
         """The caller's own best and latest Ladder documents for the active exam
         (each None until there is one): nothing else, and never another hotkey's
@@ -1547,12 +1568,17 @@ class DirectRecipeIntake(BatteryIntake):
                 DirectRecipeIntake._active_fee_policy(self) is None
                 and getattr(self, "fee_ledger", None) is None
             ) or getattr(self, "fee_ledger", None) is None:
-                return _refused(400, "feedback_fields")
-            from . import submission_fee
+                if not v15:
+                    return _refused(400, "feedback_fields")
+                # v15 on a door without fees: ``fee`` is None (v14 alone still refuses here)
+            else:
+                from . import submission_fee
 
-            with DirectRecipeIntake._owner_lock(self, hotkey):
-                submission_fee.reconcile_hotkey_credits(self, hotkey)
-                fee_info = self.fee_ledger.submission_fee_view(submission_id, hotkey)
+                with DirectRecipeIntake._owner_lock(self, hotkey):
+                    submission_fee.reconcile_hotkey_credits(self, hotkey)
+                    fee_info = self.fee_ledger.submission_fee_view(
+                        submission_id, hotkey
+                    )
         failure_class = None
         if v10 and submission_id is not None and grade_state == "FAILED_INFRA":
             failure_class = self._failure_class_row(submission_id)
@@ -1567,6 +1593,21 @@ class DirectRecipeIntake(BatteryIntake):
             failure = {**failure, "pass": ended if ended in FAILURE_PASSES else None}
         snapshot = getattr(self.adapter.discovery, "evaluation_pack_snapshot", None)
         exam_key = getattr(snapshot, "manifest_digest", None)
+        grade_detail = None
+        if (
+            v15
+            and submission_id is not None
+            and exam_key is not None
+            and grade_state == "GRADED"
+        ):
+            from . import grade_detail_feedback
+
+            try:
+                grade_detail = grade_detail_feedback.read(
+                    self.adapter.ledger, submission_id, exam_key
+                )
+            except (OSError, ValueError):
+                return _refused(503, "grade_state_unavailable")
         gate_failures = None
         if v6 and exam_key is not None:
             from . import gate_failure_feedback
@@ -1614,6 +1655,7 @@ class DirectRecipeIntake(BatteryIntake):
                         "schema": next(
                             schema
                             for flag, schema in (
+                                (v15, FEEDBACK_REPLY_SCHEMA_V15),
                                 (v14, FEEDBACK_REPLY_SCHEMA_V14),
                                 (v13, FEEDBACK_REPLY_SCHEMA_V13),
                                 (v12, FEEDBACK_REPLY_SCHEMA_V12),
@@ -1641,6 +1683,7 @@ class DirectRecipeIntake(BatteryIntake):
                             **({"rerun_task_id": rerun_task_id} if v12 else {}),
                             **({"refusal_detail": refusal_detail} if v13 else {}),
                             **({"fee": fee_info} if v14 else {}),
+                            **({"grade_detail": grade_detail} if v15 else {}),
                         },
                     }
                 ),

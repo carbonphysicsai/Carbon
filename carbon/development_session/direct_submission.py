@@ -1043,6 +1043,19 @@ FEEDBACK_V13_FACTS = {
     "fields": ["reply", "submission_id"],
     "reply_schema": FEEDBACK_REPLY_SCHEMA_V13,
 }
+#: v15: v14 (``submission.fee``) plus ``submission.grade_detail``: for the signer's own graded Carbon-JAX v3 grade, the closed
+#: names of the failed public self_trust conditions, the weakest stratum of a failed strata_floor gate, each stratum's band against
+#: zero and the public king total, and the 2 weakest output names, else None
+#: (`direct_intake` FEEDBACK_REPLY_SCHEMA_V15, `grade_detail_feedback`, owner GRADED-FEEDBACK-IMPROVEMENT-GO). Names only, never a
+#: number. Asked for only where advertised.
+FEEDBACK_REPLY_SCHEMA_V15 = "carbon.private-exam.ladder-feedback-reply.v15"
+FEEDBACK_V15_FACTS = {
+    **FEEDBACK_FACTS,
+    "fields": ["reply", "submission_id"],
+    "reply_schema": FEEDBACK_REPLY_SCHEMA_V15,
+}
+#: The closed fee statuses of a v14+ reply (`submission_fee.SubmissionFeeLedger.submission_fee_view`).
+FEE_STATUSES = ("CHARGED_BURN", "CHARGED_CREDIT", "CREDITED_INFRA", "UNCHARGED")
 RERUN_STATE = "RERUN"
 #: The closed keys of a failure-class row (`infra_diagnosis.PUBLIC_ROW_KEYS`; a test holds them equal).
 FAILURE_CLASS_KEYS = (
@@ -1211,6 +1224,32 @@ def _rerun_v12(grade_state, rerun_task_id, submission_id):
     )
 
 
+def _fee_v14(fee):
+    """A v14+ reply's ``fee``: None (a door without fees), or exactly ``{"status", "credit_id"}`` with a closed status and a credit id
+    only on CREDITED_INFRA."""
+    if fee is None:
+        return True
+    if (
+        type(fee) is not dict
+        or set(fee) != {"status", "credit_id"}
+        or fee["status"] not in FEE_STATUSES
+    ):
+        return False
+    credit = fee["credit_id"]
+    if fee["status"] != "CREDITED_INFRA":
+        return credit is None
+    return credit is None or (type(credit) is str and 0 < len(credit) <= 128)
+
+
+def _grade_detail_v15(grade_state, detail):
+    """A v15 reply's ``grade_detail``: None, or exactly the closed names `grade_detail_feedback` emits, on a GRADED submission only."""
+    if detail is None:
+        return True
+    from carbon.challenge_validator import grade_detail_feedback
+
+    return grade_state == "GRADED" and grade_detail_feedback.valid(detail)
+
+
 def _refusal_detail_v13(grade_state, code):
     """A v13 reply's ``refusal_detail``: None, or a closed code on RECONSTRUCTION_FAILED only."""
     if code is None:
@@ -1225,6 +1264,7 @@ def _refusal_detail_v13(grade_state, code):
 #: Each feedback reply after v1, newest first: its number, what a door that offers it advertises, and its schema. A kit asks
 #: for the newest one advertised; a door that offers vN offers every older field too.
 FEEDBACK_REPLIES = (
+    (15, FEEDBACK_V15_FACTS, FEEDBACK_REPLY_SCHEMA_V15),
     (13, FEEDBACK_V13_FACTS, FEEDBACK_REPLY_SCHEMA_V13),
     (12, FEEDBACK_V12_FACTS, FEEDBACK_REPLY_SCHEMA_V12),
     (11, FEEDBACK_V11_FACTS, FEEDBACK_REPLY_SCHEMA_V11),
@@ -1260,6 +1300,8 @@ def _submission_valid(number, submission, submission_id, states):
         (10, "failure_class"),
         (12, "rerun_task_id"),
         (13, "refusal_detail"),
+        (15, "fee"),
+        (15, "grade_detail"),
     ):
         if number >= start:
             keys.add(name)
@@ -1290,7 +1332,11 @@ def _submission_valid(number, submission, submission_id, states):
         state, submission["rerun_task_id"], submission_id
     ):
         return False
-    return number < 13 or _refusal_detail_v13(state, submission["refusal_detail"])
+    if number >= 13 and not _refusal_detail_v13(state, submission["refusal_detail"]):
+        return False
+    if number >= 15 and not _fee_v14(submission["fee"]):
+        return False
+    return number < 15 or _grade_detail_v15(state, submission["grade_detail"])
 
 
 def read_exam_feedback(

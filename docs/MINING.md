@@ -338,6 +338,45 @@ Motor 1.8's own lines are in `kits/motor/HOW_YOURE_TESTED.md`: its score is accu
 
 Your agent can read these rules as data: `carbon_challenges_v1__scoring_rules` with the Challenge id and version returns the formula, the legs, the gate names, the minimums (or "not yet registered"), the speed gate's ceiling per design, and the lines above, from the same published block `describe` serves. It refuses a version that publishes no exam rules, with the next step.
 
+## What your feedback tells you about a graded submission
+
+When your submission is graded on a Carbon-JAX v3 challenge, the exam feedback reply (`exam_feedback`, reply `v15`) adds a `grade_detail` block for your own submission. It contains **names only, never numbers**.
+
+| Field | When it is filled | What it says |
+|---|---|---|
+| `trust_failed` | Your grade failed the **self_trust** gate | Which of the published self-trust conditions failed (list below). |
+| `weakest_stratum` | Your grade failed the **strata_floor** gate | The stratum (`hard`, `limit` or `transfer`) with the lowest score. |
+| `strata_bands` | Every graded submission | For each stratum, a coarse band against zero and this challenge's public king total. |
+| `weakest_outputs` | Every graded submission, when the exam has more than one scored output | The names of your weakest outputs, at most 2, taken from the exam's published output names. It never names every output. |
+
+A field is `null` when it does not apply, or when Carbon cannot reproduce it exactly from your grade. It is never a guess.
+
+**Self-trust conditions (`trust_failed`).**
+
+- `sigma_invalid`: a predicted sigma is missing, not finite, or not positive. When this is listed, it is the only one listed.
+- `overconfident_in_range` and `overconfident_out_of_range`: your errors are too large for the sigma you predicted.
+- `underconfident_in_range` and `underconfident_out_of_range`: your errors are too small for the sigma you predicted.
+- `sigma_too_wide_in_range` and `sigma_too_wide_out_of_range`: your predicted sigma is too wide against the output scale.
+
+"In range" is the exam's in-range set; "out of range" is the scored set.
+
+**Stratum bands (`strata_bands`).** Each stratum's mean score is placed in one band:
+
+| Band | Meaning |
+|---|---|
+| `BELOW_ZERO` | below 0 |
+| `ZERO_TO_HALF_KING` | from 0 up to half of the king's total |
+| `HALF_KING_TO_KING` | from half of the king's total up to the king's total minus the margin |
+| `NEAR_KING` | within the published margin of the king's total |
+| `ABOVE_KING` | above the king's total plus the margin |
+| `ABOVE_ZERO` | 0 or more, on a challenge that has no king yet (only the zero line applies) |
+
+The king total and margin are the ones the public king page shows for this challenge, read when your submission was graded.
+
+**What is never shown.** Any number from your grade: no stratum or output score, no statistic behind a condition, no threshold, count, class or case. Only names leave the validator.
+
+**Using it.** The signer and kits in this release ask for reply `v15` where a challenge offers it. A challenge that has not been updated yet, or an older kit, keeps its current reply unchanged. `grade_detail` appears only for your own submissions.
+
 ## Writing a graph
 
 A graph recipe is a JAX program. Carbon lowers it on your machine, checks every operation, rebuilds it on its own side and trains it itself; your Python never runs there. The launch versions (Motor 1.5, Motor 1.9, Cooling 1.6, Ribbed Bracket 1.7, Ribbed Bracket 2.0, Burst Thermal 2.5, AI chip cooling 1.0) take graphs on the open operation set (allowlist v8).

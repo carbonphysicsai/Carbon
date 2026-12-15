@@ -40,6 +40,8 @@ def _submission(number, grade_state, **extra):
         (10, "failure_class", None),
         (12, "rerun_task_id", None),
         (13, "refusal_detail", None),
+        (15, "fee", None),
+        (15, "grade_detail", None),
     ):
         if number >= start:
             submission[name] = value
@@ -100,7 +102,8 @@ def _why(submission):
 
 
 def test_the_table_is_newest_first_and_pins_the_doors_schemas():
-    assert NUMBERS == tuple(range(13, 1, -1))
+    # the kit asks v15 (fee status + graded detail) where advertised and never v14 alone
+    assert NUMBERS == (15,) + tuple(range(13, 1, -1))
     for number, facts, schema in client.FEEDBACK_REPLIES:
         assert schema.endswith(f".v{number}")
         assert facts["reply_schema"] == schema

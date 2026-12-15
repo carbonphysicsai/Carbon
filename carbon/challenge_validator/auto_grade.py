@@ -37,6 +37,17 @@ from pathlib import Path
 
 SCHEMA = "carbon.challenge-validator.auto-grade-marker.v1"
 _TASK = re.compile(r"rtsk_[0-9a-f]{64}")
+
+
+def _failure_where(failure):
+    """``module.function`` of the innermost frame a bookkeeping failure was raised in: code names only, never a value."""
+    frames = traceback.extract_tb(failure.__traceback__)
+    if not frames:
+        return None
+    last = frames[-1]
+    return f"{os.path.splitext(os.path.basename(last.filename))[0]}.{last.name}"
+
+
 _PENDING = frozenset({"task_not_succeeded"})
 #: Retention codes that mean "not gradable now" without having consumed anything.
 _NOT_YET = frozenset({"owned_task_unavailable", "verified_attempt_unavailable"})
@@ -509,6 +520,136 @@ class AutoGrader:
             self._crown_held_logged = True
         return held
 
+    def _record_grade_details(self):
+        """Owner GRADED-FEEDBACK-IMPROVEMENT-GO (15 Dec 2026): record the names-only detail (`grade_detail_feedback`) of each v3
+        grade GRADED since this grader started, from that grade's retained files (``<task>.evaluation/``) only, for the v15
+        feedback reply. After the grade, never inside it: the grading code is not touched, and so no carried owner's manifest
+        migration changes (M2 `GRADING_PATHS`). At most `grade_detail_feedback.BUDGET_SECONDS` a round; the 2 x lanes rounds of
+        a parallel door take it in turn without waiting. Bookkeeping only: it never grades, crowns, marks or fails the round.
+        """
+        guard = self.__dict__.setdefault("_grade_detail_lock", threading.Lock())
+        if not guard.acquire(blocking=False):
+            return  # another round records now
+        try:
+            self._record_grade_details_now()
+        except Exception as failure:  # noqa: BLE001 - bookkeeping only, never the round
+            from carbon.battery.intake import log
+
+            log(
+                "grade_detail_deferred",
+                stage="round",
+                type=type(failure).__name__,
+                where=_failure_where(failure),
+            )
+        finally:
+            guard.release()
+
+    def _record_grade_details_now(self):
+        from . import exam_rotation
+        from . import grade_detail_feedback as gdf
+
+        adapter = getattr(getattr(self, "intake", None), "adapter", None)
+        ledger = getattr(adapter, "ledger", None)
+        discovery = getattr(adapter, "discovery", None)
+        snapshot = getattr(discovery, "evaluation_pack_snapshot", None)
+        exam_key = getattr(snapshot, "manifest_digest", None)
+        if ledger is None or type(exam_key) is not str:
+            return
+        # only grades retained after this grader started: no backlog walk on a busy door host
+        since = self.__dict__.setdefault("_grade_detail_since", time.time())
+        done = self.__dict__.setdefault("_grade_detail_done", set())
+        tries = self.__dict__.setdefault("_grade_detail_tries", {})
+        try:
+            names = sorted(
+                p.name
+                for p in self.artifacts.iterdir()
+                if p.name.endswith(".evaluation")
+            )
+        except OSError:
+            return
+        deadline = time.monotonic() + gdf.BUDGET_SECONDS
+        context = None
+        for name in names:
+            task = name[: -len(".evaluation")]
+            if task in done or not _TASK.fullmatch(task):
+                continue
+            directory = self.artifacts / name
+            try:
+                if directory.is_symlink() or directory.stat().st_mtime < since:
+                    done.add(task)
+                    continue
+            except OSError:
+                continue
+            marker = self.marker(task)
+            if marker is None:
+                continue  # still being graded: asked again next round
+            if marker.get("state") != "GRADED" or not all(
+                (directory / f).is_file()
+                for f in (gdf.RECEIPT_FILE, gdf.PREDICTIONS_FILE)
+            ):
+                done.add(task)  # not a graded v3 grade: nothing to derive
+                continue
+            if time.monotonic() >= deadline:
+                break  # the rest next round
+            try:
+                side = json.loads((directory / exam_rotation.SE_SIDECAR).read_bytes())
+                if type(side) is not dict or side.get("exam_key") != exam_key:
+                    done.add(
+                        task
+                    )  # graded on another exam: never shown against this one
+                    continue
+                if gdf.read(ledger, task, exam_key) is None:
+                    if context is None:
+                        context = self._grade_detail_context(
+                            adapter, discovery, snapshot
+                        )
+                        # the public king view this receiver built at start (`direct_receiver._king_view`)
+                        context["anchors"] = gdf.band_anchors(
+                            getattr(self.intake, "koth_view", None)
+                        )
+                    detail = gdf.derive_retained(
+                        directory,
+                        context["spec"],
+                        context["pack_dir"],
+                        anchors=context["anchors"],
+                        output_names=context["output_names"],
+                        deadline=deadline,
+                    )
+                    if detail is not None:
+                        gdf.record(ledger, task, exam_key, detail)
+                done.add(task)
+            except Exception as failure:  # noqa: BLE001 - next round, at most 3 times
+                from carbon.battery.intake import log
+
+                tries[task] = tries.get(task, 0) + 1
+                if tries[task] >= 3:
+                    done.add(task)
+                log(
+                    "grade_detail_deferred",
+                    stage="task",
+                    type=type(failure).__name__,
+                    where=_failure_where(failure),
+                )
+
+    @staticmethod
+    def _grade_detail_context(adapter, discovery, snapshot):
+        """The served version's spec, sealed pack folder and public output names, read once a round when a detail is due."""
+        from carbon.jax_exam_v3 import seam_adapter_v3
+
+        from . import grade_detail_feedback as gdf
+        from .lean_recipe_retention import _resolve_v3_pack_dir
+
+        cid, version = adapter.challenge_id, adapter.challenge_version
+        return {
+            "spec": seam_adapter_v3.spec_for(cid, version),
+            "pack_dir": _resolve_v3_pack_dir(
+                discovery.evaluation_pack_private_root, cid, version
+            ),
+            "output_names": gdf.public_output_names(
+                snapshot, discovery.evaluation_pack_public_root
+            ),
+        }
+
     def _crown_steps(self):
         """The incumbent's crown steps in the round's order, unless held (`_crown_held`)."""
         if self._crown_held():
@@ -602,6 +743,7 @@ class AutoGrader:
         if self.chain_degraded():
             return None  # (H8) a stale chain: grade nothing, mark nothing
         self._settle_queue_places()
+        self._record_grade_details()
         self._crown_steps()
         if self._rerank_holds_grades():
             return None
@@ -826,6 +968,7 @@ class AutoGrader:
         if self.chain_degraded():
             return None  # (H8) a stale chain: grade nothing, mark nothing
         self._end_hung_grades(sequencer)
+        self._record_grade_details()  # every round, due steps or not (`grade_detail_feedback`)
         claims = getattr(self, "owner_claims", None)
         # only throttled (asked again shortly): the steps are still due, and their deferral clock keeps running
         throttled = time.monotonic() < getattr(self, "_prelude_after", 0.0)

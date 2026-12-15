@@ -35,3 +35,4 @@ text	carbon/observability/service.py	threading.local	Standard-library thread-loc
 text	carbon/challenge_validator/direct_intake.py	threading.local	Standard-library thread-local code attribute, not a workstation hostname.
 text	Design_Specs/Implementation.md	threading.local	Documented standard-library thread-local code attribute, not a workstation hostname.
 text	tests/cpu/test_strategy_schema.py	/Users/validator	Synthetic hidden-evaluation isolation fixture, not a host identity.
+text	carbon/challenge_validator/auto_grade.py	threading.local	Python threading.local() call for a per-thread scan state, not a hostname or network destination.
