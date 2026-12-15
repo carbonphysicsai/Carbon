@@ -8,7 +8,7 @@ Bittensor Subnet 116 (`finney`, `netuid 116`) runs **`Carbon-JAX v3`** (`carbon.
 
 ---
 
-## 1. Active Mainnet Doors (12 Live Challenges · `mainnet-winner-v17` Fixed Weights · `100` Tries/Day · `0.025 TAO` Fee · `1` In-Flight/Hotkey)
+## 1. Active Mainnet Doors (12 Live Challenges · `mainnet-winner-v18` Fixed Weights · `100` Tries/Day · `0.025 TAO` Fee · `1` In-Flight/Hotkey)
 
 | Door | Challenge ID & Version | Contract | Starter Kit | Public Spec & Training Data | Live Validator Endpoint |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -16,14 +16,14 @@ Bittensor Subnet 116 (`finney`, `netuid 116`) runs **`Carbon-JAX v3`** (`carbon.
 | **2** | `coupled-actuator-nextstate-twin` `2.0` | `StateSpaceSpec` (`v3.2`) | [`kits/actuator-twin-template-2.0/`](kits/actuator-twin-template-2.0/) | [`kits/coupled_actuator_nextstate_twin_2_0/`](kits/coupled_actuator_nextstate_twin_2_0/) | `https://actuator-2-0.carbonphysics.ai` |
 | **3** | `f08-ribbed-bracket` `2.3` | `ComponentSpec` (`v3.2`) | [`kits/rb-template-2.3/`](kits/rb-template-2.3/) | [`kits/f08_ribbed_bracket_2_3/`](kits/f08_ribbed_bracket_2_3/) | `https://rb-2-3.carbonphysics.ai` |
 | **4** | `electric-motor-magnetics` `1.13` | `ComponentSpec` (`v3.2`) | [`kits/motor-template-1.13/`](kits/motor-template-1.13/) | [`kits/motor_1_13/`](kits/motor_1_13/) | `https://motor-1-13.carbonphysics.ai` |
-| **5** | `cowos-pinfin-jet-coldplate` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/cowos-pinfin-jet-coldplate-template-1.0/`](kits/cowos-pinfin-jet-coldplate-template-1.0/) | [`kits/cowos-pinfin-jet-coldplate-1.0/`](kits/cowos-pinfin-jet-coldplate-1.0/) | `https://cowos-1-0.carbonphysics.ai` |
+| **5** | `cowos-pinfin-jet-coldplate` `1.1` | `ComponentSpec` (`v3.2`) | [`kits/cowos-pinfin-jet-coldplate-template-1.1/`](kits/cowos-pinfin-jet-coldplate-template-1.1/) | [`kits/cowos-pinfin-jet-coldplate-1.1/`](kits/cowos-pinfin-jet-coldplate-1.1/) | `https://cowos-1-1.carbonphysics.ai` |
 | **6** | `package-warpage-tim-mechanics` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/package-warpage-tim-mechanics-template-1.0/`](kits/package-warpage-tim-mechanics-template-1.0/) | [`kits/package-warpage-tim-mechanics-1.0/`](kits/package-warpage-tim-mechanics-1.0/) | `https://warpage-1-0.carbonphysics.ai` |
 | **7** | `strainwave-flexspline-mechanics` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/strainwave-flexspline-mechanics-template-1.0/`](kits/strainwave-flexspline-mechanics-template-1.0/) | [`kits/strainwave-flexspline-mechanics-1.0/`](kits/strainwave-flexspline-mechanics-1.0/) | `https://flexspline-1-0.carbonphysics.ai` |
 | **8** | `qdd-3d-endwinding-and-ac-slot-eddy` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/qdd-3d-endwinding-and-ac-slot-eddy-template-1.0/`](kits/qdd-3d-endwinding-and-ac-slot-eddy-template-1.0/) | [`kits/qdd-3d-endwinding-and-ac-slot-eddy-1.0/`](kits/qdd-3d-endwinding-and-ac-slot-eddy-1.0/) | `https://endwinding-1-0.carbonphysics.ai` |
-| **9** | `qdd-active-notch-thermal-simplex-policy` `1.0` | `PolicySpec` (`v3.2`) | [`kits/qdd-policy-template-1.0/`](kits/qdd-policy-template-1.0/) | [`kits/qdd_active_notch_thermal_simplex_policy_1_0/`](kits/qdd_active_notch_thermal_simplex_policy_1_0/) | `https://qdd-policy-1-0.carbonphysics.ai` |
-| **10** | `chiplet-qdeim-thermal-pump-policy` `1.0` | `PolicySpec` (`v3.2`) | [`kits/cooling-policy-template-1.0/`](kits/cooling-policy-template-1.0/) | [`kits/chiplet_qdeim_thermal_pump_policy_1_0/`](kits/chiplet_qdeim_thermal_pump_policy_1_0/) | `https://cooling-policy-1-0.carbonphysics.ai` |
-| **11** | `rack-cdu-manifold-uqd-maldistribution` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/manifold-template-1.0/`](kits/manifold-template-1.0/) | [`kits/rack_cdu_manifold_uqd_maldistribution_1_0/`](kits/rack_cdu_manifold_uqd_maldistribution_1_0/) | `https://manifold-1-0.carbonphysics.ai` |
-| **12** | `cross-roller-bearing-tilt-contact` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/bearing-template-1.0/`](kits/bearing-template-1.0/) | [`kits/cross_roller_bearing_tilt_contact_1_0/`](kits/cross_roller_bearing_tilt_contact_1_0/) | `https://bearing-1-0.carbonphysics.ai` |
+| **9** | `qdd-active-notch-thermal-simplex-policy` `1.1` | `PolicySpec` (`v3.2`) | [`kits/qdd-policy-template-1.1/`](kits/qdd-policy-template-1.1/) | [`kits/qdd_active_notch_thermal_simplex_policy_1_1/`](kits/qdd_active_notch_thermal_simplex_policy_1_1/) | `https://qdd-policy-1-1.carbonphysics.ai` |
+| **10** | `chiplet-qdeim-thermal-pump-policy` `1.1` | `PolicySpec` (`v3.2`) | [`kits/cooling-policy-template-1.1/`](kits/cooling-policy-template-1.1/) | [`kits/chiplet_qdeim_thermal_pump_policy_1_1/`](kits/chiplet_qdeim_thermal_pump_policy_1_1/) | `https://cooling-policy-1-1.carbonphysics.ai` |
+| **11** | `rack-cdu-manifold-uqd-maldistribution` `1.1` | `ComponentSpec` (`v3.2`) | [`kits/manifold-template-1.1/`](kits/manifold-template-1.1/) | [`kits/rack_cdu_manifold_uqd_maldistribution_1_1/`](kits/rack_cdu_manifold_uqd_maldistribution_1_1/) | `https://manifold-1-1.carbonphysics.ai` |
+| **12** | `cross-roller-bearing-tilt-contact` `1.1` | `ComponentSpec` (`v3.2`) | [`kits/bearing-template-1.1/`](kits/bearing-template-1.1/) | [`kits/cross_roller_bearing_tilt_contact_1_1/`](kits/cross_roller_bearing_tilt_contact_1_1/) | `https://bearing-1-1.carbonphysics.ai` |
 
 > **Sitting-King `Handover` & Unchanged Tokenomics:** SN116's 4-rung emission waterfall (Rung 1 Challenge Kings, Rung 2 Hold Bonus, Rung 3 Community Treasury Vault `UID 498/499`, Rung 4 Loyalty Vault `UID 250/251`, and `UID 0` burn) and winner decay schedules remain 100% unchanged. Sitting `Cold-Plate 1.1`, `Actuator 1.1`, `RB 2.2`, and `Motor 1.12` Kings remain payable under `mainnet-winner-v16` `Handover` until the first `1.2` / `2.0` / `2.3` / `1.13` King clears `0.050`.
 
@@ -77,7 +77,7 @@ curl -fsSL https://coldplate-1-2.carbonphysics.ai/carbon/v1/koth/ai-coldplate-ne
 
 Write **unbatched single-example** pure JAX (`auditor_v3` and `trainer_v3` apply `jax.jit(jax.vmap(...))` automatically).
 
-### A. `ComponentSpec` (`f08-ribbed-bracket 2.2`, `electric-motor-magnetics 1.12`, `cowos-pinfin-jet-coldplate 1.0`, `package-warpage-tim-mechanics 1.0`, `strainwave-flexspline-mechanics 1.0`, `qdd-3d-endwinding-and-ac-slot-eddy 1.0`)
+### A. `ComponentSpec` (`f08-ribbed-bracket 2.2`, `electric-motor-magnetics 1.12`, `cowos-pinfin-jet-coldplate 1.1`, `package-warpage-tim-mechanics 1.0`, `strainwave-flexspline-mechanics 1.0`, `qdd-3d-endwinding-and-ac-slot-eddy 1.0`)
 
 ```python
 def init(key: jax.Array, kit: Mapping[str, jax.Array]) -> dict[str, dict[str, jax.Array]]:
@@ -116,7 +116,7 @@ def step(
     return z_next, y_t, log_sigma_t
 ```
 
-### C. `PolicySpec` (`qdd-active-notch-thermal-simplex-policy 1.0`, `chiplet-qdeim-thermal-pump-policy 1.0`)
+### C. `PolicySpec` (`qdd-active-notch-thermal-simplex-policy 1.1`, `chiplet-qdeim-thermal-pump-policy 1.1`)
 
 ```python
 def init(key: jax.Array, kit: Mapping[str, jax.Array]) -> dict[str, list[jax.Array]]:
@@ -201,7 +201,7 @@ Because `Carbon-JAX v3` surrogates are differentiated directly inside downstream
 - **Typed MoE Ports:** `em_drive_in`, `em_torque_flux_out`, `thermal_boundary_in`, `thermal_hotspot_out`.
 - **Audited Laws:** All Motor 1.12 laws (`J = 0` zero-cogging & exact `current_angle_deg` invariance, `J`-monotone torque & Joule heating, field-weakening torque decrease, `magnet_b5_t >= magnet_min_b_t`, `speed_rpm` loss & `k_ac_slot_eddy_ratio >= 1.0` monotonicity, `strand_height_mm` eddy monotonicity, `potting_k_w_mk` cooling, and `0.5 <= torque_axial_fringing_factor <= 1.0` stack monotonicity) plus `overhang_len_mm` (`9 -> 25 mm`) and `endturn_void_fraction` (`0.03 -> 0.26`) `t_endwinding_peak_c` heating & `limit_crossing_j` thermal-limit monotonicity.
 
-### Door 5: `cowos-pinfin-jet-coldplate` `1.0` (`ComponentSpec`, `v3.2`)
+### Door 5: `cowos-pinfin-jet-coldplate` `1.1` (`ComponentSpec`, `v3.2`)
 - **System:** 3D multi-chiplet CoWoS liquid-cooled package (`Logic` die surrounded by 4 asymmetric `HBM4` stacks) cooled by top-inlet PG25 impingement micro-jets and staggered copper micro-pin-fins (`12` continuous `float64` inputs -> `18` `float64` outputs + `18` `log_sigma` channels, including `8` orthonormal `21×21` `DieTop` 2D POD spatial modes from `kit["dietop_pod_1d"]`).
 - **Budgets (`v3.2`):** `max_nodes <= 800`, `float_const_bytes_max <= 1024`, `forbid_sub32_float_consts = true`, `oob_nan_margin = 0.15`, `params <= 128 KiB`, `kit <= 4 KiB` (`760 B`), warm `forward <= 2.5 ms` & `value_and_grad <= 50.0 ms` reference CPU.
 - **Typed MoE Ports:** `die_thermal_in`, `die_thermal_out`, `coolant_in`, `coolant_out`.

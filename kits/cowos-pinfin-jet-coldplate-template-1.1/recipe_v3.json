@@ -1,0 +1,15 @@
+{
+  "challenge_id": "cowos-pinfin-jet-coldplate",
+  "entrypoint": "recipe_v3.py",
+  "kind": "component",
+  "schema": "carbon.jax-v3.recipe.v1",
+  "training": {
+    "learning_rate": 0.006,
+    "optimizer": "adamw",
+    "polish_lbfgs_steps": 26,
+    "steps": 260,
+    "train_fraction": 0.85,
+    "weight_decay": 0.03
+  },
+  "version": "1.1"
+}

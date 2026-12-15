@@ -1,0 +1,8 @@
+{
+  "challenge": "qdd-active-notch-thermal-simplex-policy",
+  "d_xi_sealed_realization_dim": 36,
+  "public_plugin_hardcoded_2d_matrices": 0,
+  "schema": "carbon.solver-evidence.v3",
+  "train_rows": 216,
+  "version": "1.1"
+}

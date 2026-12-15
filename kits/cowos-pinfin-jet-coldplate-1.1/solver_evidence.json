@@ -1,0 +1,16 @@
+{
+  "challenge_id": "cowos-pinfin-jet-coldplate",
+  "container_image": "opencfd/openfoam-default@sha256:33fb575aa9980d2bc42fd58c75ae698c489293ba30c991380fe3f899c622f319",
+  "coupling": "3d_cht_multiregion_bowed_tim_and_subcooled_boiling_void_v11",
+  "dtype": "float64",
+  "n_inputs": 12,
+  "n_outputs": 18,
+  "practice_rows": 32,
+  "practice_sha256": "71d1b5f23a559a6a1a2ebfe9009e0370242e9d803c949f127405e8bf935cc828",
+  "public_train_rows": 216,
+  "public_train_sha256": "295637190401ed40e3b129b73f6e27f034a3b4fd202f55d5c86aaec3ba8e6433",
+  "schema": "carbon.v3.solver-evidence.v1",
+  "solver": "openfoam_chtmultiregionsimplefoam_24block_3d",
+  "solver_mode": "container",
+  "version": "1.1"
+}

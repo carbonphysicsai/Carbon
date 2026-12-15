@@ -20,6 +20,10 @@
       "measurement_digest": "sha256:621c5bfa32fa8d07fd8e10d12278e43aa7f5b7de7ecd1f8440cb046fe15be72c",
       "value": 0.0086
     },
+    "chiplet-qdeim-thermal-pump-policy 1.1": {
+      "measurement_digest": "sha256:ce5fcd2d4d48747b1d9ab55e15737797045771e7a056472f77cd5f1de751e00a",
+      "value": 0.0086
+    },
     "coupled-actuator-nextstate-twin 1.0": {
       "measurement_digest": "sha256:a746c72089268b1824970746b4b3842212513d71056a19b5432ac151835f0e2e",
       "value": 0.0086
@@ -36,8 +40,16 @@
       "measurement_digest": "sha256:ddbd089bbb833b5c7665c27348fabfd1659fa89c311a160c760e0f7bbc7f3895",
       "value": 0.0086
     },
+    "cowos-pinfin-jet-coldplate 1.1": {
+      "measurement_digest": "sha256:a9afb7d00aec6186a47f42b104df89125e2232888c54b30f63ecef99d5fee25d",
+      "value": 0.0086
+    },
     "cross-roller-bearing-tilt-contact 1.0": {
       "measurement_digest": "sha256:e75867d0cc0ee8f070ace06554e73b924f2b21b318fb3f75cb690f4ee1517b1f",
+      "value": 0.0086
+    },
+    "cross-roller-bearing-tilt-contact 1.1": {
+      "measurement_digest": "sha256:3ffd10e8251e6bd09842b317403706d4e4f53f251f9d925f03227a55a6db0a2d",
       "value": 0.0086
     },
     "electric-motor-magnetics": {
@@ -88,8 +100,16 @@
       "measurement_digest": "sha256:ee17fd63349c2ca2526b277253c8631cbde48f1166a6192bb6723b3d29f81ed1",
       "value": 0.0086
     },
+    "qdd-active-notch-thermal-simplex-policy 1.1": {
+      "measurement_digest": "sha256:4dbebe46d23da02b0695d9bc8bd96ef08f9f90b6b3d5d1629abc85ebf7861bbd",
+      "value": 0.0086
+    },
     "rack-cdu-manifold-uqd-maldistribution 1.0": {
       "measurement_digest": "sha256:2fba27de320432330354f06532469698b177af6fca2ac11d539e6b93e28d499a",
+      "value": 0.0086
+    },
+    "rack-cdu-manifold-uqd-maldistribution 1.1": {
+      "measurement_digest": "sha256:ad0624c504f68c190fc5cdb939a55b273e418c887ab65be502353ca5fc8186e9",
       "value": 0.0086
     },
     "strainwave-flexspline-mechanics 1.0": {

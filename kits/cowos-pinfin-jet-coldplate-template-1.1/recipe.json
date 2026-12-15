@@ -1,0 +1,35 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:e59f51388943033a778f0789e3aca795cef5c1e4ed39d586682f19b27260bb02",
+    "id": "cowos-pinfin-jet-coldplate",
+    "interface_digest": "sha256:f8f4a1195419b4dda2e0cc7bbaf379e0d2d1690889622b2ee87287eb807f2ad5",
+    "train_digest": "sha256:295637190401ed40e3b129b73f6e27f034a3b4fd202f55d5c86aaec3ba8e6433",
+    "version": "1.1"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:eb9272eecb1217ad7b728bfd7d978ab218d0b44b82a403421c207b212faa002b"
+  },
+  "procedure": {
+    "configuration": {
+      "learning_rate": 0.006,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 26,
+      "steps": 260,
+      "train_fraction": 0.85,
+      "trainer": "jax_v3",
+      "weight_decay": 0.03
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.85
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:2ceaabc00beb8fc09dbc7ceac9051f29b19827255dad4af92ca8dcc6bb2ac1cc"
+  }
+}

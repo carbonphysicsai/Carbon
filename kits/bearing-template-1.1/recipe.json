@@ -1,0 +1,35 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:667c017dcfa6bc8471bde980a24410e84928b7606ada463b5ed4a07a2b1755eb",
+    "id": "cross-roller-bearing-tilt-contact",
+    "interface_digest": "sha256:354b0b1f30ff87e42b59fba004c2600cfbe296b9abbb44bd6bbc1934ed21a027",
+    "train_digest": "sha256:484976791470f402cec7da70fb7e579e80ccfaaf803d18e7a2dc3e04f8e49747",
+    "version": "1.1"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:290d6e7696cc1c7af53325df20ca458f10694abcd9c794a23b6578f02d1bcad6"
+  },
+  "procedure": {
+    "configuration": {
+      "learning_rate": 0.005,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 16,
+      "steps": 240,
+      "train_fraction": 0.85,
+      "trainer": "jax_v3",
+      "weight_decay": 0.04
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.85
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:bbdb21d862978299a7fc9de1ae871f023239887ec3f84e62fa31a73b7016965a"
+  }
+}

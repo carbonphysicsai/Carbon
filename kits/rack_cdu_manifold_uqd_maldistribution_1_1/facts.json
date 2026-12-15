@@ -1,0 +1,180 @@
+{
+  "challenge": "rack-cdu-manifold-uqd-maldistribution",
+  "design_objective": {
+    "quantity": "prediction_error",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "scales": {
+      "branch_velocity_distortion_idx": {
+        "value": 0.178201064
+      },
+      "collar_vena_contracta_suction_kpa": {
+        "value": 0.792789087
+      },
+      "header_p_mode1_kpa": {
+        "value": 0.075463157
+      },
+      "header_p_mode2_kpa": {
+        "value": 0.01984106
+      },
+      "header_swirl_mode1_s_inv": {
+        "value": 0.036079371
+      },
+      "header_total_dp_kpa": {
+        "value": 8.89228199
+      },
+      "maldistribution_std_pct": {
+        "value": 2.094190822
+      },
+      "sled1_flow_lpm": {
+        "value": 1.383649703
+      },
+      "sled2_flow_lpm": {
+        "value": 0.907792204
+      },
+      "sled3_flow_lpm": {
+        "value": 0.739417942
+      },
+      "sled4_flow_lpm": {
+        "value": 1.610949416
+      },
+      "sled5_flow_lpm": {
+        "value": 3.82827877
+      },
+      "sled6_flow_lpm": {
+        "value": 1.058826224
+      },
+      "sled7_flow_lpm": {
+        "value": 1.244408809
+      },
+      "sled8_flow_lpm": {
+        "value": 1.052846814
+      },
+      "tee_core_vorticity_p90_s_inv": {
+        "value": 31.832283673
+      },
+      "total_rack_flow_lpm": {
+        "value": 10.052667746
+      },
+      "worst_branch_starvation_ratio": {
+        "value": 0.126747576
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "positivity": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "header_inlet_id_mm",
+      "header_taper_ratio",
+      "branch_id_mm",
+      "branch_pitch_mm",
+      "supply_pressure_kpa",
+      "inlet_temp_c",
+      "glycol_frac",
+      "uqd_cv_nom",
+      "uqd_skew_sled1_frac",
+      "uqd_skew_sled8_frac",
+      "hot_unplug_surge_frac",
+      "inlet_elbow_swirl_num",
+      "baffle_rib_blockage_frac",
+      "elevation_head_m",
+      "return_backpressure_kpa",
+      "pump_speed_ratio",
+      "manifold_feed_disc"
+    ],
+    "units": [
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "sled1_flow_lpm",
+      "sled2_flow_lpm",
+      "sled3_flow_lpm",
+      "sled4_flow_lpm",
+      "sled5_flow_lpm",
+      "sled6_flow_lpm",
+      "sled7_flow_lpm",
+      "sled8_flow_lpm",
+      "total_rack_flow_lpm",
+      "header_total_dp_kpa",
+      "collar_vena_contracta_suction_kpa",
+      "maldistribution_std_pct",
+      "worst_branch_starvation_ratio",
+      "tee_core_vorticity_p90_s_inv",
+      "branch_velocity_distortion_idx",
+      "header_p_mode1_kpa",
+      "header_p_mode2_kpa",
+      "header_swirl_mode1_s_inv"
+    ],
+    "units": [
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1"
+    ]
+  },
+  "physics_contract": {
+    "law": "check_laws"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "c3b8641f60164f181eb20bf02425c190e51e27265b43dc9e9f085670e15943bc"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.rack-cdu-manifold-uqd-maldistribution.interface.v1",
+    "limits": "carbon.rack-cdu-manifold-uqd-maldistribution.limits.v1",
+    "resources": "carbon.rack-cdu-manifold-uqd-maldistribution.resources.v1"
+  },
+  "scope": "PUBLIC_MANIFOLD11_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "ad0624c504f68c190fc5cdb939a55b273e418c887ab65be502353ca5fc8186e9"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "39c58c58780ced1aeee290a28573283edbfdb02da82ae642530c433f738ba773"
+  },
+  "train_format": "standard component npz (inputs, targets)",
+  "unit_labels": {
+    "1": "dimensionless"
+  },
+  "version": "1.1"
+}

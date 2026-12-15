@@ -1,0 +1,15 @@
+{
+  "challenge_id": "chiplet-qdeim-thermal-pump-policy",
+  "entrypoint": "recipe_v3.py",
+  "kind": "policy",
+  "schema": "carbon.jax-v3.recipe.v1",
+  "training": {
+    "learning_rate": 0.004,
+    "optimizer": "adamw",
+    "polish_lbfgs_steps": 14,
+    "steps": 135,
+    "train_fraction": 0.85,
+    "weight_decay": 0.02
+  },
+  "version": "1.1"
+}

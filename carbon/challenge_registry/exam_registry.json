@@ -289,6 +289,53 @@
         "version": "carbon-submission-terms-v1"
       }
     },
+    "chiplet-qdeim-thermal-pump-policy 1.1": {
+      "build": {
+        "facts": {
+          "path": "kits/chiplet_qdeim_thermal_pump_policy_1_1/facts.json",
+          "sha256": "9a88910fce5a81120449def8d3e1f1f63a37504b89f69f669be39d4f9bfb6b4b"
+        },
+        "graph_spec": {
+          "d_obs": 10,
+          "d_ref": 5,
+          "d_theta": 10,
+          "d_u": 2,
+          "d_xi": 36,
+          "d_y": 9,
+          "discrete_inputs": [
+            9
+          ],
+          "dt_s": 0.05,
+          "dtype": "float64",
+          "horizon": 50,
+          "inputs": 25,
+          "kind": "policy",
+          "layout": null,
+          "outputs": 9,
+          "rows": 216,
+          "train_sha256": "6d609039ce6b699ba3dd412128f30054f656eb991ec62d1118b0ac2abc4b7106",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "Chiplet Q-DEIM Hotspot and Thermal Pump Policy 1.1 (PolicySpec v3.2, allowlist v8)"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:ce5fcd2d4d48747b1d9ab55e15737797045771e7a056472f77cd5f1de751e00a",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
+    },
     "coupled-actuator-nextstate-twin 1.0": {
       "build": {
         "facts": {
@@ -463,6 +510,42 @@
         "version": "carbon-submission-terms-v1"
       }
     },
+    "cowos-pinfin-jet-coldplate 1.1": {
+      "build": {
+        "facts": {
+          "path": "kits/cowos-pinfin-jet-coldplate-1.1/facts.json",
+          "sha256": "66259f6bdb3b4155996a922b672f35864cfba834041bc90b6d0765dd73c7457a"
+        },
+        "graph_spec": {
+          "discrete_inputs": [],
+          "dtype": "float64",
+          "inputs": 12,
+          "layout": null,
+          "outputs": 18,
+          "rows": 216,
+          "train_sha256": "295637190401ed40e3b129b73f6e27f034a3b4fd202f55d5c86aaec3ba8e6433",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "CoWoS Pin-Fin Jet Coldplate 1.1 (ComponentSpec v3.2, allowlist v8)"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:a9afb7d00aec6186a47f42b104df89125e2232888c54b30f63ecef99d5fee25d",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
+    },
     "cross-roller-bearing-tilt-contact 1.0": {
       "build": {
         "facts": {
@@ -495,6 +578,45 @@
       },
       "rebuild_gpu_lane_hours": {
         "measurement_digest": "sha256:cafca09d7195c5651260ee7d2efe8fb69c0148560735aec55e7177e5bdf5727c",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
+    },
+    "cross-roller-bearing-tilt-contact 1.1": {
+      "build": {
+        "facts": {
+          "path": "kits/cross_roller_bearing_tilt_contact_1_1/facts.json",
+          "sha256": "57ac899e34452db481077b333b92f9bc70eec7b07ce43d1de5bc00566f5aef93"
+        },
+        "graph_spec": {
+          "discrete_inputs": [
+            3,
+            16
+          ],
+          "dtype": "float64",
+          "inputs": 17,
+          "layout": null,
+          "outputs": 15,
+          "rows": 216,
+          "train_sha256": "484976791470f402cec7da70fb7e579e80ccfaaf803d18e7a2dc3e04f8e49747",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "Cross-Roller Bearing Tilt and Contact 1.1 (ComponentSpec v3.2, allowlist v8)"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:3ffd10e8251e6bd09842b317403706d4e4f53f251f9d925f03227a55a6db0a2d",
         "value": 0.02
       },
       "terms": {
@@ -1166,6 +1288,53 @@
         "version": "carbon-submission-terms-v1"
       }
     },
+    "qdd-active-notch-thermal-simplex-policy 1.1": {
+      "build": {
+        "facts": {
+          "path": "kits/qdd_active_notch_thermal_simplex_policy_1_1/facts.json",
+          "sha256": "c47d38c654760350913952d226f4d5fdef1a1e7bb6a92a8358520e59d2800e87"
+        },
+        "graph_spec": {
+          "d_obs": 8,
+          "d_ref": 3,
+          "d_theta": 12,
+          "d_u": 2,
+          "d_xi": 36,
+          "d_y": 9,
+          "discrete_inputs": [
+            11
+          ],
+          "dt_s": 0.001,
+          "dtype": "float64",
+          "horizon": 64,
+          "inputs": 23,
+          "kind": "policy",
+          "layout": null,
+          "outputs": 9,
+          "rows": 216,
+          "train_sha256": "206ea8b3c02e8c83a2d8091e011d42eb21a795fa81400cbadf94b0b375d9dc9e",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "QDD Active Notch and Thermal Simplex Policy 1.1 (PolicySpec v3.2, allowlist v8)"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:4dbebe46d23da02b0695d9bc8bd96ef08f9f90b6b3d5d1629abc85ebf7861bbd",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
+    },
     "rack-cdu-manifold-uqd-maldistribution 1.0": {
       "build": {
         "facts": {
@@ -1197,6 +1366,44 @@
       },
       "rebuild_gpu_lane_hours": {
         "measurement_digest": "sha256:96199736c9ddc825718db660863b88803d2308662489706764e808a4f2f3a672",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
+    },
+    "rack-cdu-manifold-uqd-maldistribution 1.1": {
+      "build": {
+        "facts": {
+          "path": "kits/rack_cdu_manifold_uqd_maldistribution_1_1/facts.json",
+          "sha256": "b16af0f95ed8c579ee422c36b776787abdb188d43b8a525cdf4586bced215791"
+        },
+        "graph_spec": {
+          "discrete_inputs": [
+            16
+          ],
+          "dtype": "float64",
+          "inputs": 17,
+          "layout": null,
+          "outputs": 18,
+          "rows": 216,
+          "train_sha256": "39c58c58780ced1aeee290a28573283edbfdb02da82ae642530c433f738ba773",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "Rack CDU Manifold and UQD Maldistribution 1.1 (ComponentSpec v3.2, allowlist v8)"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:ad0624c504f68c190fc5cdb939a55b273e418c887ab65be502353ca5fc8186e9",
         "value": 0.02
       },
       "terms": {

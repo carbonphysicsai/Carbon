@@ -154,6 +154,24 @@
       "train": "chiplet-qdeim-thermal-pump-policy-train-1p0-v1",
       "version": "1.0"
     },
+    "chiplet-qdeim-thermal-pump-policy 1.1": {
+      "allowlist": "v8",
+      "campaign": "direct",
+      "catalog": true,
+      "catalog_entries_from": [],
+      "challenge_id": "chiplet-qdeim-thermal-pump-policy",
+      "development_evaluation": null,
+      "facts": null,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "pack_version": "chiplet-qdeim-thermal-pump-policy-1p1-normal-construction-development-1",
+      "predecessor": "1.0",
+      "rebuild_wall_seconds": 648,
+      "sealed_evaluation": "chiplet-qdeim-thermal-pump-policy-1p1-pool-sealed-v1",
+      "step_caps": false,
+      "train": "chiplet-qdeim-thermal-pump-policy-train-1p1-v1",
+      "version": "1.1"
+    },
     "coupled-actuator-nextstate-twin 1.0": {
       "allowlist": "v8",
       "campaign": "direct",
@@ -226,6 +244,24 @@
       "train": "cowos-pinfin-jet-coldplate-train-1p0-v1",
       "version": "1.0"
     },
+    "cowos-pinfin-jet-coldplate 1.1": {
+      "allowlist": "v8",
+      "campaign": "direct",
+      "catalog": true,
+      "catalog_entries_from": [],
+      "challenge_id": "cowos-pinfin-jet-coldplate",
+      "development_evaluation": null,
+      "facts": null,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "pack_version": "cowos-pinfin-jet-coldplate-1p1-normal-construction-development-1",
+      "predecessor": "1.0",
+      "rebuild_wall_seconds": 648,
+      "sealed_evaluation": "cowos-pinfin-jet-coldplate-1p1-pool-sealed-v1",
+      "step_caps": false,
+      "train": "cowos-pinfin-jet-coldplate-train-1p1-v1",
+      "version": "1.1"
+    },
     "cross-roller-bearing-tilt-contact 1.0": {
       "allowlist": "v8",
       "campaign": "direct",
@@ -243,6 +279,24 @@
       "step_caps": false,
       "train": "cross-roller-bearing-tilt-contact-train-1p0-v1",
       "version": "1.0"
+    },
+    "cross-roller-bearing-tilt-contact 1.1": {
+      "allowlist": "v8",
+      "campaign": "direct",
+      "catalog": true,
+      "catalog_entries_from": [],
+      "challenge_id": "cross-roller-bearing-tilt-contact",
+      "development_evaluation": null,
+      "facts": null,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "pack_version": "cross-roller-bearing-tilt-contact-1p1-normal-construction-development-1",
+      "predecessor": "1.0",
+      "rebuild_wall_seconds": 648,
+      "sealed_evaluation": "cross-roller-bearing-tilt-contact-1p1-pool-sealed-v1",
+      "step_caps": false,
+      "train": "cross-roller-bearing-tilt-contact-train-1p1-v1",
+      "version": "1.1"
     },
     "electric-motor-magnetics 1.10": {
       "allowlist": "v8",
@@ -616,6 +670,24 @@
       "train": "qdd-active-notch-thermal-simplex-policy-train-1p0-v1",
       "version": "1.0"
     },
+    "qdd-active-notch-thermal-simplex-policy 1.1": {
+      "allowlist": "v8",
+      "campaign": "direct",
+      "catalog": true,
+      "catalog_entries_from": [],
+      "challenge_id": "qdd-active-notch-thermal-simplex-policy",
+      "development_evaluation": null,
+      "facts": null,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "pack_version": "qdd-active-notch-thermal-simplex-policy-1p1-normal-construction-development-1",
+      "predecessor": "1.0",
+      "rebuild_wall_seconds": 648,
+      "sealed_evaluation": "qdd-active-notch-thermal-simplex-policy-1p1-pool-sealed-v1",
+      "step_caps": false,
+      "train": "qdd-active-notch-thermal-simplex-policy-train-1p1-v1",
+      "version": "1.1"
+    },
     "rack-cdu-manifold-uqd-maldistribution 1.0": {
       "allowlist": "v8",
       "campaign": "direct",
@@ -633,6 +705,24 @@
       "step_caps": false,
       "train": "rack-cdu-manifold-uqd-maldistribution-train-1p0-v1",
       "version": "1.0"
+    },
+    "rack-cdu-manifold-uqd-maldistribution 1.1": {
+      "allowlist": "v8",
+      "campaign": "direct",
+      "catalog": true,
+      "catalog_entries_from": [],
+      "challenge_id": "rack-cdu-manifold-uqd-maldistribution",
+      "development_evaluation": null,
+      "facts": null,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "pack_version": "rack-cdu-manifold-uqd-maldistribution-1p1-normal-construction-development-1",
+      "predecessor": "1.0",
+      "rebuild_wall_seconds": 648,
+      "sealed_evaluation": "rack-cdu-manifold-uqd-maldistribution-1p1-pool-sealed-v1",
+      "step_caps": false,
+      "train": "rack-cdu-manifold-uqd-maldistribution-train-1p1-v1",
+      "version": "1.1"
     },
     "strainwave-flexspline-mechanics 1.0": {
       "allowlist": "v8",

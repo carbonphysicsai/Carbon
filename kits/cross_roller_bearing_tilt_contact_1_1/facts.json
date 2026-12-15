@@ -1,0 +1,165 @@
+{
+  "challenge": "cross-roller-bearing-tilt-contact",
+  "design_objective": {
+    "quantity": "prediction_error",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "scales": {
+      "bolt_fillet_vm_p95_mpa": {
+        "value": 22.335168269
+      },
+      "bore_radial_ovalization_rms_um": {
+        "value": 8.133572948
+      },
+      "bore_warp_cos2_um": {
+        "value": 2.440085261
+      },
+      "bore_warp_cos4_um": {
+        "value": 4.38335827
+      },
+      "bore_warp_mode3_amp_um": {
+        "value": 1.38212497
+      },
+      "bore_warp_sin2_um": {
+        "value": 15.890026165
+      },
+      "bore_warp_sin4_um": {
+        "value": 0.335698748
+      },
+      "coupled_peak_hertz_tau_mpa": {
+        "value": 532.870203244
+      },
+      "cross_axis_wobble_arcmin": {
+        "value": 0.868621387
+      },
+      "flange_liftoff_gap_p95_um": {
+        "value": 10.489984335
+      },
+      "housing_strain_energy_mj": {
+        "value": 1579.614533056
+      },
+      "interbolt_web_max_principal_mpa": {
+        "value": 109.17832022
+      },
+      "overturning_tilt_arcmin": {
+        "value": 6.616484131
+      },
+      "raceway_conical_twist_arcmin": {
+        "value": 8.954630888
+      },
+      "raceway_octahedral_shear_mpa": {
+        "value": 46.496693291
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "positivity": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "pitch_diameter_mm",
+      "roller_diameter_mm",
+      "roller_length_mm",
+      "roller_count_disc",
+      "raceway_crown_um",
+      "preload_interference_um",
+      "flange_thickness_mm",
+      "housing_modulus_gpa",
+      "radial_load_n",
+      "axial_load_n",
+      "overturning_moment_nm",
+      "load_azimuth_deg",
+      "bolt_clamp_preload_kn",
+      "speed_rpm",
+      "operating_temp_c",
+      "bulkhead_saddle_waviness_um",
+      "steel_grade_disc"
+    ],
+    "units": [
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "overturning_tilt_arcmin",
+      "cross_axis_wobble_arcmin",
+      "bore_radial_ovalization_rms_um",
+      "raceway_conical_twist_arcmin",
+      "flange_liftoff_gap_p95_um",
+      "bolt_fillet_vm_p95_mpa",
+      "interbolt_web_max_principal_mpa",
+      "raceway_octahedral_shear_mpa",
+      "housing_strain_energy_mj",
+      "coupled_peak_hertz_tau_mpa",
+      "bore_warp_cos2_um",
+      "bore_warp_sin2_um",
+      "bore_warp_mode3_amp_um",
+      "bore_warp_cos4_um",
+      "bore_warp_sin4_um"
+    ],
+    "units": [
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1"
+    ]
+  },
+  "physics_contract": {
+    "law": "check_laws"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "acd71bc76eb52b1dcf6b4fc406b97174e5b8d93c7423a48bc74242ff0ee8d359"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.cross-roller-bearing-tilt-contact.interface.v1",
+    "limits": "carbon.cross-roller-bearing-tilt-contact.limits.v1",
+    "resources": "carbon.cross-roller-bearing-tilt-contact.resources.v1"
+  },
+  "scope": "PUBLIC_BEARING11_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "3ffd10e8251e6bd09842b317403706d4e4f53f251f9d925f03227a55a6db0a2d"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "484976791470f402cec7da70fb7e579e80ccfaaf803d18e7a2dc3e04f8e49747"
+  },
+  "train_format": "standard component npz (inputs, targets)",
+  "unit_labels": {
+    "1": "dimensionless"
+  },
+  "version": "1.1"
+}

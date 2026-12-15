@@ -57,6 +57,11 @@ SOLVER_SECONDS_BY_VERSION = {
     ("chiplet-qdeim-thermal-pump-policy", "1.0"): 2100,
     ("rack-cdu-manifold-uqd-maldistribution", "1.0"): 2100,
     ("cross-roller-bearing-tilt-contact", "1.0"): 2400,
+    ("cowos-pinfin-jet-coldplate", "1.1"): 1800,
+    ("qdd-active-notch-thermal-simplex-policy", "1.1"): 2400,
+    ("chiplet-qdeim-thermal-pump-policy", "1.1"): 2100,
+    ("rack-cdu-manifold-uqd-maldistribution", "1.1"): 2100,
+    ("cross-roller-bearing-tilt-contact", "1.1"): 2400,
 }
 
 
@@ -109,6 +114,11 @@ CEILING_SECONDS_BY_VERSION = {
     ("chiplet-qdeim-thermal-pump-policy", "1.0"): 0.0025,
     ("rack-cdu-manifold-uqd-maldistribution", "1.0"): 0.0025,
     ("cross-roller-bearing-tilt-contact", "1.0"): 0.0025,
+    ("cowos-pinfin-jet-coldplate", "1.1"): 0.0025,
+    ("qdd-active-notch-thermal-simplex-policy", "1.1"): 0.0025,
+    ("chiplet-qdeim-thermal-pump-policy", "1.1"): 0.0025,
+    ("rack-cdu-manifold-uqd-maldistribution", "1.1"): 0.0025,
+    ("cross-roller-bearing-tilt-contact", "1.1"): 0.0025,
 }
 
 

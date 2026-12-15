@@ -1,0 +1,10 @@
+{
+  "challenge": "cross-roller-bearing-tilt-contact",
+  "container_image": "carbon-f08-solvers:pinned",
+  "coupling": "2_pass_2_way_unilateral_flange_liftoff_and_3d_bore_contact",
+  "practice_rows": 32,
+  "schema": "carbon.solver-evidence.v3",
+  "solver": "calculix_c3d10_pastix_3d_continuum",
+  "train_rows": 216,
+  "version": "1.1"
+}

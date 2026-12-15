@@ -19,7 +19,7 @@ FINNEY_DOORS = {
     ("coupled-actuator-nextstate-twin", "2.0"): "https://actuator-2-0.carbonphysics.ai",
     ("f08-ribbed-bracket", "2.3"): "https://rb-2-3.carbonphysics.ai",
     (MOTOR, "1.13"): "https://motor-1-13.carbonphysics.ai",
-    ("cowos-pinfin-jet-coldplate", "1.0"): "https://cowos-1-0.carbonphysics.ai",
+    ("cowos-pinfin-jet-coldplate", "1.1"): "https://cowos-1-1.carbonphysics.ai",
     ("package-warpage-tim-mechanics", "1.0"): "https://warpage-1-0.carbonphysics.ai",
     (
         "strainwave-flexspline-mechanics",
@@ -29,6 +29,23 @@ FINNEY_DOORS = {
         "qdd-3d-endwinding-and-ac-slot-eddy",
         "1.0",
     ): "https://endwinding-1-0.carbonphysics.ai",
+    (
+        "qdd-active-notch-thermal-simplex-policy",
+        "1.1",
+    ): "https://qdd-policy-1-1.carbonphysics.ai",
+    (
+        "chiplet-qdeim-thermal-pump-policy",
+        "1.1",
+    ): "https://cooling-policy-1-1.carbonphysics.ai",
+    (
+        "rack-cdu-manifold-uqd-maldistribution",
+        "1.1",
+    ): "https://manifold-1-1.carbonphysics.ai",
+    (
+        "cross-roller-bearing-tilt-contact",
+        "1.1",
+    ): "https://bearing-1-1.carbonphysics.ai",
+    ("cowos-pinfin-jet-coldplate", "1.0"): "https://cowos-1-0.carbonphysics.ai",
     (
         "qdd-active-notch-thermal-simplex-policy",
         "1.0",

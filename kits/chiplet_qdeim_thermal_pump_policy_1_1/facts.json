@@ -1,0 +1,168 @@
+{
+  "challenge": "chiplet-qdeim-thermal-pump-policy",
+  "design_objective": {
+    "quantity": "closed_loop_control_residual",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "scales": {
+      "flow_effort_scaled": {
+        "value": 0.035718251
+      },
+      "hbm4_82c_ceiling_violation": {
+        "value": 0.005894627
+      },
+      "hbm4_peak_headroom_err": {
+        "value": 0.233300604
+      },
+      "logic_88c_ceiling_violation": {
+        "value": 0.031040803
+      },
+      "logic_peak_headroom_err": {
+        "value": 0.783028269
+      },
+      "pump_cubic_work_scaled": {
+        "value": 0.039626858
+      },
+      "quadrant_skew_grad_scaled": {
+        "value": 0.008640078
+      },
+      "sled_240kpa_dp_violation": {
+        "value": 0.004519503
+      },
+      "split_valve_center_dev": {
+        "value": 0.021048824
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "closed_loop_simplex": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "r_tim_eff_mm2_k_w",
+      "corner_liftoff_ratio",
+      "k_hyd_plate_kpa_lpm2",
+      "uqd_cv_factor",
+      "h_jet_gain_kw_m2k",
+      "c_silicon_j_per_k",
+      "glycol_frac",
+      "t_inlet_nom_c",
+      "leak_base_w",
+      "coldplate_arch_disc",
+      "diode_ne_c",
+      "diode_nw_c",
+      "diode_sw_c",
+      "diode_se_c",
+      "t_in_c",
+      "t_out_c",
+      "dp_sled_kpa",
+      "flow_lpm",
+      "split_pos",
+      "bow_proxy",
+      "p_q1_w",
+      "p_q2_w",
+      "p_q3_w",
+      "p_q4_w",
+      "t_logic_target_c"
+    ],
+    "units": [
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "J/K",
+      "1",
+      "degC",
+      "W",
+      "1",
+      "degC",
+      "degC",
+      "degC",
+      "degC",
+      "degC",
+      "degC",
+      "kPa",
+      "1",
+      "1",
+      "1",
+      "W",
+      "W",
+      "W",
+      "W",
+      "degC"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "logic_peak_headroom_err",
+      "hbm4_peak_headroom_err",
+      "quadrant_skew_grad_scaled",
+      "pump_cubic_work_scaled",
+      "flow_effort_scaled",
+      "split_valve_center_dev",
+      "logic_88c_ceiling_violation",
+      "hbm4_82c_ceiling_violation",
+      "sled_240kpa_dp_violation"
+    ],
+    "units": [
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1"
+    ]
+  },
+  "physics_contract": {
+    "delay_steps": 1,
+    "horizon": 50,
+    "law": "cooling_policy_law_check_v11"
+  },
+  "policy": {
+    "d_obs": 10,
+    "d_ref": 5,
+    "d_theta": 10,
+    "d_u": 2,
+    "d_xi": 36,
+    "d_y": 9,
+    "dt_s": 0.05,
+    "horizon": 50,
+    "kind": "policy"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "3b8fb6a4f176920b1a5f5a1b5ae66709f27d32f084564de2ec9237a24f64f9f1"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.chiplet-qdeim-thermal-pump-policy.interface.v1",
+    "limits": "carbon.chiplet-qdeim-thermal-pump-policy.limits.v1",
+    "resources": "carbon.chiplet-qdeim-thermal-pump-policy.resources.v1"
+  },
+  "scope": "PUBLIC_COOLING_POLICY11_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "ce5fcd2d4d48747b1d9ab55e15737797045771e7a056472f77cd5f1de751e00a"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "6d609039ce6b699ba3dd412128f30054f656eb991ec62d1118b0ac2abc4b7106"
+  },
+  "train_format": "multi-key policy npz (theta, obs_0, ref_seq, targets)",
+  "unit_labels": {
+    "1": "dimensionless",
+    "J/K": "joule_per_kelvin",
+    "W": "watt",
+    "degC": "celsius",
+    "kPa": "kilopascal"
+  },
+  "version": "1.1"
+}

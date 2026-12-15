@@ -29,9 +29,10 @@
   },
   "cowos-pinfin-jet-coldplate": {
     "name": "CoWoS Pin-Fin Cold-Plate",
-    "door": "https://cowos-1-0.carbonphysics.ai",
-    "about": "3D CoWoS Logic/HBM4 jet pin-fin CHT (degC, kPa, K/W) & 21x21 DieTop POD modes (v1.0).",
-    "order": 5
+    "door": "https://cowos-1-1.carbonphysics.ai",
+    "about": "3D CoWoS Logic/HBM4 CHT, bowed-TIM airgap, boiling void & 21x21 POD (v1.1).",
+    "order": 5,
+    "status": "Open: crowns live"
   },
   "package-warpage-tim-mechanics": {
     "name": "Package Warpage & TIM",
@@ -54,29 +55,29 @@
   "qdd-active-notch-thermal-simplex-policy": {
     "name": "QDD Notch & Simplex Policy",
     "status": "Open: crowns live",
-    "door": "https://qdd-policy-1-0.carbonphysics.ai",
-    "about": "1 kHz closed-loop QDD d-q current, structural notch & NdFeB demag Simplex policy (v1.0).",
+    "door": "https://qdd-policy-1-1.carbonphysics.ai",
+    "about": "1 kHz closed-loop QDD d-q current, 36-DOF modal notch & demag Simplex policy (v1.1).",
     "order": 9
   },
   "chiplet-qdeim-thermal-pump-policy": {
     "name": "Chiplet Cooling Pump Policy",
     "status": "Open: crowns live",
-    "door": "https://cooling-policy-1-0.carbonphysics.ai",
-    "about": "20 Hz CoWoS 4-pin Q-DEIM hotspot observer & CDU split-valve pump Simplex policy (v1.0).",
+    "door": "https://cooling-policy-1-1.carbonphysics.ai",
+    "about": "20 Hz CoWoS 4-pin Q-DEIM observer, 36-DOF CHT ROM & CDU pump Simplex policy (v1.1).",
     "order": 10
   },
   "rack-cdu-manifold-uqd-maldistribution": {
     "name": "Rack CDU Manifold & UQD",
     "status": "Open: crowns live",
-    "door": "https://manifold-1-0.carbonphysics.ai",
-    "about": "3D OpenFOAM 8-sled AI-rack header, fouled blind-mate UQD & NPSHa starvation (v1.0).",
+    "door": "https://manifold-1-1.carbonphysics.ai",
+    "about": "3D OpenFOAM 8-sled swirling header, Venturi ribs, blind-mate UQD & vorticity (v1.1).",
     "order": 11
   },
   "cross-roller-bearing-tilt-contact": {
     "name": "Cross-Roller Bearing Contact",
     "status": "Open: crowns live",
-    "door": "https://bearing-1-0.carbonphysics.ai",
-    "about": "3D CalculiX scalloped 4-bolt flange, CTE preload liftoff & ISO-16281 L10 fatigue (v1.0).",
+    "door": "https://bearing-1-1.carbonphysics.ai",
+    "about": "3D CalculiX C3D10 unilateral flange liftoff, fillet Cauchy stress & wobble (v1.1).",
     "order": 12
   }
 }
