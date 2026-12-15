@@ -22,8 +22,9 @@ WORKER = ROOT / "carbon" / "dashboard" / "worker" / "index.mjs"
 #: raised to 144 KiB later on 15 Nov (Lead pick A) for the queue rows in pages of 50, keeping the miner-facing words;
 #: raised to 240 KiB on 9 Dec for the v58 Miner Bonus + Fees views + showcase.js alongside the 4-challenge v3 copy (~230 KiB total);
 #: raised to 256 KiB on 12 Dec for the live top-right SN116 Buyback & Burn panels on Overview and Challenge pages (~243 KiB total);
-#: raised to 304 KiB on 13 Dec for the 2-system hardware blueprints, inline SVG schematics, role-tagged cards and Challenge context strip (~298 KiB total).
-BUDGET_BYTES = 304 * 1024
+#: raised to 304 KiB on 13 Dec for the 2-system hardware blueprints, inline SVG schematics, role-tagged cards and Challenge context strip (~298 KiB total);
+#: raised to 312 KiB on 16 Dec for the 4 Wave 3C Doors 9-12 STAGE_CATALOG entries (~307 KiB total).
+BUDGET_BYTES = 312 * 1024
 CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; "
     "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; "

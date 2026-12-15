@@ -207,7 +207,7 @@ Call `carbon_check_result`, or press **Check for result** on the page. Every gra
 
 ## Questions
 
-**What does a submission cost?** 0.025 TAO, the same for every exam, burned when you submit. Your signer asks you to confirm each burn unless you set `--max-daily-fee-tao`; that cap counts every burn of the last 24 hours. Practice is free. A refusal before your submission is admitted costs nothing. If Carbon fails, you get a retry credit. A withdrawn or duplicate submission uses up its fee.
+**What does a submission cost?** 0.0125 TAO, the same for every exam, burned when you submit. Your signer asks you to confirm each burn unless you set `--max-daily-fee-tao`; that cap counts every burn of the last 24 hours. Practice is free. A refusal before your submission is admitted costs nothing. If Carbon fails, you get a retry credit. A withdrawn or duplicate submission uses up its fee.
 
 **Why is my score 0?** A score of 0 means your model is at or below the free baselines, such as the public starter and classical fits; the best of them on each case sets the zero line. To score, you have to beat them. Your private feedback also shows the raw total before it is floored at 0, which can be negative. Use it to track your progress.
 

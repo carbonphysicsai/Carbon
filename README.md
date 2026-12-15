@@ -4,7 +4,7 @@
 
 **Want to mine?** Start with **[SN116 `Carbon-JAX v3.2` Starter Kits](kits/README.md)** · **[`v3.2` Migration Guide & Challenge Specs](SN116_CARBON_JAX_V3_UPGRADE.md)** · **[270-Code Refusal & Troubleshooting Guide](REFUSAL_CODES_V3.md)** · **[Mining on Carbon](docs/MINING.md)** · **[Live Leaderboard](https://dashboard.carbonphysics.ai)**.
 
-## SN116 Mainnet `Carbon-JAX v3.2` Starter Kits (12 Live Challenges · Fixed `mainnet-winner-v18` Weights · `100` Tries/Day · `0.025 TAO` Fee · `1` In-Flight/Hotkey)
+## SN116 Mainnet `Carbon-JAX v3.2` Starter Kits (12 Live Challenges · Fixed `mainnet-winner-v18` Weights · `100` Tries/Day · `0.0125 TAO` Fee · `1` In-Flight/Hotkey)
 
 | Challenge | Contract | Starter Kit | Public Spec & Training Data | Live Validator Door |
 | :--- | :--- | :--- | :--- | :--- |

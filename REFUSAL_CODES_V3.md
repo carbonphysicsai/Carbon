@@ -16,7 +16,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
 | Outcome Category | Examples | Daily Exam Quota Used? | Submission Fee Impact |
 | :--- | :--- | :---: | :--- |
 | **Pre-Admission / Setup / Staging / Busy** | `version_closed`, `door_updating`, `hotkey_submission_waiting`, `construction_source_reference_mismatch` | **0 tries** | **0 TAO** (refused before fee commit; unspent burns auto-reuse) |
-| **Build / Smooth-Jaxpr / Budget / Physics-Law Refusal** | `v3_disallowed_op_*`, `v3_c1_taylor_failed`, `v3_max_nodes_exceeded`, `v3_physics_law_*`, `law_*` | **0 tries** (`RELEASED`) | **`0.025 TAO` credited (`CREDIT_AVAILABLE`)** — auto-applied on your next submit to the same challenge after changing `>= 1` `CONFIG` setting or graph node |
+| **Build / Smooth-Jaxpr / Budget / Physics-Law Refusal** | `v3_disallowed_op_*`, `v3_c1_taylor_failed`, `v3_max_nodes_exceeded`, `v3_physics_law_*`, `law_*` | **0 tries** (`RELEASED`) | **`0.0125 TAO` credited (`CREDIT_AVAILABLE`)** — auto-applied on your next submit to the same challenge after changing `>= 1` `CONFIG` setting or graph node |
 | **Validator Infrastructure Fault** | `FAILED_INFRA`, `direct_provider_owner_set_aside`, `fee_verifier_unavailable` | **0 tries** | **Not charged** (credit preserved or auto-retried) |
 | **Official Hidden-Exam Grade** | `IMPROVED`, `NO_IMPROVEMENT`, `GATE_FAILED`, `CANDIDATE_INVALID`, `LEG_MINIMUM_FAILED` | **1 try** | Normal counted official evaluation |
 

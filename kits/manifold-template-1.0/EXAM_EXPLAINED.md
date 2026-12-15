@@ -17,4 +17,4 @@ Every graded candidate must pass all admission checks before its score can enter
 ## 3. Zero-Panel Log-Headroom Score & Crown Rules
 - Admitted `(stratum, class, output)` cells are scored on `[0.000, 1.000]` by bounded log-headroom improvement over trivial baseline zero-panel anchors (`floor_u = 0.03`).
 - **First-Crown Bar (`crown_official_score.json`):** `minimum_total = 0.050` (`baseline_floor = 0.0`). The unedited public starter kit scores below `0.050` by design so a real modeling upgrade is required to claim the first crown.
-- **Takeover Margin:** `+0.0086` above the sitting King's official score (`100` tries/day, `0.025 TAO` fee, `1` waiting submission per hotkey).
+- **Takeover Margin:** `+0.0086` above the sitting King's official score (`100` tries/day, `0.0125 TAO` fee, `1` waiting submission per hotkey).

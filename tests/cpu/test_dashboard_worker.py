@@ -1542,7 +1542,7 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
     assert "Recorded frontier climb: 0.540 → 0.650" in rendered["boardText"]
     assert rendered["crownSparkCount"] == 1
     assert "12.5% Equal Emission Slot" in rendered["homeText"]
-    assert "0.025 τ Submission Fee" in rendered["homeText"]
+    assert "0.0125 τ Submission Fee" in rendered["homeText"]
     assert "96 Unique Models Graded" in rendered["homeText"]
     assert "Frontier 0.540 → 0.650" in rendered["homeText"]
     assert "Current Exams" in rendered["burnText"]
@@ -1652,7 +1652,9 @@ def test_fees_tracker_has_no_hardcoded_host_list_and_auto_tracks_future_exams(tm
         encoding="utf-8"
     )
     assert "LIVE_SN116_HOSTS" not in fees_mjs
+    assert "MIN_FEE_RAO = 12_500_000" in fees_mjs
     assert "SN116 Buyback & Burn" in js_text
+    assert "0.0125 τ Submission Fee" in js_text
     assert "subnetBurnPanel" in js_text
     assert "challengeBurnPanel" in js_text
     assert ".burn-panel" in css_text

@@ -1,6 +1,6 @@
 # SN116 Mainnet `Carbon-JAX v3.2` Starter Kits (12 Live Challenges · `mainnet-winner-v18` Fixed Weights)
 
-All twelve active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run on **`Carbon-JAX v3.2`** (`carbon.jax-v3.state.v1`, `trainer: "jax_v3"`). Challenges are weighted by the `mainnet-winner-v18` fixed 12-door emission schedule (`10,000` bps total, `0%` burn) (`100` graded tries/day, `0.025 TAO` submission fee, `1` in-flight submission per hotkey) under the unchanged SN116 4-rung waterfall & decay mechanism.
+All twelve active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run on **`Carbon-JAX v3.2`** (`carbon.jax-v3.state.v1`, `trainer: "jax_v3"`). Challenges are weighted by the `mainnet-winner-v18` fixed 12-door emission schedule (`10,000` bps total, `0%` burn) (`100` graded tries/day, `0.0125 TAO` submission fee, `1` in-flight submission per hotkey) under the unchanged SN116 4-rung waterfall & decay mechanism.
 
 ## 1. Active Mainnet Starter Kits & Endpoints
 
@@ -85,4 +85,4 @@ CARBON_CHAIN_NETWORK=finney PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/submit_
   --kit kits/cowos-pinfin-jet-coldplate-template-1.1
 ```
 
-> **Note:** Build or static-contract refusals on the validator are marked **`RELEASED`** (they do **not** consume your `100`/day exam cap and credit your `0.025 TAO` fee for your next amended submit). Always verify `preflight` passes (`PASS errors=[]`) locally before submitting.
+> **Note:** Build or static-contract refusals on the validator are marked **`RELEASED`** (they do **not** consume your `100`/day exam cap and credit your `0.0125 TAO` fee for your next amended submit). Always verify `preflight` passes (`PASS errors=[]`) locally before submitting.

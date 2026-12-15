@@ -618,7 +618,7 @@
     const third = usdActive !== null
       ? burnStat("Bought & Burned", fmtUsd(usdActive, true), fmtAlpha(active.alpha_burned_rao) + " α burned · $" + taoUsd.toFixed(2) + "/τ")
       : burnStat("Alpha Burned", [fmtAlpha(active.alpha_burned_rao), h("span", {class: "burn-unit"}, "α")], "100% Subtensor burn");
-    const perSub = "On-chain burns · 0.025 τ" + (taoUsd !== null ? " ($" + (0.025 * taoUsd).toFixed(2) + ")" : "") + " / try → 100% α burn";
+    const perSub = "On-chain burns · 0.0125 τ" + (taoUsd !== null ? " ($" + (0.0125 * taoUsd).toFixed(2) + ")" : "") + " / try → 100% α burn";
     const rightFoot = Number.isSafeInteger(f.latest_burn_block) && f.latest_burn_block > 0
       ? ["Latest burn: ", h("strong", null, "block " + f.latest_burn_block.toLocaleString("en-US"))]
       : "Subtensor SN" + f.netuid;
@@ -739,7 +739,7 @@
       rows.length ? h("div", {class: "burn-table-wrap"}, h("table", {class: "burn-table"},
         h("thead", null, h("tr", null, h("th", null, firstColHead), h("th", {class: "num"}, "Subs"), h("th", {class: "num"}, "Fee (τ)"), h("th", {class: "num"}, taoUsd !== null ? "USD Burned" : "Alpha Burned"))),
         h("tbody", null, rows))) : null,
-      h("div", {class: "burn-foot"}, h("span", null, "On-chain burns · 0.025 τ fee → 100% α buyback & burn"), h("span", null, rightFoot)));
+      h("div", {class: "burn-foot"}, h("span", null, "On-chain burns · 0.0125 τ fee → 100% α buyback & burn"), h("span", null, rightFoot)));
   }
 
   // `inTarget`: the target panel carries the page's one rules line instead.
@@ -2046,7 +2046,7 @@
         h("p", {class: "lede"}, nWord + " live JAX physics challenges modeling two real hardware systems — AI data-center chip liquid cooling and robotic joint actuators — rebuilt from scratch on validator GPUs and graded blind against reference physics."),
         h("div", {class: "chips intro-specs"},
           chip(slotShare + "% Equal Emission Slot", "chip-label"),
-          chip("0.025 τ Submission Fee", "chip-plain"),
+          chip("0.0125 τ Submission Fee", "chip-plain"),
           chip("Pure-JAX v3.2 · Sealed 3D Exams", "chip-plain"),
           isNum(uDesigns) && uDesigns > 0 ? chip(uDesigns.toLocaleString("en-US") + " Unique Models Graded", "chip-plain") : null),
         sysTabs);

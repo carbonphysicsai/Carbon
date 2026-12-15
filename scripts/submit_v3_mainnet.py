@@ -247,7 +247,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--confirm",
         action="store_true",
-        help="Prompt interactively [y/N] before burning 0.025 TAO when no retry credit is available",
+        help="Prompt interactively [y/N] before burning 0.0125 TAO when no retry credit is available",
     )
     ap.add_argument(
         "-y",
@@ -390,8 +390,8 @@ def main(argv: list[str] | None = None) -> int:
                 f"[Fee Check] UNSPENT_BURN_AVAILABLE ({pf_info['unspent_extrinsics'][0]}) -> 0.000 TAO new burn required (existing burn will be auto-applied)."
             )
         else:
-            amt_tao = pf_info.get("amount_tao", 0.025)
-            amt_rao = pf_info.get("amount_rao", 25_000_000)
+            amt_tao = pf_info.get("amount_tao", 0.0125)
+            amt_rao = pf_info.get("amount_rao", 12_500_000)
             print(
                 f"[Fee Check] BURN_REQUIRED -> {amt_tao:.9f} TAO ({amt_rao:,} rao) on {args.network} netuid {context.netuid} (authorized via carbon-miner-signer)."
             )

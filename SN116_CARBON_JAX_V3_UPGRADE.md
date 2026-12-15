@@ -8,7 +8,7 @@ Bittensor Subnet 116 (`finney`, `netuid 116`) runs **`Carbon-JAX v3`** (`carbon.
 
 ---
 
-## 1. Active Mainnet Doors (12 Live Challenges · `mainnet-winner-v18` Fixed Weights · `100` Tries/Day · `0.025 TAO` Fee · `1` In-Flight/Hotkey)
+## 1. Active Mainnet Doors (12 Live Challenges · `mainnet-winner-v18` Fixed Weights · `100` Tries/Day · `0.0125 TAO` Fee · `1` In-Flight/Hotkey)
 
 | Door | Challenge ID & Version | Contract | Starter Kit | Public Spec & Training Data | Live Validator Endpoint |
 | :--- | :--- | :--- | :--- | :--- | :--- |

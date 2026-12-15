@@ -1,6 +1,6 @@
 # Carbon-JAX v3 Miner Playbook (`ComponentSpec` & `StateSpaceSpec`)
 
-Welcome to **Carbon-JAX v3 / v3.2** — the native unbatched JAX physics-ML & self-trust contract powering all **8 live Bittensor SN116 challenges** (`12.5%` equal share, `100` tries/day, `0.025 TAO` fee, `1` in-flight per hotkey): `ai-coldplate-nextstate-twin 1.1`, `coupled-actuator-nextstate-twin 1.1`, `f08-ribbed-bracket 2.2`, `electric-motor-magnetics 1.12`, `cowos-pinfin-jet-coldplate 1.0`, `package-warpage-tim-mechanics 1.0`, `strainwave-flexspline-mechanics 1.0`, and `qdd-3d-endwinding-and-ac-slot-eddy 1.0`.
+Welcome to **Carbon-JAX v3 / v3.2** — the native unbatched JAX physics-ML & self-trust contract powering all **8 live Bittensor SN116 challenges** (`12.5%` equal share, `100` tries/day, `0.0125 TAO` fee, `1` in-flight per hotkey): `ai-coldplate-nextstate-twin 1.1`, `coupled-actuator-nextstate-twin 1.1`, `f08-ribbed-bracket 2.2`, `electric-motor-magnetics 1.12`, `cowos-pinfin-jet-coldplate 1.0`, `package-warpage-tim-mechanics 1.0`, `strainwave-flexspline-mechanics 1.0`, and `qdd-3d-endwinding-and-ac-slot-eddy 1.0`.
 
 ---
 
