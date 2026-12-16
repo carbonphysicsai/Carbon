@@ -10,24 +10,21 @@ On Carbon, weights aren't static. When our co-design optimizer pushes designs to
 
 Several Kings generalized remarkably well (`< 0.5%` to `2.7%` field error!) — while the newer coupled fluid, contact, warpage, and closed-loop control frontiers still break down hard in extreme physical corners. **We are routing ~54% of subnet emissions (`100.00%` miner pool, `0%` burn) directly into the 5 frontiers with the largest unsolved 3D physics error:**
 
-```text
-Challenge (@Version)                        Crown   Field Err   New Weight
---------------------------------------------------------------------------
-qdd-active-notch-thermal-simplex-policy@1.1 0.346     14.54%      11.23%
-chiplet-qdeim-thermal-pump-policy@1.1       0.167      7.99%      11.23%
-rack-cdu-manifold-uqd-maldistribution@1.1   0.290     14.87%      11.23%
-cross-roller-bearing-tilt-contact@1.1       0.517     39.01%      10.66%
-package-warpage-tim-mechanics@1.0           0.441      9.52%       9.81%
-ai-coldplate-nextstate-twin@1.2             0.859      9.29%       8.40%
-f08-ribbed-bracket@2.3                      0.653      2.60%       7.47%
-strainwave-flexspline-mechanics@1.0         0.769      2.77%       7.08%
-cowos-pinfin-jet-coldplate@1.1              0.731      1.42%       6.26%
-electric-motor-magnetics@1.13               0.769      0.16%       5.69%
-qdd-3d-endwinding-and-ac-slot-eddy@1.0      0.769      0.18%       5.54%
-coupled-actuator-nextstate-twin@2.0         0.883      0.47%       5.40%
---------------------------------------------------------------------------
-TOTAL                                                            100.00%
-```
+| Challenge (`@Version`) | Sitting Crown | 3D Field OOD Error | Worst-Performing Channel (`Err`) | New Weight |
+| :--- | :---: | :---: | :--- | :---: |
+| `qdd-active-notch-thermal-simplex-policy@1.1` | `0.346` | `14.54%` | `bracket_notch_strain_kue` (`59.7%`) | **`11.23%`** (`1,123 bps`) |
+| `chiplet-qdeim-thermal-pump-policy@1.1` | `0.167` | `7.99%` | `pump_cubic_work_scaled` (`75.3%`) | **`11.23%`** (`1,123 bps`) |
+| `rack-cdu-manifold-uqd-maldistribution@1.1` | `0.290` | `14.87%` | `collar_suction_kpa` (`38.9%`) | **`11.23%`** (`1,123 bps`) |
+| `cross-roller-bearing-tilt-contact@1.1` | `0.517` | `39.01%` | `cross_axis_wobble` / `bore_oval` (`67%+`) | **`10.66%`** (`1,066 bps`) |
+| `package-warpage-tim-mechanics@1.0` | `0.441` | `9.52%` | `tim_peak_shear_mpa` (`7.7%`) | **`9.81%`** (`981 bps`) |
+| `ai-coldplate-nextstate-twin@1.2` | `0.859` | `9.29%` | `delta_p_kpa` (`100%+` thin-channel) | **`8.40%`** (`840 bps`) |
+| `f08-ribbed-bracket@2.3` | `0.653` | `2.60%` | `static` / `dynamic_fillet_stress` (`3.5%–4.6%`) | **`7.47%`** (`747 bps`) |
+| `strainwave-flexspline-mechanics@1.0` | `0.769` | `2.77%` | `buckling_load_factor` / `root_fillet` (`1.1%–2.8%`) | **`7.08%`** (`708 bps`) |
+| `cowos-pinfin-jet-coldplate@1.1` | `0.731` | `1.42%` | `delta_p_kpa` (`5.0%` @ `0.34 mm` gap) | **`6.26%`** (`626 bps`) |
+| `electric-motor-magnetics@1.13` | `0.769` | `0.16%` | `t_endwinding_peak_c` (`0.35%`) | **`5.69%`** (`569 bps`) |
+| `qdd-3d-endwinding-and-ac-slot-eddy@1.0` | `0.769` | `0.18%` | `dt_endturn_over_stack_c` (`1.0%`) | **`5.54%`** (`554 bps`) |
+| `coupled-actuator-nextstate-twin@2.0` | `0.883` | `0.47%` | `tip_accel_mps2` (`7.3%`) | **`5.40%`** (`540 bps`) |
+| **Total (`0%` Burn)** | — | — | — | **`100.00%`** (`10,000 bps`) |
 
 ---
 
