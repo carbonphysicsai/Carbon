@@ -73,8 +73,8 @@ Before submitting, run the non-short-circuiting **Layer-A Preflight** (inspects 
 PYTHONPATH=. python -m carbon.jax_exam_v3.cli preflight \
   --spec-dir kits \
   --challenge f08-ribbed-bracket \
-  --version 2.2 \
-  --kit kits/rb-template-2.2 \
+  --version 2.3 \
+  --kit kits/rb-template-2.3 \
   --json
 ```
 
@@ -84,12 +84,12 @@ And run the full static + train + audit + portable Level-4 export check:
 PYTHONPATH=. python -m carbon.jax_exam_v3.cli build-and-verify-kit \
   --spec-dir kits \
   --challenge f08-ribbed-bracket \
-  --version 2.2 \
-  --kit kits/rb-template-2.2 \
-  --out-dir /tmp/rb22_verify
+  --version 2.3 \
+  --kit kits/rb-template-2.3 \
+  --out-dir /tmp/rb23_verify
 ```
 
-For `electric-motor-magnetics` `1.12`, substitute `--challenge electric-motor-magnetics --version 1.12 --kit kits/motor-template-1.12`.
+For `electric-motor-magnetics` `1.13`, substitute `--challenge electric-motor-magnetics --version 1.13 --kit kits/motor-template-1.13`.
 
 ---
 
@@ -97,6 +97,6 @@ For `electric-motor-magnetics` `1.12`, substitute `--challenge electric-motor-ma
 
 1. **Use `polish_lbfgs_steps` (`15..60`)**: Pure-JAX two-loop `L-BFGS` after `AdamW` typically cuts PDE/FEA residual error by `2x–5x` in `< 2 s`. Ensure your forward graph is genuinely $C^\infty$ so Armijo line search never stalls.
 2. **Encode exact physics laws structurally**:
-   - On RB 2.2, keep `tip_disp` & `G1/G2` strictly linear in `map_share` (`L1`), keep modal & base outputs strictly independent of `map_share` (`L3`), and enforce damping monotonicity (`zeta` -> `daf`).
-   - On Motor 1.12, parameterize current via `(J_q, J_d) = (J*cos(rad), -J*sin(rad))` so `J=0` angle invariance holds identically (`0.0` error), and use zero-mean Fourier harmonics on `kit["rotor_angles_rad"]` so torque ripple preserves exact `mean_torque` monotonicity.
+   - On RB 2.3, keep `tip_disp` & `G1/G2` strictly linear in `map_share` (`L1`), keep modal & base outputs strictly independent of `map_share` (`L3`), and enforce damping monotonicity (`zeta` -> `daf`).
+   - On Motor 1.13, parameterize current via `(J_q, J_d) = (J*cos(rad), -J*sin(rad))` so `J=0` angle invariance holds identically (`0.0` error), and use zero-mean Fourier harmonics on `kit["rotor_angles_rad"]` so torque ripple preserves exact `mean_torque` monotonicity.
 3. **Calibrate `trust` bias near native output scales**: Phase-2 trust calibration runs 128 Adam steps at `lr=0.02`; initializing `trust` output bias near `log(typical_error)` prevents under/over-confidence on multi-scale targets (e.g. `1e-6` strain gauges vs `300 Hz` modes).
