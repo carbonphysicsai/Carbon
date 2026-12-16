@@ -112,7 +112,7 @@ export function config(env) {
 }
 
 async function fetchFeed(url, seconds, fetcher) {
-  const response = await fetcher(url, {headers: FETCH_HEADERS, cf: {cacheTtl: seconds, cacheEverything: true}, signal: AbortSignal.timeout(15000)});
+  const response = await fetcher(url, {headers: FETCH_HEADERS, cf: {cacheTtl: seconds, cacheEverything: true}, signal: AbortSignal.timeout(7000)});
   // 404: the validator's door serves no feed for this Challenge yet. The Challenge then shows as
   // "Launching soon" (liveSite skips it); any other failure is shown as a refused card.
   if (response.status === 404) throw new FeedRefused("feed_not_published");
@@ -189,11 +189,19 @@ export async function liveSite(env, request, fetcher = fetch, now = Math.floor(D
   const boardsV2 = new Map();
   // each board's feed URL (the door queue panel reads that door's queue: two versions of one Challenge are two doors)
   const feeds = new Map();
+  const fetched = await Promise.all(
+    urls.map(url => fetchFeed(url, seconds, fetcher).then(
+      document => ({ok: true, document}),
+      error => ({ok: false, error}),
+    )),
+  );
   let n = 0;
-  for (const url of urls) {
-    let document = null;
+  for (let idx = 0; idx < urls.length; idx++) {
+    const url = urls[idx];
+    const outcome = fetched[idx];
+    let document = outcome.ok ? outcome.document : null;
     try {
-      document = await fetchFeed(url, seconds, fetcher);
+      if (!outcome.ok) throw outcome.error;
       const board = await project(document, pinned);
       if (boards.has(board.slug)) throw new FeedRefused("duplicate_board");
       board.feed_state = {state: "ACCEPTED", code: null};

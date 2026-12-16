@@ -3050,6 +3050,8 @@
   const CACHE_MS = 60000;
   let ticker = null;
   let currentLoyalty = null;
+  let lastGoodFees = null;
+  const lastGoodDoorFees = new Map();
   const minerBonusState = {
     tab: "check",
     presetId: "",
@@ -3372,8 +3374,9 @@
     try {
       for (const path of used) {
         const response = await fetch(path, {cache: "no-cache"});
-        if (!response.ok) return;
-        if (JSON.stringify(await response.json()) !== JSON.stringify(cache.get(path).value)) { changed = true; break; }
+        if (!response.ok) continue;
+        const prev = cache.get(path);
+        if (!prev || JSON.stringify(await response.json()) !== JSON.stringify(prev.value)) { changed = true; break; }
       }
     } catch { return; }
     if (!changed) return;
@@ -3644,13 +3647,15 @@
         const net = route.net || "mainnet";
         const boards = {};
         const queues = {};
-        const [, fees] = await Promise.all([
+        const [, rawFees] = await Promise.all([
           Promise.all(index.boards.filter(b => b.slug).map(async b => {
             boards[b.slug] = await optional("data/v2/" + encodeURIComponent(b.slug) + ".json");
             queues[b.slug] = await optional("data/queue/" + encodeURIComponent(b.slug) + ".json");
           })),
           net === "mainnet" ? optional("data/fees.json") : Promise.resolve(null),
         ]);
+        if (rawFees) lastGoodFees = rawFees;
+        const fees = rawFees || (net === "mainnet" ? lastGoodFees : null);
         setLabels(index.fixture ? ["DEVELOPMENT", "FIXTURE"] : index.boards.length ? ["MAINNET", "SN116"] : ["DEVELOPMENT", "TESTNET"]);
         const first = Object.values(boards).find(Boolean);
         setStamp(first ? footerStamp(first, now) : "No board published yet", first);
@@ -3664,11 +3669,13 @@
         if (alias) { location.replace(route.view === "miner" ? minerHref(alias.slug, route.hotkey) : boardHref(alias.slug)); return; }
       }
       if (!entry) return show(h("p", {class: "notice"}, "No such board. ", h("a", {href: "#/"}, "All boards")));
-      const [board, queue, fees] = await Promise.all([
+      const [board, queue, rawDoorFees] = await Promise.all([
         getJson("data/v2/" + encodeURIComponent(route.slug) + ".json"),
         route.view === "board" ? optional("data/queue/" + encodeURIComponent(route.slug) + ".json") : Promise.resolve(null),
         route.view === "board" ? optional("data/fees/" + encodeURIComponent(route.slug) + ".json") : Promise.resolve(null),
       ]);
+      if (rawDoorFees) lastGoodDoorFees.set(route.slug, rawDoorFees);
+      const fees = rawDoorFees || (route.view === "board" ? lastGoodDoorFees.get(route.slug) || null : null);
       board.feed_state = board.feed_state || {state: entry.state, code: entry.code};
       setLabels(labelsOf(board));
       setStamp(footerStamp(board, now), board);
@@ -3718,17 +3725,22 @@
   async function refreshFees() {
     const field = document.activeElement;
     if (document.hidden || app.getAttribute("aria-busy") === "true" || (field && field.tagName === "INPUT" && field.value)) return;
-    const feePaths = [...used].filter(p => p === "data/fees.json" || p.startsWith("data/fees/"));
+    const route = parseRoute(location.hash);
+    const wanted = new Set([...used].filter(p => p === "data/fees.json" || p.startsWith("data/fees/")));
+    if (route.view === "home" && (route.net || "mainnet") === "mainnet") wanted.add("data/fees.json");
+    else if (route.view === "board" && route.slug) wanted.add("data/fees/" + encodeURIComponent(route.slug) + ".json");
+    const feePaths = [...wanted];
     if (!feePaths.length) return;
     let changed = false;
     try {
       for (const path of feePaths) {
         const response = await fetch(path, {cache: "no-cache"});
-        if (!response.ok) return;
+        if (!response.ok) continue;
         const fresh = await response.json();
         const prev = cache.get(path);
         if (!prev || JSON.stringify(fresh) !== JSON.stringify(prev.value)) {
           cache.set(path, {at: Date.now(), value: fresh});
+          if (path === "data/fees.json") lastGoodFees = fresh;
           changed = true;
         }
       }
@@ -3738,6 +3750,9 @@
     await render();
     window.scrollTo(0, y);
   }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) { refreshFees(); refresh(); }
+  });
   setInterval(refreshFees, 30000);
   setInterval(refresh, 60000);
   render();

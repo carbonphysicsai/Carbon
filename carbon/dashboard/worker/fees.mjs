@@ -215,7 +215,7 @@ export async function doorFees(feedUrl, fetcher, headers, ttl) {
   const target = feesUrl(feedUrl);
   if (!target) return {state: "UNAVAILABLE", code: "fees_url", fees: null};
   try {
-    const response = await fetcher(target.url, {headers, cf: {cacheTtl: ttl, cacheEverything: true}, signal: AbortSignal.timeout(8000)});
+    const response = await fetcher(target.url, {headers, cf: {cacheTtl: ttl, cacheEverything: true}, signal: AbortSignal.timeout(3500)});
     if (response.status === 404) return {state: "NOT_SERVED", code: null, fees: null};
     if (!response.ok) return {state: "UNAVAILABLE", code: "fees_http_" + response.status, fees: null};
     return {state: "ACCEPTED", code: null, fees: checkFees(await response.text(), target.challengeId)};
@@ -447,8 +447,8 @@ export async function advanceSn116ChainState(state, wsUrls = FINNEY_WS_URLS, onC
             evRaw = null;
           }
           if (!evRaw) {
-            if (!archClient) archClient = await openWsRpc(FINNEY_ARCHIVE_WS_URL, 5000);
-            evRaw = await archClient.call("state_getStorage", [SYSTEM_EVENTS_KEY, bh]);
+            if (!archClient) archClient = await openWsRpc(FINNEY_ARCHIVE_WS_URL, 8000);
+            evRaw = await archClient.call("state_getStorage", [SYSTEM_EVENTS_KEY, bh], 8000);
           }
           if (typeof evRaw !== "string") continue;
           const evHex = (evRaw.startsWith("0x") ? evRaw.slice(2) : evRaw).toLowerCase();
@@ -488,7 +488,7 @@ export async function advanceSn116ChainState(state, wsUrls = FINNEY_WS_URLS, onC
         }
       }
       state.last_block = chunk[chunk.length - 1];
-      if (onCheckpoint && ((i + 30) % 150 === 0)) {
+      if (onCheckpoint && ((i + 30) % 60 === 0)) {
         state.checked_ms = Date.now();
         state.as_of = new Date(state.checked_ms).toISOString().slice(0, 19) + "Z";
         await onCheckpoint(state);
