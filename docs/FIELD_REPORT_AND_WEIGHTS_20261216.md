@@ -13,7 +13,7 @@ Several Kings generalized remarkably well (`< 0.5%` to `2.7%` field error!) — 
 | Challenge (`@Version`) | Sitting Crown | 3D Field OOD Error | Worst-Performing Channel (`Err`) | New Weight |
 | :--- | :---: | :---: | :--- | :---: |
 | `qdd-active-notch-thermal-simplex-policy@1.1` | `0.346` | `14.54%` | `bracket_notch_strain_kue` (`59.7%`) | **`11.23%`** (`1,123 bps`) |
-| `chiplet-qdeim-thermal-pump-policy@1.1` | `0.167` | `7.99%` | `pump_cubic_work_scaled` (`75.3%`) | **`11.23%`** (`1,123 bps`) |
+| `chiplet-qdeim-thermal-pump-policy` | paused | paused | new version coming | **`11.23%`** (`1,123 bps`) |
 | `rack-cdu-manifold-uqd-maldistribution@1.1` | `0.290` | `14.87%` | `collar_suction_kpa` (`38.9%`) | **`11.23%`** (`1,123 bps`) |
 | `cross-roller-bearing-tilt-contact@1.1` | `0.517` | `39.01%` | `cross_axis_wobble` / `bore_oval` (`67%+`) | **`10.66%`** (`1,066 bps`) |
 | `package-warpage-tim-mechanics@1.0` | `0.441` | `9.52%` | `tim_peak_shear_mpa` (`7.7%`) | **`9.81%`** (`981 bps`) |
