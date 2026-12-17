@@ -53,11 +53,8 @@
 - **Header Static-Pressure Balance:** Parallel branch flow sharing is governed by the competition between **axial Bernoulli static-pressure recovery** (as trunk fluid decelerates past successive branch takeoffs, shaped by `header_taper_ratio` and `header_inlet_id_mm`) and **distributed wall friction, form drag, and hydrostatic head** (`branch_pitch_mm`, `baffle_rib_blockage_frac`, `elevation_head_m`, and temperature/glycol-dependent viscosity via `inlet_temp_c`, `glycol_frac`).
 - **3D Secondary Swirl & Takeoff Vena-Contracta Coupling:** Upstream rotational swirl (`inlet_elbow_swirl_num`) interacts nonlinearly with net driving pressure head (`supply_pressure_kpa`, `return_backpressure_kpa`, `pump_speed_ratio`) to distort branch entry velocity profiles (`branch_velocity_distortion_idx`, `tee_core_vorticity_p90_s_inv`) and induce localized takeoff collar suction (`collar_vena_contracta_suction_kpa`).
 
-### B. Topological Network Routing Classes (`manifold_feed_disc in {0, 1, 2}`)
-- Represents three generalizable parallel-network hydraulic routing symmetries rather than one fixed manifold drawing:
-  - `0` (**Co-Current Z-Routing**): Supply and return headers flow in the same axial direction, equalizing total path length across branches while shifting static-pressure recovery toward distal takeoffs.
-  - `1` (**Counter-Current U-Routing**): Supply and return connect from the same end, creating a monotonically decaying differential pressure profile from proximal to distal branches.
-  - `2` (**Symmetric Central / Split Routing**): Centrally fed trunk symmetry that partitions axial header velocity and shifts axial pressure and swirl spatial modes (`header_p_mode1_kpa`, `header_p_mode2_kpa`, `header_swirl_mode1_s_inv`).
+### B. Discrete Design Class (`manifold_feed_disc in {0, 1, 2}`)
+- Discrete design class (integer 0/1/2); its effect is part of the exam.
 
 ### C. Conservation & Network Redistribution Principles
 - **Network Mass Conservation & Impedance Coupling:** Parallel branch flows conserve total trunk throughput (`total_rack_flow_lpm`), while localized quick-disconnect flow-coefficient restrictions (`uqd_cv_nom`, `uqd_skew_sled1_frac`, `uqd_skew_sled8_frac`) and transient check-valve surge blockage (`hot_unplug_surge_frac`) redistribute flow globally across all parallel branches through the shared header pressure field.

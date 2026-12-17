@@ -36,7 +36,7 @@
 
 ### A. Conserved Multi-Zone Thermo-Hydraulic State Evolution
 - **Energy-Conserving Latent Dynamics (`z_{t+1}`):** Models causal discrete-time thermo-hydraulic state evolution driven by time-varying coolant flow, inlet temperature, and four spatially distinct heat sources (`p_rail0_w_t .. p_rail3_w_t`). Generalizable latent states capture multi-node thermal capacitances and lateral conductive-advective spreading modes (normalized via read-only reference scales in `kit`) rather than unconstrained black-box recurrence.
-- **Discrete Advection Routing Class (`theta[7] = split_flow_topology in {0, 1}`):** Distinguishes **unidirectional end-to-end advection** (progressive upstream-to-downstream fluid heating skew) from **centrally fed split-return routing** (symmetric center-to-perimeter advection with shortened per-branch hydraulic path length).
+- **Discrete Design Class (`theta[7] = split_flow_topology in {0, 1}`):** Discrete design class (integer 0/1); its effect is part of the exam.
 - **Electro-Thermal Leakage & Interfacial Bow Coupling:** Elevated silicon temperatures feed back positively into temperature-dependent `p_leakage_w`, while interfacial impedance (`r_contact_mm2_k_w`) and peripheral separation (`corner_liftoff_fraction`) force lateral heat spreading through `base_thickness_mm`, shaping the delayed thermal response observed at the exterior virtual-sensor pin coordinates (`kit["qdeim_4pin_xy_mm"]` -> `t_qdeim_pin0_c .. t_qdeim_pin3_c`).
 
 ### B. Thermodynamic Dissipativity & Ordering Invariants
