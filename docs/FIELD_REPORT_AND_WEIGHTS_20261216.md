@@ -10,6 +10,8 @@ On Carbon, weights aren't static. When our co-design optimizer pushes designs to
 
 Several Kings generalized remarkably well (`< 0.5%` to `2.7%` field error!) — while the newer coupled fluid, contact, warpage, and closed-loop control frontiers still break down hard in extreme physical corners. **We are routing ~54% of subnet emissions (`100.00%` miner pool, `0%` burn) directly into the 5 frontiers with the largest unsolved 3D physics error:**
 
+> **Superseded:** the table below is the 16 Dec schedule (v19). The current schedule is in [`WEIGHTS_20261217.md`](WEIGHTS_20261217.md); weights are re-set daily.
+
 | Challenge (`@Version`) | Sitting Crown | 3D Field OOD Error | Worst-Performing Channel (`Err`) | New Weight |
 | :--- | :---: | :---: | :--- | :---: |
 | `qdd-active-notch-thermal-simplex-policy@1.1` | `0.346` | `14.54%` | `bracket_notch_strain_kue` (`59.7%`) | **`11.23%`** (`1,123 bps`) |
@@ -46,4 +48,4 @@ Several Kings generalized remarkably well (`< 0.5%` to `2.7%` field error!) — 
 **🛡️ Tier 3 — High-Precision Continuum Leaders (`5.40% – 5.69%` each | `16.63%` combined)**
 * **`electric-motor-magnetics@1.13` (`5.69%` | `0.16%` field OOD err across `2,014` solves)**, **`qdd-3d-endwinding-and-ac-slot-eddy@1.0` (`5.54%` | `0.18%` err across `676` solves)**, and **`coupled-actuator-nextstate-twin@2.0` (`5.40%` | `0.47%` err, `0.883` crown)**: Genuinely approaching continuum-solver precision in the field. Remaining room on these three is purely in the extreme tails — deep-saturation `48V` (`19–23 A/mm²`) 3D end-turn thermal coupling (`t_endwinding_peak_c` / `dt_endturn_over_stack_c`) and `1 kHz` reverse-impact **`tip_accel_mps2` (`~7.3%`)** ringing.
 
-No version bumps are needed today — every door except Cooling-Policy, which is paused while a new version is built, is live and actively climbable. If you want maximum emission capture right now, aim your physics architectures at **wavy-saddle bearing liftoff, swirling Venturi/UQD manifold suction, thin-BLT TIM corner shear, and the two closed-loop `1.1` control policies.** Happy hunting. ⚙️
+No version bumps are needed today — every door except Cooling-Policy, which is paused while a new version is built, is live and actively climbable. If you want maximum emission capture right now, aim your physics architectures at **wavy-saddle bearing liftoff, swirling Venturi/UQD manifold suction, and thin-BLT TIM corner shear.** Happy hunting. ⚙️
