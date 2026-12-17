@@ -67,3 +67,9 @@ Ideal closed-loop regulation target is `0.0` across all channels subject to phys
 | `6` | `logic_88c_ceiling_violation` | `1` |
 | `7` | `hbm4_82c_ceiling_violation` | `1` |
 | `8` | `sled_240kpa_dp_violation` | `1` |
+
+## 7. Transferable Closed-Loop Observer & Predictive Control Principles
+
+- **Causal Latent Hotspot State Estimation (`h_t`):** Peak interior logic and memory temperatures are unmeasured directly; transferable policies use `h_t` as a **causal physical state observer** fusing noisy exterior perimeter diodes (`diode_ne .. diode_se`), sensible coolant enthalpy rise across the loop (`flow_lpm`, `t_in_c`, `t_out_c`), hydraulic loop impedance (`dp_sled_kpa`), and thermo-mechanical deformation (`bow_proxy`) with quadrant power disturbances (`p_q1_w .. p_q4_w`).
+- **Plant Routing Adaptation (`theta[9] = coldplate_arch_disc in {0, 1}`):** Distinguishes **distributed crossflow channel architecture** (`0`, broader conductive zone coupling and higher baseline hydraulic resistance) from **targeted impingement split-flow architecture** (`1`, stronger `jet_hbm_split_valve` authority to steer coolant selectively between central logic and peripheral memory zones).
+- **Transport-Delayed Barrier Shielding vs. Nonlinear Pumping Work:** Because hydraulic pumping power grows steeply with flow while actuator commands experience transport delay and slew-rate limits, purely reactive high-gain feedback induces oscillatory overshoot and hydraulic pressure violations. Policies that generalize across plant variations combine anticipatory thermal-capacitance pre-cooling with smooth, differentiable safety-margin regulation.

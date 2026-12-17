@@ -20,3 +20,9 @@
     --spec-dir kits --challenge strainwave-flexspline-mechanics --version 1.0 \
     --kit kits/strainwave-flexspline-mechanics-template-1.0
   ```
+
+## Transferable Thin-Shell Wave Mechanics, Progressive Mesh Contact & Fatigue
+
+- **Dimensionless Cylindrical-Shell Slenderness Trade-Off:** Strain-wave flexspline mechanics are governed by competing dimensionless thin-shell ratios — **radial shell slenderness** (`pitch_radius_mm`, `wall_thickness_mm`), **cup aspect ratio** (`cup_length_mm`, `pitch_radius_mm`), and **normalized elliptical wave-generator deflection** (`radial_cam_deflection_mm`). Thinner shell walls reduce imposed cam-bending alternating stress (`root_fillet_alt_vm_mpa`) and radial bearing reaction (`wave_gen_radial_load_n`), but lower torsional elastic shear-buckling stability (`buckling_load_factor`).
+- **Progressive Multi-Tooth Engagement & Housing Ovalization:** Transmitted torsional load (`transmitted_torque_nm`), overturning moment (`tilt_moment_nm`), and housing bore distortion (`bore_ovalization_um`) shift the progressive tooth-contact arc nonlinearly, coupling torsional stiffness (`k_torsion_nm_per_rad`), kinematic windup (`torsional_windup_arcmin`), rim root stress (`rim_tooth_root_vm_mpa`), and diaphragm thrust reaction (`diaphragm_axial_reaction_n`) with fillet stress concentration (`diaphragm_fillet_mm`).
+- **Multiaxial Fatigue & Alloy Classes (`steel_grade_index in {0, 1, 2}`):** Indexes read-only alloy stiffness, strength, and endurance properties in `kit["flex_steel_table"]`, mapping combined alternating flexural/shear stress and mean stress into `crossland_fatigue_safety_factor` and cyclic structural damping into `friction_hysteresis_loss_w`.

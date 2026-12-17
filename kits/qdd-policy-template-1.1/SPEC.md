@@ -65,3 +65,8 @@ Ideal closed-loop regulation target is `0.0` across all channels subject to phys
 | `6` | `apparent_current_rate` | `1` |
 | `7` | `demag_barrier_violation` | `1` |
 | `8` | `ew_thermal_barrier_violation` | `1` |
+
+## 7. Transferable Two-Inertia Resonant Control & Electro-Thermal Simplex Shielding
+
+- **Delay-Aware Active Vibration Damping (`h_t`):** Flexible transmission compliance (`k_flex_nm_per_rad`, `c_flex_nms_per_rad`) and structural mount dynamics (`f_struct_hz`, `zeta_struct`) couple motor rotor inertia (`j_motor_kgm2`, reflected through `gear_ratio`) to load inertia (`j_load_kgm2`) under transport delay, low-speed nonlinear Stribeck friction, and voltage/current slew constraints. Naive high-gain tracking excites torsional oscillation (`twist_osc_rate_scaled`) and structural mount fatigue (`bracket_notch_strain_kue`); generalizable controllers use latent state `h_t` for phase-consistent active resonance damping and anticipatory disturbance compensation (`tau_ext_ff_nm`, `kt0_nm_per_a`).
+- **Magnet Coercivity Class (`theta[11] = magnet_grade_disc in {0, 1}`) & Smooth Envelope Shielding:** Distinguishes standard-temperature (`0`) versus elevated-coercivity high-temperature (`1`) permanent-magnet grades, whose intrinsic demagnetization resistance degrades at elevated `t_ew_c` while temperature-dependent winding resistance and AC eddy losses (`k_ac_eddy_gain`) rise. Smooth, differentiable $d$-$q$ current allocation (`iq_cmd_a`, `id_cmd_a`) prevents irreversible demagnetization (`demag_barrier_violation`) and winding overheat (`ew_thermal_barrier_violation`) without nondifferentiable clipping chattering.

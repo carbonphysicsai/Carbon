@@ -19,3 +19,9 @@
     --spec-dir kits --challenge qdd-3d-endwinding-and-ac-slot-eddy --version 1.0 \
     --kit kits/qdd-3d-endwinding-and-ac-slot-eddy-template-1.0
   ```
+
+## Transferable Eddy-Current & 3D Anisotropic Thermal Scaling Principles
+
+- **Dimensionless Electromagnetic Skin, Proximity & Fringing Scaling:** High-frequency AC winding loss amplification (`k_ac_loss_ratio`, `p_cu_ac_total_w`, `p_cu_dc_w`) is governed by conductor height relative to electromagnetic skin penetration depth (`strand_height_mm`, `fundamental_freq_hz`, material properties in `kit["cu_potting_consts"]`), multi-layer slot-leakage flux accumulation (`layers_per_slot`), slot-mouth fringing (`slot_opening_mm`), and high-frequency PWM carrier ripple (`pwm_ripple_ratio`).
+- **3D Axial-to-Radial Anisotropic Heat Partitioning:** Active slot dissipation conducts radially into the cooled stator core (`stack_length_mm`, `housing_temp_c`), whereas the uncooled overhang bundle (`overhang_length_mm`) acts as a 3D anisotropic heat-generating region embedded in potting compound (`potting_k_w_mk`). The dimensionless ratio of axial overhang conductance to radial core conductance governs heat-flux partitioning (`axial_housing_heat_fraction`), overhang temperature rise (`dt_endturn_over_stack_c`), 3D end-region magnetic fringing (`torque_axial_fringing_factor`), thermo-elastic potting shear (`potting_peak_shear_mpa`), and circumferential/axial temperature harmonics (`endw_harm_*`, `slot_crown_dt_c`).
+- **Transfer Guidance:** Formulate models around dimensionless skin-depth, slot-leakage, and axial-to-radial Biot/conductance ratios so predictions extrapolate smoothly across wide stack-to-overhang aspect ratios.

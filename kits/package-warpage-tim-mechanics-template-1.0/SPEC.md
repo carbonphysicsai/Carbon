@@ -19,3 +19,10 @@
     --spec-dir kits --challenge package-warpage-tim-mechanics --version 1.0 \
     --kit kits/package-warpage-tim-mechanics-template-1.0
   ```
+
+## Transferable Continuum Physics, Interface Mechanics & Generalization Structure
+
+- **Scale-Invariant Multi-Layer Thermo-Elastic Bending:** Package warpage arises from differential thermal expansion (`substrate_cte_ppm_k`, `delta_t_operating_c`, and constituent layer properties in `kit["stack_elastic_cte"]`) balanced against composite multi-layer plate flexural rigidity across normalized span and thickness scales (`package_side_mm`, `die_thickness_mm`, `substrate_thickness_mm`, `lid_thickness_mm`, `coldplate_base_mm`).
+- **Two-Way Compliant Foundation & Unilateral Contact Separation:** Deforming multi-layer plates compress a compliant interfacial layer (`tim_nominal_blt_um`, `tim_modulus_mpa`) under external mechanical preload (`bolt_preload_n`). When thermally driven curvature approaches foundation compliance, peripheral contact unloads smoothly toward unilateral liftoff (`corner_liftoff_fraction`), redistributing contact pressure and heat flux toward interior zones.
+- **Interfacial Constriction & Percolation Spreading:** Distributed micro-voids (`void_area_fraction`) interact nonlinearly with spatially varying bondline compression and structural plate stiffness, degrading effective and hotspot thermal conductance through 3D lateral constriction spreading around voided zones in addition to bulk material conductivity (`tim_k_bulk_w_mk`).
+- **Transfer Guidance:** Unregularized dimensional polynomials overfit training interiors and diverge when span, stiffness, and void fraction extrapolate together; structure models around dimensionless flexural-to-foundation compliance ratios, preload-curvature equilibrium, and smooth unilateral saturation.
