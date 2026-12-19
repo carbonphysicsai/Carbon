@@ -1,6 +1,6 @@
 # Carbon-JAX v3 Miner Playbook (`ComponentSpec` & `StateSpaceSpec`)
 
-Welcome to **Carbon-JAX v3 / v3.2** — the native unbatched JAX physics-ML & self-trust contract powering all **12 live Bittensor SN116 challenges** (weighted by the `mainnet-winner-v18` fixed 12-door emission schedule, `100` tries/day, `0.0125 TAO` fee, `1` in-flight per hotkey): `ai-coldplate-nextstate-twin 1.2`, `coupled-actuator-nextstate-twin 2.0`, `f08-ribbed-bracket 2.3`, `electric-motor-magnetics 1.13`, `cowos-pinfin-jet-coldplate 1.1`, `package-warpage-tim-mechanics 1.0`, `strainwave-flexspline-mechanics 1.0`, `qdd-3d-endwinding-and-ac-slot-eddy 1.0`, `qdd-active-notch-thermal-simplex-policy 1.1`, `chiplet-qdeim-thermal-pump-policy 1.1`, `rack-cdu-manifold-uqd-maldistribution 1.1`, and `cross-roller-bearing-tilt-contact 1.1`.
+Welcome to **Carbon-JAX v3 / v3.2** — the native unbatched JAX physics-ML & self-trust contract powering all **12 live Bittensor SN116 challenges** (weighted by the `mainnet-winner-v18` fixed 12-door emission schedule, `100` tries/day, `0.0125 TAO` fee, `1` in-flight per hotkey): `ai-coldplate-nextstate-twin 1.2`, `coupled-actuator-nextstate-twin 2.0`, `f08-ribbed-bracket 2.3`, `electric-motor-magnetics 1.13`, `cowos-pinfin-jet-coldplate 1.1`, `package-warpage-tim-mechanics 1.1`, `strainwave-flexspline-mechanics 1.0`, `qdd-3d-endwinding-and-ac-slot-eddy 1.0`, `qdd-active-notch-thermal-simplex-policy 1.1`, `chiplet-qdeim-thermal-pump-policy 2.0`, `rack-cdu-manifold-uqd-maldistribution 1.2`, and `cross-roller-bearing-tilt-contact 1.2`.
 
 ---
 
@@ -8,7 +8,7 @@ Welcome to **Carbon-JAX v3 / v3.2** — the native unbatched JAX physics-ML & se
 
 In `Carbon-JAX v3`, **miner graphs NEVER have a batch axis**.
 
-- **`ComponentSpec`** (`f08-ribbed-bracket 2.3`, `electric-motor-magnetics 1.13`, `cowos-pinfin-jet-coldplate 1.1`, `package-warpage-tim-mechanics 1.0`, `strainwave-flexspline-mechanics 1.0`, `qdd-3d-endwinding-and-ac-slot-eddy 1.0`, `rack-cdu-manifold-uqd-maldistribution 1.1`, `cross-roller-bearing-tilt-contact 1.1`):
+- **`ComponentSpec`** (`f08-ribbed-bracket 2.3`, `electric-motor-magnetics 1.13`, `cowos-pinfin-jet-coldplate 1.1`, `package-warpage-tim-mechanics 1.1`, `strainwave-flexspline-mechanics 1.0`, `qdd-3d-endwinding-and-ac-slot-eddy 1.0`, `rack-cdu-manifold-uqd-maldistribution 1.2`, `cross-roller-bearing-tilt-contact 1.2`):
   ```python
   def init(key: jax.Array, kit: Mapping[str, jax.Array]) -> dict[str, Any]:
       # MUST return {"physics": <PyTree>, "trust": <PyTree>}
@@ -29,7 +29,7 @@ In `Carbon-JAX v3`, **miner graphs NEVER have a batch axis**.
   def init_state(params, theta, obs_0, kit) -> jax.Array: ...        # (d_z,), 1 <= d_z <= d_z_max (24 on Cold-Plate 1.2, 32 on Actuator 2.0)
   def step(params, z_t, u_t, theta, kit) -> tuple[jax.Array, jax.Array, jax.Array]: ...
   ```
-- **`PolicySpec`** (`qdd-active-notch-thermal-simplex-policy 1.1`, `chiplet-qdeim-thermal-pump-policy 1.1`): the contract of each is in its kit's `EXAM_EXPLAINED.md` (`kits/qdd-policy-template-1.0`, `kits/cooling-policy-template-1.0`).
+- **`PolicySpec`** (`qdd-active-notch-thermal-simplex-policy 1.1`, `chiplet-qdeim-thermal-pump-policy 2.0`): the contract of each is in its kit's `EXAM_EXPLAINED.md` (`kits/qdd-policy-template-1.0`; for Cooling 2.0, `kits/cooling-policy-template-2.0/SPEC.md`).
 
 ### Native Physical Units Invariant
 - `y_phys` **MUST** be returned directly in **native physical units** (mm/N, MPa/N, Hz, N·m, Wb, °C, etc.) — **never** pre-standardized z-scores.

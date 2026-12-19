@@ -1,0 +1,187 @@
+{
+  "challenge": "cross-roller-bearing-tilt-contact",
+  "design_objective": {
+    "quantity": "prediction_error",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "record": "public_train_robust_semi_iqr",
+    "scales": {
+      "active_loaded_roller_fraction": {
+        "value": 0.069909576
+      },
+      "bolt_fillet_vm_p95_mpa": {
+        "value": 22.186072349
+      },
+      "bore_radial_ovalization_rms_um": {
+        "value": 12.899367341
+      },
+      "bore_warp_cos2_um": {
+        "value": 1.465259733
+      },
+      "bore_warp_cos4_um": {
+        "value": 8.275921247
+      },
+      "bore_warp_mode3_amp_um": {
+        "value": 2.151208947
+      },
+      "bore_warp_sin2_um": {
+        "value": 16.400077093
+      },
+      "bore_warp_sin4_um": {
+        "value": 0.23167805
+      },
+      "coupled_peak_hertz_tau_mpa": {
+        "value": 117.171935981
+      },
+      "cross_axis_wobble_arcmin": {
+        "value": 0.163777165
+      },
+      "flange_liftoff_gap_p95_um": {
+        "value": 9.25574594
+      },
+      "housing_strain_energy_mj": {
+        "value": 1082.335921796
+      },
+      "interbolt_web_max_principal_mpa": {
+        "value": 85.681057797
+      },
+      "overturning_tilt_arcmin": {
+        "value": 1.129554989
+      },
+      "raceway_conical_twist_arcmin": {
+        "value": 2.950292297
+      },
+      "raceway_octahedral_shear_mpa": {
+        "value": 44.851186074
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "positivity": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "pitch_diameter_mm",
+      "roller_diameter_mm",
+      "roller_length_mm",
+      "roller_count_disc",
+      "raceway_crown_um",
+      "preload_interference_um",
+      "flange_thickness_mm",
+      "housing_modulus_gpa",
+      "radial_load_n",
+      "axial_load_n",
+      "overturning_moment_nm",
+      "load_azimuth_deg",
+      "bolt_clamp_preload_kn",
+      "speed_rpm",
+      "operating_temp_c",
+      "shaft_to_housing_delta_t_c",
+      "bolt_torque_asymmetry_frac",
+      "bulkhead_saddle_waviness_um",
+      "steel_grade_disc"
+    ],
+    "units": [
+      "mm",
+      "mm",
+      "mm",
+      "1",
+      "um",
+      "um",
+      "mm",
+      "GPa",
+      "N",
+      "N",
+      "N_m",
+      "deg",
+      "kN",
+      "rpm",
+      "degC",
+      "degC",
+      "1",
+      "um",
+      "1"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "overturning_tilt_arcmin",
+      "cross_axis_wobble_arcmin",
+      "bore_radial_ovalization_rms_um",
+      "raceway_conical_twist_arcmin",
+      "flange_liftoff_gap_p95_um",
+      "bolt_fillet_vm_p95_mpa",
+      "interbolt_web_max_principal_mpa",
+      "raceway_octahedral_shear_mpa",
+      "housing_strain_energy_mj",
+      "coupled_peak_hertz_tau_mpa",
+      "active_loaded_roller_fraction",
+      "bore_warp_cos2_um",
+      "bore_warp_sin2_um",
+      "bore_warp_mode3_amp_um",
+      "bore_warp_cos4_um",
+      "bore_warp_sin4_um"
+    ],
+    "units": [
+      "arcmin",
+      "arcmin",
+      "um",
+      "arcmin",
+      "um",
+      "MPa",
+      "MPa",
+      "MPa",
+      "mJ",
+      "MPa",
+      "1",
+      "um",
+      "um",
+      "um",
+      "um",
+      "um"
+    ]
+  },
+  "physics_contract": {
+    "law": "check_laws"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "08a19912a9d7f86efbedc4e15b11b8bc32cfb4e98967697dd0e2cdd0fa59d056"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.cross-roller-bearing-tilt-contact.interface.v1",
+    "limits": "carbon.cross-roller-bearing-tilt-contact.limits.v1",
+    "resources": "carbon.cross-roller-bearing-tilt-contact.resources.v1"
+  },
+  "scope": "PUBLIC_BEARING_1_2_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "d143d5435dfe2df05f15b8763d678b80577949b429f203d8829cac82762abfaa"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "071a36fc28182bbd14a5acf08738cc3808fe07d6ec84701c0b824b0b91127258"
+  },
+  "train_format": "standard component npz (inputs, targets)",
+  "unit_labels": {
+    "1": "dimensionless",
+    "GPa": "gigapascal",
+    "MPa": "megapascal",
+    "N": "newton",
+    "N_m": "newton_metre",
+    "arcmin": "arcminute",
+    "deg": "degree",
+    "degC": "celsius",
+    "kN": "kilonewton",
+    "mJ": "millijoule",
+    "mm": "millimetre",
+    "rpm": "revolutions_per_minute",
+    "um": "micrometre"
+  },
+  "version": "1.2"
+}

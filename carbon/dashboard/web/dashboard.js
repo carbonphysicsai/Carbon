@@ -437,14 +437,14 @@
   };
   const STAGE_CATALOG = {
     "chiplet-qdeim-thermal-pump-policy": {
-      sys: "cooling", pin: "[POLICY]", flowPin: "[POLICY]", isTwin: true, short: "Cooling Pump Policy", spec: "PolicySpec",
-      role: "20 Hz Closed-Loop CDU Simplex Controller",
-      cardDesc: "20 Hz closed-loop flow and split-valve Simplex policy inferring Logic/HBM4 hotspots from 4 noisy perimeter diodes.",
-      fitTitle: "Where it fits · Closed-Loop Thermal & Pump Controller",
-      fitText: "Closes the 20 Hz control loop over 4 perimeter Q-DEIM diodes and rail power telemetry while enforcing 88 C Logic and 82 C HBM4 ceilings.",
-      flowDesc: "20 Hz closed-loop flow and split-valve Simplex policy regulating Logic/HBM4 burst headroom from 4 perimeter Q-DEIM diodes.",
-      ctxStage: "Closed-Loop Thermal Simplex Policy",
-      ctxDesc: "Regulates CDU pump flow and jet/HBM4 split valve at 20 Hz from 4 noisy perimeter Q-DEIM diodes under asymmetric AI prefill bursts and bowed-TIM liftoff.",
+      sys: "cooling", pin: "[POLICY]", flowPin: "[POLICY]", isTwin: true, short: "Cooling Supervisor", spec: "PolicySpec",
+      role: "Rack CDU Pump & Valve Supervisor",
+      cardDesc: "Closed-loop policy setting rack CDU pump speed and a 4-sled valve split every 5 s from noisy sled temperatures, header telemetry and a 35 s power forecast.",
+      fitTitle: "Where it fits · Rack Cooling Supervisor",
+      fitText: "Closes the 5 s supervisory loop over pump speed and four zone valves while the sleds' workloads change.",
+      flowDesc: "Closed-loop policy setting rack CDU pump speed and the 4-sled valve split.",
+      ctxStage: "Rack Cooling Supervisory Policy",
+      ctxDesc: "Sets rack CDU pump speed and the split between four sled valves every 5 s over an 8-minute episode.",
     },
     "rack-cdu-manifold-uqd-maldistribution": {
       sys: "cooling", pin: "[03]", flowPin: "[03] RACK", isTwin: false, short: "Rack CDU Manifold", spec: "ComponentSpec",

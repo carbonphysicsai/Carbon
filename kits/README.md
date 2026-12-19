@@ -11,13 +11,13 @@ All twelve active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run o
 | **3** | **`f08-ribbed-bracket` `2.3`** | `ComponentSpec` (`31 -> 24 + 24`, `float64`, `v3.2`) | [`kits/rb-template-2.3/`](rb-template-2.3/) | [`kits/f08_ribbed_bracket_2_3/`](f08_ribbed_bracket_2_3/) | `https://rb-2-3.carbonphysics.ai` |
 | **4** | **`electric-motor-magnetics` `1.13`** | `ComponentSpec` (`26 -> 251 + 14`, `float64`, `v3.2`) | [`kits/motor-template-1.13/`](motor-template-1.13/) | [`kits/motor_1_13/`](motor_1_13/) | `https://motor-1-13.carbonphysics.ai` |
 | **5** | **`cowos-pinfin-jet-coldplate` `1.1`** | `ComponentSpec` (`12 -> 18 + 18`, `float64`, `v3.2`) | [`kits/cowos-pinfin-jet-coldplate-template-1.1/`](cowos-pinfin-jet-coldplate-template-1.1/) | [`kits/cowos-pinfin-jet-coldplate-1.1/`](cowos-pinfin-jet-coldplate-1.1/) | `https://cowos-1-1.carbonphysics.ai` |
-| **6** | **`package-warpage-tim-mechanics` `1.0`** | `ComponentSpec` (`11 -> 12 + 12`, `float64`, `v3.2`) | [`kits/package-warpage-tim-mechanics-template-1.0/`](package-warpage-tim-mechanics-template-1.0/) | [`kits/package-warpage-tim-mechanics-1.0/`](package-warpage-tim-mechanics-1.0/) | `https://warpage-1-0.carbonphysics.ai` |
+| **6** | **`package-warpage-tim-mechanics` `1.1`** | `ComponentSpec` (`15 -> 14 + 14`, `float64`, `v3.2`) | [`kits/package-warpage-tim-mechanics-template-1.1/`](package-warpage-tim-mechanics-template-1.1/) | [`kits/package-warpage-tim-mechanics-1.1/`](package-warpage-tim-mechanics-1.1/) | `https://warpage-1-1.carbonphysics.ai` |
 | **7** | **`strainwave-flexspline-mechanics` `1.0`** | `ComponentSpec` (`10 -> 10 + 10`, `float64`, `v3.2`) | [`kits/strainwave-flexspline-mechanics-template-1.0/`](strainwave-flexspline-mechanics-template-1.0/) | [`kits/strainwave-flexspline-mechanics-1.0/`](strainwave-flexspline-mechanics-1.0/) | `https://flexspline-1-0.carbonphysics.ai` |
 | **8** | **`qdd-3d-endwinding-and-ac-slot-eddy` `1.0`** | `ComponentSpec` (`11 -> 18 + 18`, `float64`, `v3.2`) | [`kits/qdd-3d-endwinding-and-ac-slot-eddy-template-1.0/`](qdd-3d-endwinding-and-ac-slot-eddy-template-1.0/) | [`kits/qdd-3d-endwinding-and-ac-slot-eddy-1.0/`](qdd-3d-endwinding-and-ac-slot-eddy-1.0/) | `https://endwinding-1-0.carbonphysics.ai` |
 | **9** | **`qdd-active-notch-thermal-simplex-policy` `1.1`** | `PolicySpec` (`64` steps, `dt = 0.001 s`, `float64`, `v3.2`) | [`kits/qdd-policy-template-1.1/`](qdd-policy-template-1.1/) | [`kits/qdd_active_notch_thermal_simplex_policy_1_1/`](qdd_active_notch_thermal_simplex_policy_1_1/) | `https://qdd-policy-1-1.carbonphysics.ai` |
-| **10** | **`chiplet-qdeim-thermal-pump-policy` `1.1`** | `PolicySpec` (`50` steps, `dt = 0.05 s`, `float64`, `v3.2`) | [`kits/cooling-policy-template-1.1/`](cooling-policy-template-1.1/) | [`kits/chiplet_qdeim_thermal_pump_policy_1_1/`](chiplet_qdeim_thermal_pump_policy_1_1/) | `https://cooling-policy-1-1.carbonphysics.ai` |
-| **11** | **`rack-cdu-manifold-uqd-maldistribution` `1.1`** | `ComponentSpec` (`17 -> 18 + 18`, `float64`, `v3.2`) | [`kits/manifold-template-1.1/`](manifold-template-1.1/) | [`kits/rack_cdu_manifold_uqd_maldistribution_1_1/`](rack_cdu_manifold_uqd_maldistribution_1_1/) | `https://manifold-1-1.carbonphysics.ai` |
-| **12** | **`cross-roller-bearing-tilt-contact` `1.1`** | `ComponentSpec` (`17 -> 15 + 15`, `float64`, `v3.2`) | [`kits/bearing-template-1.1/`](bearing-template-1.1/) | [`kits/cross_roller_bearing_tilt_contact_1_1/`](cross_roller_bearing_tilt_contact_1_1/) | `https://bearing-1-1.carbonphysics.ai` |
+| **10** | **`chiplet-qdeim-thermal-pump-policy` `2.0`** | `PolicySpec` (`96` steps, `dt = 5.0 s`, `float64`, `v3.2`) | [`kits/cooling-policy-template-2.0/`](cooling-policy-template-2.0/) | [`kits/chiplet_qdeim_thermal_pump_policy_2_0/`](chiplet_qdeim_thermal_pump_policy_2_0/) | `https://cooling-policy-2-0.carbonphysics.ai` |
+| **11** | **`rack-cdu-manifold-uqd-maldistribution` `1.2`** | `ComponentSpec` (`19 -> 18 + 18`, `float64`, `v3.2`) | [`kits/manifold-template-1.2/`](manifold-template-1.2/) | [`kits/rack_cdu_manifold_uqd_maldistribution_1_2/`](rack_cdu_manifold_uqd_maldistribution_1_2/) | `https://manifold-1-2.carbonphysics.ai` |
+| **12** | **`cross-roller-bearing-tilt-contact` `1.2`** | `ComponentSpec` (`19 -> 16 + 16`, `float64`, `v3.2`) | [`kits/bearing-template-1.2/`](bearing-template-1.2/) | [`kits/cross_roller_bearing_tilt_contact_1_2/`](cross_roller_bearing_tilt_contact_1_2/) | `https://bearing-1-2.carbonphysics.ai` |
 
 - **Live Leaderboard & Feeds:** `https://dashboard.carbonphysics.ai`
 - **Full Migration Cookbook & Tensor Contracts:** [`../SN116_CARBON_JAX_V3_UPGRADE.md`](../SN116_CARBON_JAX_V3_UPGRADE.md)
@@ -46,7 +46,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
   --spec-dir kits --challenge cowos-pinfin-jet-coldplate --version 1.1 --kit kits/cowos-pinfin-jet-coldplate-template-1.1
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
-  --spec-dir kits --challenge package-warpage-tim-mechanics --version 1.0 --kit kits/package-warpage-tim-mechanics-template-1.0
+  --spec-dir kits --challenge package-warpage-tim-mechanics --version 1.1 --kit kits/package-warpage-tim-mechanics-template-1.1
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
   --spec-dir kits --challenge strainwave-flexspline-mechanics --version 1.0 --kit kits/strainwave-flexspline-mechanics-template-1.0
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
@@ -56,11 +56,11 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
   --spec-dir kits --challenge qdd-active-notch-thermal-simplex-policy --version 1.1 --kit kits/qdd-policy-template-1.1
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
-  --spec-dir kits --challenge chiplet-qdeim-thermal-pump-policy --version 1.1 --kit kits/cooling-policy-template-1.1
+  --spec-dir kits --challenge chiplet-qdeim-thermal-pump-policy --version 2.0 --kit kits/cooling-policy-template-2.0
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
-  --spec-dir kits --challenge rack-cdu-manifold-uqd-maldistribution --version 1.1 --kit kits/manifold-template-1.1
+  --spec-dir kits --challenge rack-cdu-manifold-uqd-maldistribution --version 1.2 --kit kits/manifold-template-1.2
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
-  --spec-dir kits --challenge cross-roller-bearing-tilt-contact --version 1.1 --kit kits/bearing-template-1.1
+  --spec-dir kits --challenge cross-roller-bearing-tilt-contact --version 1.2 --kit kits/bearing-template-1.2
 ```
 
 ### Step 2 — Train, audit & export a portable Level-4 submission envelope locally

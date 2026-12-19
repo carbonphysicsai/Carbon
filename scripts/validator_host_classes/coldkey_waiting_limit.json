@@ -56,6 +56,10 @@
       "limit": 1,
       "per": "hotkey"
     },
+    "cross-roller-bearing-tilt-contact 1.2": {
+      "limit": 1,
+      "per": "hotkey"
+    },
     "electric-motor-magnetics 1.10": {
       "limit": 1,
       "per": "hotkey"
@@ -100,6 +104,10 @@
       "limit": 1,
       "per": "hotkey"
     },
+    "package-warpage-tim-mechanics 1.1": {
+      "limit": 1,
+      "per": "hotkey"
+    },
     "qdd-3d-endwinding-and-ac-slot-eddy 1.0": {
       "limit": 1,
       "per": "hotkey"
@@ -117,6 +125,10 @@
       "per": "hotkey"
     },
     "rack-cdu-manifold-uqd-maldistribution 1.1": {
+      "limit": 1,
+      "per": "hotkey"
+    },
+    "rack-cdu-manifold-uqd-maldistribution 1.2": {
       "limit": 1,
       "per": "hotkey"
     },

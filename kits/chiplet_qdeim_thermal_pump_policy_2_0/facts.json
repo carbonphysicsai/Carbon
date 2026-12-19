@@ -1,0 +1,204 @@
+{
+  "challenge": "chiplet-qdeim-thermal-pump-policy",
+  "design_objective": {
+    "quantity": "closed_loop_episode_cost",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "scales": {
+      "breach_penalty": {
+        "value": 2.0
+      },
+      "mean_over_temp": {
+        "value": 5.0
+      },
+      "over_dp": {
+        "value": 2.0
+      },
+      "pump_flow_fraction": {
+        "value": 0.5
+      },
+      "step_cost": {
+        "value": 1.0
+      },
+      "valve_move_norm": {
+        "value": 0.25
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "closed_loop_simplex": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "cp",
+      "q_max",
+      "t_j_lim",
+      "dp_lim",
+      "glycol",
+      "t_j_0",
+      "t_j_1",
+      "t_j_2",
+      "t_j_3",
+      "t_ret",
+      "t_sup",
+      "t_fws",
+      "dp",
+      "q_tot",
+      "v_pos_0",
+      "v_pos_1",
+      "v_pos_2",
+      "v_pos_3",
+      "p_now_0",
+      "p_now_1",
+      "p_now_2",
+      "p_now_3",
+      "p_t1_0",
+      "p_t1_1",
+      "p_t1_2",
+      "p_t1_3",
+      "p_t2_0",
+      "p_t2_1",
+      "p_t2_2",
+      "p_t2_3",
+      "p_t3_0",
+      "p_t3_1",
+      "p_t3_2",
+      "p_t3_3",
+      "p_t4_0",
+      "p_t4_1",
+      "p_t4_2",
+      "p_t4_3",
+      "p_t5_0",
+      "p_t5_1",
+      "p_t5_2",
+      "p_t5_3",
+      "p_t6_0",
+      "p_t6_1",
+      "p_t6_2",
+      "p_t6_3",
+      "p_t7_0",
+      "p_t7_1",
+      "p_t7_2",
+      "p_t7_3"
+    ],
+    "units": [
+      "W*min/(L*K)",
+      "L/min",
+      "degC",
+      "kPa",
+      "1",
+      "degC",
+      "degC",
+      "degC",
+      "degC",
+      "degC",
+      "degC",
+      "degC",
+      "kPa",
+      "L/min",
+      "1",
+      "1",
+      "1",
+      "1",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W",
+      "W"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "step_cost",
+      "breach_penalty",
+      "mean_over_temp",
+      "over_dp",
+      "pump_flow_fraction",
+      "valve_move_norm"
+    ],
+    "units": [
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1"
+    ]
+  },
+  "physics_contract": {
+    "delay_steps": 1,
+    "horizon": 96,
+    "law": "cooling_policy_law_check_v20"
+  },
+  "policy": {
+    "d_obs": 17,
+    "d_ref": 28,
+    "d_theta": 5,
+    "d_u": 4,
+    "d_xi": 24,
+    "d_y": 6,
+    "dt_s": 5.0,
+    "horizon": 96,
+    "kind": "policy"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "50d7adbe80f98b6c646d2d4dd157a7252514f053b4443a008515067c1afd1dd2"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.chiplet-qdeim-thermal-pump-policy.interface.v2",
+    "limits": "carbon.chiplet-qdeim-thermal-pump-policy.limits.v2",
+    "resources": "carbon.chiplet-qdeim-thermal-pump-policy.resources.v2"
+  },
+  "scope": "PUBLIC_COOLING_POLICY20_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "5083163bdf29110fae7421647b77fe3c444c7f465e52a8dcf4575f0515714a8d"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "2bb4dbe909a840fc416ef4bdfd2124431f685c45461aec98441fa39457af54b2"
+  },
+  "train_format": "multi-key policy npz (theta, obs_0, ref_seq, targets)",
+  "unit_labels": {
+    "1": "dimensionless",
+    "L/min": "liter_per_minute",
+    "W": "watt",
+    "W*min/(L*K)": "watt_minute_per_liter_kelvin",
+    "degC": "celsius",
+    "kPa": "kilopascal"
+  },
+  "version": "2.0"
+}

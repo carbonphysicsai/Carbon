@@ -1,0 +1,12 @@
+{
+  "challenge": "rack-cdu-manifold-uqd-maldistribution",
+  "container_image": "opencfd/openfoam-default@sha256:33fb575aa9980d2bc42fd58c75ae698c489293ba30c991380fe3f899c622f319",
+  "coupling": "3d_navier_stokes_swirl_venturi_midrack_uqd_and_thermal_buoyancy",
+  "practice_rows": 32,
+  "practice_sha256": "0448cfb05fd707cb54bb315f13a00e475fdf3768572c9f586dc3ef6adf071199",
+  "public_train_sha256": "da433a085fe02a046b424d2e735fe73f16b65d4502fb11b819d3771ca0543726",
+  "schema": "carbon.solver-evidence.v3",
+  "solver": "openfoam_simplefoam_3d_finite_volume",
+  "train_rows": 216,
+  "version": "1.2"
+}

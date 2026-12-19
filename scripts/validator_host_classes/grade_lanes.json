@@ -100,6 +100,13 @@
         "finney"
       ]
     },
+    "cross-roller-bearing-tilt-contact 1.2": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
     "electric-motor-magnetics 1.10": {
       "lanes": 2,
       "networks": [
@@ -178,6 +185,13 @@
         "finney"
       ]
     },
+    "package-warpage-tim-mechanics 1.1": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
     "qdd-3d-endwinding-and-ac-slot-eddy 1.0": {
       "lanes": 2,
       "networks": [
@@ -207,6 +221,13 @@
       ]
     },
     "rack-cdu-manifold-uqd-maldistribution 1.1": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
+    "rack-cdu-manifold-uqd-maldistribution 1.2": {
       "lanes": 2,
       "networks": [
         "testnet",

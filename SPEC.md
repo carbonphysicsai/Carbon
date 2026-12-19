@@ -122,9 +122,9 @@ The subnet team builds a knowledge graph of these Model Cards and uses them to r
 
 ### Core principles
 
-- **Procedural generation at runtime:** Primary evaluation and stress data are generated at runtime. The reference solvers and generators for the current v3 exams are not published.
+- **Procedural generation at runtime:** Primary evaluation and stress data are generated at runtime. For Cooling 2.0, a local plant at its nominal parameters is public; the hidden draws, noise, ranges and scoring stay at the door. The hidden generators and score anchors for the other current v3 exams are not published.
 - **Typed unpredictable entropy:** Official evaluation consumes an exact 32-byte `OfficialEntropy` from a registered `BeaconProvider`. Role seeds are derived with RFC 5869 HKDF-SHA-256 domain separation. The production provider, observation timing, finality rule, and outage policy remain unresolved owner decisions and cannot be invented by an implementation.
-- **Auditable after disclosure:** Seed derivation rules are open; generator code for the current v3 exams is not published. An authorized audit can reproduce a draw once its committed entropy and protected realization material are disclosed under policy.
+- **Auditable after disclosure:** Seed derivation rules are open; generator code for the current v3 exams is not published (Cooling 2.0 ships only a local plant at its nominal parameters). An authorized audit can reproduce a draw once its committed entropy and protected realization material are disclosed under policy.
 - **Scientific credibility:** Parameter ranges need documented physical justification; generators validated against high-fidelity references (FEniCS, OpenFOAM, SU2, DPLR, US3D, **DifferentialEquations.jl**, and peers).
 - **No fixed public benchmark as the live exam:** Fixed datasets may validate generators; they are not the miner-facing answer key.
 - **Train/eval/stress role separation:** Randomness roles and realized samples
@@ -494,7 +494,7 @@ CLASSIFIED / CUSTOMER REGIME (enclave)
 ## 15. Security and correctness invariants
 
 - **Shared exam identity:** all official score-bearing evaluations for a `(challenge_id, scoring_version, generator_version)` pin the same official exam identity (pack hashes + seed domain). Validators do not invent private alternate exams for scoring. Weight or treasury publication never changes that scientific identity.
-- **Public physics / hidden realization:** the declared envelope and validation dossier are public; generator code and reference solvers for the current v3 exams are not published; official realization draws and seeds remain hidden.
+- **Public physics / hidden realization:** the declared envelope and validation dossier are public; generator code and reference solvers for the current v3 exams are not published (Cooling 2.0 ships only a local plant at its nominal parameters); official realization draws and seeds remain hidden.
 - **Port B:** every scored nonzero submission completes the **same mandatory lean pack**; progressive depth must not change the graded identity of the lean exam.
 
 

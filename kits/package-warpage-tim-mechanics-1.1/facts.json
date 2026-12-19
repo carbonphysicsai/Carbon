@@ -1,0 +1,166 @@
+{
+  "challenge": "package-warpage-tim-mechanics",
+  "design_objective": {
+    "quantity": "prediction_error",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "record": "public_train_robust_semi_iqr",
+    "scales": {
+      "blt_center_um": {
+        "value": 24.03709725
+      },
+      "blt_corner_max_gap_um": {
+        "value": 3.056076976
+      },
+      "blt_corner_min_um": {
+        "value": 23.4404602
+      },
+      "contact_pressure_p90_mpa": {
+        "value": 0.362556565
+      },
+      "delaminated_tim_area_frac": {
+        "value": 0.043789405
+      },
+      "die_max_principal_mpa": {
+        "value": 13.454211115
+      },
+      "die_temp_dipole_x_c": {
+        "value": 10.94559621
+      },
+      "dome_bow_um": {
+        "value": 47.349996547
+      },
+      "r_tim_eff_mm2_k_w": {
+        "value": 48.070945872
+      },
+      "r_tim_hotspot_mm2_k_w": {
+        "value": 159.657176819
+      },
+      "saddle_twist_um": {
+        "value": 1.332424216
+      },
+      "substrate_strain_energy_mj": {
+        "value": 7.108798532
+      },
+      "tim_peak_peel_mpa": {
+        "value": 0.16950193
+      },
+      "tim_peak_shear_mpa": {
+        "value": 0.174072564
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "positivity": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "package_side_mm",
+      "die_thickness_mm",
+      "substrate_thickness_mm",
+      "coldplate_base_mm",
+      "tim_nominal_blt_um",
+      "tim_modulus_mpa",
+      "tim_k_bulk_w_mk",
+      "bolt_preload_n",
+      "delta_t_operating_c",
+      "reticle_to_hbm_skew",
+      "cohesive_peel_strength_mpa",
+      "bolt_frame_asymmetry_frac",
+      "void_area_fraction",
+      "substrate_cte_ppm_k",
+      "stiffener_class_disc"
+    ],
+    "units": [
+      "mm",
+      "mm",
+      "mm",
+      "mm",
+      "um",
+      "MPa",
+      "W_per_m_K",
+      "N",
+      "degC",
+      "1",
+      "MPa",
+      "1",
+      "1",
+      "ppm_per_K",
+      "1"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "dome_bow_um",
+      "saddle_twist_um",
+      "blt_center_um",
+      "blt_corner_min_um",
+      "blt_corner_max_gap_um",
+      "contact_pressure_p90_mpa",
+      "delaminated_tim_area_frac",
+      "tim_peak_shear_mpa",
+      "tim_peak_peel_mpa",
+      "die_max_principal_mpa",
+      "r_tim_eff_mm2_k_w",
+      "r_tim_hotspot_mm2_k_w",
+      "die_temp_dipole_x_c",
+      "substrate_strain_energy_mj"
+    ],
+    "units": [
+      "um",
+      "um",
+      "um",
+      "um",
+      "um",
+      "MPa",
+      "1",
+      "MPa",
+      "MPa",
+      "MPa",
+      "K_mm2_per_W",
+      "K_mm2_per_W",
+      "degC",
+      "mJ"
+    ]
+  },
+  "physics_contract": {
+    "law": "check_laws"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "8bc1e5929bc83be1348fdf7a0c033bd5db6486dbda764aafa08d2ec98d6907e0"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.package-warpage-tim-mechanics.interface.v1",
+    "limits": "carbon.package-warpage-tim-mechanics.limits.v1",
+    "resources": "carbon.package-warpage-tim-mechanics.resources.v1"
+  },
+  "scope": "PUBLIC_WARPAGE_1_1_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "e6eeaec350cc7e3a77703fad8e7fc46908d0dd36fa7640305e7a642855f0ebc3"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "164e64557ededb9d9be1da3e166134a0a09cd72cf51a0606158d850c94d5df89"
+  },
+  "train_format": "standard component npz (inputs, targets)",
+  "unit_labels": {
+    "1": "dimensionless",
+    "K_mm2_per_W": "kelvin_square_millimetre_per_watt",
+    "MPa": "megapascal",
+    "N": "newton",
+    "W_per_m_K": "watt_per_metre_kelvin",
+    "degC": "celsius",
+    "mJ": "millijoule",
+    "mm": "millimetre",
+    "ppm_per_K": "parts_per_million_per_kelvin",
+    "um": "micrometre"
+  },
+  "version": "1.1"
+}

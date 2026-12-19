@@ -336,6 +336,51 @@
         "version": "carbon-submission-terms-v1"
       }
     },
+    "chiplet-qdeim-thermal-pump-policy 2.0": {
+      "build": {
+        "facts": {
+          "path": "kits/chiplet_qdeim_thermal_pump_policy_2_0/facts.json",
+          "sha256": "b226d7474965235a37b2c2138d5f9e54b7612689d8e8ceaed61f2b917eab784c"
+        },
+        "graph_spec": {
+          "d_obs": 17,
+          "d_ref": 28,
+          "d_theta": 5,
+          "d_u": 4,
+          "d_xi": 24,
+          "d_y": 6,
+          "discrete_inputs": [],
+          "dt_s": 5.0,
+          "dtype": "float64",
+          "horizon": 96,
+          "inputs": 50,
+          "kind": "policy",
+          "layout": null,
+          "outputs": 6,
+          "rows": 216,
+          "train_sha256": "2bb4dbe909a840fc416ef4bdfd2124431f685c45461aec98441fa39457af54b2",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "Cooling Supervisory Policy Rack CDU 4 Sleds 2.0 (PolicySpec v3.2, allowlist v8)"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:ce5fcd2d4d48747b1d9ab55e15737797045771e7a056472f77cd5f1de751e00a",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
+    },
     "coupled-actuator-nextstate-twin 1.0": {
       "build": {
         "facts": {
@@ -617,6 +662,45 @@
       },
       "rebuild_gpu_lane_hours": {
         "measurement_digest": "sha256:3ffd10e8251e6bd09842b317403706d4e4f53f251f9d925f03227a55a6db0a2d",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
+    },
+    "cross-roller-bearing-tilt-contact 1.2": {
+      "build": {
+        "facts": {
+          "path": "kits/cross_roller_bearing_tilt_contact_1_2/facts.json",
+          "sha256": "61a0b810cf85fb24d65a1ea079675b22d567c5aa8fb361d681299c251ed6da86"
+        },
+        "graph_spec": {
+          "discrete_inputs": [
+            3,
+            18
+          ],
+          "dtype": "float64",
+          "inputs": 19,
+          "layout": null,
+          "outputs": 16,
+          "rows": 216,
+          "train_sha256": "071a36fc28182bbd14a5acf08738cc3808fe07d6ec84701c0b824b0b91127258",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "Cross-Roller Bearing Tilt and Contact 1.2 (ComponentSpec v3.2, allowlist v8)"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:d143d5435dfe2df05f15b8763d678b80577949b429f203d8829cac82762abfaa",
         "value": 0.02
       },
       "terms": {
@@ -1201,6 +1285,44 @@
         "version": "carbon-submission-terms-v1"
       }
     },
+    "package-warpage-tim-mechanics 1.1": {
+      "build": {
+        "facts": {
+          "path": "kits/package-warpage-tim-mechanics-1.1/facts.json",
+          "sha256": "058673a27244c583307c5aebbc1646419cee49cb549c532dcbe562fdf3cd7495"
+        },
+        "graph_spec": {
+          "discrete_inputs": [
+            14
+          ],
+          "dtype": "float64",
+          "inputs": 15,
+          "layout": null,
+          "outputs": 14,
+          "rows": 216,
+          "train_sha256": "164e64557ededb9d9be1da3e166134a0a09cd72cf51a0606158d850c94d5df89",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "Package Warpage and Cohesive TIM Mechanics 1.1 (ComponentSpec v3.2, allowlist v8)"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:e6eeaec350cc7e3a77703fad8e7fc46908d0dd36fa7640305e7a642855f0ebc3",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
+    },
     "qdd-3d-endwinding-and-ac-slot-eddy 1.0": {
       "build": {
         "facts": {
@@ -1404,6 +1526,44 @@
       },
       "rebuild_gpu_lane_hours": {
         "measurement_digest": "sha256:ad0624c504f68c190fc5cdb939a55b273e418c887ab65be502353ca5fc8186e9",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
+    },
+    "rack-cdu-manifold-uqd-maldistribution 1.2": {
+      "build": {
+        "facts": {
+          "path": "kits/rack_cdu_manifold_uqd_maldistribution_1_2/facts.json",
+          "sha256": "6d0250548eda6c0096c980d9babdf493668e1abc56bf91ecbc7ca87a433c74f2"
+        },
+        "graph_spec": {
+          "discrete_inputs": [
+            18
+          ],
+          "dtype": "float64",
+          "inputs": 19,
+          "layout": null,
+          "outputs": 18,
+          "rows": 216,
+          "train_sha256": "da433a085fe02a046b424d2e735fe73f16b65d4502fb11b819d3771ca0543726",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "Rack CDU Manifold and UQD Maldistribution 1.2 (ComponentSpec v3.2, allowlist v8)"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:c9c2b80349891887fb90947026e7616bd63a677c9d11422846e31f5b2db5cd4e",
         "value": 0.02
       },
       "terms": {

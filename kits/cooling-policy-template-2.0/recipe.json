@@ -1,0 +1,35 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:2516c14ec76fc5158c151027622375d3798deec67d10ef5f1702ab9edc989f10",
+    "id": "chiplet-qdeim-thermal-pump-policy",
+    "interface_digest": "sha256:d6d5c0d18bd8b23a970ea9fff915b26ffb8e4b8d6e21254e31b85cc80b4a2781",
+    "train_digest": "sha256:2bb4dbe909a840fc416ef4bdfd2124431f685c45461aec98441fa39457af54b2",
+    "version": "2.0"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:fa4267d31903bd4258d96f56e3936958d40e44e243535cf6dd7970286a7df30e"
+  },
+  "procedure": {
+    "configuration": {
+      "learning_rate": 0.002,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 0,
+      "steps": 64,
+      "train_fraction": 0.85,
+      "trainer": "jax_v3",
+      "weight_decay": 0.01
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.85
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:6aaecee0c4f0b2dc11d388cf83a1159e55d66ea99128ea0dcdfe8cc3cdfa87a6"
+  }
+}

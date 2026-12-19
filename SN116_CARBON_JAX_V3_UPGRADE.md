@@ -17,13 +17,13 @@ Bittensor Subnet 116 (`finney`, `netuid 116`) runs **`Carbon-JAX v3`** (`carbon.
 | **3** | `f08-ribbed-bracket` `2.3` | `ComponentSpec` (`v3.2`) | [`kits/rb-template-2.3/`](kits/rb-template-2.3/) | [`kits/f08_ribbed_bracket_2_3/`](kits/f08_ribbed_bracket_2_3/) | `https://rb-2-3.carbonphysics.ai` |
 | **4** | `electric-motor-magnetics` `1.13` | `ComponentSpec` (`v3.2`) | [`kits/motor-template-1.13/`](kits/motor-template-1.13/) | [`kits/motor_1_13/`](kits/motor_1_13/) | `https://motor-1-13.carbonphysics.ai` |
 | **5** | `cowos-pinfin-jet-coldplate` `1.1` | `ComponentSpec` (`v3.2`) | [`kits/cowos-pinfin-jet-coldplate-template-1.1/`](kits/cowos-pinfin-jet-coldplate-template-1.1/) | [`kits/cowos-pinfin-jet-coldplate-1.1/`](kits/cowos-pinfin-jet-coldplate-1.1/) | `https://cowos-1-1.carbonphysics.ai` |
-| **6** | `package-warpage-tim-mechanics` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/package-warpage-tim-mechanics-template-1.0/`](kits/package-warpage-tim-mechanics-template-1.0/) | [`kits/package-warpage-tim-mechanics-1.0/`](kits/package-warpage-tim-mechanics-1.0/) | `https://warpage-1-0.carbonphysics.ai` |
+| **6** | `package-warpage-tim-mechanics` `1.1` | `ComponentSpec` (`v3.2`) | [`kits/package-warpage-tim-mechanics-template-1.1/`](kits/package-warpage-tim-mechanics-template-1.1/) | [`kits/package-warpage-tim-mechanics-1.1/`](kits/package-warpage-tim-mechanics-1.1/) | `https://warpage-1-1.carbonphysics.ai` |
 | **7** | `strainwave-flexspline-mechanics` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/strainwave-flexspline-mechanics-template-1.0/`](kits/strainwave-flexspline-mechanics-template-1.0/) | [`kits/strainwave-flexspline-mechanics-1.0/`](kits/strainwave-flexspline-mechanics-1.0/) | `https://flexspline-1-0.carbonphysics.ai` |
 | **8** | `qdd-3d-endwinding-and-ac-slot-eddy` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/qdd-3d-endwinding-and-ac-slot-eddy-template-1.0/`](kits/qdd-3d-endwinding-and-ac-slot-eddy-template-1.0/) | [`kits/qdd-3d-endwinding-and-ac-slot-eddy-1.0/`](kits/qdd-3d-endwinding-and-ac-slot-eddy-1.0/) | `https://endwinding-1-0.carbonphysics.ai` |
 | **9** | `qdd-active-notch-thermal-simplex-policy` `1.1` | `PolicySpec` (`v3.2`) | [`kits/qdd-policy-template-1.1/`](kits/qdd-policy-template-1.1/) | [`kits/qdd_active_notch_thermal_simplex_policy_1_1/`](kits/qdd_active_notch_thermal_simplex_policy_1_1/) | `https://qdd-policy-1-1.carbonphysics.ai` |
-| **10** | `chiplet-qdeim-thermal-pump-policy` `1.1` | `PolicySpec` (`v3.2`) | [`kits/cooling-policy-template-1.1/`](kits/cooling-policy-template-1.1/) | [`kits/chiplet_qdeim_thermal_pump_policy_1_1/`](kits/chiplet_qdeim_thermal_pump_policy_1_1/) | `https://cooling-policy-1-1.carbonphysics.ai` |
-| **11** | `rack-cdu-manifold-uqd-maldistribution` `1.1` | `ComponentSpec` (`v3.2`) | [`kits/manifold-template-1.1/`](kits/manifold-template-1.1/) | [`kits/rack_cdu_manifold_uqd_maldistribution_1_1/`](kits/rack_cdu_manifold_uqd_maldistribution_1_1/) | `https://manifold-1-1.carbonphysics.ai` |
-| **12** | `cross-roller-bearing-tilt-contact` `1.1` | `ComponentSpec` (`v3.2`) | [`kits/bearing-template-1.1/`](kits/bearing-template-1.1/) | [`kits/cross_roller_bearing_tilt_contact_1_1/`](kits/cross_roller_bearing_tilt_contact_1_1/) | `https://bearing-1-1.carbonphysics.ai` |
+| **10** | `chiplet-qdeim-thermal-pump-policy` `2.0` | `PolicySpec` (`v3.2`) | [`kits/cooling-policy-template-2.0/`](kits/cooling-policy-template-2.0/) | [`kits/chiplet_qdeim_thermal_pump_policy_2_0/`](kits/chiplet_qdeim_thermal_pump_policy_2_0/) | `https://cooling-policy-2-0.carbonphysics.ai` |
+| **11** | `rack-cdu-manifold-uqd-maldistribution` `1.2` | `ComponentSpec` (`v3.2`) | [`kits/manifold-template-1.2/`](kits/manifold-template-1.2/) | [`kits/rack_cdu_manifold_uqd_maldistribution_1_2/`](kits/rack_cdu_manifold_uqd_maldistribution_1_2/) | `https://manifold-1-2.carbonphysics.ai` |
+| **12** | `cross-roller-bearing-tilt-contact` `1.2` | `ComponentSpec` (`v3.2`) | [`kits/bearing-template-1.2/`](kits/bearing-template-1.2/) | [`kits/cross_roller_bearing_tilt_contact_1_2/`](kits/cross_roller_bearing_tilt_contact_1_2/) | `https://bearing-1-2.carbonphysics.ai` |
 
 > **Sitting-King `Handover` & Unchanged Tokenomics:** SN116's 4-rung emission waterfall (Rung 1 Challenge Kings, Rung 2 Hold Bonus, Rung 3 Community Treasury Vault `UID 498/499`, Rung 4 Loyalty Vault `UID 250/251`, and `UID 0` burn) and winner decay schedules remain 100% unchanged. Sitting `Cold-Plate 1.1`, `Actuator 1.1`, `RB 2.2`, and `Motor 1.12` Kings remain payable under `mainnet-winner-v16` `Handover` until the first `1.2` / `2.0` / `2.3` / `1.13` King clears `0.050`.
 
@@ -77,7 +77,7 @@ curl -fsSL https://coldplate-1-2.carbonphysics.ai/carbon/v1/koth/ai-coldplate-ne
 
 Write **unbatched single-example** pure JAX (`auditor_v3` and `trainer_v3` apply `jax.jit(jax.vmap(...))` automatically).
 
-### A. `ComponentSpec` (`f08-ribbed-bracket 2.2`, `electric-motor-magnetics 1.12`, `cowos-pinfin-jet-coldplate 1.1`, `package-warpage-tim-mechanics 1.0`, `strainwave-flexspline-mechanics 1.0`, `qdd-3d-endwinding-and-ac-slot-eddy 1.0`)
+### A. `ComponentSpec` (`f08-ribbed-bracket 2.2`, `electric-motor-magnetics 1.12`, `cowos-pinfin-jet-coldplate 1.1`, `package-warpage-tim-mechanics 1.1`, `strainwave-flexspline-mechanics 1.0`, `qdd-3d-endwinding-and-ac-slot-eddy 1.0`)
 
 ```python
 def init(key: jax.Array, kit: Mapping[str, jax.Array]) -> dict[str, dict[str, jax.Array]]:
@@ -116,7 +116,7 @@ def step(
     return z_next, y_t, log_sigma_t
 ```
 
-### C. `PolicySpec` (`qdd-active-notch-thermal-simplex-policy 1.1`, `chiplet-qdeim-thermal-pump-policy 1.1`)
+### C. `PolicySpec` (`qdd-active-notch-thermal-simplex-policy 1.1`, `chiplet-qdeim-thermal-pump-policy 2.0`)
 
 ```python
 def init(key: jax.Array, kit: Mapping[str, jax.Array]) -> dict[str, list[jax.Array]]:
@@ -207,7 +207,7 @@ Because `Carbon-JAX v3` surrogates are differentiated directly inside downstream
 - **Typed MoE Ports:** `die_thermal_in`, `die_thermal_out`, `coolant_in`, `coolant_out`.
 - **Audited Laws:** Positivity & thermal hierarchy (`t_logic_peak_c >= t_logic_mean_c >= inlet_temp_c`, `t_hbm4_max_c >= inlet_temp_c`, `t_fluid_out_c >= inlet_temp_c`, physical `21×21` `DieTop` field), coolant-flow cooling & pressure-drop monotonicity, Logic power heating & lateral HBM4 bleed monotonicity, and `r_tim_k_m2_w` resistance monotonicity.
 
-### Door 6: `package-warpage-tim-mechanics` `1.0` (`ComponentSpec`, `v3.2`)
+### Door 6: `package-warpage-tim-mechanics` `1.1` (`ComponentSpec`, `v3.2`)
 - **System:** Coupled thermo-mechanical CoWoS silicon/substrate/copper-cold-plate warpage and nonlinear Winkler compliant TIM bondline compression with localized micro-void degradation (`11` continuous `float64` inputs -> `12` `float64` outputs + `12` `log_sigma` channels, including `bow_edge_mid_um` and `blt_quadrant_skew_um`).
 - **Budgets (`v3.2`):** `max_nodes <= 800`, `float_const_bytes_max <= 1024`, `forbid_sub32_float_consts = true`, `oob_nan_margin = 0.15`, `params <= 128 KiB`, `kit <= 4 KiB` (`96 B`), warm `forward <= 2.5 ms` & `value_and_grad <= 50.0 ms` reference CPU.
 - **Typed MoE Ports:** `die_heat_in`, `tim_contact_out` (unit-matched to Door 5 `die_thermal_in` via `r_contact_k_m2_w`), `clamp_wrench_in`, `warpage_wrench_out`.
@@ -227,4 +227,4 @@ Because `Carbon-JAX v3` surrogates are differentiated directly inside downstream
 
 ### Offline-Fitted Constants (`init` vs `forward`/`step`) & `v16` King Carry-Over Rules
 - **Validator From-Scratch Rebuild (`B5`):** Every `Carbon-JAX v3` submission is lowered to portable Level-4 JSON graphs and **re-initialized from scratch** on the validator (`0.05 * normal` for `physics` leaves, `-3.0` for `trust` 1D biases) before `train_v3` runs on the official public `train.npz`. Pre-fitted weights placed inside `init()` are discarded at Level-4 rebuild, and `init()` must not index `kit[...]`. Trainable capacity belongs in `params` (`<= 131,072 B` on `component`/`embedded`, `<= 262,144 B` on `server_cdu`), while small fixed analytical/physical constants in `forward()`/`init_state()`/`step()` must fit within **`<= 1,024 B`** (`float64`-only, 1D-only) across all 8 `v3.2` Doors 1–8 (or read zero-cost published `kit` tensors).
-- **King Carry-Over Across Version Upgrades (`mainnet-winner-v16` `Handover`):** When a challenge rotates to a new version (`Cold-Plate 1.1 -> 1.2`, `Actuator 1.1 -> 2.0`, `Ribbed Bracket 2.2 -> 2.3`, `Motor 1.12 -> 1.13`), the sitting King on the closing version **continues earning its share of the challenge emission (weighted by the `mainnet-winner-v18` fixed 12-door emission schedule)** via `Handover` until the first eligible challenger crowns on the new version door (`total_score` strictly above `0.05` with all admission gates passed). Previous-version graphs are not auto-ported onto the new board because physical input/output dimensions expanded (`e.g. 24 -> 26 inputs on Motor 1.13 and 29 -> 31 inputs on Ribbed Bracket 2.3`). Unspent submission-fee retry credits (`CREDIT_AVAILABLE`) automatically carry across versions of the same `challenge_id` for the same hotkey.
+- **King Carry-Over Across Version Upgrades (`mainnet-winner-v16` `Handover`):** When a challenge rotates to a new version (`Cold-Plate 1.1 -> 1.2`, `Actuator 1.1 -> 2.0`, `Ribbed Bracket 2.2 -> 2.3`, `Motor 1.12 -> 1.13`), the sitting King on the closing version **continues earning its share of the challenge emission (weighted by the `mainnet-winner-v18` fixed 12-door emission schedule)** via `Handover` until the first eligible challenger crowns on the new version door (`total_score` strictly above `0.05` with all admission gates passed). Previous-version graphs are not auto-ported onto the new board because physical input/output dimensions expanded (`e.g. 24 -> 26 inputs on Motor 1.13 and 29 -> 31 inputs on Ribbed Bracket 2.3`). Unspent submission-fee retry credits (`CREDIT_AVAILABLE`) automatically carry across versions of the same `challenge_id` for the same hotkey. Nothing from the paused Cooling Policy 1.0/1.1 carries over; Cooling 2.0 starts with no king.

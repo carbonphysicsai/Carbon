@@ -1,0 +1,35 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:e8c032c18d7533756ac5e4d671db0b4d9887e7c241a8bed1b8becf64241ce9a1",
+    "id": "package-warpage-tim-mechanics",
+    "interface_digest": "sha256:ca10861920690d3011420bfc10292ff7ba44bd81d1c2f06accc43a4ae7636caf",
+    "train_digest": "sha256:164e64557ededb9d9be1da3e166134a0a09cd72cf51a0606158d850c94d5df89",
+    "version": "1.1"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:b93323497e0de2c5e3002cbdf5ca4a77770ae0ebd6c5e5d08fd5093df8940561"
+  },
+  "procedure": {
+    "configuration": {
+      "learning_rate": 0.01,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 13,
+      "steps": 215,
+      "train_fraction": 0.85,
+      "trainer": "jax_v3",
+      "weight_decay": 0.05
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.85
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:f85ddcd578b155ec6266d9df2cc66c838d5584e41916369c99ea4c647f4fa07b"
+  }
+}

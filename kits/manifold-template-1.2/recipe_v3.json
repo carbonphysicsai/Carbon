@@ -1,0 +1,15 @@
+{
+  "challenge_id": "rack-cdu-manifold-uqd-maldistribution",
+  "entrypoint": "recipe_v3.py",
+  "kind": "component",
+  "schema": "carbon.jax-v3.recipe.v1",
+  "training": {
+    "learning_rate": 0.01,
+    "optimizer": "adamw",
+    "polish_lbfgs_steps": 18,
+    "steps": 250,
+    "train_fraction": 0.85,
+    "weight_decay": 0.04
+  },
+  "version": "1.2"
+}

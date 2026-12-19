@@ -36,9 +36,10 @@
   },
   "package-warpage-tim-mechanics": {
     "name": "Package Warpage & TIM",
-    "door": "https://warpage-1-0.carbonphysics.ai",
-    "about": "CoWoS warpage, compliant TIM bondline & void mechanics (um, MPa, K-m2/W) (v1.0).",
-    "order": 6
+    "door": "https://warpage-1-1.carbonphysics.ai",
+    "about": "3D CalculiX C3D10 unilateral TIM peel, asymmetric HBM4 & 3D conduction (v1.1).",
+    "order": 6,
+    "status": "Open: crowns live"
   },
   "strainwave-flexspline-mechanics": {
     "name": "Strain-Wave Flexspline",
@@ -60,24 +61,24 @@
     "order": 9
   },
   "chiplet-qdeim-thermal-pump-policy": {
-    "name": "Chiplet Cooling Pump Policy",
+    "name": "Cooling Supervisory Policy",
     "status": "Open: crowns live",
-    "door": "https://cooling-policy-1-1.carbonphysics.ai",
-    "about": "20 Hz CoWoS 4-pin Q-DEIM observer, 36-DOF CHT ROM & CDU pump Simplex policy (v1.1).",
+    "door": "https://cooling-policy-2-0.carbonphysics.ai",
+    "about": "Rack CDU pump and 4-sled valve supervisory policy, 8-minute episodes (v2.0).",
     "order": 10
   },
   "rack-cdu-manifold-uqd-maldistribution": {
     "name": "Rack CDU Manifold & UQD",
     "status": "Open: crowns live",
-    "door": "https://manifold-1-1.carbonphysics.ai",
-    "about": "3D OpenFOAM 8-sled swirling header, Venturi ribs, blind-mate UQD & vorticity (v1.1).",
+    "door": "https://manifold-1-2.carbonphysics.ai",
+    "about": "3D OpenFOAM 8-sled header, mid-rack UQD fouling & thermal buoyancy (v1.2).",
     "order": 11
   },
   "cross-roller-bearing-tilt-contact": {
     "name": "Cross-Roller Bearing Contact",
     "status": "Open: crowns live",
-    "door": "https://bearing-1-1.carbonphysics.ai",
-    "about": "3D CalculiX C3D10 unilateral flange liftoff, fillet Cauchy stress & wobble (v1.1).",
+    "door": "https://bearing-1-2.carbonphysics.ai",
+    "about": "3D CalculiX C3D10 flange liftoff, stator delta-T & bolt clamp skew (v1.2).",
     "order": 12
   }
 }

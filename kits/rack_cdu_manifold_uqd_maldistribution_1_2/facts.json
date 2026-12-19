@@ -1,0 +1,193 @@
+{
+  "challenge": "rack-cdu-manifold-uqd-maldistribution",
+  "design_objective": {
+    "quantity": "prediction_error",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "record": "public_train_robust_semi_iqr",
+    "scales": {
+      "branch_velocity_distortion_idx": {
+        "value": 0.034569027
+      },
+      "collar_vena_contracta_suction_kpa": {
+        "value": 1.058711516
+      },
+      "header_p_mode1_kpa": {
+        "value": 0.039777905
+      },
+      "header_p_mode2_kpa": {
+        "value": 0.020471728
+      },
+      "header_swirl_mode1_s_inv": {
+        "value": 0.010052888
+      },
+      "header_total_dp_kpa": {
+        "value": 35.073113333
+      },
+      "maldistribution_std_pct": {
+        "value": 2.793798184
+      },
+      "sled1_flow_lpm": {
+        "value": 0.886215372
+      },
+      "sled2_flow_lpm": {
+        "value": 0.804313817
+      },
+      "sled3_flow_lpm": {
+        "value": 0.77167779
+      },
+      "sled4_flow_lpm": {
+        "value": 0.741739421
+      },
+      "sled5_flow_lpm": {
+        "value": 0.743636852
+      },
+      "sled6_flow_lpm": {
+        "value": 0.769151847
+      },
+      "sled7_flow_lpm": {
+        "value": 0.84923911
+      },
+      "sled8_flow_lpm": {
+        "value": 0.752002023
+      },
+      "tee_core_vorticity_p90_s_inv": {
+        "value": 44.017809976
+      },
+      "total_rack_flow_lpm": {
+        "value": 5.761467025
+      },
+      "worst_branch_starvation_ratio": {
+        "value": 0.064220993
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "positivity": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "header_inlet_id_mm",
+      "header_taper_ratio",
+      "branch_id_mm",
+      "branch_pitch_mm",
+      "supply_pressure_kpa",
+      "inlet_temp_c",
+      "glycol_frac",
+      "uqd_cv_nom",
+      "uqd_skew_sled1_frac",
+      "uqd_skew_sled8_frac",
+      "hot_unplug_surge_frac",
+      "inlet_elbow_swirl_num",
+      "baffle_rib_blockage_frac",
+      "elevation_head_m",
+      "return_backpressure_kpa",
+      "pump_speed_ratio",
+      "mid_rack_uqd_fouling_frac",
+      "rack_heat_buoyancy_kw",
+      "manifold_feed_disc"
+    ],
+    "units": [
+      "mm",
+      "1",
+      "mm",
+      "mm",
+      "kPa",
+      "degC",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "m",
+      "kPa",
+      "1",
+      "1",
+      "kW",
+      "1"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "sled1_flow_lpm",
+      "sled2_flow_lpm",
+      "sled3_flow_lpm",
+      "sled4_flow_lpm",
+      "sled5_flow_lpm",
+      "sled6_flow_lpm",
+      "sled7_flow_lpm",
+      "sled8_flow_lpm",
+      "total_rack_flow_lpm",
+      "header_total_dp_kpa",
+      "collar_vena_contracta_suction_kpa",
+      "maldistribution_std_pct",
+      "worst_branch_starvation_ratio",
+      "tee_core_vorticity_p90_s_inv",
+      "branch_velocity_distortion_idx",
+      "header_p_mode1_kpa",
+      "header_p_mode2_kpa",
+      "header_swirl_mode1_s_inv"
+    ],
+    "units": [
+      "L_per_min",
+      "L_per_min",
+      "L_per_min",
+      "L_per_min",
+      "L_per_min",
+      "L_per_min",
+      "L_per_min",
+      "L_per_min",
+      "L_per_min",
+      "kPa",
+      "kPa",
+      "percent",
+      "1",
+      "per_s",
+      "1",
+      "kPa",
+      "kPa",
+      "per_s"
+    ]
+  },
+  "physics_contract": {
+    "law": "check_laws"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "0448cfb05fd707cb54bb315f13a00e475fdf3768572c9f586dc3ef6adf071199"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.rack-cdu-manifold-uqd-maldistribution.interface.v1",
+    "limits": "carbon.rack-cdu-manifold-uqd-maldistribution.limits.v1",
+    "resources": "carbon.rack-cdu-manifold-uqd-maldistribution.resources.v1"
+  },
+  "scope": "PUBLIC_MANIFOLD_1_2_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "c9c2b80349891887fb90947026e7616bd63a677c9d11422846e31f5b2db5cd4e"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "da433a085fe02a046b424d2e735fe73f16b65d4502fb11b819d3771ca0543726"
+  },
+  "train_format": "standard component npz (inputs, targets)",
+  "unit_labels": {
+    "1": "dimensionless",
+    "L_per_min": "litre_per_minute",
+    "degC": "celsius",
+    "kPa": "kilopascal",
+    "kW": "kilowatt",
+    "m": "metre",
+    "mm": "millimetre",
+    "per_s": "per_second",
+    "percent": "percent"
+  },
+  "version": "1.2"
+}

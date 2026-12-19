@@ -1,0 +1,12 @@
+{
+  "challenge": "package-warpage-tim-mechanics",
+  "container_image": "carbon-f08-solvers:pinned",
+  "coupling": "2_pass_2_way_cohesive_tim_peel_and_deformed_dc3d10_conduction",
+  "practice_rows": 32,
+  "practice_sha256": "8bc1e5929bc83be1348fdf7a0c033bd5db6486dbda764aafa08d2ec98d6907e0",
+  "public_train_sha256": "164e64557ededb9d9be1da3e166134a0a09cd72cf51a0606158d850c94d5df89",
+  "schema": "carbon.solver-evidence.v3",
+  "solver": "calculix_c3d10_dc3d10_pastix_3d_continuum",
+  "train_rows": 216,
+  "version": "1.1"
+}

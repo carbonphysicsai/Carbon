@@ -20,7 +20,7 @@ FINNEY_DOORS = {
     ("f08-ribbed-bracket", "2.3"): "https://rb-2-3.carbonphysics.ai",
     (MOTOR, "1.13"): "https://motor-1-13.carbonphysics.ai",
     ("cowos-pinfin-jet-coldplate", "1.1"): "https://cowos-1-1.carbonphysics.ai",
-    ("package-warpage-tim-mechanics", "1.0"): "https://warpage-1-0.carbonphysics.ai",
+    ("package-warpage-tim-mechanics", "1.1"): "https://warpage-1-1.carbonphysics.ai",
     (
         "strainwave-flexspline-mechanics",
         "1.0",
@@ -35,8 +35,17 @@ FINNEY_DOORS = {
     ): "https://qdd-policy-1-1.carbonphysics.ai",
     (
         "chiplet-qdeim-thermal-pump-policy",
-        "1.1",
-    ): "https://cooling-policy-1-1.carbonphysics.ai",
+        "2.0",
+    ): "https://cooling-policy-2-0.carbonphysics.ai",
+    (
+        "rack-cdu-manifold-uqd-maldistribution",
+        "1.2",
+    ): "https://manifold-1-2.carbonphysics.ai",
+    (
+        "cross-roller-bearing-tilt-contact",
+        "1.2",
+    ): "https://bearing-1-2.carbonphysics.ai",
+    ("package-warpage-tim-mechanics", "1.0"): "https://warpage-1-0.carbonphysics.ai",
     (
         "rack-cdu-manifold-uqd-maldistribution",
         "1.1",
