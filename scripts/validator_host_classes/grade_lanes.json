@@ -240,6 +240,13 @@
         "testnet",
         "finney"
       ]
+    },
+    "two-phase-microchannel-boiling-coldplate 1.0": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
     }
   },
   "schema": "carbon.exam.grade-lanes.v1"

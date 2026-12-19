@@ -66,6 +66,7 @@ SOLVER_SECONDS_BY_VERSION = {
     ("package-warpage-tim-mechanics", "1.1"): 2100,
     ("cross-roller-bearing-tilt-contact", "1.2"): 2400,
     ("rack-cdu-manifold-uqd-maldistribution", "1.2"): 2100,
+    ("two-phase-microchannel-boiling-coldplate", "1.0"): 2100,
 }
 
 
@@ -127,6 +128,7 @@ CEILING_SECONDS_BY_VERSION = {
     ("package-warpage-tim-mechanics", "1.1"): 0.0025,
     ("cross-roller-bearing-tilt-contact", "1.2"): 0.0025,
     ("rack-cdu-manifold-uqd-maldistribution", "1.2"): 0.0025,
+    ("two-phase-microchannel-boiling-coldplate", "1.0"): 0.0025,
 }
 
 

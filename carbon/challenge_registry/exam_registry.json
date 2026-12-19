@@ -1612,6 +1612,44 @@
         "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
         "version": "carbon-submission-terms-v1"
       }
+    },
+    "two-phase-microchannel-boiling-coldplate 1.0": {
+      "build": {
+        "facts": {
+          "path": "kits/two-phase-microchannel-boiling-coldplate-1.0/facts.json",
+          "sha256": "746f382b4a622bf87e3064ce174f6125c3f30e27b72ff95be2c1ee6926603414"
+        },
+        "graph_spec": {
+          "discrete_inputs": [
+            17
+          ],
+          "dtype": "float64",
+          "inputs": 18,
+          "layout": null,
+          "outputs": 16,
+          "rows": 216,
+          "train_sha256": "6a813cc0138326f8674050916f3fd34e3e04c008a1d7f4eb8c8f81ee943c9011",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "Two-Phase Microchannel Flow-Boiling, CHF Dryout, Ledinegg & 4-Pin Q-DEIM Cold-Plate"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:e97492b05e2ca688cdb3bc6055db0800c7e011cddefb54cf308e09a424ab15fa",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
     }
   },
   "schema": "carbon.challenge-registry.exam-registry.v1",

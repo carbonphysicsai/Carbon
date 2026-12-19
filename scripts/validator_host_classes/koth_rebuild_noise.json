@@ -127,6 +127,10 @@
     "strainwave-flexspline-mechanics 1.0": {
       "measurement_digest": "sha256:75ad73c0b705bf94b6375d88a39e57097efeeae49bdeb0445625fa44d71e8700",
       "value": 0.0086
+    },
+    "two-phase-microchannel-boiling-coldplate 1.0": {
+      "measurement_digest": "sha256:e97492b05e2ca688cdb3bc6055db0800c7e011cddefb54cf308e09a424ab15fa",
+      "value": 0.0086
     }
   },
   "schema": "carbon.koth.rebuild-noise-registry.v1"

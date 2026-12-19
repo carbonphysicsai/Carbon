@@ -1,0 +1,181 @@
+{
+  "challenge": "two-phase-microchannel-boiling-coldplate",
+  "design_objective": {
+    "quantity": "prediction_error",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "record": "public_train_robust_semi_iqr",
+    "scales": {
+      "baseplate_dipole_x_c": {
+        "value": 1.253650402
+      },
+      "baseplate_quadrupole_c": {
+        "value": 4.223985768
+      },
+      "chf_safety_margin_ratio": {
+        "value": 0.391717692
+      },
+      "dryout_area_fraction": {
+        "value": 0.043171401
+      },
+      "exit_vapor_quality_hot_ch": {
+        "value": 0.06848398
+      },
+      "exit_void_fraction_p90": {
+        "value": 0.002564906
+      },
+      "flow_starvation_ratio": {
+        "value": 0.081977512
+      },
+      "junction_mean_temp_c": {
+        "value": 6.281662833
+      },
+      "junction_peak_temp_c": {
+        "value": 11.101946461
+      },
+      "ledinegg_instability_index": {
+        "value": 0.587951921
+      },
+      "qdeim_hotspot_delta_c": {
+        "value": 10.32031413
+      },
+      "qdeim_pin1_ne_temp_c": {
+        "value": 5.2833375
+      },
+      "qdeim_pin2_nw_temp_c": {
+        "value": 5.3052125
+      },
+      "qdeim_pin3_sw_temp_c": {
+        "value": 5.51573125
+      },
+      "qdeim_pin4_se_temp_c": {
+        "value": 5.1749925
+      },
+      "two_phase_total_dp_kpa": {
+        "value": 2.771950466
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "positivity": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "total_chiplet_power_w",
+      "logic_power_fraction",
+      "hotspot_skew_x",
+      "hotspot_skew_y",
+      "mass_flux_kg_m2s",
+      "inlet_subcooling_c",
+      "saturation_pressure_kpa",
+      "channel_width_mm",
+      "channel_aspect_ratio",
+      "fin_wall_mm",
+      "baseplate_thickness_mm",
+      "tim_resistance_mm2_kw",
+      "inlet_orifice_beta",
+      "header_maldist_skew",
+      "nucleation_roughness_um",
+      "fluid_blend_index",
+      "dissolved_gas_ppm",
+      "spreader_class_disc"
+    ],
+    "units": [
+      "W",
+      "1",
+      "1",
+      "1",
+      "kg_per_m2_s",
+      "degC",
+      "kPa",
+      "mm",
+      "1",
+      "mm",
+      "mm",
+      "K_mm2_per_W",
+      "1",
+      "1",
+      "um",
+      "1",
+      "ppm",
+      "1"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "junction_peak_temp_c",
+      "junction_mean_temp_c",
+      "qdeim_pin1_ne_temp_c",
+      "qdeim_pin2_nw_temp_c",
+      "qdeim_pin3_sw_temp_c",
+      "qdeim_pin4_se_temp_c",
+      "qdeim_hotspot_delta_c",
+      "two_phase_total_dp_kpa",
+      "exit_vapor_quality_hot_ch",
+      "exit_void_fraction_p90",
+      "dryout_area_fraction",
+      "chf_safety_margin_ratio",
+      "flow_starvation_ratio",
+      "ledinegg_instability_index",
+      "baseplate_dipole_x_c",
+      "baseplate_quadrupole_c"
+    ],
+    "units": [
+      "degC",
+      "degC",
+      "degC",
+      "degC",
+      "degC",
+      "degC",
+      "degC",
+      "kPa",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "degC",
+      "degC"
+    ]
+  },
+  "physics_contract": {
+    "law": "check_laws"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "fcd7718e0b03162d760d1248b02cce7ef4d2c90561789240af2d0cb2e62ab4f0"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.two-phase-microchannel-boiling-coldplate.interface.v1",
+    "limits": "carbon.two-phase-microchannel-boiling-coldplate.limits.v1",
+    "resources": "carbon.two-phase-microchannel-boiling-coldplate.resources.v1"
+  },
+  "scope": "PUBLIC_BOILING_1_0_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "e97492b05e2ca688cdb3bc6055db0800c7e011cddefb54cf308e09a424ab15fa"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "6a813cc0138326f8674050916f3fd34e3e04c008a1d7f4eb8c8f81ee943c9011"
+  },
+  "train_format": "standard component npz (inputs, targets)",
+  "unit_labels": {
+    "1": "dimensionless",
+    "K_mm2_per_W": "kelvin_square_millimetre_per_watt",
+    "W": "watt",
+    "degC": "celsius",
+    "kPa": "kilopascal",
+    "kg_per_m2_s": "kilogram_per_square_metre_second",
+    "mm": "millimetre",
+    "ppm": "parts_per_million",
+    "um": "micrometre"
+  },
+  "version": "1.0"
+}

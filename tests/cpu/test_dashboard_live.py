@@ -125,7 +125,7 @@ def test_the_launch_names_are_plain_labels_for_the_four_challenges():
         "strainwave-flexspline-mechanics": "Strain-Wave Flexspline",
         "qdd-3d-endwinding-and-ac-slot-eddy": "QDD 3D End-Winding & Eddy",
         "qdd-active-notch-thermal-simplex-policy": "QDD Notch & Simplex Policy",
-        "chiplet-qdeim-thermal-pump-policy": "Cooling Supervisory Policy",
+        "two-phase-microchannel-boiling-coldplate": "Two-Phase Boiling Cold-Plate",
         "rack-cdu-manifold-uqd-maldistribution": "Rack CDU Manifold & UQD",
         "cross-roller-bearing-tilt-contact": "Cross-Roller Bearing Contact",
     }
@@ -187,7 +187,7 @@ def test_twelve_live_sn116_feed_urls_build_cleanly(tmp_path, monkeypatch, capsys
         ("flexspline-1-0.carbonphysics.ai", "strainwave-flexspline-mechanics"),
         ("endwinding-1-0.carbonphysics.ai", "qdd-3d-endwinding-and-ac-slot-eddy"),
         ("qdd-policy-1-1.carbonphysics.ai", "qdd-active-notch-thermal-simplex-policy"),
-        ("cooling-policy-2-0.carbonphysics.ai", "chiplet-qdeim-thermal-pump-policy"),
+        ("boiling-1-0.carbonphysics.ai", "two-phase-microchannel-boiling-coldplate"),
         ("manifold-1-2.carbonphysics.ai", "rack-cdu-manifold-uqd-maldistribution"),
         ("bearing-1-2.carbonphysics.ai", "cross-roller-bearing-tilt-contact"),
     ]

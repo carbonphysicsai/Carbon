@@ -416,8 +416,8 @@
       diagramLeft: "Physical Stack Cross-Section",
       diagramRight: "PG25 Jet → Cu Pin-Fin → TIM → CoWoS",
       flowLeft: "Where Each Challenge Fits · Typed MoE Port Chain",
-      retiredIds: ["ai-chip-cooling"],
-      cardOrderIds: ["ai-coldplate-nextstate-twin", "package-warpage-tim-mechanics", "cowos-pinfin-jet-coldplate", "rack-cdu-manifold-uqd-maldistribution", "chiplet-qdeim-thermal-pump-policy"],
+      retiredIds: ["ai-chip-cooling", "chiplet-qdeim-thermal-pump-policy"],
+      cardOrderIds: ["ai-coldplate-nextstate-twin", "package-warpage-tim-mechanics", "cowos-pinfin-jet-coldplate", "two-phase-microchannel-boiling-coldplate", "rack-cdu-manifold-uqd-maldistribution"],
     },
     actuator: {
       key: "actuator",
@@ -436,6 +436,16 @@
     },
   };
   const STAGE_CATALOG = {
+    "two-phase-microchannel-boiling-coldplate": {
+      sys: "cooling", pin: "[04]", flowPin: "[04] BOIL", isTwin: false, short: "Two-Phase Boiling", spec: "ComponentSpec",
+      role: "Stage 4 · Two-Phase Microchannel Boiling Cold-Plate",
+      cardDesc: "3D CalculiX conjugate two-phase flow-boiling, CHF vapor-film dryout, Ledinegg maldistribution and 4-pin Q-DEIM sensing.",
+      fitTitle: "Where it fits · Multi-kW Evaporator & CHF Dryout Guard",
+      fitText: "Couples 3D anisotropic baseplate heat spreading with parallel-channel two-phase boiling, orifice-stabilized Ledinegg flow excursion, and 4 exterior Q-DEIM flange pins.",
+      flowDesc: "3D CalculiX C3D10 two-phase microchannel boiling, CHF dryout, Ledinegg maldistribution & 4-pin exterior Q-DEIM.",
+      ctxStage: "Stage [04] · Two-Phase Microchannel Boiling Cold-Plate",
+      ctxDesc: "Extracts multi-kilowatt asymmetric logic + HBM4 heat via pumped two-phase flow boiling with inlet-orifice Ledinegg stabilization and 4-pin Q-DEIM virtual sensing.",
+    },
     "chiplet-qdeim-thermal-pump-policy": {
       sys: "cooling", pin: "[POLICY]", flowPin: "[POLICY]", isTwin: true, short: "Cooling Supervisor", spec: "PolicySpec",
       role: "Rack CDU Pump & Valve Supervisor",
@@ -1950,6 +1960,7 @@
           portArrow("↻ closed-loop ", "50 × 0.10 s", " transient thermal-hydraulic state evolution", null, ""),
           flowStepSingle("ai-coldplate-nextstate-twin", byId, boards),
           byId["rack-cdu-manifold-uqd-maldistribution"] ? flowStepSingle("rack-cdu-manifold-uqd-maldistribution", byId, boards) : null,
+          byId["two-phase-microchannel-boiling-coldplate"] ? flowStepSingle("two-phase-microchannel-boiling-coldplate", byId, boards) : null,
           byId["chiplet-qdeim-thermal-pump-policy"] ? flowStepSingle("chiplet-qdeim-thermal-pump-policy", byId, boards) : null,
         ]
       : [

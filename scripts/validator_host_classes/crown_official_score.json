@@ -233,6 +233,12 @@
       "margin": 0.0086,
       "minimum_total": 0.05,
       "records": "all"
+    },
+    "two-phase-microchannel-boiling-coldplate 1.0": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
     }
   }
 }

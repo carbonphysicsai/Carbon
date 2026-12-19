@@ -1,0 +1,12 @@
+{
+  "challenge": "two-phase-microchannel-boiling-coldplate",
+  "container_image": "carbon-f08-solvers:pinned",
+  "coupling": "2_pass_2_way_calculix_c3d10_and_12ch_two_phase_boiling_chf_ledinegg",
+  "practice_rows": 32,
+  "practice_sha256": "fcd7718e0b03162d760d1248b02cce7ef4d2c90561789240af2d0cb2e62ab4f0",
+  "public_train_sha256": "6a813cc0138326f8674050916f3fd34e3e04c008a1d7f4eb8c8f81ee943c9011",
+  "schema": "carbon.solver-evidence.v3",
+  "solver": "calculix_c3d10_pastix_3d_continuum_two_phase_cht",
+  "train_rows": 216,
+  "version": "1.0"
+}

@@ -813,6 +813,24 @@
       "step_caps": false,
       "train": "strainwave-flexspline-mechanics-train-1p0-v1",
       "version": "1.0"
+    },
+    "two-phase-microchannel-boiling-coldplate 1.0": {
+      "allowlist": "v8",
+      "campaign": "direct",
+      "catalog": true,
+      "catalog_entries_from": [],
+      "challenge_id": "two-phase-microchannel-boiling-coldplate",
+      "development_evaluation": null,
+      "facts": null,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "pack_version": "two-phase-microchannel-boiling-coldplate-normal-construction-development-1",
+      "predecessor": null,
+      "rebuild_wall_seconds": 648,
+      "sealed_evaluation": "two-phase-microchannel-boiling-coldplate-pool-sealed-v1",
+      "step_caps": false,
+      "train": "two-phase-microchannel-boiling-coldplate-train-1p0-v1",
+      "version": "1.0"
     }
   }
 }

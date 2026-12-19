@@ -34,9 +34,9 @@ FINNEY_DOORS = {
         "1.1",
     ): "https://qdd-policy-1-1.carbonphysics.ai",
     (
-        "chiplet-qdeim-thermal-pump-policy",
-        "2.0",
-    ): "https://cooling-policy-2-0.carbonphysics.ai",
+        "two-phase-microchannel-boiling-coldplate",
+        "1.0",
+    ): "https://boiling-1-0.carbonphysics.ai",
     (
         "rack-cdu-manifold-uqd-maldistribution",
         "1.2",
@@ -45,6 +45,10 @@ FINNEY_DOORS = {
         "cross-roller-bearing-tilt-contact",
         "1.2",
     ): "https://bearing-1-2.carbonphysics.ai",
+    (
+        "chiplet-qdeim-thermal-pump-policy",
+        "2.0",
+    ): "https://cooling-policy-2-0.carbonphysics.ai",
     ("package-warpage-tim-mechanics", "1.0"): "https://warpage-1-0.carbonphysics.ai",
     (
         "rack-cdu-manifold-uqd-maldistribution",

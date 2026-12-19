@@ -60,11 +60,11 @@
     "about": "1 kHz closed-loop QDD d-q current, 36-DOF modal notch & demag Simplex policy (v1.1).",
     "order": 9
   },
-  "chiplet-qdeim-thermal-pump-policy": {
-    "name": "Cooling Supervisory Policy",
-    "status": "Paused: harder version coming",
-    "door": "https://cooling-policy-2-0.carbonphysics.ai",
-    "about": "Rack CDU pump and 4-sled valve supervisory policy, 8-minute episodes (v2.0).",
+  "two-phase-microchannel-boiling-coldplate": {
+    "name": "Two-Phase Boiling Cold-Plate",
+    "status": "Open: crowns live",
+    "door": "https://boiling-1-0.carbonphysics.ai",
+    "about": "3D CalculiX two-phase boiling cold-plate, CHF dryout, Ledinegg & 4-pin Q-DEIM (v1.0).",
     "order": 10
   },
   "rack-cdu-manifold-uqd-maldistribution": {

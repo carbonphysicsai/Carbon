@@ -135,6 +135,10 @@
     "strainwave-flexspline-mechanics 1.0": {
       "limit": 1,
       "per": "hotkey"
+    },
+    "two-phase-microchannel-boiling-coldplate 1.0": {
+      "limit": 1,
+      "per": "hotkey"
     }
   },
   "schema": "carbon.exam.coldkey-waiting-limit.v1"

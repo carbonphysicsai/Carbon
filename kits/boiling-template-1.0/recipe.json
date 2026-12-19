@@ -1,0 +1,35 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:c596429e961b5c95908102034ea3614df89e9f18ec5703ce26a8ec01e005e091",
+    "id": "two-phase-microchannel-boiling-coldplate",
+    "interface_digest": "sha256:5e8ae37336a7266d061b14f8b2d695ff659c11d8d928e83ca169270ff7189a01",
+    "train_digest": "sha256:6a813cc0138326f8674050916f3fd34e3e04c008a1d7f4eb8c8f81ee943c9011",
+    "version": "1.0"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:85a7f8d1be45bd5acd22c3992c791afdaacf6922c79c18823f5724a2ef1b1da5"
+  },
+  "procedure": {
+    "configuration": {
+      "learning_rate": 0.01,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 16,
+      "steps": 240,
+      "train_fraction": 0.85,
+      "trainer": "jax_v3",
+      "weight_decay": 0.04
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.85
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:c3dee369634b55553c48b86fc954a81beb5fdff474e1ac321f9824be5a8c87c9"
+  }
+}
