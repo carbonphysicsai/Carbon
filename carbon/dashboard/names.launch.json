@@ -62,7 +62,7 @@
   },
   "chiplet-qdeim-thermal-pump-policy": {
     "name": "Cooling Supervisory Policy",
-    "status": "Open: crowns live",
+    "status": "Paused: harder version coming",
     "door": "https://cooling-policy-2-0.carbonphysics.ai",
     "about": "Rack CDU pump and 4-sled valve supervisory policy, 8-minute episodes (v2.0).",
     "order": 10
