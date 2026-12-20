@@ -64,6 +64,16 @@ NAMERS = {
     "carbon/challenge_validator/relaunch_rebind.py",
     "scripts/dev/rehearse_testnet_submission_fee.py",
 }
+#: Dual-Rail Gamma (owner DUAL-RAIL-GAMMA-FEES-12-DOORS-SIGNER): the door's Gamma reader and arming modules are fee
+#: modules for the leak walk and may name the fee modules (kept apart from the base lists so other fee patches compose)
+FEE_MODULES += (
+    "carbon.chain.gamma_spends",
+    "carbon.challenge_validator.gamma_fee",
+)
+NAMERS |= {
+    "carbon/chain/gamma_spends.py",
+    "carbon/challenge_validator/gamma_fee.py",
+}
 
 
 def _attack_store_check():

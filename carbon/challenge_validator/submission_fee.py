@@ -75,6 +75,21 @@ from carbon.chain.fee_burns import (
     parse_extrinsic_id,
     redact_endpoints,
 )
+from carbon.challenge_validator.gamma_fee import (
+    FEE_ID_AMBIGUOUS,
+    GAMMA_DDL,
+    GAMMA_SPEND_ALREADY_CLAIMED,
+    GAMMA_SPEND_AMOUNT_SHORT,
+    GAMMA_SPEND_HOTKEY_MISMATCH,
+    GAMMA_SPEND_NOT_FINALIZED,
+    GAMMA_SPEND_WRONG_SERVICE,
+    GAMMA_STATUS_AVAILABLE,
+    GAMMA_STATUS_UNREAD,
+    GammaChainFacts,
+    GammaTerms,
+    GammaTermsWatcher,
+    record_gamma_block,
+)
 
 _LOG = logging.getLogger(__name__)
 
@@ -414,6 +429,9 @@ class FeePolicy:
     effective_from_block: int | None = None
     grace_tiers: tuple[tuple[int, int], ...] = ()
     allow_testnet_without_terms: bool = False
+    #: Dual-Rail: the door's Gamma terms (`gamma_fee.GammaTerms`) when its scope is armed in the separate
+    #: ``gamma_fee_policy.json``; None = Gamma rail OFF (the TAO rail never depends on it).
+    gamma: GammaTerms | None = None
 
     def __post_init__(self) -> None:
         normalized = _normalize_grace_tiers(
@@ -479,6 +497,8 @@ class FeePolicy:
             ]
             out["previous_amount_rao"] = self.grace_tiers[0][1]
             out["effective_from_block"] = self.grace_tiers[0][0]
+        if self.gamma is not None:
+            out.update(self.gamma.facts())
         return out
 
 
@@ -886,6 +906,19 @@ def _admissions_paid(db: sqlite3.Connection, settlement_id: int) -> int:
     )
 
 
+def _spent_code(db: sqlite3.Connection, policy: FeePolicy, extrinsic_id: str) -> str:
+    """The refusal for an already-claimed payment id: ``gamma_spend_already_claimed`` when it is an indexed Gamma
+    payment on an armed door, else the burn rail's ``fee_already_spent``."""
+    if policy.gamma is not None:
+        row = db.execute(
+            "SELECT 1 FROM observed_gamma_spends WHERE netuid = ? AND extrinsic_id = ?",
+            (policy.netuid, extrinsic_id),
+        ).fetchone()
+        if row is not None:
+            return GAMMA_SPEND_ALREADY_CLAIMED
+    return FEE_ALREADY_SPENT
+
+
 class FeeLedger:
     """Shared per-`(host, netuid)` owner-only SQLite ledger of burns, claims, and credits."""
 
@@ -908,6 +941,8 @@ class FeeLedger:
         )
         with closing(self._connect()) as db:
             db.executescript(_DDL)
+            # Dual-Rail: additive Gamma tables only (`gamma_fee.GAMMA_DDL`, CREATE ... IF NOT EXISTS)
+            db.executescript(GAMMA_DDL)
             self._ensure_columns(db)
             self._bind_identity(
                 db,
@@ -1290,6 +1325,106 @@ class FeeLedger:
                 "SELECT 1 FROM fee_indexed_blocks WHERE block = ?", (int(block),)
             ).fetchone()
             return row is not None
+
+    # --- Gamma rail: its own cursor and block marker (`gamma_fee`) ------------
+
+    def gamma_indexer_cursor(self) -> int | None:
+        with closing(self._connect()) as db:
+            row = db.execute(
+                "SELECT last_indexed_block FROM gamma_indexer_state WHERE singleton = 1"
+            ).fetchone()
+            return None if row is None else int(row[0])
+
+    def advance_gamma_indexer_cursor(self, block: int) -> None:
+        with self._guard, closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                db.execute(
+                    """INSERT INTO gamma_indexer_state(singleton, last_indexed_block)
+                       VALUES (1, ?)
+                       ON CONFLICT(singleton) DO UPDATE
+                       SET last_indexed_block = MAX(last_indexed_block, excluded.last_indexed_block)""",
+                    (int(block),),
+                )
+                db.execute("COMMIT")
+            except Exception:
+                db.execute("ROLLBACK")
+                raise
+
+    def is_gamma_block_indexed(self, block: int) -> bool:
+        with closing(self._connect()) as db:
+            row = db.execute(
+                "SELECT 1 FROM gamma_indexed_blocks WHERE block = ?", (int(block),)
+            ).fetchone()
+            return row is not None
+
+    def record_gamma_indexed_block(self, block: int, spends) -> None:
+        with self._guard, closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                record_gamma_block(db, int(block), tuple(spends))
+                db.execute("COMMIT")
+            except Exception:
+                db.execute("ROLLBACK")
+                raise
+
+    def prune_gamma_indexed_blocks(self, keep_from_block: int) -> int:
+        with self._guard, closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                cur = db.execute(
+                    "DELETE FROM gamma_indexed_blocks WHERE block < ?",
+                    (int(keep_from_block),),
+                )
+                db.execute("COMMIT")
+                return int(cur.rowcount)
+            except Exception:
+                db.execute("ROLLBACK")
+                raise
+
+    def is_gamma_payment(self, netuid: int, extrinsic_id: str) -> bool:
+        """True when ``extrinsic_id`` was indexed as a Gamma payment (the rail of a claim or settlement)."""
+        with closing(self._connect()) as db:
+            row = db.execute(
+                "SELECT 1 FROM observed_gamma_spends WHERE netuid = ? AND extrinsic_id = ?",
+                (int(netuid), str(extrinsic_id)),
+            ).fetchone()
+            return row is not None
+
+    def unspent_gamma_spends_for_hotkey(
+        self,
+        *,
+        netuid: int,
+        hotkey: str,
+        min_amount_units: int,
+        min_block: int,
+        known_finalized_head: int | None = None,
+        max_lookback_blocks: int = DEFAULT_MAX_LOOKBACK_BLOCKS,
+    ) -> list[str]:
+        """Indexed, unclaimed Gamma payments by ``hotkey`` of at least ``min_amount_units``, inside the lookback
+        window, newest first. No challenge filter: a Gamma spend binds no challenge (the shared claim does).
+        """
+        effective_min_block = int(min_block)
+        if known_finalized_head is not None:
+            effective_min_block = max(
+                effective_min_block,
+                int(known_finalized_head) - int(max_lookback_blocks),
+            )
+        with closing(self._connect()) as db:
+            rows = db.execute(
+                """SELECT g.extrinsic_id
+                   FROM observed_gamma_spends g
+                   LEFT JOIN fee_burn_claims c
+                     ON c.netuid = g.netuid AND c.extrinsic_id = g.extrinsic_id
+                   WHERE g.netuid = ?
+                    AND g.hotkey = ?
+                    AND g.amount_units >= ?
+                    AND g.block >= ?
+                    AND c.extrinsic_id IS NULL
+                   ORDER BY g.block DESC, g.extrinsic_idx DESC""",
+                (int(netuid), str(hotkey), int(min_amount_units), effective_min_block),
+            ).fetchall()
+        return [str(r[0]) for r in rows]
 
     def prune_indexed_blocks(self, keep_from_block: int) -> int:
         """Prune old block-index markers while keeping all observed burns and claims."""
@@ -2008,21 +2143,34 @@ class FeeLedger:
     def public_stats(self) -> dict[str, int]:
         """Operator-facing aggregate counters (not exposed on public `/info`)."""
         with closing(self._connect()) as db:
+            # TAO burns only: a Gamma payment shares the claim table (0 RAO) and is counted on its own below
             burn_row = db.execute(
-                """SELECT COUNT(*), COALESCE(SUM(amount_rao), 0), COALESCE(SUM(alpha_burned_rao), 0)
-                   FROM fee_burn_claims WHERE state = 'SPENT'"""
+                """SELECT COUNT(*), COALESCE(SUM(c.amount_rao), 0), COALESCE(SUM(c.alpha_burned_rao), 0)
+                   FROM fee_burn_claims c
+                   WHERE c.state = 'SPENT'
+                     AND NOT EXISTS (SELECT 1 FROM observed_gamma_spends g
+                                     WHERE g.netuid = c.netuid AND g.extrinsic_id = c.extrinsic_id)"""
             ).fetchone()
+            gamma_row = db.execute("""SELECT COUNT(*), COALESCE(SUM(g.amount_units), 0)
+                   FROM fee_burn_claims c
+                   JOIN observed_gamma_spends g
+                     ON g.netuid = c.netuid AND g.extrinsic_id = c.extrinsic_id
+                   WHERE c.state = 'SPENT'""").fetchone()
             issued = db.execute("SELECT COUNT(*) FROM infra_credits").fetchone()[0]
             redeemed = db.execute(
                 "SELECT COUNT(*) FROM infra_credits WHERE state = 'REDEEMED'"
             ).fetchone()[0]
-        return {
+        stats = {
             "admitted_burns": int(burn_row[0]),
             "burned_tao_rao": int(burn_row[1]),
             "burned_alpha_rao": int(burn_row[2]),
             "credits_issued": int(issued),
             "credits_redeemed": int(redeemed),
         }
+        if int(gamma_row[0]):
+            stats["admitted_gamma_spends"] = int(gamma_row[0])
+            stats["spent_gamma_units"] = int(gamma_row[1])
+        return stats
 
     # --- Atomic Admission Claim ------------------------------------------------
 
@@ -2454,7 +2602,7 @@ class FeeLedger:
                 (policy.netuid, extrinsic_id),
             ).fetchone()
             if claimed is not None:
-                raise FeeRefused(FEE_ALREADY_SPENT, status=409)
+                raise FeeRefused(_spent_code(db, policy, extrinsic_id), status=409)
 
         if not self.is_block_indexed(block):
             if indexer is None:
@@ -2471,6 +2619,26 @@ class FeeLedger:
             except FeeBurnUnavailable as exc:
                 raise FeeRefused(FEE_VERIFIER_UNAVAILABLE, status=503) from exc
 
+        # Dual-Rail: an armed door also reads the block's Gamma payments (their own marker). A failed Gamma read
+        # never refuses a TAO burn: it only leaves an id found in neither table unanswerable (503 below).
+        gamma_ready = False
+        if policy.gamma is not None:
+            gamma_ready = self.is_gamma_block_indexed(block)
+            ensure_gamma = getattr(indexer, "ensure_gamma_block", None)
+            if not gamma_ready and callable(ensure_gamma):
+                try:
+                    ensure_gamma(
+                        block,
+                        known_finalized_head=known_finalized_head,
+                        min_allowed_block=policy.min_block,
+                        max_lookback_blocks=policy.max_lookback_blocks,
+                    )
+                except FeeBurnNotFinalized as exc:
+                    raise FeeRefused(GAMMA_SPEND_NOT_FINALIZED, status=409) from exc
+                except (FeeBurnUnavailable, ValueError):
+                    pass
+                gamma_ready = self.is_gamma_block_indexed(block)
+
         expected_remark_digest = fee_remark_hash(
             policy.netuid, challenge_id, receiver, hotkey
         )
@@ -2483,8 +2651,9 @@ class FeeLedger:
                     (policy.netuid, extrinsic_id),
                 ).fetchone()
                 if already is not None:
+                    code = _spent_code(db, policy, extrinsic_id)
                     db.execute("ROLLBACK")
-                    raise FeeRefused(FEE_ALREADY_SPENT, status=409)
+                    raise FeeRefused(code, status=409)
 
                 indexed = db.execute(
                     "SELECT 1 FROM fee_indexed_blocks WHERE block = ?",
@@ -2500,8 +2669,76 @@ class FeeLedger:
                        WHERE netuid = ? AND extrinsic_id = ?""",
                     (policy.netuid, extrinsic_id),
                 ).fetchone()
+                gamma_row = None
+                if policy.gamma is not None:
+                    gamma_row = db.execute(
+                        """SELECT hotkey, service, amount_units
+                           FROM observed_gamma_spends
+                           WHERE netuid = ? AND extrinsic_id = ?""",
+                        (policy.netuid, extrinsic_id),
+                    ).fetchone()
+                    if burn is not None and gamma_row is not None:
+                        db.execute("ROLLBACK")
+                        raise FeeRefused(FEE_ID_AMBIGUOUS, status=400)
+                if burn is None and gamma_row is not None:
+                    g_hotkey, g_service, g_amount = gamma_row
+                    gamma = policy.gamma
+                    if g_hotkey != hotkey:
+                        db.execute("ROLLBACK")
+                        raise FeeRefused(GAMMA_SPEND_HOTKEY_MISMATCH, status=400)
+                    if g_service != gamma.service_hotkey:
+                        db.execute("ROLLBACK")
+                        raise FeeRefused(GAMMA_SPEND_WRONG_SERVICE, status=400)
+                    if int(g_amount) < gamma.amount_gamma_units:
+                        db.execute("ROLLBACK")
+                        raise FeeRefused(
+                            GAMMA_SPEND_AMOUNT_SHORT,
+                            status=400,
+                            extra={
+                                "observed_amount_gamma_units": int(g_amount),
+                                "required_amount_gamma_units": gamma.amount_gamma_units,
+                            },
+                        )
+                    # the burn rail's own claim row: one key space, one lifecycle (no TAO paid: 0 RAO)
+                    db.execute(
+                        """INSERT INTO fee_burn_claims(
+                               netuid, extrinsic_id, state, reservation_token,
+                               door_id, expected_submission_id,
+                               hotkey, challenge_id, challenge_version, policy_version,
+                               amount_rao, alpha_burned_rao, submission_id, claimed_utc
+                           ) VALUES (?, ?, 'RESERVED', ?, ?, ?, ?, ?, ?, ?, 0, 0, NULL, ?)""",
+                        (
+                            policy.netuid,
+                            extrinsic_id,
+                            token,
+                            door_id,
+                            expected_submission_id,
+                            hotkey,
+                            challenge_id,
+                            challenge_version,
+                            policy.policy_version,
+                            stamp,
+                        ),
+                    )
+                    db.execute("COMMIT")
+                    return _Reservation(
+                        token=token,
+                        payment_kind="BURN",
+                        payment_ref=extrinsic_id,
+                        netuid=policy.netuid,
+                        hotkey=hotkey,
+                        challenge_id=challenge_id,
+                        challenge_version=challenge_version,
+                        policy_version=policy.policy_version,
+                        amount_rao=0,
+                        alpha_burned_rao=0,
+                        door_id=door_id,
+                        expected_submission_id=expected_submission_id,
+                    )
                 if burn is None:
                     db.execute("ROLLBACK")
+                    if policy.gamma is not None and not gamma_ready:
+                        raise FeeRefused(FEE_VERIFIER_UNAVAILABLE, status=503)
                     raise FeeRefused(FEE_NOT_FOUND, status=400)
 
                 burn_hotkey, amount_rao, alpha_rao, remark_digest = burn
@@ -3782,10 +4019,29 @@ def preflight_reply(
     )
     # `M2`: if this exact `predicted_submission_id` was ALREADY paid before a lost 202,
     # surface its original payment reference so an idempotent retry never burns again!
+    gamma = policy.gamma
+    gamma_unspent: list[str] = []
+    if gamma is not None:
+        gamma_unspent = ledger.unspent_gamma_spends_for_hotkey(
+            netuid=policy.netuid,
+            hotkey=hotkey,
+            min_amount_units=gamma.amount_gamma_units,
+            min_block=policy.min_block or 0,
+            known_finalized_head=known_finalized_head,
+            max_lookback_blocks=policy.max_lookback_blocks,
+        )
     if already_paid is not None:
         paid_kind, paid_ref = already_paid
         if paid_kind == "CREDIT" and credit_id is None:
             credit_id = paid_ref
+        elif (
+            paid_kind == "BURN"
+            and gamma is not None
+            and ledger.is_gamma_payment(policy.netuid, paid_ref)
+        ):
+            # a Gamma payment already behind this submission: offered on the Gamma list, never the TAO one
+            if paid_ref not in gamma_unspent:
+                gamma_unspent = [paid_ref, *gamma_unspent]
         elif paid_kind == "BURN" and paid_ref not in unspent:
             unspent = [paid_ref, *unspent]
 
@@ -3799,7 +4055,7 @@ def preflight_reply(
         fee_status = "UNSPENT_BURN_AVAILABLE"
     else:
         fee_status = "BURN_REQUIRED"
-    return {
+    reply: dict[str, object] = {
         "schema": PREFLIGHT_REPLY_SCHEMA,
         "admissible": True,
         "fee_status": fee_status,
@@ -3809,6 +4065,61 @@ def preflight_reply(
         "remark": remark_str,
         "remark_hash": remark_digest,
     }
+    if gamma is not None:
+        # Dual-Rail keys, only on an armed door (`fee_status` keeps its 3 values; `unspent_extrinsics` stays TAO)
+        chain_facts = _gamma_chain_facts_for(indexer)
+        status = (
+            chain_facts.rail_status()
+            if chain_facts is not None
+            else GAMMA_STATUS_UNREAD
+        )
+        reply["gamma_rail_status"] = status
+        reply["unspent_gamma_spends"] = gamma_unspent
+        reply["gamma_deposit_units"] = (
+            chain_facts.deposit_units(hotkey)
+            if chain_facts is not None and status == GAMMA_STATUS_AVAILABLE
+            else None
+        )
+    return reply
+
+
+_GAMMA_FACTS_GUARD = threading.Lock()
+_GAMMA_FACTS: dict[tuple[str, int, str], GammaChainFacts] = {}
+
+
+def _gamma_chain_facts_for(indexer) -> GammaChainFacts | None:
+    """The process's cached advisory Gamma chain reads for the door's fee reader (`fee_burns.read_gamma_chain_facts`),
+    or None without a live reader (no indexer, or a test double)."""
+    reader = getattr(indexer, "reader", None)
+    context = getattr(reader, "context", None)
+    if (
+        reader is None
+        or context is None
+        or not getattr(reader, "gamma_readable", False)
+    ):
+        return None
+    if getattr(reader, "_custom_fetch_gamma_range", None) is not None:
+        return None
+    key = (str(context.endpoint), int(context.netuid), str(context.genesis_hash))
+    with _GAMMA_FACTS_GUARD:
+        facts = _GAMMA_FACTS.get(key)
+        if facts is None:
+            from carbon.chain.fee_burns import read_gamma_chain_facts
+
+            archive = tuple(getattr(reader, "archive_endpoints", ()) or ())
+
+            def _rail():
+                got = read_gamma_chain_facts(context, archive_endpoints=archive)
+                return got["subnet_gamma_enabled"], got["service_registered"]
+
+            def _deposit(hk: str):
+                return read_gamma_chain_facts(
+                    context, hotkey=hk, archive_endpoints=archive
+                )["deposit_units"]
+
+            facts = GammaChainFacts(_rail, _deposit)
+            _GAMMA_FACTS[key] = facts
+        return facts
 
 
 def _armed_flag_path(policy_path: Path) -> Path:
@@ -3882,6 +4193,13 @@ class LiveFeePolicySource:
         from .fee_required import required
 
         self._fee_required = required(expected_netuid, challenge_id, version)
+        #: Dual-Rail: the door's arming read of ``gamma_fee_policy.json`` beside the policy file (`gamma_fee`)
+        self._gamma_watcher = GammaTermsWatcher(
+            self.path.parent,
+            netuid=expected_netuid,
+            challenge_id=challenge_id,
+            version=version,
+        )
         self.current(force=True)
 
     def _emit_log(self, event: str, **fields: object) -> None:
@@ -4074,7 +4392,32 @@ class LiveFeePolicySource:
                         amount_rao=None if loaded is None else loaded.amount_rao,
                         ready=False if loaded is None else loaded.ready,
                     )
+            self._attach_gamma()
             return self._cached
+
+    def _attach_gamma(self) -> None:
+        """Carry the door's current Gamma terms on its ready policy (None when not armed or the TAO policy is not
+        ready: Gamma never runs without the TAO rail). Called under ``self._lock``."""
+        cached = self._cached
+        if cached is None:
+            return
+        # an arming read failure is Gamma OFF, never a TAO failure
+        try:
+            terms = self._gamma_watcher.current() if cached.ready else None
+        except Exception:  # noqa: BLE001
+            terms = None
+        if cached.gamma == terms:
+            return
+        from dataclasses import replace
+
+        updated = replace(cached, gamma=terms)
+        self._cached = updated
+        self._intake.submission_fee = updated
+        self._emit_log(
+            "submission_fee_gamma_changed",
+            armed=terms is not None,
+            amount_gamma_units=None if terms is None else terms.amount_gamma_units,
+        )
 
 
 @contextlib.contextmanager

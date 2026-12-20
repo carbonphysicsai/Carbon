@@ -57,6 +57,13 @@ from importlib.metadata import version
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from .gamma_spends import (
+    GAMMA_SERVICE_BY_NETUID,
+    GAMMA_TRANSACTION_VERSION,
+    MIN_GAMMA_RUNTIME_SPEC_VERSION,
+    ObservedGammaSpend,
+    extract_block_gamma_spends,
+)
 from .models import ChainContext, ChainFailure, FailureCode, hash256, identifier, uint
 from .sdk import SDK_VERSION
 
@@ -821,6 +828,156 @@ async def _fetch_finalized_range_events(
         await _close_quietly(client)
 
 
+async def _verify_gamma_runtime(substrate) -> None:
+    """The Gamma reader parses signed extrinsics by the extension layout of transaction version 3 and reads
+    ``spend_gamma`` at call 168 from spec 600 (`gamma_spends`): any other runtime fails closed (``UNSUPPORTED``),
+    never a guessed parse."""
+    version_info = await substrate.raw.rpc_request("state_getRuntimeVersion", [])
+    if (
+        not isinstance(version_info, dict)
+        or type(version_info.get("specVersion")) is not int
+        or version_info["specVersion"] < MIN_GAMMA_RUNTIME_SPEC_VERSION
+        or version_info.get("transactionVersion") != GAMMA_TRANSACTION_VERSION
+    ):
+        raise ChainFailure(FailureCode.UNSUPPORTED)
+
+
+async def _fetch_finalized_gamma_range(
+    context: ChainContext,
+    start_block: int,
+    end_block: int,
+    *,
+    archive_endpoints: tuple[str, ...] = (),
+) -> tuple[int, dict[int, tuple[str, list, list]]]:
+    """Finalized ``(block_hash, events, raw extrinsic hex list)`` across ``[start_block, min(end_block, head)]``
+    over one connection, with the same genesis and block-hash re-read checks as `_fetch_finalized_range_events`.
+    """
+    uint(start_block)
+    uint(end_block)
+    if version("bittensor") != SDK_VERSION:
+        raise ChainFailure(FailureCode.UNSUPPORTED)
+    import bittensor as bt
+
+    substrate = _substrate(bt, context, archive_endpoints)
+    client = bt.Client(context.endpoint, substrate=substrate)
+    try:
+        await substrate.connect()
+        genesis = hash256(await substrate.block_hash(0))
+        if genesis != context.genesis_hash:
+            raise ChainFailure(FailureCode.IDENTITY)
+        await _verify_gamma_runtime(substrate)
+        async with aclosing(client.blocks(finalized=True)) as headers:
+            header = await anext(headers)
+        finalized_head = uint(header.number)
+        upper = min(end_block, finalized_head)
+        results: dict[int, tuple[str, list, list]] = {}
+        for blk in range(start_block, upper + 1):
+            raw_bhash = await substrate.block_hash(blk)
+            if raw_bhash is None:
+                raise ChainFailure(FailureCode.UNAVAILABLE)
+            bhash = hash256(raw_bhash)
+            events = await substrate.events(bhash)
+            body = await substrate.raw.rpc_request("chain_getBlock", [bhash])
+            if events is None or body is None:
+                raise ChainFailure(FailureCode.UNAVAILABLE)
+            extrinsics = (
+                body.get("block", {}).get("extrinsics")
+                if isinstance(body, dict) and isinstance(body.get("block"), dict)
+                else None
+            )
+            if not isinstance(events, list) or not isinstance(extrinsics, list):
+                raise ChainFailure(FailureCode.MALFORMED)
+            results[blk] = (bhash, events, extrinsics)
+        if hash256(await substrate.block_hash(0)) != genesis:
+            raise ChainFailure(FailureCode.IDENTITY)
+        for blk, (bhash, _events, _xts) in results.items():
+            if hash256(await substrate.block_hash(blk)) != bhash:
+                raise ChainFailure(FailureCode.IDENTITY)
+        return finalized_head, results
+    finally:
+        await _close_quietly(client)
+
+
+def _storage_value(raw: object) -> object:
+    """A storage read's plain value (an SDK wrapper's ``.value`` when it has one)."""
+    return getattr(raw, "value", raw)
+
+
+async def _fetch_gamma_chain_facts(
+    context: ChainContext,
+    *,
+    hotkey: str | None,
+    archive_endpoints: tuple[str, ...] = (),
+) -> dict[str, object]:
+    """Advisory Gamma reads at the finalized head: ``SubnetGammaEnabled(netuid)``, ``Services(netuid, service)`` and,
+    for ``hotkey``, ``GammaDeposits(netuid, hotkey).balance`` (the spendable deposit; ``GammaBalances`` is keyed by
+    COLDKEY and is not spendable by ``spend_gamma``). Never a payment decision."""
+    if version("bittensor") != SDK_VERSION:
+        raise ChainFailure(FailureCode.UNSUPPORTED)
+    service = GAMMA_SERVICE_BY_NETUID.get(context.netuid)
+    if service is None:
+        raise ChainFailure(FailureCode.UNSUPPORTED)
+    import bittensor as bt
+
+    substrate = _substrate(bt, context, archive_endpoints)
+    try:
+        await substrate.connect()
+        if hash256(await substrate.block_hash(0)) != context.genesis_hash:
+            raise ChainFailure(FailureCode.IDENTITY)
+        head = await substrate.raw.rpc_request("chain_getFinalizedHead", [])
+        bhash = hash256(head)
+        enabled = _storage_value(
+            await substrate.query(
+                "SubtensorModule", "SubnetGammaEnabled", [context.netuid], bhash
+            )
+        )
+        svc = _storage_value(
+            await substrate.query(
+                "SubtensorModule", "Services", [context.netuid, service], bhash
+            )
+        )
+        out: dict[str, object] = {
+            "subnet_gamma_enabled": enabled if type(enabled) is bool else None,
+            "service_registered": svc is not None and svc != {} and svc != b"",
+            "deposit_units": None,
+        }
+        if hotkey is not None and _decode_ss58_42(hotkey) is not None:
+            dep = _storage_value(
+                await substrate.query(
+                    "SubtensorModule", "GammaDeposits", [context.netuid, hotkey], bhash
+                )
+            )
+            balance = _rao_int(dep.get("balance")) if isinstance(dep, dict) else None
+            out["deposit_units"] = 0 if dep is None else balance
+        return out
+    finally:
+        await _close_quietly(substrate)
+
+
+def read_gamma_chain_facts(
+    context: ChainContext,
+    *,
+    hotkey: str | None = None,
+    archive_endpoints: tuple[str, ...] = (),
+    timeout_s: float = 5.0,
+) -> dict[str, object]:
+    """Synchronous bounded `_fetch_gamma_chain_facts`; any failure raises `FeeBurnUnavailable` (the caller treats
+    it as UNREAD)."""
+    try:
+        return _run_coro_bounded(
+            _fetch_gamma_chain_facts(
+                context, hotkey=hotkey, archive_endpoints=archive_endpoints
+            ),
+            timeout_s=timeout_s,
+        )
+    except ChainFailure as failure:
+        raise FeeBurnUnavailable(str(failure)) from None
+    except Exception as exc:  # noqa: BLE001 - closed code: the exception TYPE only
+        raise FeeBurnUnavailable(
+            f"fee_gamma_chain_facts_failed:{type(exc).__name__}"
+        ) from None
+
+
 def _run_coro_bounded(coro, *, timeout_s: float):
     """Run ``coro`` with an ``asyncio.wait_for`` deadline and non-blocking pool exit."""
 
@@ -847,6 +1004,7 @@ class ChainFeeBurnReader:
         fetch_range=None,
         archive_endpoints: tuple[str, ...] | list[str] | None = None,
         rpc_timeout_s: float = DEFAULT_RPC_TIMEOUT_S,
+        fetch_gamma_range=None,
     ) -> None:
         if type(context) is not ChainContext:
             raise TypeError("a ChainContext is required")
@@ -858,6 +1016,97 @@ class ChainFeeBurnReader:
         self._custom_fetch_block = fetch_block
         self._custom_fetch_head = fetch_head
         self._custom_fetch_range = fetch_range
+        self._custom_fetch_gamma_range = fetch_gamma_range
+
+    @property
+    def gamma_service(self) -> str | None:
+        """The pinned Gamma service of this reader's netuid (`GAMMA_SERVICE_BY_NETUID`), or None: no Gamma rail."""
+        return GAMMA_SERVICE_BY_NETUID.get(self.context.netuid)
+
+    @property
+    def gamma_readable(self) -> bool:
+        """True when this reader can read the Gamma rail: a pinned service, and either the live SDK path (no custom
+        fetchers) or an injected Gamma fetcher. A reader built with only custom burn fetchers (a test double) never
+        dials the chain for Gamma behind them."""
+        if self.gamma_service is None:
+            return False
+        if self._custom_fetch_gamma_range is not None:
+            return True
+        return (
+            self._custom_fetch_block is None
+            and self._custom_fetch_head is None
+            and self._custom_fetch_range is None
+        )
+
+    def read_gamma_range(
+        self, start_block: int, end_block: int
+    ) -> tuple[int, dict[int, tuple[ObservedGammaSpend, ...]]]:
+        """``(finalized_head, {block: gamma payments})`` across ``[start_block, min(end_block, head)]``: every
+        standalone ``spend_gamma`` at the pinned service (`gamma_spends.extract_block_gamma_spends`, any positive
+        amount; the door applies its policy amount at claim). No service for this netuid refuses
+        ``fee_gamma_rail_unsupported``."""
+        service = self.gamma_service
+        if service is None:
+            raise FeeBurnUnavailable("fee_gamma_rail_unsupported")
+        if (
+            type(start_block) is not int
+            or isinstance(start_block, bool)
+            or start_block < 0
+            or type(end_block) is not int
+            or isinstance(end_block, bool)
+            or end_block < start_block
+        ):
+            raise ValueError("invalid block range")
+        span = end_block - start_block + 1
+        range_timeout = min(60.0, max(self.rpc_timeout_s, 5.0 + 0.5 * span))
+        try:
+            coro = (
+                self._custom_fetch_gamma_range(self.context, start_block, end_block)
+                if self._custom_fetch_gamma_range is not None
+                else _fetch_finalized_gamma_range(
+                    self.context,
+                    start_block,
+                    end_block,
+                    archive_endpoints=self.archive_endpoints,
+                )
+            )
+            finalized_head, raw_map = _run_coro_bounded(coro, timeout_s=range_timeout)
+        except FeeBurnNotFinalized:
+            raise
+        except ChainFailure as failure:
+            raise FeeBurnUnavailable(str(failure)) from None
+        except Exception as exc:  # noqa: BLE001 - closed code: the exception TYPE only
+            raise FeeBurnUnavailable(
+                f"fee_gamma_range_failed:{type(exc).__name__}"
+            ) from None
+        if type(finalized_head) is not int or isinstance(finalized_head, bool):
+            raise FeeBurnUnavailable("fee_gamma_head_malformed")
+        decoded: dict[int, tuple[ObservedGammaSpend, ...]] = {}
+        for blk, (bhash, events, extrinsics) in raw_map.items():
+            if int(blk) > finalized_head:
+                raise FeeBurnNotFinalized(f"block {blk} > finalized {finalized_head}")
+            decoded[int(blk)] = extract_block_gamma_spends(
+                events,
+                extrinsics,
+                block=int(blk),
+                block_hash=bhash,
+                netuid=self.context.netuid,
+                service=service,
+                min_amount_units=1,
+            )
+        return int(finalized_head), decoded
+
+    def read_gamma_block(
+        self, block: int
+    ) -> tuple[int, tuple[ObservedGammaSpend, ...]]:
+        """``(finalized_head, gamma payments in block)`` for finalized ``block``; an unfinalized block raises
+        `FeeBurnNotFinalized`."""
+        if type(block) is not int or isinstance(block, bool) or block < 0:
+            raise ValueError("block must be a non-negative int")
+        head, found = self.read_gamma_range(block, block)
+        if block > head or block not in found:
+            raise FeeBurnNotFinalized(f"block {block} > finalized {head}")
+        return head, found[block]
 
     def finalized_head(self) -> int:
         try:
@@ -996,6 +1245,28 @@ class FinalizedBurnIndexer:
         self.last_ok_monotonic: float | None = None
         self.consecutive_failures: int = 0
         self.last_error: str | None = None
+        #: The Gamma rail's sweep (Dual-Rail): its own cursor, block marker and lease beside the ledger, because a
+        #: door on pre-Gamma code shares the ledger and marks blocks indexed for burns only. On when the reader's
+        #: netuid has a pinned service and the ledger has the Gamma tables.
+        ledger_path = getattr(ledger, "path", None)
+        self.gamma_enabled: bool = bool(
+            reader.gamma_readable
+            and callable(getattr(ledger, "record_gamma_indexed_block", None))
+        )
+        self._gamma_lease_path: Path | None = (
+            None
+            if ledger_path is None
+            else Path(str(ledger_path)).with_name(
+                Path(str(ledger_path)).name + ".gamma-sweep.lock"
+            )
+        )
+        self._gamma_lease_cm = None
+        self._gamma_armed_sig: object = ("__init__",)
+        self._gamma_armed_cached = False
+        self.gamma_sweeping: bool = self._gamma_lease_path is None
+        self._gamma_poll_lock = threading.Lock()
+        self.gamma_last_error: str | None = None
+        self.gamma_consecutive_failures: int = 0
 
     def update_lookback(self, max_lookback_blocks: int) -> None:
         if type(max_lookback_blocks) is int and max_lookback_blocks >= 1:
@@ -1128,6 +1399,150 @@ class FinalizedBurnIndexer:
         finally:
             self._backfill_slots.release()
 
+    def poll_gamma_once(self, *, known_finalized_head: int | None = None) -> int:
+        """Advance the Gamma rail's own finalized cursor by up to one batch (`read_gamma_range`); the blocks read
+        are marked in the Gamma marker only, never in the burn marker."""
+        if not self.gamma_enabled or not self._gamma_poll_lock.acquire(blocking=False):
+            return 0
+        try:
+            head = (
+                self.reader.finalized_head()
+                if known_finalized_head is None
+                else known_finalized_head
+            )
+            cursor = self.ledger.gamma_indexer_cursor()
+            if cursor is None:
+                self.ledger.advance_gamma_indexer_cursor(head)
+                return 0
+            start = max(cursor + 1, head - self.max_lookback_blocks)
+            end = min(head, start + self.max_batch_blocks - 1)
+            if end < start:
+                return 0
+            _, found = self.reader.read_gamma_range(start, end)
+            indexed = 0
+            for block in range(start, end + 1):
+                if not self.ledger.is_gamma_block_indexed(block):
+                    if block not in found:
+                        break
+                    self.ledger.record_gamma_indexed_block(block, found[block])
+                self.ledger.advance_gamma_indexer_cursor(block)
+                indexed += 1
+            prune_fn = getattr(self.ledger, "prune_gamma_indexed_blocks", None)
+            if callable(prune_fn) and head > 2 * self.max_lookback_blocks:
+                prune_fn(head - 2 * self.max_lookback_blocks)
+            self.gamma_consecutive_failures = 0
+            self.gamma_last_error = None
+            return indexed
+        finally:
+            self._gamma_poll_lock.release()
+
+    def ensure_gamma_block(
+        self,
+        block: int,
+        *,
+        known_finalized_head: int | None = None,
+        min_allowed_block: int = 0,
+        max_lookback_blocks: int | None = None,
+    ) -> None:
+        """Ensure finalized ``block`` is in the Gamma marker (`ensure_block`'s rules, Gamma reader and marker)."""
+        if type(block) is not int or isinstance(block, bool) or block < 0:
+            raise ValueError("invalid block")
+        if not self.gamma_enabled:
+            raise FeeBurnUnavailable("fee_gamma_rail_unsupported")
+        self.ensure_running()
+        effective_lookback = (
+            self.max_lookback_blocks
+            if max_lookback_blocks is None
+            else max(1, int(max_lookback_blocks))
+        )
+        if block < min_allowed_block or self.ledger.is_gamma_block_indexed(block):
+            return
+        if known_finalized_head is not None and block > known_finalized_head:
+            raise FeeBurnNotFinalized(
+                f"block {block} > finalized {known_finalized_head}"
+            )
+        if (
+            known_finalized_head is not None
+            and known_finalized_head - block > effective_lookback
+        ):
+            return
+        acquired = self._backfill_slots.acquire(timeout=5.0)
+        if not acquired:
+            raise FeeBurnUnavailable("fee_backfill_busy")
+        try:
+            if self.ledger.is_gamma_block_indexed(block):
+                return
+            finalized_head, spends = self.reader.read_gamma_block(block)
+            if finalized_head - block > effective_lookback:
+                return
+            self.ledger.record_gamma_indexed_block(block, spends)
+        finally:
+            self._backfill_slots.release()
+
+    def _hold_gamma_sweep_lease(self) -> bool:
+        if self._gamma_lease_path is None or self._gamma_lease_cm is not None:
+            return True
+        cm = exclusive_file_lock(self._gamma_lease_path, blocking=False)
+        try:
+            cm.__enter__()
+        except (BlockingIOError, PermissionError):
+            return False
+        self._gamma_lease_cm = cm
+        self.gamma_sweeping = True
+        return True
+
+    def _release_gamma_sweep_lease(self) -> None:
+        cm, self._gamma_lease_cm = self._gamma_lease_cm, None
+        if cm is not None:
+            with contextlib.suppress(Exception):
+                cm.__exit__(None, None, None)
+        self.gamma_sweeping = self._gamma_lease_path is None
+
+    def _gamma_armed(self) -> bool:
+        """True while ``gamma_fee_policy.json`` beside the shared ledger is valid and enabled: the Gamma sweep reads
+        the chain only once some door scope is armed (stat-cached; `gamma_fee` owns the file's rules).
+        """
+        ledger_path = getattr(self.ledger, "path", None)
+        if ledger_path is None:
+            return False
+        from carbon.challenge_validator.gamma_fee import (
+            gamma_policy_path,
+            read_gamma_policy,
+        )
+
+        target = gamma_policy_path(Path(str(ledger_path)).parent)
+        try:
+            st = target.lstat()
+            sig: object = (st.st_ino, st.st_mtime_ns, st.st_size, st.st_mode)
+        except OSError:
+            sig = None
+        if sig != self._gamma_armed_sig:
+            doc = None if sig is None else read_gamma_policy(target)
+            self._gamma_armed_cached = doc is not None and doc["enabled"] is True
+            self._gamma_armed_sig = sig
+        return self._gamma_armed_cached
+
+    def _gamma_tick(self) -> None:
+        """One Gamma sweep step when this indexer holds the Gamma lease; a failure is logged, never raised: the
+        burn rail never waits on the Gamma rail."""
+        if (
+            not self.gamma_enabled
+            or self._stop.is_set()
+            or not self._gamma_armed()
+            or not self._hold_gamma_sweep_lease()
+        ):
+            return
+        try:
+            self.poll_gamma_once()
+        except Exception as exc:  # noqa: BLE001 - logged & retried next tick
+            self.gamma_consecutive_failures += 1
+            self.gamma_last_error = redact_endpoints(f"{type(exc).__name__}:{exc}")
+            self._emit_log(
+                "fee_gamma_indexer_poll_error",
+                consecutive_failures=self.gamma_consecutive_failures,
+                error=self.gamma_last_error,
+            )
+
     def health(self) -> dict[str, object]:
         """Return live indexer health snapshot (`H4`)."""
         thread = self._thread
@@ -1150,6 +1565,12 @@ class FinalizedBurnIndexer:
             "consecutive_failures": self.consecutive_failures,
             "last_ok_age_s": age_s,
             "last_error": self.last_error,
+            "gamma": {
+                "enabled": self.gamma_enabled,
+                "sweeping": self.gamma_sweeping,
+                "consecutive_failures": self.gamma_consecutive_failures,
+                "last_error": self.gamma_last_error,
+            },
         }
 
     def ensure_running(self) -> dict[str, object]:
@@ -1196,19 +1617,24 @@ class FinalizedBurnIndexer:
             thread.join(timeout=timeout)
 
     def _loop(self) -> None:
-        while not self._stop.is_set():
-            try:
-                self.poll_once()
-            except Exception as exc:  # noqa: BLE001 - logged & retried next tick
-                self.consecutive_failures += 1
-                # kept redacted: `health` hands it on (a status read, the degraded line)
-                self.last_error = redact_endpoints(f"{type(exc).__name__}:{exc}")
-                self._emit_log(
-                    "fee_indexer_poll_error",
-                    consecutive_failures=self.consecutive_failures,
-                    error=self.last_error,
-                )
-            self._stop.wait(self.poll_interval_s)
+        try:
+            while not self._stop.is_set():
+                try:
+                    self.poll_once()
+                except Exception as exc:  # noqa: BLE001 - logged & retried next tick
+                    self.consecutive_failures += 1
+                    # kept redacted: `health` hands it on (a status read, the degraded line)
+                    self.last_error = redact_endpoints(f"{type(exc).__name__}:{exc}")
+                    self._emit_log(
+                        "fee_indexer_poll_error",
+                        consecutive_failures=self.consecutive_failures,
+                        error=self.last_error,
+                    )
+                # after the burn poll: the Gamma rail never delays or reorders the TAO rail
+                self._gamma_tick()
+                self._stop.wait(self.poll_interval_s)
+        finally:
+            self._release_gamma_sweep_lease()
 
 
 __all__ = [
@@ -1224,10 +1650,13 @@ __all__ = [
     "FeeBurnUnavailable",
     "FinalizedBurnIndexer",
     "ObservedFeeBurn",
+    "ObservedGammaSpend",
     "exclusive_file_lock",
     "extract_block_fee_burns",
+    "extract_block_gamma_spends",
     "fee_remark",
     "fee_remark_hash",
     "parse_extrinsic_id",
     "parse_fee_remark",
+    "read_gamma_chain_facts",
 ]
