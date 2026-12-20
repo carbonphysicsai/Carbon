@@ -1542,7 +1542,7 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
     assert "Recorded frontier climb: 0.540 → 0.650" in rendered["boardText"]
     assert rendered["crownSparkCount"] == 1
     assert "12.5% Equal Emission Slot" in rendered["homeText"]
-    assert "0.0125 τ Submission Fee" in rendered["homeText"]
+    assert "2.25 γ ($2.25) / 0.0125 τ Submission Fee" in rendered["homeText"]
     assert "96 Unique Models Graded" in rendered["homeText"]
     assert "Frontier 0.540 → 0.650" in rendered["homeText"]
     assert "Current Exams" in rendered["burnText"]
@@ -1653,8 +1653,9 @@ def test_fees_tracker_has_no_hardcoded_host_list_and_auto_tracks_future_exams(tm
     )
     assert "LIVE_SN116_HOSTS" not in fees_mjs
     assert "MIN_FEE_RAO = 12_500_000" in fees_mjs
+    assert "MIN_GAMMA_FEE_UNITS = 2_250_000_000" in fees_mjs
     assert "SN116 Buyback & Burn" in js_text
-    assert "0.0125 τ Submission Fee" in js_text
+    assert "2.25 γ ($2.25) / 0.0125 τ Submission Fee" in js_text
     assert "subnetBurnPanel" in js_text
     assert "challengeBurnPanel" in js_text
     assert ".burn-panel" in css_text
@@ -1884,3 +1885,148 @@ def test_worker_without_closed_json_is_unchanged(tmp_path):
         tmp_path,
     )
     assert json.loads(index["body"])["boards"] == []
+
+
+def test_worker_serves_subtensor_services_and_decodes_gamma_events(tmp_path):
+    """Dual-Rail Gamma ($2.25 / 2.25 gamma) + TAO (0.0125 TAO) service discovery and event decoding."""
+    import struct
+    import subprocess
+
+    key = Ed25519PrivateKey.generate()
+    trust = feed.Trust(keys=frozenset({_public(key)}))
+    doc = _production(_fixture(), key)
+    site = _site(tmp_path, [doc], trust)
+    cid = doc["challenge"]["id"]
+    url = f"https://validator.example/carbon/v1/feed/{cid}"
+    names = json.loads(
+        (ROOT / "carbon" / "dashboard" / "names.launch.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    svc_res, oa_res, pr_res, gb_res = _node(
+        {
+            "mode": "worker",
+            "site": site,
+            "env": {
+                "FEED_URLS": url,
+                "FEED_KEYS": _public(key),
+                "CHALLENGE_NAMES": json.dumps(names),
+            },
+            "feeds": {url: json.dumps(doc)},
+            "requests": [
+                "/services.json",
+                "/services/openapi.json",
+                "/services/pricing.json",
+                "/api/gamma-balance.json?hotkey=5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk",
+            ],
+        },
+        tmp_path,
+    )
+    for res in (svc_res, oa_res, pr_res, gb_res):
+        assert res["status"] == 200
+        assert res["headers"].get("access-control-allow-origin") == "*"
+
+    svc = json.loads(svc_res["body"])
+    assert svc["version"] == 1
+    assert svc["publishers"] == [
+        {"netuid": 116, "hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"}
+    ]
+    assert svc["payments"][0]["type"] == "gamma"
+    assert svc["payments"][0]["signature"] == "btauth/1"
+
+    oa = json.loads(oa_res["body"])
+    assert oa["openapi"] == "3.1.0"
+    assert (
+        oa["components"]["securitySchemes"]["btauth"]["name"] == "X-Bittensor-Signature"
+    )
+
+    pr = json.loads(pr_res["body"])
+    assert pr["rails"]["gamma"]["amount_gamma"] == "2.25"
+    assert pr["rails"]["gamma"]["amount_gamma_units"] == 2_250_000_000
+    assert pr["rails"]["tao_burn_fallback"]["amount_tao"] == "0.0125"
+    assert pr["rails"]["tao_burn_fallback"]["amount_rao"] == 12_500_000
+    assert len(pr["challenges"]) == 12
+
+    gb = json.loads(gb_res["body"])
+    assert gb["hotkey"] == "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
+    assert gb["submission_fee_gamma"] == "2.25"
+    assert gb["credited_usd"] == "0.00"
+
+    # Verify exact Runtime 600 SCALE decoding for GammaMinted (0x07a0) and GammaSpent (0x07a5)
+    fees_path = (ROOT / "carbon" / "dashboard" / "worker" / "fees.mjs").as_uri()
+    eidx = 3
+    idx_le = struct.pack("<I", eidx).hex()
+    net116 = struct.pack("<H", 116).hex()
+    cold_hex = "11" * 32
+    miner_hex = "22" * 32
+    service_hex = "32d17acda5f8986ace23ca8bdd4ba281dfde067451e2b5beebb6efc39fbf4761"
+    # Mint 1: TAO mint with Some(cap = 25 gamma), tao = 0.20 TAO, alpha = 12.0, value = 0.20 TAO, gamma = 35.0
+    mint1 = (
+        "00"
+        + idx_le
+        + "07a0"
+        + net116
+        + cold_hex
+        + miner_hex
+        + "01"
+        + struct.pack("<Q", 25_000_000_000).hex()
+        + struct.pack("<Q", 200_000_000).hex()
+        + struct.pack("<Q", 12_000_000_000).hex()
+        + struct.pack("<Q", 200_000_000).hex()
+        + struct.pack("<Q", 35_000_000_000).hex()
+    )
+    # Mint 2: mint_gamma_with_stake with None cap (tao = 0, value = 0.05 TAO, gamma = 8.75)
+    mint2 = (
+        "00"
+        + idx_le
+        + "07a0"
+        + net116
+        + cold_hex
+        + miner_hex
+        + "00"
+        + struct.pack("<Q", 0).hex()
+        + struct.pack("<Q", 3_000_000_000).hex()
+        + struct.pack("<Q", 50_000_000).hex()
+        + struct.pack("<Q", 8_750_000_000).hex()
+    )
+    # Spend 1: 2.25 gamma to SN116_RECEIVER
+    spend_ok = (
+        "00"
+        + idx_le
+        + "07a5"
+        + net116
+        + miner_hex
+        + service_hex
+        + struct.pack("<Q", 2_250_000_000).hex()
+    )
+    # Spend 2: wrong service hotkey -> must be ignored
+    spend_other = (
+        "00"
+        + idx_le
+        + "07a5"
+        + net116
+        + miner_hex
+        + ("99" * 32)
+        + struct.pack("<Q", 5_000_000_000).hex()
+    )
+    ev_hex = "0x" + mint1 + mint2 + spend_ok + spend_other + "00" + idx_le + "0000"
+    check_js = f"""
+      import {{ decodeSn116ExtrinsicEvents, ss58ToPubHex, SN116_RECEIVER, SN116_RECEIVER_PUBHEX }} from {json.dumps(fees_path)};
+      if (ss58ToPubHex(SN116_RECEIVER) !== SN116_RECEIVER_PUBHEX) throw new Error("ss58 mismatch");
+      const out = decodeSn116ExtrinsicEvents({json.dumps(ev_hex)}, {eidx}, []);
+      console.log(JSON.stringify(out));
+    """
+    proc = subprocess.run(
+        ["node", "--input-type=module", "-e", check_js],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    decoded = json.loads(proc.stdout.strip())
+    assert len(decoded["gammaMints"]) == 2
+    assert decoded["gammaMints"][0]["taoBurned"] == 200_000_000
+    assert decoded["gammaMints"][0]["gamma"] == 35_000_000_000
+    assert decoded["gammaMints"][1]["taoBurned"] == 50_000_000
+    assert decoded["gammaMints"][1]["gamma"] == 8_750_000_000
+    assert decoded["gammaSpends"] == [{"hotkeyHex": miner_hex, "amount": 2_250_000_000}]
+    assert decoded["stakeBurns"] == []

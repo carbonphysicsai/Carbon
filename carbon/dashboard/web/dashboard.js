@@ -628,7 +628,7 @@
     const third = usdActive !== null
       ? burnStat("Bought & Burned", fmtUsd(usdActive, true), fmtAlpha(active.alpha_burned_rao) + " α burned · $" + taoUsd.toFixed(2) + "/τ")
       : burnStat("Alpha Burned", [fmtAlpha(active.alpha_burned_rao), h("span", {class: "burn-unit"}, "α")], "100% Subtensor burn");
-    const perSub = "On-chain burns · 0.0125 τ" + (taoUsd !== null ? " ($" + (0.0125 * taoUsd).toFixed(2) + ")" : "") + " / try → 100% α burn";
+    const perSub = "On-chain burns · 2.25 γ ($2.25) or 0.0125 τ" + (taoUsd !== null ? " ($" + (0.0125 * taoUsd).toFixed(2) + ")" : "") + " / try → 100% α burn";
     const rightFoot = Number.isSafeInteger(f.latest_burn_block) && f.latest_burn_block > 0
       ? ["Latest burn: ", h("strong", null, "block " + f.latest_burn_block.toLocaleString("en-US"))]
       : "Subtensor SN" + f.netuid;
@@ -681,14 +681,28 @@
       const bk = isAll ? p.fees.all_time : p.fees.exam;
       rowItems.push({slug, live: false, id: p.fees.challenge_id, ver: p.fees.challenge_version, bk});
     }
-    rowItems.sort((a, b) => (b.bk.paid_burns - a.bk.paid_burns) || (cardOrder(a.id) - cardOrder(b.id)) || burnBoardName(a.id).localeCompare(burnBoardName(b.id)));
+    const gPool = isObject(feesDoc.gamma) ? feesDoc.gamma : null;
+    const gPoolTao = gPool && Number.isSafeInteger(gPool.tao_burned_rao) && gPool.tao_burned_rao > 0 ? gPool.tao_burned_rao : 0;
+    const gPoolAlpha = gPool && Number.isSafeInteger(gPool.alpha_burned_rao) && gPool.alpha_burned_rao > 0 ? gPool.alpha_burned_rao : 0;
+    const gPoolSpends = gPool && Number.isSafeInteger(gPool.paid_spends) && gPool.paid_spends > 0 ? gPool.paid_spends : 0;
+    if (gPoolTao > 0 || gPoolSpends > 0) {
+      rowItems.push({
+        slug: "gamma-prepaid-pool",
+        live: false,
+        isGammaPool: true,
+        id: "gamma-prepaid-pool",
+        ver: "2.25 γ",
+        bk: {paid_burns: gPoolSpends, tao_burned_rao: gPoolTao, alpha_burned_rao: gPoolAlpha},
+      });
+    }
+    rowItems.sort((a, b) => (b.bk.paid_burns - a.bk.paid_burns) || (b.bk.tao_burned_rao - a.bk.tao_burned_rao) || (cardOrder(a.id) - cardOrder(b.id)) || burnBoardName(a.id).localeCompare(burnBoardName(b.id)));
     const hasSysRows = rowItems.some(r => systemKeyOf(r.id) !== null);
     const showSysSummary = hasSysRows && BURN_VIEW !== "boards";
     const boardRows = rowItems.map(r => h("tr", null,
       h("td", {class: "burn-cname"},
-        r.live ? h("a", {href: boardHref(r.slug)}, burnBoardName(r.id)) : burnBoardName(r.id),
+        r.isGammaPool ? "Gamma Prepaid Pool" : (r.live ? h("a", {href: boardHref(r.slug)}, burnBoardName(r.id)) : burnBoardName(r.id)),
         " ",
-        h("span", {class: "burn-ver"}, "v" + r.ver + (r.live ? "" : " · retired"))),
+        h("span", {class: "burn-ver"}, r.isGammaPool ? "2.25 γ ($2.25)" : ("v" + r.ver + (r.live ? "" : " · retired")))),
       h("td", {class: "num"}, r.bk.paid_burns.toLocaleString("en-US")),
       h("td", {class: "num"}, fmtTao(r.bk.tao_burned_rao) + " τ"),
       h("td", {class: "num"}, taoUsd !== null ? fmtUsd((r.bk.tao_burned_rao / 1e9) * taoUsd, false) : fmtAlpha(r.bk.alpha_burned_rao) + " α")));
@@ -699,20 +713,21 @@
       const buckets = [
         {key: "cooling", href: "#/cooling", pin: "01", label: SYSTEM_DEFS.cooling.shortTitle, subs: 0, tao: 0, alpha: 0, liveN: 0, retN: 0},
         {key: "actuator", href: "#/actuator", pin: "02", label: SYSTEM_DEFS.actuator.shortTitle, subs: 0, tao: 0, alpha: 0, liveN: 0, retN: 0},
+        {key: "gamma", href: "#/mine", pin: "γ", label: "Gamma Prepaid Pool", subs: 0, tao: 0, alpha: 0, liveN: 0, retN: 0, customMeta: "2.25 γ ($2.25)"},
         {key: "other", href: "#/", pin: "++", label: "Additional Boards", subs: 0, tao: 0, alpha: 0, liveN: 0, retN: 0},
       ];
       const byKey = Object.fromEntries(buckets.map(b => [b.key, b]));
       for (const r of rowItems) {
-        const b = byKey[systemKeyOf(r.id) || "other"];
+        const b = byKey[r.isGammaPool ? "gamma" : (systemKeyOf(r.id) || "other")];
         b.subs += r.bk.paid_burns;
         b.tao += r.bk.tao_burned_rao;
         b.alpha += r.bk.alpha_burned_rao;
         if (r.live) b.liveN += 1;
-        else if (r.bk.paid_burns > 0) b.retN += 1;
+        else if (!r.isGammaPool && r.bk.paid_burns > 0) b.retN += 1;
       }
       for (const b of buckets) {
-        if (!b.liveN && !b.subs) continue;
-        const countMeta = b.liveN + " live" + (b.retN ? " + " + b.retN + " ret" : "");
+        if (!b.liveN && !b.subs && !b.tao) continue;
+        const countMeta = b.customMeta || (b.liveN + " live" + (b.retN ? " + " + b.retN + " ret" : ""));
         const isCurrent = b.key === curSys;
         sysRows.push(h("tr", {class: isCurrent ? "is-sys-on" : null},
           h("td", {class: "burn-cname"},
@@ -749,7 +764,7 @@
       rows.length ? h("div", {class: "burn-table-wrap"}, h("table", {class: "burn-table"},
         h("thead", null, h("tr", null, h("th", null, firstColHead), h("th", {class: "num"}, "Subs"), h("th", {class: "num"}, "Fee (τ)"), h("th", {class: "num"}, taoUsd !== null ? "USD Burned" : "Alpha Burned"))),
         h("tbody", null, rows))) : null,
-      h("div", {class: "burn-foot"}, h("span", null, "On-chain burns · 0.0125 τ fee → 100% α buyback & burn"), h("span", null, rightFoot)));
+      h("div", {class: "burn-foot"}, h("span", null, "On-chain burns · 2.25 γ ($2.25) or 0.0125 τ fee → 100% α buyback & burn"), h("span", null, rightFoot)));
   }
 
   // `inTarget`: the target panel carries the page's one rules line instead.
@@ -2057,7 +2072,7 @@
         h("p", {class: "lede"}, nWord + " live JAX physics challenges modeling two real hardware systems — AI data-center chip liquid cooling and robotic joint actuators — rebuilt from scratch on validator GPUs and graded blind against reference physics."),
         h("div", {class: "chips intro-specs"},
           chip(slotShare + "% Equal Emission Slot", "chip-label"),
-          chip("0.0125 τ Submission Fee", "chip-plain"),
+          chip("2.25 γ ($2.25) / 0.0125 τ Submission Fee", "chip-plain"),
           chip("Pure-JAX v3.2 · Sealed 3D Exams", "chip-plain"),
           isNum(uDesigns) && uDesigns > 0 ? chip(uDesigns.toLocaleString("en-US") + " Unique Models Graded", "chip-plain") : null),
         sysTabs);

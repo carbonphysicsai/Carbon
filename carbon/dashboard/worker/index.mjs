@@ -32,7 +32,7 @@ import {liveNetwork} from "./snapshot.mjs";
 // The door queue panel: /data/queue/<slug>.json from each door's public, unsigned queue document (queue.mjs).
 import {doorPanels, queueUrl} from "./queue.mjs";
 // Public submission buyback & burn panels: /data/fees.json and /data/fees/<slug>.json (fees.mjs).
-import {DASHBOARD_FEES_SCHEMA, Sn116BurnLedger, doorFeesWithFallback, feesUrl, liveFees, taoUsdSpot} from "./fees.mjs";
+import {DASHBOARD_FEES_SCHEMA, MIN_FEE_RAO, MIN_GAMMA_FEE_UNITS, SN116_RECEIVER, Sn116BurnLedger, doorFeesWithFallback, feesUrl, liveFees, minerGammaBalance, taoUsdSpot} from "./fees.mjs";
 export {Sn116BurnLedger};
 // Live Finney SN116 Miner Hold Bonus & Holdernomics endpoint: /api/miner-bonus.json (miner_bonus.mjs).
 import {buildLiveMinerBonusPayload} from "./miner_bonus.mjs";
@@ -290,19 +290,180 @@ export async function liveSite(env, request, fetcher = fetch, now = Math.floor(D
   return {index: {schema: INDEX_SCHEMA, fixture: false, boards: keys.map(k => entries.get(k))}, boards, boardsV2, feeds, resolve};
 }
 
+function buildSubtensorServiceDocs(baseOrigin, namesDoc) {
+  const origin = typeof baseOrigin === "string" && baseOrigin.startsWith("https://")
+    ? baseOrigin.replace(/\/+$/u, "")
+    : "https://dashboard.carbonphysics.ai";
+  const nameMap = namesDoc && namesDoc.names && typeof namesDoc.names === "object" ? namesDoc.names : {};
+  const challenges = Object.entries(nameMap)
+    .map(([cid, meta]) => {
+      const obj = meta && typeof meta === "object" && !Array.isArray(meta) ? meta : null;
+      return {
+        challenge_id: cid,
+        name: obj && typeof obj.name === "string" ? obj.name : (typeof meta === "string" ? meta : cid),
+        door: obj && typeof obj.door === "string" ? obj.door : null,
+        intake_url: obj && typeof obj.door === "string" ? `${obj.door.replace(/\/+$/u, "")}/carbon/v1/construction/intake` : null,
+        order: obj && Number.isSafeInteger(obj.order) ? obj.order : 99,
+      };
+    })
+    .sort((a, b) => a.order - b.order || a.challenge_id.localeCompare(b.challenge_id));
+
+  const servicesJson = {
+    version: 1,
+    name: "Carbon Subnet 116 — Blind JAX Physics Evaluation",
+    description: "Blind 3D PDE reference-solver evaluation across 12 live Bittensor SN116 engineering challenges. Dual-rail miner submission fees: 2.25 gamma ($2.25 USD) via spend-gamma or 0.0125 TAO via stake-burn.",
+    publishers: [{netuid: 116, hotkey: SN116_RECEIVER}],
+    services: [{type: "openapi", endpoint: `${origin}/services/openapi.json`}],
+    payments: [{type: "gamma", signature: "btauth/1", balance: `${origin}/api/gamma-balance.json`}],
+    pricing: `${origin}/services/pricing.json`,
+    docs: "https://github.com/carbonphysicsai/Carbon/blob/main/kits/README.md",
+  };
+
+  const pricingJson = {
+    schema: "carbon.services.pricing.v1",
+    netuid: 116,
+    service_hotkey: SN116_RECEIVER,
+    unit: "paid_official_exam_submission",
+    free_pre_grading_refusal_credit: true,
+    rails: {
+      gamma: {
+        enabled: true,
+        recommended: true,
+        amount_gamma: "2.25",
+        amount_usd: "2.25",
+        amount_gamma_units: MIN_GAMMA_FEE_UNITS,
+        extrinsic: "SubtensorModule.spend_gamma",
+        tx_gas_fee_tao: "0",
+      },
+      tao_burn_fallback: {
+        enabled: true,
+        amount_tao: "0.0125",
+        amount_rao: MIN_FEE_RAO,
+        extrinsic: "SubtensorModule.add_stake_burn",
+      },
+    },
+    challenges,
+  };
+
+  const openapiJson = {
+    openapi: "3.1.0",
+    info: {
+      title: "Carbon Subnet 116 Evaluation & Gamma Service API",
+      version: "1.0.0",
+      description: "Public service discovery, dual-rail Gamma/TAO submission pricing, hotkey Gamma credit telemetry, and live leaderboard feeds for Bittensor Subnet 116.",
+    },
+    servers: [{url: origin}],
+    tags: [
+      {name: "Pricing & Gamma", description: "Dual-rail 2.25 gamma ($2.25 USD) and 0.0125 TAO submission pricing and hotkey Gamma spend balance."},
+      {name: "Leaderboards & Burns", description: "Signed 12-challenge leaderboard feeds and on-chain SN116 buyback-and-burn totals."},
+    ],
+    components: {
+      securitySchemes: {
+        btauth: {type: "apiKey", in: "header", name: "X-Bittensor-Signature"},
+      },
+    },
+    paths: {
+      "/services/pricing.json": {
+        get: {
+          operationId: "getSubmissionPricing",
+          summary: "Read dual-rail Gamma ($2.25) and TAO (0.0125 TAO) submission pricing and active door intake URLs",
+          tags: ["Pricing & Gamma"],
+          security: [],
+          responses: {"200": {description: "Dual-rail submission pricing and active SN116 doors"}},
+        },
+      },
+      "/api/gamma-balance.json": {
+        get: {
+          operationId: "getMinerGammaBalance",
+          summary: "Read on-chain SN116 Gamma minted and spent totals for a miner hotkey",
+          tags: ["Pricing & Gamma"],
+          security: [{btauth: []}, {}],
+          parameters: [
+            {
+              name: "hotkey",
+              in: "query",
+              required: false,
+              description: "Miner SS58 hotkey address",
+              schema: {type: "string", example: SN116_RECEIVER},
+            },
+          ],
+          responses: {"200": {description: "Miner Gamma spend and deposit balance record"}},
+        },
+      },
+      "/data/index.json": {
+        get: {
+          operationId: "listActiveChallenges",
+          summary: "List all active Subnet 116 physics challenges and board states",
+          tags: ["Leaderboards & Burns"],
+          security: [],
+          responses: {"200": {description: "Active SN116 challenge index"}},
+        },
+      },
+      "/data/fees.json": {
+        get: {
+          operationId: "getBuybackAndBurnStats",
+          summary: "Read live on-chain SN116 TAO & Gamma buyback-and-burn aggregates",
+          tags: ["Leaderboards & Burns"],
+          security: [],
+          responses: {"200": {description: "On-chain SN116 buyback-and-burn ledger"}},
+        },
+      },
+    },
+  };
+
+  return {servicesJson, pricingJson, openapiJson};
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (
-      (url.pathname === "/api/miner-bonus.json" || url.pathname === "/data/fees.json" || url.pathname.startsWith("/data/fees/")) &&
-      request.method === "OPTIONS"
-    ) {
+    const isCorsRoute =
+      url.pathname === "/services.json" ||
+      url.pathname === "/services/openapi.json" ||
+      url.pathname === "/services/pricing.json" ||
+      url.pathname === "/api/gamma-balance.json" ||
+      url.pathname === "/api/miner-bonus.json" ||
+      url.pathname === "/data/fees.json" ||
+      url.pathname.startsWith("/data/fees/");
+    if (isCorsRoute && request.method === "OPTIONS") {
       return withHeaders(new Response(null, {status: 204}), {...CORS_API_HEADERS, "Cache-Control": "public, max-age=600"});
     }
     if (request.method !== "GET" && request.method !== "HEAD") return plain("Method not allowed", 405);
     const built = await asset(env, request, "/data/index.json");
     if (!built || built.fixture !== false) {
       return plain("This build is not servable: it carries fixture data or no production index.", 503);
+    }
+    if (
+      url.pathname === "/services.json" ||
+      url.pathname === "/services/openapi.json" ||
+      url.pathname === "/services/pricing.json"
+    ) {
+      const namesDoc = liveNames(env) ?? await asset(env, request, "/data/names.json");
+      const docs = buildSubtensorServiceDocs(url.origin, namesDoc);
+      const bodyObj =
+        url.pathname === "/services.json"
+          ? docs.servicesJson
+          : url.pathname === "/services/openapi.json"
+            ? docs.openapiJson
+            : docs.pricingJson;
+      return withHeaders(
+        new Response(JSON.stringify(bodyObj, null, 2) + "\n", {
+          status: 200,
+          headers: {"Content-Type": "application/json; charset=utf-8"},
+        }),
+        {...CORS_API_HEADERS, "Cache-Control": "public, max-age=60"},
+      );
+    }
+    if (url.pathname === "/api/gamma-balance.json") {
+      const hk = url.searchParams.get("hotkey") || "";
+      const payload = await minerGammaBalance(hk, env);
+      return withHeaders(
+        new Response(JSON.stringify(payload) + "\n", {
+          status: 200,
+          headers: {"Content-Type": "application/json; charset=utf-8"},
+        }),
+        {...CORS_API_HEADERS, "Cache-Control": "no-store"},
+      );
     }
     if (url.pathname === "/api/miner-bonus.json") {
       const seconds = Math.max(0, Math.min(300, Number(env.CACHE_SECONDS ?? 60) || 0));

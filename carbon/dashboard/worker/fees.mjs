@@ -25,8 +25,14 @@ const MAX_RAO = Number.MAX_SAFE_INTEGER;
 const MAX_BLOCK = 10 ** 12;
 const MAX_TAO_USD = 10 ** 6;
 export const MIN_FEE_RAO = 12_500_000;
+export const MIN_GAMMA_FEE_UNITS = 2_250_000_000; // 2.25 gamma ($2.25 USD, 1e9 units per gamma)
 const EXAM_OPEN_BLOCK = 9_669_563;
-const SN116_RECEIVER = "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk";
+export const SN116_RECEIVER = "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk";
+export const SN116_RECEIVER_PUBHEX = "32d17acda5f8986ace23ca8bdd4ba281dfde067451e2b5beebb6efc39fbf4761";
+const SN116_NETUID_LE_HEX = "7400"; // u16 LE for netuid 116
+const GAMMA_MINT_116_RE = /07a6[0-9a-f]{64}7400/u;
+const GAMMA_MINT_STAKE_116_RE = /07a7[0-9a-f]{128}7400/u;
+const GAMMA_SPEND_116_HEX = "07a8" + SN116_RECEIVER_PUBHEX + SN116_NETUID_LE_HEX;
 const REMARK_PREFIX_HEX = "636172626f6e2e6665652e76327c3131367c"; // "carbon.fee.v2|116|"
 const SYSTEM_EVENTS_KEY = "0x26aa394eea5630e07c48ae0c9558cef780d41e5e16056765bc8461851072c9d7";
 const CHAIN_CACHE_KEY = "https://cache.carbon.internal/sn116-chain-burns-v3";
@@ -228,8 +234,46 @@ export async function doorFees(feedUrl, fetcher, headers, ttl) {
 let MEM_CHAIN_STATE = null;
 let INFLIGHT_CHAIN_SYNC = null;
 
+function emptyGammaState() {
+  return {
+    mint_count: 0,
+    tao_burned_rao: 0,
+    alpha_burned_rao: 0,
+    gamma_minted_units: 0,
+    unattributed_spends: 0,
+    gamma_spent_units: 0,
+    latest_block: null,
+    hotkeys: {},
+  };
+}
+
+const B58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+export function ss58ToPubHex(ss58) {
+  if (typeof ss58 !== "string" || !/^[1-9A-HJ-NP-Za-km-z]{46,50}$/u.test(ss58)) return null;
+  const bytes = [0];
+  for (let i = 0; i < ss58.length; i++) {
+    const val = B58_ALPHABET.indexOf(ss58[i]);
+    if (val < 0) return null;
+    let carry = val;
+    for (let j = 0; j < bytes.length; j++) {
+      carry += bytes[j] * 58;
+      bytes[j] = carry & 0xff;
+      carry >>= 8;
+    }
+    while (carry > 0) {
+      bytes.push(carry & 0xff);
+      carry >>= 8;
+    }
+  }
+  for (let i = 0; i < ss58.length && ss58[i] === "1"; i++) bytes.push(0);
+  bytes.reverse();
+  if (bytes.length === 35) return bytes.slice(1, 33).map(b => b.toString(16).padStart(2, "0")).join("");
+  if (bytes.length === 36) return bytes.slice(2, 34).map(b => b.toString(16).padStart(2, "0")).join("");
+  return null;
+}
+
 function cloneSeed() {
-  return JSON.parse(JSON.stringify({...SN116_SEED, checked_ms: 0}));
+  return JSON.parse(JSON.stringify({...SN116_SEED, gamma: emptyGammaState(), checked_ms: 0}));
 }
 
 async function minerFingerprint(cid, hotkey) {
@@ -350,6 +394,13 @@ export function upgradeStoredChainState(parsed) {
       changed = true;
     }
   }
+  if (!isDict(next.gamma)) {
+    next.gamma = emptyGammaState();
+    changed = true;
+  } else if (!isDict(next.gamma.hotkeys)) {
+    next.gamma = {...emptyGammaState(), ...next.gamma, hotkeys: {}};
+    changed = true;
+  }
   return changed ? next : parsed;
 }
 
@@ -395,6 +446,73 @@ async function saveCachedChainState(state) {
   } catch { /* ignore Cache API unavailability in Node */ }
 }
 
+// Decode successful SN116 fee-related events for extrinsic `eidx` from raw SCALE `System.Events` hex:
+// - Event 0x07a0 (`SubtensorModule::GammaMinted { netuid, coldkey, hotkey, daily_spend_cap, tao, alpha, value, gamma }`)
+// - Event 0x07a5 (`SubtensorModule::GammaSpent { netuid, hotkey, service, amount }`)
+// - Event 0x0702 (`SubtensorModule::StakeAdded` inside `add_stake_burn` accompanied by `carbon.fee.v2|116|` remark)
+export function decodeSn116ExtrinsicEvents(evHexRaw, eidx, remarks = []) {
+  const evHex = (evHexRaw.startsWith("0x") ? evHexRaw.slice(2) : evHexRaw).toLowerCase();
+  const idxLe = u32LeHex(eidx);
+  if (!evHex.includes("00" + idxLe + "0000") || evHex.includes("00" + idxLe + "0001")) {
+    return {gammaMints: [], gammaSpends: [], stakeBurns: []};
+  }
+  const gammaMints = [];
+  const mintTag = "00" + idxLe + "07a0";
+  let mPos = evHex.indexOf(mintTag);
+  while (mPos >= 0) {
+    const p = mPos + 14;
+    if (p + 134 <= evHex.length) {
+      const net = readU16LeHex(evHex.slice(p, p + 4));
+      const hotkeyHex = evHex.slice(p + 68, p + 132);
+      const capFlag = evHex.slice(p + 132, p + 134);
+      const q = capFlag === "00" ? p + 134 : capFlag === "01" ? p + 150 : -1;
+      if (net === 116 && q > 0 && q + 64 <= evHex.length) {
+        const tao = readU64LeHex(evHex.slice(q, q + 16));
+        const alpha = readU64LeHex(evHex.slice(q + 16, q + 32));
+        const valTao = readU64LeHex(evHex.slice(q + 32, q + 48));
+        const gamma = readU64LeHex(evHex.slice(q + 48, q + 64));
+        const taoBurned = tao > 0 ? tao : valTao;
+        if (gamma > 0 && (taoBurned > 0 || alpha > 0)) {
+          gammaMints.push({hotkeyHex, taoBurned, alpha, gamma});
+        }
+      }
+    }
+    mPos = evHex.indexOf(mintTag, mPos + mintTag.length);
+  }
+
+  const gammaSpends = [];
+  const spendTag = "00" + idxLe + "07a5";
+  let sPos = evHex.indexOf(spendTag);
+  while (sPos >= 0) {
+    const p = sPos + 14;
+    if (p + 148 <= evHex.length) {
+      const net = readU16LeHex(evHex.slice(p, p + 4));
+      const hotkeyHex = evHex.slice(p + 4, p + 68);
+      const serviceHex = evHex.slice(p + 68, p + 132);
+      const amount = readU64LeHex(evHex.slice(p + 132, p + 148));
+      if (net === 116 && serviceHex === SN116_RECEIVER_PUBHEX && amount > 0) {
+        gammaSpends.push({hotkeyHex, amount});
+      }
+    }
+    sPos = evHex.indexOf(spendTag, sPos + spendTag.length);
+  }
+
+  const stakeBurns = [];
+  if (remarks.length === 1 && ID.test(remarks[0].cid) && gammaMints.length === 0) {
+    const pos = evHex.indexOf("00" + idxLe + "0702");
+    if (pos >= 0 && pos + 14 + 128 + 36 <= evHex.length) {
+      const pe = pos + 14 + 128;
+      const amt = readU64LeHex(evHex.slice(pe, pe + 16));
+      const alp = readU64LeHex(evHex.slice(pe + 16, pe + 32));
+      const net = readU16LeHex(evHex.slice(pe + 32, pe + 36));
+      if (net === 116 && amt >= MIN_FEE_RAO) {
+        stakeBurns.push({cid: remarks[0].cid, hotkey: remarks[0].hotkey, amt, alp});
+      }
+    }
+  }
+  return {gammaMints, gammaSpends, stakeBurns};
+}
+
 // Advance `state` monotonically against finalized Finney blocks up to MAX_CATCHUP_BLOCKS_PER_TICK.
 // Calls `onCheckpoint(state)` periodically and on completion so progress is persisted durably.
 export async function advanceSn116ChainState(state, wsUrls = FINNEY_WS_URLS, onCheckpoint = null) {
@@ -432,59 +550,103 @@ export async function advanceSn116ChainState(state, wsUrls = FINNEY_WS_URLS, onC
         const bnum = chunk[j];
         const bh = hashes[j];
         const exts = bodies[j] && bodies[j].block && Array.isArray(bodies[j].block.extrinsics) ? bodies[j].block.extrinsics : [];
+        let blockEvRaw = null;
         for (let eidx = 0; eidx < exts.length; eidx++) {
           const low = String(exts[eidx] || "").toLowerCase();
-          if (!low.includes(REMARK_PREFIX_HEX)) continue;
-          const remarks = extractAsciiRemarks(low);
-          if (remarks.length !== 1) continue;
-          const {cid, hotkey} = remarks[0];
-          if (!ID.test(cid)) continue;
+          const hasRemark = low.includes(REMARK_PREFIX_HEX);
+          const hasGammaCandidate =
+            low.includes(GAMMA_SPEND_116_HEX) ||
+            GAMMA_MINT_116_RE.test(low) ||
+            GAMMA_MINT_STAKE_116_RE.test(low);
+          if (!hasRemark && !hasGammaCandidate) continue;
+          const remarks = hasRemark ? extractAsciiRemarks(low) : [];
+          if (!hasGammaCandidate && (remarks.length !== 1 || !ID.test(remarks[0].cid))) continue;
 
-          let evRaw = null;
-          try {
-            evRaw = await client.call("state_getStorage", [SYSTEM_EVENTS_KEY, bh]);
-          } catch {
-            evRaw = null;
+          if (blockEvRaw === null) {
+            try {
+              blockEvRaw = await client.call("state_getStorage", [SYSTEM_EVENTS_KEY, bh]);
+            } catch {
+              blockEvRaw = null;
+            }
+            if (!blockEvRaw) {
+              if (!archClient) archClient = await openWsRpc(FINNEY_ARCHIVE_WS_URL, 8000);
+              blockEvRaw = await archClient.call("state_getStorage", [SYSTEM_EVENTS_KEY, bh], 8000);
+            }
           }
-          if (!evRaw) {
-            if (!archClient) archClient = await openWsRpc(FINNEY_ARCHIVE_WS_URL, 8000);
-            evRaw = await archClient.call("state_getStorage", [SYSTEM_EVENTS_KEY, bh], 8000);
-          }
-          if (typeof evRaw !== "string") continue;
-          const evHex = (evRaw.startsWith("0x") ? evRaw.slice(2) : evRaw).toLowerCase();
-          const idxLe = u32LeHex(eidx);
-          if (!evHex.includes("00" + idxLe + "0000") || evHex.includes("00" + idxLe + "0001")) continue;
-          const pos = evHex.indexOf("00" + idxLe + "0702");
-          if (pos < 0 || pos + 14 + 128 + 36 > evHex.length) continue;
-          const pe = pos + 14 + 128;
-          const amt = readU64LeHex(evHex.slice(pe, pe + 16));
-          const alp = readU64LeHex(evHex.slice(pe + 16, pe + 32));
-          const net = readU16LeHex(evHex.slice(pe + 32, pe + 36));
-          if (net !== 116 || amt < MIN_FEE_RAO) continue;
+          if (typeof blockEvRaw !== "string") continue;
+          const {gammaMints, gammaSpends, stakeBurns} = decodeSn116ExtrinsicEvents(blockEvRaw, eidx, remarks);
 
-          let cState = state.challenges[cid];
-          if (!isDict(cState)) {
-            cState = {
-              challenge_version: "1.0",
-              latest_burn_block: null,
-              all_time: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
-              exam: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
-            };
-            state.challenges[cid] = cState;
+          if (!isDict(state.gamma)) state.gamma = emptyGammaState();
+          if (!isDict(state.gamma.hotkeys)) state.gamma.hotkeys = {};
+
+          for (const gm of gammaMints) {
+            state.gamma.mint_count += 1;
+            state.gamma.tao_burned_rao += gm.taoBurned;
+            state.gamma.alpha_burned_rao += gm.alpha;
+            state.gamma.gamma_minted_units += gm.gamma;
+            const hkRec = state.gamma.hotkeys[gm.hotkeyHex] || {minted_units: 0, spent_units: 0};
+            hkRec.minted_units += gm.gamma;
+            state.gamma.hotkeys[gm.hotkeyHex] = hkRec;
+            if (!state.gamma.latest_block || bnum > state.gamma.latest_block) state.gamma.latest_block = bnum;
           }
 
-          const fp = await minerFingerprint(cid, hotkey);
-          cState.all_time.paid_burns += 1;
-          cState.all_time.tao_burned_rao += amt;
-          cState.all_time.alpha_burned_rao += alp;
-          if (!cState.all_time.miner_fps.includes(fp)) cState.all_time.miner_fps.push(fp);
-          if (bnum >= EXAM_OPEN_BLOCK) {
-            cState.exam.paid_burns += 1;
-            cState.exam.tao_burned_rao += amt;
-            cState.exam.alpha_burned_rao += alp;
-            if (!cState.exam.miner_fps.includes(fp)) cState.exam.miner_fps.push(fp);
+          for (const gs of gammaSpends) {
+            state.gamma.gamma_spent_units += gs.amount;
+            const hkRec = state.gamma.hotkeys[gs.hotkeyHex] || {minted_units: 0, spent_units: 0};
+            hkRec.spent_units += gs.amount;
+            state.gamma.hotkeys[gs.hotkeyHex] = hkRec;
+            if (gs.amount >= MIN_GAMMA_FEE_UNITS) {
+              if (remarks.length === 1 && ID.test(remarks[0].cid)) {
+                const {cid, hotkey} = remarks[0];
+                let cState = state.challenges[cid];
+                if (!isDict(cState)) {
+                  cState = {
+                    challenge_version: "1.0",
+                    latest_burn_block: null,
+                    all_time: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+                    exam: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+                  };
+                  state.challenges[cid] = cState;
+                }
+                const fp = await minerFingerprint(cid, hotkey);
+                cState.all_time.paid_burns += 1;
+                if (!cState.all_time.miner_fps.includes(fp)) cState.all_time.miner_fps.push(fp);
+                if (bnum >= EXAM_OPEN_BLOCK) {
+                  cState.exam.paid_burns += 1;
+                  if (!cState.exam.miner_fps.includes(fp)) cState.exam.miner_fps.push(fp);
+                }
+                if (!cState.latest_burn_block || bnum > cState.latest_burn_block) cState.latest_burn_block = bnum;
+              } else {
+                state.gamma.unattributed_spends += 1;
+              }
+              if (!state.gamma.latest_block || bnum > state.gamma.latest_block) state.gamma.latest_block = bnum;
+            }
           }
-          if (!cState.latest_burn_block || bnum > cState.latest_burn_block) cState.latest_burn_block = bnum;
+
+          for (const sb of stakeBurns) {
+            let cState = state.challenges[sb.cid];
+            if (!isDict(cState)) {
+              cState = {
+                challenge_version: "1.0",
+                latest_burn_block: null,
+                all_time: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+                exam: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+              };
+              state.challenges[sb.cid] = cState;
+            }
+            const fp = await minerFingerprint(sb.cid, sb.hotkey);
+            cState.all_time.paid_burns += 1;
+            cState.all_time.tao_burned_rao += sb.amt;
+            cState.all_time.alpha_burned_rao += sb.alp;
+            if (!cState.all_time.miner_fps.includes(fp)) cState.all_time.miner_fps.push(fp);
+            if (bnum >= EXAM_OPEN_BLOCK) {
+              cState.exam.paid_burns += 1;
+              cState.exam.tao_burned_rao += sb.amt;
+              cState.exam.alpha_burned_rao += sb.alp;
+              if (!cState.exam.miner_fps.includes(fp)) cState.exam.miner_fps.push(fp);
+            }
+            if (!cState.latest_burn_block || bnum > cState.latest_burn_block) cState.latest_burn_block = bnum;
+          }
         }
       }
       state.last_block = chunk[chunk.length - 1];
@@ -928,10 +1090,41 @@ export async function liveFees(site, fetcher, headers, ttl, env = {}) {
     }
   }
 
+  const gState = chainState && isDict(chainState.gamma) ? chainState.gamma : emptyGammaState();
+  if (acceptedMainnet > 0) {
+    allSum.paid_burns += Number(gState.unattributed_spends) || 0;
+    examSum.paid_burns += Number(gState.unattributed_spends) || 0;
+    allSum.tao_burned_rao += Number(gState.tao_burned_rao) || 0;
+    examSum.tao_burned_rao += Number(gState.tao_burned_rao) || 0;
+    allSum.alpha_burned_rao += Number(gState.alpha_burned_rao) || 0;
+    examSum.alpha_burned_rao += Number(gState.alpha_burned_rao) || 0;
+    if (Number.isSafeInteger(gState.latest_block) && gState.latest_block > 0 && (latestBlock === null || gState.latest_block > latestBlock)) {
+      latestBlock = gState.latest_block;
+    }
+    if (newestAsOf === null && chainState && typeof chainState.as_of === "string") {
+      newestAsOf = chainState.as_of;
+    }
+  }
+
   return {
     schema: DASHBOARD_FEES_SCHEMA,
     netuid: 116,
     tao_usd: spot,
+    gamma: {
+      enabled: true,
+      service_hotkey: SN116_RECEIVER,
+      fee_gamma: "2.25",
+      fee_gamma_units: MIN_GAMMA_FEE_UNITS,
+      fallback_fee_tao: "0.0125",
+      fallback_fee_rao: MIN_FEE_RAO,
+      mint_count: Number(gState.mint_count) || 0,
+      tao_burned_rao: Number(gState.tao_burned_rao) || 0,
+      alpha_burned_rao: Number(gState.alpha_burned_rao) || 0,
+      gamma_minted_units: Number(gState.gamma_minted_units) || 0,
+      gamma_spent_units: Number(gState.gamma_spent_units) || 0,
+      paid_spends: Number(gState.unattributed_spends) || 0,
+      latest_block: Number.isSafeInteger(gState.latest_block) ? gState.latest_block : null,
+    },
     subnet: acceptedMainnet > 0 ? {
       boards_counted: acceptedMainnet,
       all_time: allSum,
@@ -940,5 +1133,40 @@ export async function liveFees(site, fetcher, headers, ttl, env = {}) {
       as_of: newestAsOf,
     } : null,
     boards,
+  };
+}
+
+export async function minerGammaBalance(hotkeySs58, env = {}) {
+  const cleanHk = typeof hotkeySs58 === "string" ? hotkeySs58.trim() : "";
+  const pubHex = ss58ToPubHex(cleanHk);
+  let mintedUnits = 0;
+  let spentUnits = 0;
+  let asOf = SN116_SEED.as_of;
+  if (pubHex) {
+    const wsList = env.FINNEY_WS_URL ? [env.FINNEY_WS_URL, ...FINNEY_WS_URLS] : FINNEY_WS_URLS;
+    const state = await sn116ChainState(wsList, env);
+    if (state && typeof state.as_of === "string") asOf = state.as_of;
+    const rec = state && isDict(state.gamma) && isDict(state.gamma.hotkeys) ? state.gamma.hotkeys[pubHex] : null;
+    if (isDict(rec)) {
+      mintedUnits = Number(rec.minted_units) || 0;
+      spentUnits = Number(rec.spent_units) || 0;
+    }
+  }
+  const fmtGammaUsd = units => (Math.max(0, units) / 1e9).toFixed(2);
+  // Per Subtensor services.mdx: `credited_usd` reflects gamma spent at this service hotkey;
+  // `deposit_minted_usd` and `deposit_unspent_usd` expose on-chain deposit minting telemetry.
+  return {
+    hotkey: pubHex ? cleanHk : "",
+    netuid: 116,
+    service_hotkey: SN116_RECEIVER,
+    submission_fee_usd: "2.25",
+    submission_fee_gamma: "2.25",
+    fallback_fee_tao: "0.0125",
+    credited_usd: fmtGammaUsd(spentUnits),
+    used_usd: fmtGammaUsd(spentUnits),
+    remaining_usd: "0.00",
+    deposit_minted_usd: fmtGammaUsd(mintedUnits),
+    deposit_unspent_usd: fmtGammaUsd(Math.max(0, mintedUnits - spentUnits)),
+    as_of: asOf,
   };
 }
