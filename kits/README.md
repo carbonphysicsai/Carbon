@@ -56,7 +56,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
   --spec-dir kits --challenge qdd-active-notch-thermal-simplex-policy --version 1.1 --kit kits/qdd-policy-template-1.1
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
-  --spec-dir kits --challenge chiplet-qdeim-thermal-pump-policy --version 2.0 --kit kits/cooling-policy-template-2.0
+  --spec-dir kits --challenge two-phase-microchannel-boiling-coldplate --version 1.0 --kit kits/boiling-template-1.0
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
   --spec-dir kits --challenge rack-cdu-manifold-uqd-maldistribution --version 1.2 --kit kits/manifold-template-1.2
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
