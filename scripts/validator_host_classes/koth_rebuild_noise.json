@@ -124,6 +124,10 @@
       "measurement_digest": "sha256:c9c2b80349891887fb90947026e7616bd63a677c9d11422846e31f5b2db5cd4e",
       "value": 0.0086
     },
+    "sic-power-inverter-electrothermal-busbar 1.0": {
+      "measurement_digest": "sha256:94b564a793e84ba4d024ae5e50abb28d375efffebc61143ce488aac9b0950d8f",
+      "value": 0.0086
+    },
     "strainwave-flexspline-mechanics 1.0": {
       "measurement_digest": "sha256:75ad73c0b705bf94b6375d88a39e57097efeeae49bdeb0445625fa44d71e8700",
       "value": 0.0086

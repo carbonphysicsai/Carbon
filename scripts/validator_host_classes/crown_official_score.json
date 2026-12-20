@@ -228,6 +228,12 @@
       "minimum_total": 0.05,
       "records": "all"
     },
+    "sic-power-inverter-electrothermal-busbar 1.0": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
     "strainwave-flexspline-mechanics 1.0": {
       "baseline_floor": 0.0,
       "margin": 0.0086,

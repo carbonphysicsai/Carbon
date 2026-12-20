@@ -32,7 +32,7 @@ NOW = datetime.datetime.fromtimestamp(1_800_000_000, datetime.UTC)
 DOOR = "https://door.example/carbon/v1/feed/"
 CHALLENGES = [
     "ai-coldplate-nextstate-twin",
-    "coupled-actuator-nextstate-twin",
+    "sic-power-inverter-electrothermal-busbar",
     "f08-ribbed-bracket",
     "electric-motor-magnetics",
 ]
@@ -117,7 +117,7 @@ def test_the_launch_names_are_plain_labels_for_the_four_challenges():
     labels = {k: (v["name"] if isinstance(v, dict) else v) for k, v in names.items()}
     assert labels == {
         "ai-coldplate-nextstate-twin": "AI Cold-Plate Twin",
-        "coupled-actuator-nextstate-twin": "Coupled Actuator Twin",
+        "sic-power-inverter-electrothermal-busbar": "800V SiC Power Inverter & Busbar",
         "f08-ribbed-bracket": "Ribbed Bracket",
         "electric-motor-magnetics": "Motor",
         "cowos-pinfin-jet-coldplate": "CoWoS Pin-Fin Cold-Plate",
@@ -179,7 +179,7 @@ def test_eight_live_sn116_feed_urls_build_cleanly(tmp_path, monkeypatch, capsys)
 def test_twelve_live_sn116_feed_urls_build_cleanly(tmp_path, monkeypatch, capsys):
     twelve_doors = [
         ("coldplate-1-2.carbonphysics.ai", "ai-coldplate-nextstate-twin"),
-        ("actuator-2-0.carbonphysics.ai", "coupled-actuator-nextstate-twin"),
+        ("sic-1-0.carbonphysics.ai", "sic-power-inverter-electrothermal-busbar"),
         ("rb-2-3.carbonphysics.ai", "f08-ribbed-bracket"),
         ("motor-1-13.carbonphysics.ai", "electric-motor-magnetics"),
         ("cowos-1-1.carbonphysics.ai", "cowos-pinfin-jet-coldplate"),
@@ -405,10 +405,12 @@ def test_the_worker_shows_unpublished_challenges_as_launching_soon(
         ("ai-coldplate-nextstate-twin", "ACCEPTED"),
         ("electric-motor-magnetics", "ACCEPTED"),
     ]
-    entry_act = json.loads(names["body"])["names"]["coupled-actuator-nextstate-twin"]
+    entry_act = json.loads(names["body"])["names"][
+        "sic-power-inverter-electrothermal-busbar"
+    ]
     assert (
         entry_act["name"] if isinstance(entry_act, dict) else entry_act
-    ) == "Coupled Actuator Twin"
+    ) == "800V SiC Power Inverter & Busbar"
     # one of those doors is down (502, not 404): shown as refused, never hidden
     index, _ = serve([URLS[2]])
     boards = json.loads(index["body"])["boards"]

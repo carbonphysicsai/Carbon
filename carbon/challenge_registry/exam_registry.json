@@ -1571,6 +1571,44 @@
         "version": "carbon-submission-terms-v1"
       }
     },
+    "sic-power-inverter-electrothermal-busbar 1.0": {
+      "build": {
+        "facts": {
+          "path": "kits/sic-power-inverter-electrothermal-busbar-1.0/facts.json",
+          "sha256": "97f6e3fb721b5251bfd02cc6c85b0d4dcdbd40ee8eaf8e39d944d779defc85a1"
+        },
+        "graph_spec": {
+          "discrete_inputs": [
+            17
+          ],
+          "dtype": "float64",
+          "inputs": 18,
+          "layout": null,
+          "outputs": 16,
+          "rows": 216,
+          "train_sha256": "8ed3b15a3c3478e26b96320ccbf05812397ff3f001fc5430cc7fc7e3a9cc5851",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "800V SiC Power Inverter, Laminated Busbar Stray Inductance & Sintered-Ag Thermo-Mechanics"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:94b564a793e84ba4d024ae5e50abb28d375efffebc61143ce488aac9b0950d8f",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
+    },
     "strainwave-flexspline-mechanics 1.0": {
       "build": {
         "facts": {

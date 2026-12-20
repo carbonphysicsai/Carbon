@@ -1,0 +1,35 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:247cc6e779db473fd0e1682b8710fbbb6c2741af0a60d651e83a75213101b444",
+    "id": "sic-power-inverter-electrothermal-busbar",
+    "interface_digest": "sha256:9e2bd58dcfd6e14db20a622951bf28f51e744d5d176593e493ed20aa9b3f7404",
+    "train_digest": "sha256:8ed3b15a3c3478e26b96320ccbf05812397ff3f001fc5430cc7fc7e3a9cc5851",
+    "version": "1.0"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:5127e3c9cac3956cab4eb670a2be89ad6970413a32beb8a7fcc8da04dd058aa5"
+  },
+  "procedure": {
+    "configuration": {
+      "learning_rate": 0.01,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 16,
+      "steps": 240,
+      "train_fraction": 0.85,
+      "trainer": "jax_v3",
+      "weight_decay": 0.04
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.85
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:e1c20487d8d8eecf51e2e8049fe061580a1b125668badb1c8fc305499dce3dea"
+  }
+}

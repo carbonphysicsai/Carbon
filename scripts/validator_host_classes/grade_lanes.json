@@ -234,6 +234,13 @@
         "finney"
       ]
     },
+    "sic-power-inverter-electrothermal-busbar 1.0": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
     "strainwave-flexspline-mechanics 1.0": {
       "lanes": 2,
       "networks": [

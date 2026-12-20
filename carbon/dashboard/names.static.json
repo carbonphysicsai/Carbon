@@ -6,11 +6,11 @@
     "about": "3D conjugate cold-plate, Warpage bowed-TIM port & 4-pin Q-DEIM twin (v1.2).",
     "order": 1
   },
-  "coupled-actuator-nextstate-twin": {
-    "name": "Coupled Actuator Twin",
+  "sic-power-inverter-electrothermal-busbar": {
+    "name": "800V SiC Power Inverter & Busbar",
     "status": "Open: crowns live",
-    "door": "https://actuator-2-0.carbonphysics.ai",
-    "about": "1,000 Hz EM-thermal actuator, resonance & 3-axis mount wrench twin (v2.0).",
+    "door": "https://sic-1-0.carbonphysics.ai",
+    "about": "3D CalculiX 800V SiC inverter, sintered-Ag stress, PEEC busbar & 4-pin Q-DEIM (v1.0).",
     "order": 2
   },
   "f08-ribbed-bracket": {

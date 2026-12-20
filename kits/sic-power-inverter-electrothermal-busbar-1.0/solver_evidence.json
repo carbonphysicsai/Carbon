@@ -1,0 +1,12 @@
+{
+  "challenge": "sic-power-inverter-electrothermal-busbar",
+  "container_image": "carbon-f08-solvers:pinned",
+  "coupling": "2_pass_2_way_calculix_c3d10_and_3d_peec_busbar_sintered_ag_pinfin",
+  "practice_rows": 32,
+  "practice_sha256": "9b3c2df084e9b1942f3b0b36284c9d90ef770de19a38a6b2ee3cdd05f0c8a57b",
+  "public_train_sha256": "8ed3b15a3c3478e26b96320ccbf05812397ff3f001fc5430cc7fc7e3a9cc5851",
+  "schema": "carbon.solver-evidence.v3",
+  "solver": "calculix_c3d10_pastix_3d_electrothermal_peec_busbar",
+  "train_rows": 216,
+  "version": "1.0"
+}

@@ -132,6 +132,10 @@
       "limit": 1,
       "per": "hotkey"
     },
+    "sic-power-inverter-electrothermal-busbar 1.0": {
+      "limit": 1,
+      "per": "hotkey"
+    },
     "strainwave-flexspline-mechanics 1.0": {
       "limit": 1,
       "per": "hotkey"

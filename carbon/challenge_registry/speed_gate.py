@@ -67,6 +67,7 @@ SOLVER_SECONDS_BY_VERSION = {
     ("cross-roller-bearing-tilt-contact", "1.2"): 2400,
     ("rack-cdu-manifold-uqd-maldistribution", "1.2"): 2100,
     ("two-phase-microchannel-boiling-coldplate", "1.0"): 2100,
+    ("sic-power-inverter-electrothermal-busbar", "1.0"): 2400,
 }
 
 
@@ -129,6 +130,7 @@ CEILING_SECONDS_BY_VERSION = {
     ("cross-roller-bearing-tilt-contact", "1.2"): 0.0025,
     ("rack-cdu-manifold-uqd-maldistribution", "1.2"): 0.0025,
     ("two-phase-microchannel-boiling-coldplate", "1.0"): 0.0025,
+    ("sic-power-inverter-electrothermal-busbar", "1.0"): 0.0025,
 }
 
 

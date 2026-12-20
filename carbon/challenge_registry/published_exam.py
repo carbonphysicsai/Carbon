@@ -2147,6 +2147,7 @@ _V3_MAINNET_EXAMS = {
     ("cross-roller-bearing-tilt-contact", "1.2"): 3.0,
     ("rack-cdu-manifold-uqd-maldistribution", "1.2"): 3.0,
     ("two-phase-microchannel-boiling-coldplate", "1.0"): 3.0,
+    ("sic-power-inverter-electrothermal-busbar", "1.0"): 3.0,
 }
 
 

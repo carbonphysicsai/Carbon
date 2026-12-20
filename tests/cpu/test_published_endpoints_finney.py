@@ -16,7 +16,10 @@ FINNEY_RECEIVER = "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
 #: (Challenge, version) -> its 116 door (8 active doors + 3 prior-version handover redirect doors)
 FINNEY_DOORS = {
     ("ai-coldplate-nextstate-twin", "1.2"): "https://coldplate-1-2.carbonphysics.ai",
-    ("coupled-actuator-nextstate-twin", "2.0"): "https://actuator-2-0.carbonphysics.ai",
+    (
+        "sic-power-inverter-electrothermal-busbar",
+        "1.0",
+    ): "https://sic-1-0.carbonphysics.ai",
     ("f08-ribbed-bracket", "2.3"): "https://rb-2-3.carbonphysics.ai",
     (MOTOR, "1.13"): "https://motor-1-13.carbonphysics.ai",
     ("cowos-pinfin-jet-coldplate", "1.1"): "https://cowos-1-1.carbonphysics.ai",
@@ -45,6 +48,7 @@ FINNEY_DOORS = {
         "cross-roller-bearing-tilt-contact",
         "1.2",
     ): "https://bearing-1-2.carbonphysics.ai",
+    ("coupled-actuator-nextstate-twin", "2.0"): "https://actuator-2-0.carbonphysics.ai",
     (
         "chiplet-qdeim-thermal-pump-policy",
         "2.0",

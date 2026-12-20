@@ -1,0 +1,185 @@
+{
+  "challenge": "sic-power-inverter-electrothermal-busbar",
+  "design_objective": {
+    "quantity": "prediction_error",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "record": "public_train_robust_semi_iqr",
+    "scales": {
+      "baseplate_dipole_x_c": {
+        "value": 3.908110183
+      },
+      "baseplate_quadrupole_c": {
+        "value": 13.868176983
+      },
+      "busbar_stray_inductance_nh": {
+        "value": 3.558075753
+      },
+      "coldplate_total_dp_kpa": {
+        "value": 3.783968712
+      },
+      "electrothermal_runaway_index": {
+        "value": 0.256626886
+      },
+      "inverter_total_loss_w": {
+        "value": 778.872466713
+      },
+      "junction_mean_temp_c": {
+        "value": 23.63178555
+      },
+      "junction_peak_temp_c": {
+        "value": 41.574004161
+      },
+      "pd_safety_margin_ratio": {
+        "value": 0.422965002
+      },
+      "qdeim_hotspot_delta_c": {
+        "value": 34.346165593
+      },
+      "qdeim_pin1_ne_temp_c": {
+        "value": 6.866125
+      },
+      "qdeim_pin2_nw_temp_c": {
+        "value": 3.7322075
+      },
+      "qdeim_pin3_sw_temp_c": {
+        "value": 3.9341725
+      },
+      "qdeim_pin4_se_temp_c": {
+        "value": 6.87744125
+      },
+      "sintered_ag_peel_vonmises_mpa": {
+        "value": 25.875205305
+      },
+      "turnoff_overshoot_v": {
+        "value": 78.584735487
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "positivity": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "dc_bus_voltage_v",
+      "phase_rms_current_a",
+      "pwm_switching_freq_khz",
+      "leg_current_skew",
+      "gate_turnoff_rg_ohm",
+      "busbar_dielectric_gap_mm",
+      "busbar_width_mm",
+      "busbar_cu_thick_mm",
+      "cap_commutation_loop_mm",
+      "sintered_ag_thick_um",
+      "sintered_ag_void_frac",
+      "si3n4_amb_thick_mm",
+      "baseplate_thick_mm",
+      "pinfin_pitch_ratio",
+      "pinfin_tip_clearance_mm",
+      "coolant_flow_lpm",
+      "ambient_pressure_kpa",
+      "baseplate_class_disc"
+    ],
+    "units": [
+      "V",
+      "A",
+      "kHz",
+      "1",
+      "Ohm",
+      "mm",
+      "mm",
+      "mm",
+      "mm",
+      "um",
+      "1",
+      "mm",
+      "mm",
+      "1",
+      "mm",
+      "L_per_min",
+      "kPa",
+      "1"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "junction_peak_temp_c",
+      "junction_mean_temp_c",
+      "qdeim_pin1_ne_temp_c",
+      "qdeim_pin2_nw_temp_c",
+      "qdeim_pin3_sw_temp_c",
+      "qdeim_pin4_se_temp_c",
+      "qdeim_hotspot_delta_c",
+      "coldplate_total_dp_kpa",
+      "busbar_stray_inductance_nh",
+      "turnoff_overshoot_v",
+      "inverter_total_loss_w",
+      "sintered_ag_peel_vonmises_mpa",
+      "pd_safety_margin_ratio",
+      "electrothermal_runaway_index",
+      "baseplate_dipole_x_c",
+      "baseplate_quadrupole_c"
+    ],
+    "units": [
+      "degC",
+      "degC",
+      "degC",
+      "degC",
+      "degC",
+      "degC",
+      "degC",
+      "kPa",
+      "nH",
+      "V",
+      "W",
+      "MPa",
+      "1",
+      "1",
+      "degC",
+      "degC"
+    ]
+  },
+  "physics_contract": {
+    "law": "check_laws"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "9b3c2df084e9b1942f3b0b36284c9d90ef770de19a38a6b2ee3cdd05f0c8a57b"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.sic-power-inverter-electrothermal-busbar.interface.v1",
+    "limits": "carbon.sic-power-inverter-electrothermal-busbar.limits.v1",
+    "resources": "carbon.sic-power-inverter-electrothermal-busbar.resources.v1"
+  },
+  "scope": "PUBLIC_SIC_INVERTER_1_0_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "94b564a793e84ba4d024ae5e50abb28d375efffebc61143ce488aac9b0950d8f"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "8ed3b15a3c3478e26b96320ccbf05812397ff3f001fc5430cc7fc7e3a9cc5851"
+  },
+  "train_format": "standard component npz (inputs, targets)",
+  "unit_labels": {
+    "1": "dimensionless",
+    "A": "ampere",
+    "L_per_min": "litre_per_minute",
+    "MPa": "megapascal",
+    "Ohm": "ohm",
+    "V": "volt",
+    "W": "watt",
+    "degC": "celsius",
+    "kHz": "kilohertz",
+    "kPa": "kilopascal",
+    "mm": "millimetre",
+    "nH": "nanohenry",
+    "um": "micrometre"
+  },
+  "version": "1.0"
+}

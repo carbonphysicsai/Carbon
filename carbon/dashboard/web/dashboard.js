@@ -432,11 +432,21 @@
       diagramLeft: "Drivetrain & Structural Load-Path Schematic",
       diagramRight: "Mount ← Stator/EM → Flexspline → Out",
       flowLeft: "Where Each Challenge Fits · Power, Thermal & Wrench Chain",
-      retiredIds: [],
-      cardOrderIds: ["coupled-actuator-nextstate-twin", "electric-motor-magnetics", "qdd-3d-endwinding-and-ac-slot-eddy", "strainwave-flexspline-mechanics", "f08-ribbed-bracket", "cross-roller-bearing-tilt-contact", "qdd-active-notch-thermal-simplex-policy"],
+      retiredIds: ["coupled-actuator-nextstate-twin"],
+      cardOrderIds: ["sic-power-inverter-electrothermal-busbar", "coupled-actuator-nextstate-twin", "electric-motor-magnetics", "qdd-3d-endwinding-and-ac-slot-eddy", "strainwave-flexspline-mechanics", "f08-ribbed-bracket", "cross-roller-bearing-tilt-contact", "qdd-active-notch-thermal-simplex-policy"],
     },
   };
   const STAGE_CATALOG = {
+    "sic-power-inverter-electrothermal-busbar": {
+      sys: "actuator", pin: "[06]", flowPin: "[06] SIC", isTwin: false, short: "800V SiC Inverter", spec: "ComponentSpec",
+      role: "Stage 6 · 800V SiC Power Inverter & Busbar",
+      cardDesc: "3D CalculiX 800V SiC 6-die electro-thermals, PEEC laminated-busbar stray inductance, sintered-Ag stress and 4-pin Q-DEIM.",
+      fitTitle: "Where it fits · 800V Propulsion Inverter & DC-Link Busbar",
+      fitText: "Drives 3-phase propulsion phase legs; couples 3D PEEC laminated-busbar commutation overshoot, altitude Paschen PD, sintered-Ag peel stress, and 4-pin Q-DEIM sensing.",
+      flowDesc: "3D CalculiX C3D10 6-die SiC electro-thermals, PEEC busbar stray inductance, sintered-Ag shear & 4-pin Q-DEIM.",
+      ctxStage: "Stage [06] · 800V SiC Power Inverter & Busbar",
+      ctxDesc: "Supplies high-frequency 800V-1000V PWM phase currents from a laminated DC-link busbar across 6 SiC MOSFET dies on a pin-fin cold-plate with 4 exterior Q-DEIM flange pins.",
+    },
     "two-phase-microchannel-boiling-coldplate": {
       sys: "cooling", pin: "[04]", flowPin: "[04] BOIL", isTwin: false, short: "Two-Phase Boiling", spec: "ComponentSpec",
       role: "Stage 4 · Two-Phase Microchannel Boiling Cold-Plate",
@@ -1985,7 +1995,8 @@
           flowStepSingle("strainwave-flexspline-mechanics", byId, boards),
           portArrow("↓ joint reaction wrench ", "flexspline_wrench_out (N, N·m)", " anchored into chassis mount", null, ""),
           flowStepSingle("f08-ribbed-bracket", byId, boards),
-          flowStepSingle("coupled-actuator-nextstate-twin", byId, boards),
+          byId["sic-power-inverter-electrothermal-busbar"] ? flowStepSingle("sic-power-inverter-electrothermal-busbar", byId, boards) : null,
+          byId["coupled-actuator-nextstate-twin"] ? flowStepSingle("coupled-actuator-nextstate-twin", byId, boards) : null,
           byId["cross-roller-bearing-tilt-contact"] ? flowStepSingle("cross-roller-bearing-tilt-contact", byId, boards) : null,
           byId["qdd-active-notch-thermal-simplex-policy"] ? flowStepSingle("qdd-active-notch-thermal-simplex-policy", byId, boards) : null,
         ];

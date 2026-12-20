@@ -796,6 +796,24 @@
       "train": "rack-cdu-manifold-uqd-maldistribution-train-1p2-v1",
       "version": "1.2"
     },
+    "sic-power-inverter-electrothermal-busbar 1.0": {
+      "allowlist": "v8",
+      "campaign": "direct",
+      "catalog": true,
+      "catalog_entries_from": [],
+      "challenge_id": "sic-power-inverter-electrothermal-busbar",
+      "development_evaluation": null,
+      "facts": null,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "pack_version": "sic-power-inverter-electrothermal-busbar-normal-construction-development-1",
+      "predecessor": null,
+      "rebuild_wall_seconds": 648,
+      "sealed_evaluation": "sic-power-inverter-electrothermal-busbar-pool-sealed-v1",
+      "step_caps": false,
+      "train": "sic-power-inverter-electrothermal-busbar-train-1p0-v1",
+      "version": "1.0"
+    },
     "strainwave-flexspline-mechanics 1.0": {
       "allowlist": "v8",
       "campaign": "direct",
