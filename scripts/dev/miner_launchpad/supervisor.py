@@ -1231,10 +1231,11 @@ NEXT_ACTIONS = {
         "current policy; the frozen candidate is kept."
     ),
     "fee_burn_not_found": (
-        "The validator did not find a matching AddStakeBurn event in that "
-        "finalized block; your local burn record in ~/.carbon/fee-burns is "
-        "preserved so Carbon does not burn twice. Wait a minute and submit "
-        "again, or inspect your local burn state before retrying."
+        "The validator did not find a matching AddStakeBurn event or Gamma "
+        "spend in that finalized block; your local record in "
+        "~/.carbon/fee-burns (or ~/.carbon/gamma-spends) is preserved so "
+        "Carbon does not pay twice. Wait a minute and submit again, or "
+        "inspect your local state before retrying."
     ),
     "fee_hotkey_mismatch": (
         "That burn transaction was credited to a different hotkey than the "
@@ -1440,10 +1441,11 @@ NEXT_ACTIONS = {
         "when the network fee is lower."
     ),
     "signer_refused_daily_budget_exceeded": (
-        "Signing this submission burn would go over the 24-hour budget you set "
-        "on carbon-miner-signer (--max-daily-fee-tao), so nothing was signed or "
-        "spent. Wait until earlier burns are more than 24 hours old, or restart "
-        "the signer with a higher --max-daily-fee-tao, then submit again."
+        "Signing this submission fee payment would go over the 24-hour budget "
+        "you set on carbon-miner-signer (--max-daily-fee-tao for a TAO burn, "
+        "--max-daily-gamma for a Gamma spend), so nothing was signed or spent. "
+        "Wait until earlier payments are more than 24 hours old, or restart the "
+        "signer with a higher budget, then submit again."
     ),
     "signer_refused_stale_chain_context": (
         "Your signer's record shows a later chain position than this request, "
@@ -1456,15 +1458,144 @@ NEXT_ACTIONS = {
         "Confirm or refuse it in the signer's terminal, then submit again."
     ),
     "signer_refused_not_confirmed": (
-        "The submission burn was not confirmed in your signer's terminal, so "
-        "nothing was signed or spent. Submit again and type the 8-character "
-        "code the signer shows (or start the signer with --max-daily-fee-tao "
-        "for unattended runs)."
+        "The submission fee payment was not confirmed in your signer's "
+        "terminal, so nothing was signed or spent, and Carbon does not switch "
+        "to the other fee rail on its own. Submit again and type the "
+        "8-character code the signer shows (or start the signer with "
+        "--max-daily-fee-tao or --max-daily-gamma for unattended runs)."
     ),
     "signer_refused_ledger_unavailable": (
-        "Your signer could not read or write its record of submission burns "
-        "(in ~/.carbon/signer), so it signed nothing and nothing was spent. "
+        "Your signer could not read or write its record of submission fee "
+        "payments (in ~/.carbon/signer), so it signed nothing and nothing was spent. "
         "Check that folder's disk space and permissions, then submit again."
+    ),
+    # Dual-Rail fee (owner DUAL-RAIL-GAMMA-FEES-12-DOORS-SIGNER): the Gamma spend rail's own words.
+    "gamma_spend_pending": (
+        "A Gamma fee spend from your hotkey was sent, or may have been, and is "
+        "not settled yet, so Carbon pays nothing new on any door until it is: "
+        "paying again could pay twice. Wait about a minute and submit again; "
+        "the spend is found by its own identity and reused at no extra cost. "
+        "Do not delete ~/.carbon/gamma-spends."
+    ),
+    "gamma_spend_in_flight": (
+        "Another Carbon process of yours is making this Gamma spend right now. "
+        "Wait a moment and submit again; nothing new was sent by this attempt."
+    ),
+    "gamma_spend_ambiguous": (
+        "Your Gamma spend was sent but its result could not be read, so Carbon "
+        "keeps it on record and does not pay again. Wait a minute and submit "
+        "again: if the spend landed it is reused, and if the chain shows it "
+        "never did, Carbon says so before anything new is paid."
+    ),
+    "gamma_spend_not_observed": (
+        "Your Gamma spend was sent but is not on the chain yet. Carbon keeps "
+        "it on record and pays nothing new until the chain shows it or shows "
+        "it never landed. Wait a minute and submit again."
+    ),
+    "gamma_spend_not_available": (
+        "You asked for the Gamma fee rail (--rail gamma) but it cannot be used "
+        "now: this door does not offer it, SN116 Gamma is not live on chain, "
+        "your hotkey's Gamma deposit is below 2.25 Gamma, or your signer was "
+        "not started with --enable-gamma-spends finney. Nothing was sent. Top "
+        "up with scripts/topup_gamma.py, or submit without --rail gamma to use "
+        "the TAO burn."
+    ),
+    "gamma_spend_not_finalized": (
+        "Your Gamma spend is not yet finalized on the validator's chain view. "
+        "Wait about 24 seconds (two blocks) and submit again; the spend is "
+        "reused automatically at no extra cost, and the frozen candidate is "
+        "kept."
+    ),
+    "gamma_spend_already_claimed": (
+        "That Gamma spend already paid for an earlier admitted submission. "
+        "Submit again so Carbon prepares a fresh fee check; the frozen "
+        "candidate is kept."
+    ),
+    "gamma_spend_hotkey_mismatch": (
+        "That Gamma spend was made by a different hotkey than the one signing "
+        "this submission, so nothing was admitted. Submit with the hotkey that "
+        "made the spend; the frozen candidate is kept."
+    ),
+    "gamma_spend_wrong_service": (
+        "That Gamma spend went to a service other than Carbon's fee service, "
+        "so it cannot pay this submission and nothing was admitted. Submit "
+        "again so Carbon makes a correct spend; the frozen candidate is kept."
+    ),
+    "gamma_spend_amount_short": (
+        "That Gamma spend is smaller than the 2.25 Gamma fee, so nothing was "
+        "admitted. Submit again so Carbon makes a full spend; the frozen "
+        "candidate is kept."
+    ),
+    "fee_id_ambiguous": (
+        "The validator could not tell whether that fee receipt is a TAO burn "
+        "or a Gamma spend, so it refused it and nothing was admitted. Submit "
+        "again; if it repeats, tell Carbon support the receipt id."
+    ),
+    "gamma_spend_chain_unavailable": (
+        "Carbon could not read the chain to make a Gamma spend, so nothing "
+        "was signed or spent. Submit again in a minute."
+    ),
+    "gamma_spend_metadata_mismatch": (
+        "The live chain no longer encodes the Gamma spend the way this Carbon "
+        "release expects, so nothing was signed or spent. Update Carbon "
+        "(git pull) and submit again; the TAO burn is used meanwhile."
+    ),
+    "gamma_spend_bad_request": (
+        "Carbon built an invalid Gamma spend request, so nothing was signed "
+        "or spent. Update Carbon and submit again."
+    ),
+    "gamma_spend_tx_fee_unknown": (
+        "Carbon could not learn the network fee of the Gamma spend, so "
+        "nothing was signed or spent. Submit again in a minute."
+    ),
+    "gamma_spend_tx_fee_over_ceiling": (
+        "The network fee of the Gamma spend is above the zero ceiling Carbon "
+        "and your signer allow, so nothing was signed or spent. Update Carbon, "
+        "or submit again later."
+    ),
+    "gamma_spend_call_mismatch": (
+        "The Gamma spend prepared on your machine differs from the one your "
+        "signer approved, so nothing was sent. Update Carbon and submit again."
+    ),
+    "gamma_spend_signature_invalid": (
+        "The signature returned for the Gamma spend did not verify for your "
+        "hotkey, so nothing was sent. Check that carbon-miner-signer holds "
+        "your registered miner hotkey, then submit again."
+    ),
+    "gamma_spend_rejected": (
+        "The chain refused the Gamma spend before including it, so nothing "
+        "was spent. Check your hotkey's Gamma deposit (2.25 Gamma needed), "
+        "then submit again; the TAO burn is used if you do not force "
+        "--rail gamma."
+    ),
+    "gamma_spend_failed": (
+        "The Gamma spend was included on the chain but failed, so no Gamma "
+        "was spent. Check your hotkey's Gamma deposit (2.25 Gamma needed), "
+        "then submit again."
+    ),
+    "signer_refused_gamma_spend_disabled": (
+        "Your signer was not started with --enable-gamma-spends finney, so it "
+        "signed nothing and nothing was spent. Restart carbon-miner-signer "
+        "with --enable-gamma-spends finney to pay in Gamma, or leave it as "
+        "is to pay the TAO burn."
+    ),
+    "signer_refused_not_a_gamma_spend": (
+        "Your signer was asked to sign something that is not the Gamma fee "
+        "spend, so it signed nothing and nothing was spent. Update Carbon and "
+        "carbon-miner-signer together, then submit again."
+    ),
+    "signer_refused_bad_service": (
+        "The Gamma spend named a service other than Carbon's fee service, so "
+        "your signer signed nothing and nothing was spent. Update Carbon and "
+        "carbon-miner-signer together, then submit again."
+    ),
+    "signer_refused_gamma_spend_in_flight": (
+        "Your signer is already waiting on another Gamma spend request. "
+        "Confirm or refuse it in the signer's terminal, then submit again."
+    ),
+    "signer_refused_gamma_spend_same_block": (
+        "Your signer already signed a Gamma spend in this block and signs one "
+        "per block. Wait about 12 seconds and submit again."
     ),
     "backend_not_served": (
         "This validator has no worker image for your recipe's backend. That "

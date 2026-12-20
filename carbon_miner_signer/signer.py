@@ -62,6 +62,7 @@ from pathlib import Path
 from . import autoconfirm as ac
 from . import commitment as cm
 from . import fee_burn as fb
+from . import gamma_spend as gs
 from . import status_read as sr
 
 PROTOCOL = "carbon.miner-signer.v1"
@@ -185,6 +186,7 @@ class SignerServer:
         wall_clock=None,
         auto_confirm=None,
         fee_burn_policy=None,
+        gamma_spend_policy=None,
     ):
         if keypair.crypto_type not in SCHEMES:
             raise ValueError("unsupported key type")
@@ -230,6 +232,12 @@ class SignerServer:
         self._fee_burning = threading.Lock()
         self.fee_burn_ledger = fb.FeeBurnLedger(
             self.socket_path.parent / (self.hotkey + ".fee_burns.jsonl")
+        )
+        #: None refuses every gamma_spend (`GAMMA_SPEND_DISABLED`).
+        self.gamma_spend_policy = gamma_spend_policy
+        self._gamma_spending = threading.Lock()
+        self.gamma_spend_ledger = gs.GammaSpendLedger(
+            self.socket_path.parent / (self.hotkey + ".gamma_spends.jsonl")
         )
 
     def __repr__(self):
@@ -314,6 +322,8 @@ class SignerServer:
             return self.commit(request)
         if request.get("op") == fb.OP:
             return self.fee_burn(request)
+        if request.get("op") == gs.OP:
+            return self.gamma_spend(request)
         if request.get("op") == sr.OP:
             return self.status_read(request)
         if (
@@ -508,6 +518,64 @@ class SignerServer:
             "remark_hash": checked["remark_hash"],
         }
 
+    def gamma_spend(self, request) -> dict:
+        """One standalone Gamma spend: reconstruct, check budget/block/TTY, record, sign."""
+        if not self._gamma_spending.acquire(blocking=False):
+            return self._refuse(gs.GammaSpendRefusal.GAMMA_SPEND_IN_FLIGHT)
+        try:
+            checked = gs.check_request(self.gamma_spend_policy, self.hotkey, request)
+            policy = self.gamma_spend_policy
+            assert policy is not None
+            now = self._now()
+            count_24h, spent_24h = self.gamma_spend_ledger.check_context_and_budget(
+                policy,
+                era_current=int(checked["era_current"]),
+                amount_units=int(checked["amount_units"]),
+                now=now,
+            )
+            marks = {}
+            if policy.daily_budget_units is None:
+                text = gs.prompt_text(
+                    policy, self.hotkey, checked, count_24h, spent_24h
+                )
+                if not self._confirm(text, str(checked["confirm_code"])):
+                    raise gs.GammaSpendRefused(gs.GammaSpendRefusal.NOT_CONFIRMED)
+            else:
+                marks = {
+                    "confirmation": gs.AUTO_BUDGET_MARK,
+                    "daily_budget_units": policy.daily_budget_units,
+                }
+            self.gamma_spend_ledger.append(
+                {
+                    "service": checked["service"],
+                    "amount_units": checked["amount_units"],
+                    "netuid": policy.netuid,
+                    "genesis_hash": policy.genesis_hash,
+                    "nonce": checked["nonce"],
+                    "era_current": checked["era_current"],
+                    "era_period": checked["era_period"],
+                    "tx_fee_rao": checked["tx_fee_rao"],
+                    "signed_at": now.astimezone(datetime.UTC).isoformat(),
+                    **marks,
+                }
+            )
+            with self._signing:
+                signature = bytes(self._keypair.sign(checked["payload"]))
+        except gs.GammaSpendRefused as refused:
+            return self._refuse(refused.refusal)
+        finally:
+            self._gamma_spending.release()
+        self._note(
+            f"signed gamma_spend {int(checked['amount_units']) / gs.UNITS_PER_GAMMA:.9f} gamma on "
+            f"netuid {policy.netuid} (-> {checked['service']}), nonce {checked['nonce']}"
+        )
+        return {
+            "ok": True,
+            "signature": "0x" + signature.hex(),
+            "call": "0x" + bytes(checked["call"]).hex(),
+            "tx_fee_ceiling_rao": policy.tx_fee_ceiling_rao,
+        }
+
     def close(self):
         listener, self._listener = self._listener, None
         if listener is not None:
@@ -648,6 +716,24 @@ def main(argv=None):
             "it cannot be set above 0.025)"
         ),
     )
+    parser.add_argument(
+        "--enable-gamma-spends",
+        choices=("finney",),
+        help=(
+            "allow signing the standalone hotkey-signed SN116 Gamma spend (2.25 gamma, "
+            "no TAO, no gas) on the named network (prompts on terminal unless "
+            "--max-daily-gamma is set)"
+        ),
+    )
+    parser.add_argument(
+        "--max-daily-gamma",
+        type=float,
+        metavar="GAMMA",
+        help=(
+            "rolling 24h Gamma budget for unattended agent submission spends "
+            "(requires --enable-gamma-spends)"
+        ),
+    )
     args = parser.parse_args(argv)
     if (args.key_file is None) == (args.wallet is None or args.hotkey is None):
         parser.error("give either --wallet and --hotkey, or --key-file")
@@ -674,6 +760,24 @@ def main(argv=None):
             parser.error(
                 "--max-single-fee-tao must be a finite TAO amount in (0, 0.025]"
             )
+    if args.max_daily_gamma is not None:
+        if args.enable_gamma_spends is None:
+            parser.error("--max-daily-gamma requires --enable-gamma-spends")
+        if not math.isfinite(args.max_daily_gamma) or args.max_daily_gamma <= 0:
+            parser.error("--max-daily-gamma must be a positive finite gamma amount")
+    gamma_policy = None
+    if args.enable_gamma_spends is not None:
+        daily_units = (
+            None
+            if args.max_daily_gamma is None
+            else round(args.max_daily_gamma * gs.UNITS_PER_GAMMA)
+        )
+        try:
+            gamma_policy = gs.load_gamma_spend_policy(
+                args.enable_gamma_spends, daily_budget_units=daily_units
+            )
+        except ValueError as problem:
+            parser.error(str(problem))
     fee_policy = None
     if args.enable_fee_burns is not None:
         daily_rao = (
@@ -742,6 +846,7 @@ def main(argv=None):
         commit_policy=policy,
         auto_confirm=auto,
         fee_burn_policy=fee_policy,
+        gamma_spend_policy=gamma_policy,
     )
     del keypair
     server.bind()
@@ -789,6 +894,25 @@ def main(argv=None):
             f"Submission fee burns: {fee_policy.network} netuid {fee_policy.netuid} "
             f"(max {fee_policy.max_single_burn_rao / 1e9:.9f} TAO/submit); "
             f"rolling 24h auto-confirm budget {fee_policy.daily_budget_rao / 1e9:.9f} TAO.",
+            flush=True,
+        )
+    if gamma_policy is None:
+        print(
+            "Gamma spends: off (pass --enable-gamma-spends finney to enable).",
+            flush=True,
+        )
+    elif gamma_policy.daily_budget_units is None:
+        print(
+            f"Gamma spends: {gamma_policy.network} netuid {gamma_policy.netuid} "
+            f"({gamma_policy.amount_units / gs.UNITS_PER_GAMMA:.9f} gamma/submit, no TAO, no gas); "
+            "each paid submission asks you to confirm on this terminal.",
+            flush=True,
+        )
+    else:
+        print(
+            f"Gamma spends: {gamma_policy.network} netuid {gamma_policy.netuid} "
+            f"({gamma_policy.amount_units / gs.UNITS_PER_GAMMA:.9f} gamma/submit); "
+            f"rolling 24h auto-confirm budget {gamma_policy.daily_budget_units / gs.UNITS_PER_GAMMA:.9f} gamma.",
             flush=True,
         )
     try:

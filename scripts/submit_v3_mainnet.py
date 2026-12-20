@@ -2,7 +2,12 @@
 """One-command SN116 Carbon-JAX v3 mainnet submitter via carbon-miner-signer.
 
 Never reads or accepts private keys or mnemonics: delegates all btauth/1 and
-fee-burn signing to your running `carbon-miner-signer --enable-fee-burns finney`.
+fee signing to your running `carbon-miner-signer`.
+
+Dual-Rail fee: a door that offers it is paid 2.25 Gamma (a hotkey-signed spend: no TAO,
+no gas) when the signer was started with `--enable-gamma-spends finney`, the SN116 Gamma
+rail is live on chain and your hotkey's Gamma deposit covers it; otherwise the unchanged
+0.0125 TAO burn (`--enable-fee-burns finney`) pays. `--rail gamma|tao` forces one.
 
 Usage:
   # Terminal 1 (leave running):
@@ -169,6 +174,7 @@ def _query_fee_preflight(
         code = ds._refusal_code(answer, "fee_preflight_unavailable")
         raise ds.DirectIntakeRefusal(code, ds._refusal_retry(answer, code))
     live_fee = answer.get("fee") or fee or {}
+    gamma = ds._gamma_terms(fee, live_fee, context)
     return {
         "fee_required": True,
         "admissible": bool(answer.get("admissible")),
@@ -177,7 +183,34 @@ def _query_fee_preflight(
         "unspent_extrinsics": list(answer.get("unspent_extrinsics") or []),
         "amount_rao": int(live_fee.get("amount_rao", 0)),
         "amount_tao": int(live_fee.get("amount_rao", 0)) / 1e9,
+        # Dual-Rail: the door's own Gamma offer (both its intake facts and this reply, exactly the pinned terms).
+        "gamma_offered": gamma is not None,
+        "gamma_rail_status": answer.get("gamma_rail_status"),
+        "unspent_gamma_spends": [
+            x for x in (answer.get("unspent_gamma_spends") or []) if isinstance(x, str)
+        ],
+        "gamma_deposit_units_door_read": answer.get("gamma_deposit_units"),
+        "amount_gamma_units": None if gamma is None else gamma["amount_units"],
     }
+
+
+def _plan_rail(rail: str, pf_info: dict, context, hotkey: str, read_facts=None) -> dict:
+    """Which rail a payment would use now (read only: nothing is signed or sent)."""
+    if not pf_info.get("fee_required"):
+        return {"rail": None, "reason": "no_fee"}
+    if rail == "tao":
+        return {"rail": "tao", "reason": "forced"}
+    if not pf_info.get("gamma_offered"):
+        return {"rail": "tao", "reason": "door_does_not_offer_gamma"}
+    if pf_info.get("gamma_rail_status") not in ("AVAILABLE", "UNREAD"):
+        return {"rail": "tao", "reason": "door_not_accepting_gamma"}
+    from carbon.chain import gamma_poster as gp
+
+    if read_facts is None:
+        read_facts = gp.SdkGammaChain(context).read_facts
+    facts = read_facts(hotkey=hotkey, service=gp.SERVICE_HOTKEY, netuid=gp.GAMMA_NETUID)
+    allowed, reason = gp.gamma_rail_allowed(facts, gp.FEE_GAMMA_UNITS)
+    return {"rail": "gamma" if allowed else "tao", "reason": reason}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -245,9 +278,19 @@ def main(argv: list[str] | None = None) -> int:
         help="Run 0-TAO door & fee-credit preflight only (checks CREDIT_AVAILABLE vs BURN_REQUIRED) and exit",
     )
     ap.add_argument(
+        "--rail",
+        choices=("auto", "gamma", "tao"),
+        default="auto",
+        help=(
+            "Fee rail: auto (default) pays 2.25 Gamma when the door offers it and your hotkey "
+            "can, else the 0.0125 TAO burn; gamma or tao forces one (gamma fails rather than "
+            "falling back)"
+        ),
+    )
+    ap.add_argument(
         "--confirm",
         action="store_true",
-        help="Prompt interactively [y/N] before burning 0.0125 TAO when no retry credit is available",
+        help="Prompt interactively [y/N] before paying the fee (2.25 Gamma or 0.0125 TAO) when no retry credit is available",
     )
     ap.add_argument(
         "-y",
@@ -363,6 +406,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         raise
 
+    plan = _plan_rail(args.rail, pf_info, context, args.hotkey)
     if args.preflight_only:
         print(
             json.dumps(
@@ -372,6 +416,7 @@ def main(argv: list[str] | None = None) -> int:
                     "version": args.version,
                     "recipe_digest": recipe.digest,
                     "fee_preflight": pf_info,
+                    "rail_plan": plan,
                 },
                 indent=2,
                 sort_keys=True,
@@ -385,6 +430,10 @@ def main(argv: list[str] | None = None) -> int:
             print(
                 f"[Fee Check] CREDIT_AVAILABLE ({pf_info['credit_id']}) -> 0.000 TAO new burn required (retry credit will be auto-applied)."
             )
+        elif pf_info.get("unspent_gamma_spends") and pf_info.get("gamma_offered"):
+            print(
+                f"[Fee Check] UNSPENT_GAMMA_SPEND ({pf_info['unspent_gamma_spends'][0]}) -> 0 new payment required (existing Gamma spend will be auto-applied)."
+            )
         elif pf_info.get("unspent_extrinsics"):
             print(
                 f"[Fee Check] UNSPENT_BURN_AVAILABLE ({pf_info['unspent_extrinsics'][0]}) -> 0.000 TAO new burn required (existing burn will be auto-applied)."
@@ -392,13 +441,20 @@ def main(argv: list[str] | None = None) -> int:
         else:
             amt_tao = pf_info.get("amount_tao", 0.0125)
             amt_rao = pf_info.get("amount_rao", 12_500_000)
-            print(
-                f"[Fee Check] BURN_REQUIRED -> {amt_tao:.9f} TAO ({amt_rao:,} rao) on {args.network} netuid {context.netuid} (authorized via carbon-miner-signer)."
-            )
+            if plan["rail"] == "gamma":
+                what = "2.250000000 Gamma (hotkey-signed spend: no TAO, no gas)"
+                print(
+                    f"[Fee Check] BURN_REQUIRED -> {what} on {args.network} netuid {context.netuid} (authorized via carbon-miner-signer --enable-gamma-spends). If the Gamma spend cannot be sent, the {amt_tao:.4f} TAO burn is used instead."
+                )
+            else:
+                what = f"{amt_tao:.6f} TAO"
+                print(
+                    f"[Fee Check] BURN_REQUIRED -> {amt_tao:.9f} TAO ({amt_rao:,} rao) on {args.network} netuid {context.netuid} (authorized via carbon-miner-signer; Gamma not used: {plan['reason']})."
+                )
             if args.confirm and not args.yes and sys.stdin.isatty():
                 ans = (
                     input(
-                        f"Proceed with {amt_tao:.6f} TAO submission fee burn via carbon-miner-signer? [y/N]: "
+                        f"Proceed with {what} submission fee via carbon-miner-signer? [y/N]: "
                     )
                     .strip()
                     .lower()
@@ -457,6 +513,7 @@ def main(argv: list[str] | None = None) -> int:
             receiver=receiver_hk,
             context=context,
             wait_s=args.wait_seconds,
+            rail=args.rail,
         )
     except DirectIntakeRefusal as refused:
         print(

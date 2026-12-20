@@ -86,6 +86,25 @@ SIGNER = {
 }
 
 
+#: The Gamma spend rail (Dual-Rail fee): its poster codes (`GammaPostCode`, bar the two success codes), the door's
+#: Gamma receipt refusals, and the signer's Gamma refusals that do not share a name with a burn refusal.
+GAMMA_SIGNER_ONLY = {
+    "signer_refused_gamma_spend_disabled": "GAMMA_SPEND_DISABLED",
+    "signer_refused_not_a_gamma_spend": "NOT_A_GAMMA_SPEND",
+    "signer_refused_bad_service": "BAD_SERVICE",
+    "signer_refused_gamma_spend_in_flight": "GAMMA_SPEND_IN_FLIGHT",
+    "signer_refused_gamma_spend_same_block": "GAMMA_SPEND_SAME_BLOCK",
+}
+GAMMA_DOOR = (
+    "gamma_spend_not_finalized",
+    "gamma_spend_already_claimed",
+    "gamma_spend_hotkey_mismatch",
+    "gamma_spend_wrong_service",
+    "gamma_spend_amount_short",
+    "fee_id_ambiguous",
+)
+
+
 def _has_own_words(code):
     assert code in supervisor.NEXT_ACTIONS, code
     assert supervisor.next_action(code) == supervisor.NEXT_ACTIONS[code]
@@ -160,3 +179,38 @@ def test_fee_words_state_only_the_owner_values():
         if code.startswith(("fee_", "signer_refused_")):
             for unset in ("0.10", "1.0 TAO", "~72"):
                 assert unset not in text, code
+
+
+def test_every_gamma_poster_code_has_its_own_words():
+    from carbon.chain.gamma_poster import GammaPostCode
+
+    done = {GammaPostCode.SPENT.value, GammaPostCode.REUSED_UNSPENT.value}
+    for code in {c.value for c in GammaPostCode} - done:
+        _has_own_words(code)
+
+
+@pytest.mark.parametrize("code", GAMMA_DOOR)
+def test_the_doors_gamma_receipt_refusals_have_their_own_words(code):
+    _has_own_words(code)
+    if code == "gamma_spend_already_claimed":
+        assert code in ds.STALE_BURN_REFUSALS
+
+
+def test_every_gamma_signer_refusal_has_closed_words():
+    refusals = external_signer.GAMMA_SPEND_REFUSALS
+    shared = set(SIGNER.values())
+    assert set(GAMMA_SIGNER_ONLY.values()) == refusals - shared
+    for code, refusal in GAMMA_SIGNER_ONLY.items():
+        assert code == "signer_refused_" + refusal.lower()
+        _has_own_words(code)
+    # a refusal the two rails share is worded for both
+    for refusal in refusals & shared:
+        _has_own_words("signer_refused_" + refusal.lower())
+    for code in (
+        "signer_refused_not_confirmed",
+        "signer_refused_daily_budget_exceeded",
+    ):
+        assert (
+            "Gamma" in supervisor.NEXT_ACTIONS[code]
+            or "--max-daily-gamma" in supervisor.NEXT_ACTIONS[code]
+        )

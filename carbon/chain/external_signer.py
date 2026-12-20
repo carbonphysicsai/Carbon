@@ -93,6 +93,30 @@ FEE_BURN_REFUSALS = frozenset(
         "LEDGER_UNAVAILABLE",
     }
 )
+#: Closed Gamma-spend refusals (`carbon_miner_signer.gamma_spend.GammaSpendRefusal`).
+GAMMA_SPEND_REFUSALS = frozenset(
+    {
+        "MALFORMED_REQUEST",
+        "GAMMA_SPEND_DISABLED",
+        "NOT_A_GAMMA_SPEND",
+        "BAD_SERVICE",
+        "BAD_AMOUNT",
+        "WRONG_NETUID",
+        "WRONG_NETWORK",
+        "NONZERO_TIP",
+        "IMMORTAL_ERA",
+        "ERA_TOO_LONG",
+        "PAYLOAD_MISMATCH",
+        "FEE_UNKNOWN",
+        "FEE_OVER_CEILING",
+        "DAILY_BUDGET_EXCEEDED",
+        "STALE_CHAIN_CONTEXT",
+        "GAMMA_SPEND_IN_FLIGHT",
+        "GAMMA_SPEND_SAME_BLOCK",
+        "NOT_CONFIRMED",
+        "LEDGER_UNAVAILABLE",
+    }
+)
 #: How long a commit request may wait: the miner reads the prompt and types
 #: (the signer's own window is 120 s), plus the exchange itself.
 COMMIT_TIMEOUT_S = 150.0
@@ -119,7 +143,9 @@ class SignerFailure(Exception):
 
     def __init__(self, code: SignerCode, refusal: str | None = None):
         self.code = code.value
-        known = SIGNER_REFUSALS | COMMIT_REFUSALS | FEE_BURN_REFUSALS
+        known = (
+            SIGNER_REFUSALS | COMMIT_REFUSALS | FEE_BURN_REFUSALS | GAMMA_SPEND_REFUSALS
+        )
         self.refusal = refusal if refusal in known else None
         super().__init__(
             code.value if self.refusal is None else f"{code.value}:{self.refusal}"
@@ -401,6 +427,34 @@ def request_fee_burn(signer: ExternalSigner, request: dict) -> dict:
         "call": bytes.fromhex(call[2:]),
         "tx_fee_ceiling_rao": ceiling,
         "remark_hash": remark_hash,
+    }
+
+
+def request_gamma_spend(signer: ExternalSigner, request: dict) -> dict:
+    """Ask the miner's signer to reconstruct and sign one standalone ``gamma_spend``."""
+    response = _exchange(
+        signer._path,
+        {"protocol": PROTOCOL, "op": "gamma_spend", **request},
+        COMMIT_TIMEOUT_S,
+    )
+    signature, call = response.get("signature"), response.get("call")
+    ceiling = response.get("tx_fee_ceiling_rao")
+    if (
+        set(response) != {"ok", "signature", "call", "tx_fee_ceiling_rao"}
+        or type(signature) is not str
+        or not _SIGNATURE.fullmatch(signature)
+        or type(call) is not str
+        or not _CALL.fullmatch(call)
+        or type(ceiling) is not int
+        or ceiling < 0
+    ):
+        raise SignerFailure(SignerCode.PROTOCOL)
+    signer.issued += 1
+    _count_signature()
+    return {
+        "signature": bytes.fromhex(signature[2:]),
+        "call": bytes.fromhex(call[2:]),
+        "tx_fee_ceiling_rao": ceiling,
     }
 
 

@@ -249,6 +249,20 @@ STALE_BURN_REFUSALS = frozenset(
         "fee_extrinsic_expired",
         "fee_burn_not_found",
         "fee_before_policy_min_block",
+        # The Gamma rail's twin (Dual-Rail fee): a spend id the door already used. (A Gamma spend that is not
+        # found, or too old, is answered with the shared fee_burn_not_found / fee_extrinsic_expired above.)
+        "gamma_spend_already_claimed",
+    }
+)
+#: The miner's choice of fee rail: Gamma when the door offers it and everything allows, else TAO.
+RAILS = ("auto", "gamma", "tao")
+#: Signer answers after which the miner decided, or must retry: never a silent switch to the TAO rail.
+GAMMA_NO_FALLBACK = frozenset(
+    {
+        "signer_refused_not_confirmed",
+        "signer_timeout",
+        "signer_refused_gamma_spend_in_flight",
+        "signer_refused_gamma_spend_same_block",
     }
 )
 
@@ -298,6 +312,142 @@ def _validate_fee_facts(
     return fee
 
 
+def _gamma_terms(intake_fee, live_fee, context):
+    """The door's Gamma terms, only when BOTH its intake facts and its preflight reply advertise exactly the
+    pinned ones (amount, service, netuid); anything else is None and the TAO rail is used.
+    """
+    from carbon.chain import gamma_poster as gp
+
+    if context.netuid != gp.GAMMA_NETUID:
+        return None
+    for fee in (intake_fee, live_fee):
+        if (
+            type(fee) is not dict
+            or fee.get("gamma_rail") != gp.GAMMA_RAIL
+            or type(fee.get("amount_gamma_units")) is not int
+            or fee["amount_gamma_units"] != gp.FEE_GAMMA_UNITS
+            or fee.get("service_hotkey") != gp.SERVICE_HOTKEY
+            or fee.get("gamma_netuid") != gp.GAMMA_NETUID
+        ):
+            return None
+    return {
+        "amount_units": gp.FEE_GAMMA_UNITS,
+        "service": gp.SERVICE_HOTKEY,
+        "netuid": gp.GAMMA_NETUID,
+    }
+
+
+def _gamma_pending_guard(signer, context):
+    """No new payment on any door while a Gamma spend of this hotkey is, or may be, on its way: a spend is
+    fungible across the doors that share the service, so paying TAO beside it could pay twice.
+    """
+    from carbon.chain.external_signer import ExternalSigner
+
+    if type(signer) is not ExternalSigner:
+        return
+    from carbon.chain import gamma_poster as gp
+
+    if context.netuid != gp.GAMMA_NETUID:
+        return
+    poster = gp.GammaPoster(
+        hotkey=signer.ss58_address,
+        service=gp.SERVICE_HOTKEY,
+        netuid=gp.GAMMA_NETUID,
+        chain=None,
+        sign=None,
+    )
+    if poster.has_pending():
+        raise DirectIntakeRefusal("gamma_spend_pending", {"retry_after_s": 12})
+
+
+def _pay_with_gamma(
+    *,
+    signer,
+    context,
+    terms,
+    live_fee,
+    pf_answer,
+    rail,
+    gamma_poster,
+    gamma_chain,
+    clock,
+):
+    """Pay the fee with the Gamma rail, or return None when nothing was sent and the TAO rail is to be used.
+
+    Returns the ``(poster, obtained, elapsed)`` of a finished spend. Raises ``DirectIntakeRefusal`` for a spend
+    that was or may have been sent (never a silent TAO fallback there), and for ``--rail gamma`` that cannot run.
+    """
+    from carbon.chain import gamma_poster as gp
+    from carbon.chain.external_signer import (
+        ExternalSigner,
+        SignerFailure,
+        request_gamma_spend,
+    )
+    from carbon.chain.models import ChainFailure
+
+    def unavailable(reason: str):
+        if rail == "gamma":
+            raise DirectIntakeRefusal("gamma_spend_not_available")
+
+    if pf_answer.get("gamma_rail_status") not in ("AVAILABLE", "UNREAD"):
+        return unavailable("door_not_accepting")
+    poster = gamma_poster
+    chain = gamma_chain
+    if poster is None:
+        if type(signer) is not ExternalSigner:
+            return unavailable("no_external_signer")
+        if chain is None:
+            chain = gp.SdkGammaChain(context)
+        poster = gp.GammaPoster(
+            hotkey=signer.ss58_address,
+            service=terms["service"],
+            netuid=terms["netuid"],
+            chain=chain,
+            sign=lambda req: request_gamma_spend(signer, req),
+        )
+    elif chain is None:
+        chain = getattr(poster, "chain", None)
+    if poster.has_pending():
+        raise DirectIntakeRefusal("gamma_spend_pending", {"retry_after_s": 12})
+    facts = None
+    reader = getattr(chain, "read_facts", None)
+    if callable(reader):
+        facts = reader(
+            hotkey=poster.hotkey, service=terms["service"], netuid=terms["netuid"]
+        )
+    allowed, reason = gp.gamma_rail_allowed(facts, terms["amount_units"])
+    if not allowed:
+        return unavailable(reason)
+
+    started = clock()
+    try:
+        obtained = poster.obtain_extrinsic(
+            amount_units=terms["amount_units"],
+            min_block=int(live_fee["min_block"]),
+            max_lookback_blocks=int(live_fee.get("max_lookback_blocks", 21_600)),
+            server_unspent=[],
+        )
+    except (SignerFailure, ChainFailure) as failure:
+        # No signature or chain answer reached us: nothing was sent.
+        code = getattr(failure, "closed_code", None) or getattr(
+            getattr(failure, "code", None), "value", "gamma_spend_chain_unavailable"
+        )
+        obtained = {"code": str(code), "nothing_sent": True}
+    elapsed = max(0.0, clock() - started)
+    code = str(obtained.get("code") or "gamma_spend_failed")
+    if code in gp.DONE and type(obtained.get("extrinsic_id")) is str:
+        return poster, obtained, elapsed
+    nothing_sent = code in gp.NOTHING_SENT or obtained.get("nothing_sent") is True
+    if nothing_sent and code not in GAMMA_NO_FALLBACK and rail != "gamma":
+        return None
+    retry = (
+        {"retry_after_s": int(obtained["retry_after_s"])}
+        if type(obtained.get("retry_after_s")) is int
+        else None
+    )
+    raise DirectIntakeRefusal(code, retry)
+
+
 def _preflight_and_resolve_fee(
     url,
     signer,
@@ -322,6 +472,9 @@ def _preflight_and_resolve_fee(
     fee_poster=None,
     limit_price_rao=None,
     ignore_unspent_extrinsic: str | None = None,
+    rail: str = "auto",
+    gamma_poster=None,
+    gamma_chain=None,
 ):
     """Run 0-TAO ``construction_preflight`` and obtain credit or finalized burn fields.
 
@@ -480,6 +633,61 @@ def _preflight_and_resolve_fee(
         if type(x) is str and x != ignore_unspent_extrinsic
     ]
 
+    # Dual-Rail fee: a door that advertises Gamma (in BOTH its intake facts and its preflight reply, with
+    # exactly the pinned terms) is paid with a hotkey-signed Gamma spend when everything allows it; the TAO
+    # rail below is the unchanged fallback, used only when nothing was sent.
+    if rail not in RAILS:
+        raise DirectIntakeRefusal("fee_fields_invalid")
+    gamma_terms = (
+        None
+        if rail == "tao"
+        else _gamma_terms(cur_facts.get("fee"), pf_answer.get("fee"), context)
+    )
+    if gamma_terms is not None:
+        server_unspent_gamma = [
+            x
+            for x in (pf_answer.get("unspent_gamma_spends") or [])
+            if type(x) is str and x != ignore_unspent_extrinsic
+        ]
+        if server_unspent_gamma:
+            return (
+                cur_facts,
+                {"fee_extrinsic": server_unspent_gamma[0]},
+                server_unspent_gamma[0],
+                None,
+                0.0,
+                False,
+            )
+        paid = _pay_with_gamma(
+            signer=signer,
+            context=context,
+            terms=gamma_terms,
+            live_fee=live_fee,
+            pf_answer=pf_answer,
+            rail=rail,
+            gamma_poster=gamma_poster,
+            gamma_chain=gamma_chain,
+            clock=clock,
+        )
+        if paid is not None:
+            g_poster, g_obtained, g_elapsed = paid
+            g_ext = g_obtained["extrinsic_id"]
+            g_fresh = g_obtained.get("code") == "gamma_spend_finalized"
+            if g_fresh:
+                cur_facts = (
+                    read(url, timeout=10.0) if read is read_intake else read(url)
+                )
+            return (
+                cur_facts,
+                {"fee_extrinsic": g_ext},
+                g_ext,
+                g_poster,
+                g_elapsed,
+                g_fresh,
+            )
+    elif rail == "gamma":
+        raise DirectIntakeRefusal("gamma_spend_not_available")
+
     poster = fee_poster
     if poster is None:
         from carbon.chain.external_signer import ExternalSigner, request_fee_burn
@@ -509,6 +717,8 @@ def _preflight_and_resolve_fee(
     from carbon.chain.external_signer import SignerFailure
     from carbon.chain.models import ChainFailure
 
+    if not server_unspent:
+        _gamma_pending_guard(signer, context)
     pay_started = clock()
     try:
         obtained = poster.obtain_extrinsic(
@@ -1457,6 +1667,9 @@ def submit_and_wait(
     fee_poster=None,
     limit_price_rao=None,
     _after_cancel=False,
+    rail="auto",
+    gamma_poster=None,
+    gamma_chain=None,
 ):
     """Submit one frozen recipe, then poll its owner-bound DEVELOPMENT task.
 
@@ -1643,7 +1856,8 @@ def submit_and_wait(
                         code = _refusal_code(answer, "construction_intake_unavailable")
                         if (
                             status == 409
-                            and code == "fee_not_finalized"
+                            and code
+                            in ("fee_not_finalized", "gamma_spend_not_finalized")
                             and finality_try < 5
                         ):
                             continue
@@ -1669,6 +1883,7 @@ def submit_and_wait(
                             can_prune = code in (
                                 "fee_already_spent",
                                 "fee_before_policy_min_block",
+                                "gamma_spend_already_claimed",
                             )
                             if not can_prune and resolved_poster is not None:
                                 check_fn = getattr(
@@ -1750,6 +1965,9 @@ def submit_and_wait(
                 fee_poster=fee_poster,
                 limit_price_rao=limit_price_rao,
                 ignore_unspent_extrinsic=ignored_unspent,
+                rail=rail,
+                gamma_poster=gamma_poster,
+                gamma_chain=gamma_chain,
             )
             # Exclude TTY confirmation + chain finalization from HTTP deadline (`B9`).
             admission_deadline += payment_elapsed_s
@@ -1885,6 +2103,9 @@ def submit_and_wait(
                     fee_poster=fee_poster,
                     limit_price_rao=limit_price_rao,
                     _after_cancel=True,
+                    rail=rail,
+                    gamma_poster=gamma_poster,
+                    gamma_chain=gamma_chain,
                 )
             return outcome
         if outcome.get("state") != "ADMITTED":

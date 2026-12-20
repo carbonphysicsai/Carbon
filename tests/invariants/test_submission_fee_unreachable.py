@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FEE_MODULES = (
     "carbon.chain.fee_burns",
     "carbon.chain.fee_poster",
+    "carbon.chain.gamma_poster",
     "carbon.challenge_validator.submission_fee",
 )
 #: Protected scientific, ranking, and reward surfaces that must never load fee code.
@@ -50,6 +51,8 @@ SURFACES = (
 NAMERS = {
     "carbon/chain/fee_burns.py",
     "carbon/chain/fee_poster.py",
+    # the Dual-Rail Gamma twin of the fee poster (owner DUAL-RAIL-GAMMA-FEES-12-DOORS-SIGNER)
+    "carbon/chain/gamma_poster.py",
     "carbon/chain/external_signer.py",
     "carbon/challenge_validator/submission_fee.py",
     "carbon/challenge_validator/version_close.py",
