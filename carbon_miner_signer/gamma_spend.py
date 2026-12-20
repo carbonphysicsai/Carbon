@@ -8,7 +8,7 @@ service, netuid, amount)`` from structured fields offline, without importing
 ``fee_burn`` itself is not touched.
 
 Pinned from a live Finney metadata read (spec 600, transaction_version 3;
-door-code, 2026-12-20), never from the owner spec's numbers:
+2026-12-20), never from a prose spec's numbers:
 
 - ``spend_gamma`` is pallet 7, call 168 (``0x07a8``); params, in order:
   ``service`` (AccountId32), ``netuid`` (u16 LE), ``amount`` (u64 LE).
@@ -59,7 +59,7 @@ FEE_GAMMA_UNITS = 2_250_000_000
 #: The SN116 owner hotkey that receives every spend (``SubnetOwnerHotkey(116)``).
 SERVICE_HOTKEY = "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
 
-#: Embedded runtime-600 pinned record (door-code's live Finney metadata read).
+#: Embedded runtime-600 pinned record (a live Finney metadata read).
 DEFAULT_RECORD: dict[str, object] = {
     "schema": RECORD_SCHEMA,
     "authority": (

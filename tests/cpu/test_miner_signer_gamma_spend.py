@@ -1,8 +1,8 @@
 """Standalone hotkey-signed Gamma spend (`gamma_spend` op): offline SCALE, pins, budget, ledger, socket.
 
-Dual-Rail Gamma fees (owner line DUAL-RAIL-GAMMA-FEES-12-DOORS-SIGNER). The call indices and the zero
-fee are door-code's live Finney read (spec 600); the expected bytes below were computed independently
-with ``struct.pack`` by door-code.
+Dual-Rail Gamma fees. The call indices and the zero
+fee are a live Finney read (spec 600); the expected bytes below were computed independently
+with ``struct.pack``.
 """
 
 from __future__ import annotations

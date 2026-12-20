@@ -1,9 +1,9 @@
-"""Finalized ``SubtensorModule.spend_gamma`` payments (Dual-Rail fee rail A, owner DUAL-RAIL-GAMMA-FEES-12-DOORS-SIGNER).
+"""Finalized ``SubtensorModule.spend_gamma`` payments (Dual-Rail fee rail A).
 
 A Gamma fee is one standalone, hotkey-signed ``SubtensorModule.spend_gamma(service, netuid, amount)`` extrinsic
 (pallet 7, call 168, ``Pays::No``) whose block holds exactly one ``SubtensorModule.GammaSpent`` (event 165) for it.
-Layouts were read from live Finney metadata V14 at runtime spec 600 / transaction version 3 (door-code,
-``CHAIN_FACTS_door-code.md``, 20 Dec 2026), not from the owner spec's text, which swapped two fields:
+Layouts were read from live Finney metadata V14 at runtime spec 600 / transaction version 3 (20 Dec 2026),
+not from a prose spec's text, which can swap two fields:
 
 - call ``0x07 0xa8 | service: AccountId32 | netuid: u16 LE | amount: u64 LE`` (44 bytes);
 - event ``GammaSpent {netuid: u16, hotkey: AccountId32, service: AccountId32, amount: u64}``.
@@ -186,7 +186,7 @@ def parse_signed_spend_gamma(extrinsic: object) -> SignedSpendGamma | None:
 
 def _decode_gamma_spent(attrs: object) -> tuple[int, str, str, int] | None:
     """``GammaSpent`` from NAMED attributes only (``netuid``, ``hotkey``, ``service``, ``amount``): a positional
-    decode could swap ``hotkey`` and ``service`` (both AccountId32) fail-open, as the owner spec's text did.
+    decode could swap ``hotkey`` and ``service`` (both AccountId32) fail-open, as a prose spec's field order could.
     """
     from .fee_burns import _account_ss58, _rao_int
 

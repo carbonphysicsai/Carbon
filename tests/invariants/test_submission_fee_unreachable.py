@@ -51,7 +51,7 @@ SURFACES = (
 NAMERS = {
     "carbon/chain/fee_burns.py",
     "carbon/chain/fee_poster.py",
-    # the Dual-Rail Gamma twin of the fee poster (owner DUAL-RAIL-GAMMA-FEES-12-DOORS-SIGNER)
+    # the Dual-Rail Gamma twin of the fee poster
     "carbon/chain/gamma_poster.py",
     "carbon/chain/external_signer.py",
     "carbon/challenge_validator/submission_fee.py",
@@ -67,7 +67,7 @@ NAMERS = {
     "carbon/challenge_validator/relaunch_rebind.py",
     "scripts/dev/rehearse_testnet_submission_fee.py",
 }
-#: Dual-Rail Gamma (owner DUAL-RAIL-GAMMA-FEES-12-DOORS-SIGNER): the door's Gamma reader and arming modules are fee
+#: Dual-Rail Gamma: the door's Gamma reader and arming modules are fee
 #: modules for the leak walk and may name the fee modules (kept apart from the base lists so other fee patches compose)
 FEE_MODULES += (
     "carbon.chain.gamma_spends",

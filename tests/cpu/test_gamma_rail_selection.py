@@ -1,4 +1,4 @@
-"""Dual-Rail fee: which rail pays, and what happens when Gamma cannot (owner line DUAL-RAIL-GAMMA-FEES-12-DOORS-SIGNER).
+"""Dual-Rail fee: which rail pays, and what happens when Gamma cannot.
 
 Drives the real ``submit_and_wait`` with fake posters, a fake chain and a fake door: no network, no key.
 The rules under test: Gamma only when the door's own intake facts AND preflight reply advertise exactly the

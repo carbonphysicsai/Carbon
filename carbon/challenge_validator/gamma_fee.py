@@ -1,4 +1,4 @@
-"""Dual-Rail Gamma fee: arming file, shared-ledger tables and door chain facts (owner DUAL-RAIL-GAMMA-FEES-12-DOORS-SIGNER).
+"""Dual-Rail Gamma fee: arming file, shared-ledger tables and door chain facts.
 
 Rail A pays a submission with one standalone hotkey-signed ``spend_gamma`` of 2.25 Gamma at the subnet's service
 (`carbon.chain.gamma_spends`); rail B, the ``add_stake_burn`` TAO burn, is unchanged and stays the fallback.

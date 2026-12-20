@@ -1,7 +1,7 @@
 """Miner-side standalone Gamma spend poster (`GammaPoster`): never spends twice.
 
-The Gamma twin of ``carbon.chain.fee_poster.FeePoster`` for the Dual-Rail fee
-(owner line DUAL-RAIL-GAMMA-FEES-12-DOORS-SIGNER). The differences are the point:
+The Gamma twin of ``carbon.chain.fee_poster.FeePoster`` for the Dual-Rail fee.
+The differences are the point:
 
 - **Keyed per (netuid, service, hotkey), not per Challenge.** A ``GammaSpent`` event
   carries no remark and no Challenge: the spend is fungible across the doors that
@@ -61,9 +61,9 @@ DEFAULT_POSTER_DIR_ENV = "CARBON_GAMMA_POSTER_DIR"
 FINALITY_SECONDS = 240
 PREPARE_TIMEOUT_S = 25.0
 
-#: The door's rail identifier in its fee facts (door-code's wire, `fee.gamma_rail`).
+#: The door's rail identifier in its fee facts (the door's wire, `fee.gamma_rail`).
 GAMMA_RAIL = "carbon.fee.gamma.v1"
-#: Pinned from door-code's live Finney read (spec 600): SubtensorModule = 7, spend_gamma = 168.
+#: Pinned from a live Finney read (spec 600): SubtensorModule = 7, spend_gamma = 168.
 SPEND_PALLET_INDEX = 7
 SPEND_CALL_INDEX = 168
 #: The Dual-Rail fee and the service that receives it (same pins as the signer's record).
@@ -223,7 +223,7 @@ class SdkGammaChain:
         return self.reader.finalized_head()
 
     def read_gamma_spends(self, block: int):
-        """The finalized ``ObservedGammaSpend`` rows of ``block`` (door-code's reader)."""
+        """The finalized ``ObservedGammaSpend`` rows of ``block`` (the door's reader)."""
         return self.reader.read_gamma_block(block)[1]
 
     # -- facts -------------------------------------------------------------

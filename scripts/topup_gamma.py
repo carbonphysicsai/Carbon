@@ -39,7 +39,7 @@ if str(ROOT) not in sys.path:
 NETUID = 116
 RAO_PER_TAO = 10**9
 UNITS_PER_GAMMA = 10**9
-#: Pinned from door-code's live Finney metadata read (spec 600): SubtensorModule = 7.
+#: Pinned from a live Finney metadata read (spec 600): SubtensorModule = 7.
 PALLET_INDEX = 7
 CALL_INDEX = {"mint_gamma": 166, "mint_gamma_with_stake": 167}
 _MAX_U64 = 2**64 - 1

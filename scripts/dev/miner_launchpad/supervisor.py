@@ -1469,7 +1469,7 @@ NEXT_ACTIONS = {
         "payments (in ~/.carbon/signer), so it signed nothing and nothing was spent. "
         "Check that folder's disk space and permissions, then submit again."
     ),
-    # Dual-Rail fee (owner DUAL-RAIL-GAMMA-FEES-12-DOORS-SIGNER): the Gamma spend rail's own words.
+    # Dual-Rail fee: the Gamma spend rail's own words.
     "gamma_spend_pending": (
         "A Gamma fee spend from your hotkey was sent, or may have been, and is "
         "not settled yet, so Carbon pays nothing new on any door until it is: "

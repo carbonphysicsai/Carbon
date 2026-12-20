@@ -1,4 +1,4 @@
-"""Dual-Rail Gamma fee (owner DUAL-RAIL-GAMMA-FEES-12-DOORS-SIGNER): real Finney ``spend_gamma`` decode, the
+"""Dual-Rail Gamma fee: real Finney ``spend_gamma`` decode, the
 separate arming file, additive shared-ledger migration, one claim space across doors and rails, and preflight wire.
 
 The two Finney blocks under ``tests/fixtures/gamma`` hold real ``spend_gamma`` extrinsics (netuids 24 and 51, read
