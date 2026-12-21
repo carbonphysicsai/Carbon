@@ -12,7 +12,7 @@ This guide gets you from a clean machine to your first graded model.
 
 > **You need a machine with 32 GB of memory.** With less, the installer stops at step 1 and says so ("This machine has X GiB of memory. Carbon needs 32 GB to install and practise; with less, the install fails partway. Use a machine with 32 GB or more."). An expert can go on anyway with `--allow-low-memory`; the install may fail partway.
 
-> **SN116 Mainnet `Carbon-JAX v3.2` Starter Kits (12 active challenges · weights re-set daily, see [`WEIGHTS_20261219.md`](WEIGHTS_20261219.md) · `100` tries/day · `0.0125 TAO` fee · `1` in-flight per hotkey):** All twelve active mainnet challenges — **`ai-coldplate-nextstate-twin 1.2`**, **`sic-power-inverter-electrothermal-busbar 1.0`**, **`f08-ribbed-bracket 2.3`**, **`electric-motor-magnetics 1.13`**, **`cowos-pinfin-jet-coldplate 1.1`**, **`package-warpage-tim-mechanics 1.1`**, **`strainwave-flexspline-mechanics 1.0`**, **`qdd-3d-endwinding-and-ac-slot-eddy 1.0`**, **`qdd-active-notch-thermal-simplex-policy 1.1`**, **`two-phase-microchannel-boiling-coldplate 1.0`**, **`rack-cdu-manifold-uqd-maldistribution 1.2`**, and **`cross-roller-bearing-tilt-contact 1.2`** — are in **[`kits/README.md`](../kits/README.md)** with full tensor contracts and local `preflight` commands in **[`SN116_CARBON_JAX_V3_UPGRADE.md`](../SN116_CARBON_JAX_V3_UPGRADE.md)** and the 270-code troubleshooting catalog in **[`REFUSAL_CODES_V3.md`](../REFUSAL_CODES_V3.md)**. Sitting `1.1` / `1.12` / `2.2` Kings remain payable under the `Handover` rule below until the first `1.2` / `2.0` / `1.13` / `2.3` King clears `0.050`.
+> **SN116 Mainnet `Carbon-JAX v3.2` Starter Kits (12 active challenges · weights re-set daily, see [`WEIGHTS_20261219.md`](WEIGHTS_20261219.md) · `100` tries/day · `2.25 Gamma` or `0.0125 TAO` fee · `1` in-flight per hotkey):** All twelve active mainnet challenges — **`ai-coldplate-nextstate-twin 1.2`**, **`sic-power-inverter-electrothermal-busbar 1.0`**, **`f08-ribbed-bracket 2.3`**, **`electric-motor-magnetics 1.13`**, **`cowos-pinfin-jet-coldplate 1.1`**, **`package-warpage-tim-mechanics 1.1`**, **`strainwave-flexspline-mechanics 1.0`**, **`qdd-3d-endwinding-and-ac-slot-eddy 1.0`**, **`qdd-active-notch-thermal-simplex-policy 1.1`**, **`two-phase-microchannel-boiling-coldplate 1.0`**, **`rack-cdu-manifold-uqd-maldistribution 1.2`**, and **`cross-roller-bearing-tilt-contact 1.2`** — are in **[`kits/README.md`](../kits/README.md)** with full tensor contracts and local `preflight` commands in **[`SN116_CARBON_JAX_V3_UPGRADE.md`](../SN116_CARBON_JAX_V3_UPGRADE.md)** and the 270-code troubleshooting catalog in **[`REFUSAL_CODES_V3.md`](../REFUSAL_CODES_V3.md)**. Sitting `1.1` / `1.12` / `2.2` Kings remain payable under the `Handover` rule below until the first `1.2` / `2.0` / `1.13` / `2.3` King clears `0.050`.
 
 ### Offline-Fitted Constants (`init` vs `forward`/`step`) & `v16` King Carry-Over Rules
 - **Validator From-Scratch Rebuild (`B5`):** Every `Carbon-JAX v3` submission is lowered to portable Level-4 JSON graphs and **re-initialized from scratch** on the validator (`0.05 * normal` for `physics` leaves, `-3.0` for `trust` 1D biases) before `train_v3` runs on the official public `train.npz`. Pre-fitted weights placed inside `init()` are discarded at Level-4 rebuild, and `init()` must not index `kit[...]`. Trainable capacity belongs in `params` (`<= 131,072 B` on `component`/`embedded`, `<= 262,144 B` on `server_cdu`), while small fixed analytical/physical constants in `forward()`/`init_state()`/`step()` must fit within **`<= 1,024 B`** (`float64`-only, 1D-only) across all 8 `v3.2` Doors 1–8 (or read zero-cost published `kit` tensors).
@@ -130,6 +130,28 @@ Your signer signs your submissions with your hotkey. Keys stay in your wallet. I
 ```
 
 Leave it running. On the test network (subnet 567), pass `--enable-fee-burns testnet` instead of `finney`. When a Challenge version requires an official submission burn, each paid submission burns 0.0125 TAO. The signer enforces a per-submission cap (`--max-single-fee-tao`, default `0.025` TAO, which is also the most it can be set to) and asks you to confirm each burn in its terminal unless you set a rolling 24-hour budget (`--max-daily-fee-tao <TAO>`) for unattended agent runs. Your own withdrawal of a submission, and a duplicate submission, use up its fee. When a submission fails on Carbon's side, you get a retry credit for it, never also a free re-run. Local burn state and unspent burn receipts are stored in `~/.carbon/fee-burns` (`python -m carbon.chain.fee_poster status` inspects them, and `python -m carbon.chain.fee_poster clear` resets an expired record after you verify on-chain).
+
+**How a submission is paid.** Each paid submission costs one of two things, and your submit command picks for you:
+
+- **2.25 Gamma** (used first when the door offers it and your hotkey holds enough Gamma on subnet 116): the signer signs one `spend_gamma` from your hotkey. It costs no TAO and no transaction fee. The spend is read back from the finalized chain before the door accepts it.
+- **0.0125 TAO** burn (the rail described above, unchanged): used when you hold no Gamma, or when the door does not offer Gamma. The burn cap, the daily budget and the confirmation prompt above apply to it as before.
+
+To let the signer sign Gamma spends, start it with Gamma enabled as well (Gamma spends work on mainnet only, so there is no testnet form):
+
+<!-- human-step: signer start with Gamma -->
+```bash
+~/carbon/.venv/bin/carbon-miner-signer --wallet <your wallet> --hotkey <your hotkey> --enable-fee-burns finney --enable-gamma-spends finney
+```
+
+Without `--max-daily-gamma <GAMMA>` the signer asks you to confirm each Gamma spend in its terminal, as it does for burns; for unattended agent runs, `--max-daily-gamma` sets a rolling 24-hour Gamma budget instead. To force a rail, add `--rail gamma` or `--rail tao` to `submit_v3_mainnet.py`; the default is `--rail auto`, and a forced `--rail gamma` stops with a plain refusal rather than falling back to TAO.
+
+**Never both.** If a Gamma spend is still unconfirmed (sent, but not yet seen finalized), the submitter pays nothing new on either rail for that hotkey until the spend is settled or shown not to have landed, so you are never charged twice. Check it with `python -m carbon.chain.gamma_poster status`. Local Gamma spend records live in `~/.carbon/gamma-spends`; do not delete them, and do not run `python -m carbon.chain.gamma_poster clear` until you have checked the chain yourself.
+
+**Getting Gamma.** The Gamma you spend is a deposit held at your miner hotkey on subnet 116. `scripts/topup_gamma.py` converts TAO (`--from-tao`), or Alpha you already stake (`--from-stake-alpha` with `--origin-hotkey`), into Gamma at that hotkey. It is a **dry run by default**: it prints exactly what it would send and sends nothing. Only `--execute` with your **coldkey** wallet (`--wallet`) sends, and it asks you to type the amount back first; your coldkey signs in your own terminal and the script never sees the key or its password. You must give `--hotkey-address` (your miner hotkey) and `--min-gamma-out` (the least Gamma you accept back; there is no default), so a bad price cannot spend more than you named. If you set a daily spend cap on the deposit (`--daily-spend-cap-gamma`), keep it at or above 2.25 Gamma or the Gamma rail will not be used. Check what the conversion costs on the day before you run it; this page states no price.
+
+```bash
+python3 scripts/topup_gamma.py --hotkey-address <your hotkey address> --from-tao <TAO> --min-gamma-out <GAMMA>
+```
 
 ## 3. Open the Control Center
 
@@ -568,6 +590,19 @@ The words in the middle column are the ones the Launchpad and the command line s
 *Not stated* means that code's own words do not say, so this table does not guess. If a message repeats, send us the UTC time and the last 4 characters of your hotkey.
 
 <!-- error-table:end -->
+
+#### Gamma payment words
+
+These come with the Gamma rail and are shown by the Launchpad and the command line like the words above.
+
+- `gamma_spend_hotkey_mismatch`, `gamma_spend_wrong_service`, `gamma_spend_amount_short`: the spend you pointed at was made by a different hotkey, went to a service other than Carbon's fee service, or is smaller than 2.25 Gamma. Submit again and let the submitter make a new spend.
+- `gamma_spend_already_claimed`: that spend already paid for another submission.
+- `gamma_spend_not_finalized`, `fee_not_finalized`: the chain has not finalized it yet. Wait about 24 seconds (two blocks) and submit again; nothing is lost.
+- `gamma_spend_not_available`: you forced `--rail gamma`, but Gamma cannot be used right now: the door does not offer it, the chain has Gamma or the Carbon service switched off, your hotkey's Gamma deposit is below 2.25 Gamma, the deposit's daily spend cap is below 2.25 Gamma, or the chain could not be read. Nothing was sent. Top up, or submit without `--rail gamma` to pay the TAO burn.
+- `signer_refused_gamma_spend_disabled`: your signer was started without `--enable-gamma-spends finney`, so it signed nothing and nothing was spent. Restart it with that flag, or submit without `--rail gamma` to pay the TAO burn.
+- `gamma_spend_pending`, `gamma_spend_ambiguous`, `gamma_spend_not_observed`: a spend may have gone out and has not been seen finalized. Do not pay again with TAO. Wait a minute, submit again, and if it persists run `python -m carbon.chain.gamma_poster status`.
+- `gamma_spend_rejected`, `gamma_spend_failed`: the chain refused the spend or included it and it failed, so no Gamma was spent. Check that your hotkey's Gamma deposit holds at least 2.25 Gamma, then submit again.
+- `fee_id_ambiguous`: the door could not tell whether a fee receipt is a TAO burn or a Gamma spend, so nothing was admitted. Submit again.
 
 **Need help?** Message the Carbon team on Telegram: [@RBequette](https://t.me/RBequette).
 
