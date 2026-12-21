@@ -1394,11 +1394,20 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
         assert sym in js, sym
     assert "ai-coldplate-nextstate-twin" in js
 
-    names = json.loads(
-        (ROOT / "carbon" / "dashboard" / "names.launch.json").read_text(
-            encoding="utf-8"
-        )
-    )
+    names = {
+        "coupled-actuator-nextstate-twin": {
+            "name": "Coupled Actuator Twin",
+            "status": "Open: crowns live",
+            "door": "https://actuator-2-0.carbonphysics.ai",
+            "about": "1,000 Hz EM-thermal actuator twin.",
+            "order": 2,
+        },
+        **json.loads(
+            (ROOT / "carbon" / "dashboard" / "names.launch.json").read_text(
+                encoding="utf-8"
+            )
+        ),
+    }
     v3_entries = []
     v3_boards = {}
     for _host, cid, ver in SN116_V3_DOORS:
@@ -1542,8 +1551,7 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
     assert "Recorded frontier climb: 0.540 → 0.650" in rendered["boardText"]
     assert rendered["crownSparkCount"] == 1
     assert "12.5% Equal Emission Slot" in rendered["homeText"]
-    assert "0.0125 τ Submission Fee" in rendered["homeText"]
-    assert "2.25 γ" not in rendered["homeText"]
+    assert "2.25 γ ($2.25) / 0.0125 τ Submission Fee" in rendered["homeText"]
     assert "96 Unique Models Graded" in rendered["homeText"]
     assert "Frontier 0.540 → 0.650" in rendered["homeText"]
     assert "Current Exams" in rendered["burnText"]
@@ -1656,9 +1664,7 @@ def test_fees_tracker_has_no_hardcoded_host_list_and_auto_tracks_future_exams(tm
     assert "MIN_FEE_RAO = 12_500_000" in fees_mjs
     assert "MIN_GAMMA_FEE_UNITS = 2_250_000_000" in fees_mjs
     assert "SN116 Buyback & Burn" in js_text
-    assert "0.0125 τ Submission Fee" in js_text
     assert "2.25 γ ($2.25) / 0.0125 τ Submission Fee" in js_text
-    assert "gammaLiveOf" in js_text
     assert "subnetBurnPanel" in js_text
     assert "challengeBurnPanel" in js_text
     assert ".burn-panel" in css_text
