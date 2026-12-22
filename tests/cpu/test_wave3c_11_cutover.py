@@ -63,7 +63,7 @@ ROOT = Path(__file__).resolve().parents[2]
             9,
             384,
             2400,
-            0.0025,
+            0.005,
             "qdd_active_notch_thermal_simplex_policy_1_1",
             "qdd-policy-template-1.1",
             216,
@@ -131,7 +131,9 @@ def test_wave3c_11_specs_registries_and_starter_envelopes(
         assert sp.d_theta + sp.d_obs + sp.d_ref == n_in
         assert sp.d_y == n_out
         assert sp.d_xi == 36
-        assert abs(sp.latency_budget_ms - 2.5) < 1e-12
+        # owner QDD11-LATENCY-BUDGET-5MS: QDD policy 1.1 only; the other 1.1 policy keeps 2.5 ms
+        want_ms = 5.0 if cid == "qdd-active-notch-thermal-simplex-policy" else 2.5
+        assert abs(sp.latency_budget_ms - want_ms) < 1e-12
     else:
         assert isinstance(sp, ComponentSpec)
         assert (sp.n_inputs, sp.n_outputs, sp.n_trust) == (n_in, n_out, n_out)

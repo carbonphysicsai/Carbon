@@ -121,7 +121,8 @@ CEILING_SECONDS_BY_VERSION = {
     ("rack-cdu-manifold-uqd-maldistribution", "1.0"): 0.0025,
     ("cross-roller-bearing-tilt-contact", "1.0"): 0.0025,
     ("cowos-pinfin-jet-coldplate", "1.1"): 0.0025,
-    ("qdd-active-notch-thermal-simplex-policy", "1.1"): 0.0025,
+    # QDD policy 1.1: owner QDD11-LATENCY-BUDGET-5MS (22 Dec 2026): 5 ms CPU forward, prospective only.
+    ("qdd-active-notch-thermal-simplex-policy", "1.1"): 0.005,
     ("chiplet-qdeim-thermal-pump-policy", "1.1"): 0.0025,
     ("chiplet-qdeim-thermal-pump-policy", "2.0"): 0.0025,
     ("rack-cdu-manifold-uqd-maldistribution", "1.1"): 0.0025,

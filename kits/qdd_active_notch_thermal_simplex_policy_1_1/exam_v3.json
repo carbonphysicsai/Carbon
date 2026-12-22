@@ -98,7 +98,7 @@
       "dtype": "float64"
     }
   },
-  "latency_budget_ms": 2.5,
+  "latency_budget_ms": 5.0,
   "max_nodes": 384,
   "obs_0_bounds": [
     [
