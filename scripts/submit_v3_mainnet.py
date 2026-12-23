@@ -36,6 +36,30 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 
+#: The door's preflight refusals that mean only "this door does not hold this exact graph yet" (none staged, a document
+#: missing, or an older graph held). The script stages the graph (free) and runs the preflight once more; every other
+#: refusal stops before staging, as before.
+STAGE_THEN_PREFLIGHT_CODES = (
+    "construction_recipe_graph_workspace_missing",
+    "construction_recipe_graph_digest_mismatch",
+)
+#: What `--preflight-only` says when it meets one of those codes: a check-only run changes nothing at the door.
+PREFLIGHT_ONLY_NEXT = (
+    "This door does not hold this graph yet. A run without --preflight-only stages it (free), "
+    "checks again, and only then reaches the fee step."
+)
+#: The receiver's refusal when it holds another graph of this owner that the stage did not name (compare-and-swap).
+CAS_CONFLICT = "construction_source_idempotency_conflict"
+CAS_CONFLICT_NEXT = (
+    "Next: this door holds another graph of yours that this --state-dir does not name, so it was not replaced "
+    "(nothing was paid). Re-run this same command with --expected-manifest-digest sha256:<64 hex>, where the "
+    'digest is the "submission_digest" in the "source" section of the recipe.json you staged at this door '
+    'before (the same value as "submission" in its source-envelope.json, and as the sha256 of its '
+    "submission/manifest.json). A graph staged with the Control Center on this machine is found by itself "
+    "(~/.carbon/launchpad)."
+)
+
+
 def _load_endpoints() -> list[dict]:
     ep_path = ROOT / "scripts" / "dev" / "miner_launchpad" / "published_endpoints.json"
     return json.loads(ep_path.read_text(encoding="utf-8")).get("endpoints", [])
@@ -389,8 +413,8 @@ def main(argv: list[str] | None = None) -> int:
         netuid=CARBON_NETUID,
     )
 
-    try:
-        pf_info = _query_fee_preflight(
+    def _preflight() -> dict:
+        return _query_fee_preflight(
             door_url,
             intake_facts,
             signer,
@@ -399,6 +423,92 @@ def main(argv: list[str] | None = None) -> int:
             receiver_hk,
             context,
         )
+
+    def _open_ledger():
+        ledger_dir = work_root / "ledger"
+        _seed_prior_manifest_expectations(
+            ledger_dir,
+            door_url,
+            receiver_hk,
+            recipe,
+            args.hotkey,
+            args.expected_manifest_digest,
+        )
+        opened = CampaignLedger(ledger_dir, generation=0)
+        ws = ResearchWorkspace(opened, args.hotkey)
+        inv = {e["name"]: e["digest"] for e in ws.inventory()}
+        ws_files = staging.workspace(manifest_bytes, documents)
+        for name, body in sorted(ws_files.items()):
+            if name != staging.WORKSPACE_MANIFEST:
+                ws.put(name, body, expected_digest=inv.get(name))
+        ws.put(
+            staging.WORKSPACE_MANIFEST,
+            ws_files[staging.WORKSPACE_MANIFEST],
+            expected_digest=inv.get(staging.WORKSPACE_MANIFEST),
+        )
+        return opened
+
+    def _stage(opened) -> None:
+        print(f"[1/3] Staging Level-4 graph ({sub_dig[:19]}...) on {door_url} ...")
+        try:
+            stage_graph_source(
+                door_url,
+                signer,
+                ledger=opened,
+                owner=args.hotkey,
+                recipe=recipe,
+                contract_digest=contract.digest,
+                receiver=receiver_hk,
+                context=context,
+            )
+        except DirectIntakeRefusal as refused:
+            if refused.code == CAS_CONFLICT:
+                print(CAS_CONFLICT_NEXT, file=sys.stderr)
+            raise
+
+    ledger = None
+    staged = False
+    try:
+        try:
+            pf_info = _preflight()
+        except DirectIntakeRefusal as first:
+            if first.code not in STAGE_THEN_PREFLIGHT_CODES:
+                raise
+            if args.preflight_only:
+                # A check-only run changes nothing at the door, so it does not stage: report what a real run does.
+                print(
+                    format_actionable_box(
+                        first.code, retry=getattr(first, "retry", None)
+                    ),
+                    file=sys.stderr,
+                )
+                print(
+                    json.dumps(
+                        {
+                            "door": door_url,
+                            "challenge": args.challenge,
+                            "version": args.version,
+                            "recipe_digest": recipe.digest,
+                            "fee_preflight": {
+                                "refused": first.code,
+                                "graph_staged": False,
+                            },
+                            "next": PREFLIGHT_ONLY_NEXT,
+                        },
+                        indent=2,
+                        sort_keys=True,
+                    )
+                )
+                return 3
+            # The door does not hold this exact graph yet (none, or an older one): stage it (free, no payment), then
+            # check once more. Any refusal of that second check stops here, before any fee step.
+            print(
+                f"[Preflight] {first.code}: this door does not hold your graph yet; staging it, then checking again."
+            )
+            ledger = _open_ledger()
+            _stage(ledger)
+            staged = True
+            pf_info = _preflight()
     except DirectIntakeRefusal as refused:
         print(
             format_actionable_box(refused.code, retry=getattr(refused, "retry", None)),
@@ -460,45 +570,22 @@ def main(argv: list[str] | None = None) -> int:
                     .lower()
                 )
                 if ans not in ("y", "yes"):
-                    print("Aborted before staging or burning any fee.")
+                    print(
+                        "Aborted before burning any fee (the graph was staged: staging is free)."
+                        if staged
+                        else "Aborted before staging or burning any fee."
+                    )
                     return 1
 
-    ledger_dir = work_root / "ledger"
-    _seed_prior_manifest_expectations(
-        ledger_dir,
-        door_url,
-        receiver_hk,
-        recipe,
-        args.hotkey,
-        args.expected_manifest_digest,
-    )
-    ledger = CampaignLedger(ledger_dir, generation=0)
-
-    ws = ResearchWorkspace(ledger, args.hotkey)
-    inv = {e["name"]: e["digest"] for e in ws.inventory()}
-    ws_files = staging.workspace(manifest_bytes, documents)
-    for name, body in sorted(ws_files.items()):
-        if name != staging.WORKSPACE_MANIFEST:
-            ws.put(name, body, expected_digest=inv.get(name))
-    ws.put(
-        staging.WORKSPACE_MANIFEST,
-        ws_files[staging.WORKSPACE_MANIFEST],
-        expected_digest=inv.get(staging.WORKSPACE_MANIFEST),
-    )
+    if ledger is None:
+        ledger = _open_ledger()
 
     epoch_num = int(time.time())
     try:
-        print(f"[1/3] Staging Level-4 graph ({sub_dig[:19]}...) on {door_url} ...")
-        stage_graph_source(
-            door_url,
-            signer,
-            ledger=ledger,
-            owner=args.hotkey,
-            recipe=recipe,
-            contract_digest=contract.digest,
-            receiver=receiver_hk,
-            context=context,
-        )
+        if staged:
+            print(f"[1/3] Level-4 graph ({sub_dig[:19]}...) already staged above.")
+        else:
+            _stage(ledger)
 
         print(
             f"[2/3] Submitting recipe ({recipe.digest[:19]}...) & waiting for validator build/grade ..."
