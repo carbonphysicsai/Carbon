@@ -162,4 +162,4 @@ def test_the_updates_page_renders_in_node(tmp_path):
         "known-issues",
         "faq",
     ]
-    assert out["challenges"] == 8
+    assert out["challenges"] == len(_updates()["challenges"])

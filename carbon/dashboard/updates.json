@@ -8,7 +8,7 @@
    "next": []
   },
   {
-   "id": "coupled-actuator-nextstate-twin",
+   "id": "sic-power-inverter-electrothermal-busbar",
    "next": []
   },
   {
@@ -32,7 +32,23 @@
    "next": []
   },
   {
-   "id": "qdd-3d-endwinding-and-ac-slot-eddy",
+   "id": "cycloidal-gear-tooth-elastohydrodynamic-contact",
+   "next": []
+  },
+  {
+   "id": "qdd-active-notch-thermal-simplex-policy",
+   "next": []
+  },
+  {
+   "id": "two-phase-microchannel-boiling-coldplate",
+   "next": []
+  },
+  {
+   "id": "rack-cdu-manifold-uqd-maldistribution",
+   "next": []
+  },
+  {
+   "id": "cross-roller-bearing-tilt-contact",
    "next": []
   }
  ],
@@ -48,7 +64,7 @@
   "You see your total and status. Results per case or per part are not shown."
  ],
  "fixes": [
-  "AI Cold-Plate Twin, Coupled Actuator Twin, Ribbed Bracket, Motor, CoWoS Pin-Fin Cold-Plate, Package Warpage & TIM, Strain-Wave Flexspline and QDD 3D End-Winding & Eddy run on mainnet under Carbon-JAX v3, with starter templates and local preflight checks published in the Carbon repository.",
+  "All twelve live Challenges run on mainnet under Carbon-JAX v3, with starter templates and local preflight checks published in the Carbon repository.",
   "Validator builds now run on isolated data-center GPU worker lanes with strict timeout enforcement and clean refusal reporting, preventing noisy builds from delaying official grading.",
   "Static smooth-Jaxpr, allowlist and physical-law refusals settle immediately as candidate refusals instead of unresolved infrastructure retries."
  ],
