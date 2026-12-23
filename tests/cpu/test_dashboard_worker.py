@@ -1539,13 +1539,13 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
     for phrase in (
         "Leaders by System Design",
         "AI Chip & CoWoS Liquid-Cooling Stack",
-        "3 Live Challenges · 37.5% SN116 Emission",
+        "3 Live Challenges",
         "tim_contact_out: r_contact (K·m²/W)",
     ):
         assert phrase in rendered["homeText"], phrase
     for phrase in (
         "Robotic QDD Actuator & Motor Drivetrain",
-        "5 Live Challenges · 62.5% SN116 Emission",
+        "5 Live Challenges",
         "flexspline_wrench_out (N, N·m)",
     ):
         assert phrase in rendered["homeActuatorText"], phrase
@@ -1554,7 +1554,11 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
     assert "Unique models 12" in rendered["boardText"]
     assert "Recorded frontier climb: 0.540 → 0.650" in rendered["boardText"]
     assert rendered["crownSparkCount"] == 1
-    assert "12.5% Equal Emission Slot" in rendered["homeText"]
+    assert "Weights re-set daily" in rendered["homeText"]
+    assert (
+        "% Equal Emission Slot" not in rendered["homeText"]
+        and "% SN116 Emission" not in rendered["homeText"]
+    )
     assert "2.25 γ ($2.25) / 0.0125 τ Submission Fee" in rendered["homeText"]
     assert "96 Unique Models Graded" in rendered["homeText"]
     assert "Frontier 0.540 → 0.650" in rendered["homeText"]

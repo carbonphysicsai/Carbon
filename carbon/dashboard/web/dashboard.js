@@ -1887,7 +1887,7 @@
         h("span", {class: "bcard-mval is-beat-val" + (f.pending ? " is-pending" : "")}, f.pending ? f.value : "> " + f.value)) : null);
   }
 
-  function systemBoardCard(entry, board, showClass, panel, feesDoc, slotPct) {
+  function systemBoardCard(entry, board, showClass, panel, feesDoc) {
     setPlaces(board);
     if (!entry.slug) return h("div", {class: "card board-card"}, eyebrow("Feed refused"), h("p", {class: "fail"}, words(entry.code)));
     const cid = entry.challenge ? entry.challenge.id : "";
@@ -1896,7 +1896,7 @@
     const king = board && board.king;
     const feeBk = boardFeeBucket(entry.slug, feesDoc);
     const ver = (entry.challenge && entry.challenge.version) || (board && board.challenge && board.challenge.version) || "";
-    const slotMeta = [ver ? "v" + ver : null, slotPct ? slotPct + "% slot" : null].filter(Boolean).join(" · ");
+    const slotMeta = [ver ? "v" + ver : null].filter(Boolean).join(" · ");
     const frontier = cardFrontierLine(board);
     const telemetry = cardTelemetryLine(board, feeBk, panel);
     return h("a", {class: meta.isTwin ? "card board-card sys-bcard is-twin" : "card board-card sys-bcard", href: boardHref(entry.slug)},
@@ -1917,7 +1917,7 @@
         entry.state !== "ACCEPTED" ? h("p", {class: "fail"}, "Newest feed refused: " + words(entry.code)) : null));
   }
 
-  function systemTwinBannerCard(entry, board, showClass, panel, feesDoc, slotPct) {
+  function systemTwinBannerCard(entry, board, showClass, panel, feesDoc) {
     setPlaces(board);
     const cid = entry.challenge ? entry.challenge.id : "";
     const meta = stageMetaOf(cid) || STAGE_CATALOG["coupled-actuator-nextstate-twin"];
@@ -1925,7 +1925,7 @@
     const king = board && board.king;
     const feeBk = boardFeeBucket(entry.slug, feesDoc);
     const ver = (entry.challenge && entry.challenge.version) || (board && board.challenge && board.challenge.version) || "";
-    const slotMeta = [ver ? "v" + ver : null, meta.spec || null, slotPct ? slotPct + "% slot" : null].filter(Boolean).join(" · ");
+    const slotMeta = [ver ? "v" + ver : null, meta.spec || null].filter(Boolean).join(" · ");
     const frontier = cardFrontierLine(board);
     const telemetry = cardTelemetryLine(board, feeBk, panel);
     return h("a", {class: "card board-card sys-bcard is-twin twin-banner", href: boardHref(entry.slug)},
@@ -1948,12 +1948,6 @@
           cardMetricsStrip(board, king))));
   }
 
-  function pctShare(n, d) {
-    if (!d || !n) return "0";
-    const pct = (n / d) * 100;
-    return Number.isInteger(pct) ? String(pct) : pct.toFixed(1).replace(/\.0$/, "");
-  }
-
   function systemSection(sysKey, entries, boards, queues, feesDoc, totalBoards, showClass) {
     if (!entries.length) return null;
     const def = SYSTEM_DEFS[sysKey];
@@ -1968,8 +1962,6 @@
     });
     const byId = {};
     for (const e of sorted) if (e.challenge && e.challenge.id && !byId[e.challenge.id]) byId[e.challenge.id] = e;
-    const share = pctShare(sorted.length, totalBoards);
-    const slotPct = pctShare(1, totalBoards);
     const twinCount = sorted.filter(e => e.challenge && (stageMetaOf(e.challenge.id) || {}).isTwin).length;
     const compCount = sorted.length - twinCount;
     const structLabel = [
@@ -2006,12 +1998,12 @@
       const lead = sorted[0];
       const rest = sorted.slice(1);
       cardsTree = [
-        systemTwinBannerCard(lead, lead.slug ? (boards || {})[lead.slug] : null, showClass, lead.slug ? (queues || {})[lead.slug] : null, feesDoc, slotPct),
-        h("div", {class: "sys-cards-2"}, rest.map(e => systemBoardCard(e, e.slug ? (boards || {})[e.slug] : null, showClass, e.slug ? (queues || {})[e.slug] : null, feesDoc, slotPct))),
+        systemTwinBannerCard(lead, lead.slug ? (boards || {})[lead.slug] : null, showClass, lead.slug ? (queues || {})[lead.slug] : null, feesDoc),
+        h("div", {class: "sys-cards-2"}, rest.map(e => systemBoardCard(e, e.slug ? (boards || {})[e.slug] : null, showClass, e.slug ? (queues || {})[e.slug] : null, feesDoc))),
       ];
     } else {
       const gridCls = sorted.length === 3 ? "sys-cards-3" : sorted.length === 2 || sorted.length === 4 ? "sys-cards-2" : "board-grid";
-      cardsTree = h("div", {class: gridCls}, sorted.map(e => systemBoardCard(e, e.slug ? (boards || {})[e.slug] : null, showClass, e.slug ? (queues || {})[e.slug] : null, feesDoc, slotPct)));
+      cardsTree = h("div", {class: gridCls}, sorted.map(e => systemBoardCard(e, e.slug ? (boards || {})[e.slug] : null, showClass, e.slug ? (queues || {})[e.slug] : null, feesDoc)));
     }
 
     return h("div", {id: def.domId, class: "sys-tab-pane"},
@@ -2020,7 +2012,7 @@
           h("h2", {id: def.domId + "-boards-title"}, "Challenge Leaderboards"),
           h("div", {class: "sys-bp-badges"},
             chip(def.tabLabel, sysKey === "cooling" ? "chip-sys-red" : "chip-label"),
-            chip(sorted.length + (sorted.length === 1 ? " Live Challenge · " : " Live Challenges · ") + share + "% SN116 Emission", "chip-plain"))),
+            chip(sorted.length + (sorted.length === 1 ? " Live Challenge" : " Live Challenges"), "chip-plain"))),
         cardsTree),
       h("section", {class: "sys-section sys-learn-section", "aria-labelledby": def.domId + "-learn-title"},
         h("div", {class: "block-head sys-section-head"},
@@ -2065,7 +2057,6 @@
       if (activeSys === "actuator" && !actuatorEntries.length && coolingEntries.length) activeSys = "cooling";
       const burn = subnetBurnPanel(index, boards, c.fees, Object.assign({}, c, {sys: activeSys}));
       const nWord = COUNT_WORDS[listed.length] || String(listed.length);
-      const slotShare = pctShare(1, listed.length);
       const uDesigns = uniqueDesigns(index, boards);
       const sysTabs = coolingEntries.length && actuatorEntries.length
         ? h("div", {class: "actions sys-tabs", role: "group", "aria-label": "System design"},
@@ -2083,7 +2074,7 @@
         h("h1", null, "Leaders by System Design"),
         h("p", {class: "lede"}, nWord + " live JAX physics challenges modeling two real hardware systems — AI data-center chip liquid cooling and robotic joint actuators — rebuilt from scratch on validator GPUs and graded blind against reference physics."),
         h("div", {class: "chips intro-specs"},
-          chip(slotShare + "% Equal Emission Slot", "chip-label"),
+          chip("Weights re-set daily", "chip-label"),
           chip("2.25 γ ($2.25) / 0.0125 τ Submission Fee", "chip-plain"),
           chip("Pure-JAX v3.2 · Sealed 3D Exams", "chip-plain"),
           isNum(uDesigns) && uDesigns > 0 ? chip(uDesigns.toLocaleString("en-US") + " Unique Models Graded", "chip-plain") : null),
