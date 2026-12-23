@@ -47,10 +47,11 @@
     "about": "Harmonic-drive cup shell buckling, fatigue, stiffness & windup (MPa, N-m/rad, arcmin).",
     "order": 7
   },
-  "qdd-3d-endwinding-and-ac-slot-eddy": {
-    "name": "QDD 3D End-Winding & Eddy",
-    "door": "https://endwinding-1-0.carbonphysics.ai",
-    "about": "QDD stator AC slot Helmholtz eddy loss & 3D potted end-winding thermal modes (W, degC).",
+  "cycloidal-gear-tooth-elastohydrodynamic-contact": {
+    "name": "Cycloidal Gear Tooth EHD Contact",
+    "status": "Open: crowns live",
+    "door": "https://cycloidal-1-0.carbonphysics.ai",
+    "about": "3D cycloid-pin contact, starved thermal-EHD film, mixed lubrication & shear (v1.0).",
     "order": 8
   },
   "qdd-active-notch-thermal-simplex-policy": {

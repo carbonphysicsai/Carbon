@@ -135,7 +135,7 @@ const SN116_SEED = {
       all_time: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
       exam: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
     },
-    "qdd-3d-endwinding-and-ac-slot-eddy": {
+    "cycloidal-gear-tooth-elastohydrodynamic-contact": {
       challenge_version: "1.0",
       latest_burn_block: null,
       all_time: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},

@@ -768,7 +768,7 @@ SN116_CHALLENGES_V3 = {
     "cowos-pinfin-jet-coldplate": "1.0",
     "package-warpage-tim-mechanics": "1.0",
     "strainwave-flexspline-mechanics": "1.0",
-    "qdd-3d-endwinding-and-ac-slot-eddy": "1.0",
+    "cycloidal-gear-tooth-elastohydrodynamic-contact": "1.0",
 }
 SN116_V3_DOORS = [
     ("coldplate-1-1.carbonphysics.ai", "ai-coldplate-nextstate-twin", "1.1"),
@@ -778,7 +778,11 @@ SN116_V3_DOORS = [
     ("cowos-1-0.carbonphysics.ai", "cowos-pinfin-jet-coldplate", "1.0"),
     ("warpage-1-0.carbonphysics.ai", "package-warpage-tim-mechanics", "1.0"),
     ("flexspline-1-0.carbonphysics.ai", "strainwave-flexspline-mechanics", "1.0"),
-    ("endwinding-1-0.carbonphysics.ai", "qdd-3d-endwinding-and-ac-slot-eddy", "1.0"),
+    (
+        "cycloidal-1-0.carbonphysics.ai",
+        "cycloidal-gear-tooth-elastohydrodynamic-contact",
+        "1.0",
+    ),
 ]
 _B58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
@@ -1499,8 +1503,8 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
     actuator_names = [
         "Coupled Actuator Twin",
         "Motor",
-        "QDD 3D End-Winding & Eddy",
         "Strain-Wave Flexspline",
+        "Cycloidal Gear Tooth EHD Contact",
         "Ribbed Bracket",
     ]
     for display_name in cooling_names + actuator_names:
@@ -1754,7 +1758,10 @@ CURRENT_SN116_DOORS = [
     ("cowos-1-0.carbonphysics.ai", "cowos-pinfin-jet-coldplate"),
     ("warpage-1-0.carbonphysics.ai", "package-warpage-tim-mechanics"),
     ("flexspline-1-0.carbonphysics.ai", "strainwave-flexspline-mechanics"),
-    ("endwinding-1-0.carbonphysics.ai", "qdd-3d-endwinding-and-ac-slot-eddy"),
+    (
+        "cycloidal-1-0.carbonphysics.ai",
+        "cycloidal-gear-tooth-elastohydrodynamic-contact",
+    ),
 ]
 
 

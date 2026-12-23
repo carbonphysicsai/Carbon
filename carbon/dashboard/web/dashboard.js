@@ -431,8 +431,8 @@
       diagramLeft: "Drivetrain & Structural Load-Path Schematic",
       diagramRight: "Mount ← Stator/EM → Flexspline → Out",
       flowLeft: "Where Each Challenge Fits · Power, Thermal & Wrench Chain",
-      retiredIds: ["coupled-actuator-nextstate-twin"],
-      cardOrderIds: ["sic-power-inverter-electrothermal-busbar", "coupled-actuator-nextstate-twin", "electric-motor-magnetics", "qdd-3d-endwinding-and-ac-slot-eddy", "strainwave-flexspline-mechanics", "f08-ribbed-bracket", "cross-roller-bearing-tilt-contact", "qdd-active-notch-thermal-simplex-policy"],
+      retiredIds: ["coupled-actuator-nextstate-twin", "qdd-3d-endwinding-and-ac-slot-eddy"],
+      cardOrderIds: ["sic-power-inverter-electrothermal-busbar", "coupled-actuator-nextstate-twin", "electric-motor-magnetics", "qdd-3d-endwinding-and-ac-slot-eddy", "strainwave-flexspline-mechanics", "cycloidal-gear-tooth-elastohydrodynamic-contact", "f08-ribbed-bracket", "cross-roller-bearing-tilt-contact", "qdd-active-notch-thermal-simplex-policy"],
     },
   };
   const STAGE_CATALOG = {
@@ -546,15 +546,15 @@
       ctxStage: "Stage [01] of 5 · Electromagnetic Core",
       ctxDesc: "Forms Stage [01] of the robotic joint: solves 8-pole / 24-slot PM rotor-stator electromagnetic torque, 60-angle ripple and iron core loss under nonlinear (I_d, I_q) saturation, driving the harmonic wave-generator shaft.",
     },
-    "qdd-3d-endwinding-and-ac-slot-eddy": {
-      sys: "actuator", pin: "[02]", flowPin: "[02] 3D", isTwin: false, short: "3D End-Winding", spec: "ComponentSpec",
-      role: "Stage 2 · 3D Stator & Overhang",
-      cardDesc: "Predicts high-frequency PWM AC copper proximity loss and 3D epoxy-potted end-winding hotspots.",
-      fitTitle: "Where it fits · High-Freq Copper & Potted Thermal",
-      fitText: "Closes the 3D stator gap: maps phase_drive_in → slot_ac_em_out for PWM/fundamental slot Helmholtz proximity loss and 8 potted overhang modes.",
-      flowDesc: "3D high-frequency PWM/fundamental AC slot Helmholtz proximity loss and 8 epoxy-potted end-winding hotspot modes.",
-      ctxStage: "Stage [02] of 5 · 3D Stator & Overhang",
-      ctxDesc: "Closes the 3D stator gap alongside Motor: maps phase_drive_in → slot_ac_em_out to solve high-frequency PWM/fundamental AC slot Helmholtz proximity loss and 8 epoxy-potted end-winding hotspot modes.",
+    "cycloidal-gear-tooth-elastohydrodynamic-contact": {
+      sys: "actuator", pin: "[07]", flowPin: "[07] CYC", isTwin: false, short: "Cycloidal EHD Contact", spec: "ComponentSpec",
+      role: "Stage 7 · Cycloidal Gear Tooth Contact",
+      cardDesc: "Predicts cycloid-pin tooth contact pressure, EHD film, flash temperature and subsurface shear.",
+      fitTitle: "Where it fits · Cycloidal Reducer Tooth Contact",
+      fitText: "Takes drive wrench, bearing tilt and thermal state; bounds tooth contact pressure, film, flash temperature and fatigue.",
+      flowDesc: "3D multi-tooth cycloid-pin Signorini contact with starved thermal-EHD film, mixed lubrication and subsurface shear.",
+      ctxStage: "Stage [07] · Cycloidal Gear Tooth Contact",
+      ctxDesc: "Sits between drive and joint output: multi-tooth cycloid-pin contact, starved thermal-EHD film and subsurface shear.",
     },
     "strainwave-flexspline-mechanics": {
       sys: "actuator", pin: "[03]", flowPin: "[03] GEAR", isTwin: false, short: "Flexspline", spec: "ComponentSpec",
@@ -1989,9 +1989,10 @@
           byId["chiplet-qdeim-thermal-pump-policy"] ? flowStepSingle("chiplet-qdeim-thermal-pump-policy", byId, boards) : null,
         ]
       : [
-          flowStepPairedStator(byId, boards),
+          byId["qdd-3d-endwinding-and-ac-slot-eddy"] ? flowStepPairedStator(byId, boards) : flowStepSingle("electric-motor-magnetics", byId, boards),
           portArrow("↓ electrical drive ", "phase_drive_in → slot_ac_em_out", " · rotor drives cam ", "wavegen_wrench_in", ""),
           flowStepSingle("strainwave-flexspline-mechanics", byId, boards),
+          byId["cycloidal-gear-tooth-elastohydrodynamic-contact"] ? flowStepSingle("cycloidal-gear-tooth-elastohydrodynamic-contact", byId, boards) : null,
           portArrow("↓ joint reaction wrench ", "flexspline_wrench_out (N, N·m)", " anchored into chassis mount", null, ""),
           flowStepSingle("f08-ribbed-bracket", byId, boards),
           byId["sic-power-inverter-electrothermal-busbar"] ? flowStepSingle("sic-power-inverter-electrothermal-busbar", byId, boards) : null,

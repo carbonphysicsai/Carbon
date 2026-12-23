@@ -123,7 +123,7 @@ def test_the_launch_names_are_plain_labels_for_the_four_challenges():
         "cowos-pinfin-jet-coldplate": "CoWoS Pin-Fin Cold-Plate",
         "package-warpage-tim-mechanics": "Package Warpage & TIM",
         "strainwave-flexspline-mechanics": "Strain-Wave Flexspline",
-        "qdd-3d-endwinding-and-ac-slot-eddy": "QDD 3D End-Winding & Eddy",
+        "cycloidal-gear-tooth-elastohydrodynamic-contact": "Cycloidal Gear Tooth EHD Contact",
         "qdd-active-notch-thermal-simplex-policy": "QDD Notch & Simplex Policy",
         "two-phase-microchannel-boiling-coldplate": "Two-Phase Boiling Cold-Plate",
         "rack-cdu-manifold-uqd-maldistribution": "Rack CDU Manifold & UQD",
@@ -142,7 +142,10 @@ def test_eight_live_sn116_feed_urls_build_cleanly(tmp_path, monkeypatch, capsys)
         ("cowos-1-0.carbonphysics.ai", "cowos-pinfin-jet-coldplate"),
         ("warpage-1-0.carbonphysics.ai", "package-warpage-tim-mechanics"),
         ("flexspline-1-0.carbonphysics.ai", "strainwave-flexspline-mechanics"),
-        ("endwinding-1-0.carbonphysics.ai", "qdd-3d-endwinding-and-ac-slot-eddy"),
+        (
+            "cycloidal-1-0.carbonphysics.ai",
+            "cycloidal-gear-tooth-elastohydrodynamic-contact",
+        ),
     ]
     signer = lb.LaunchBoardKey(os.urandom(32))
     urls_file = tmp_path / "dashboard-feed-urls.v32_8doors"
@@ -185,7 +188,10 @@ def test_twelve_live_sn116_feed_urls_build_cleanly(tmp_path, monkeypatch, capsys
         ("cowos-1-1.carbonphysics.ai", "cowos-pinfin-jet-coldplate"),
         ("warpage-1-1.carbonphysics.ai", "package-warpage-tim-mechanics"),
         ("flexspline-1-0.carbonphysics.ai", "strainwave-flexspline-mechanics"),
-        ("endwinding-1-0.carbonphysics.ai", "qdd-3d-endwinding-and-ac-slot-eddy"),
+        (
+            "cycloidal-1-0.carbonphysics.ai",
+            "cycloidal-gear-tooth-elastohydrodynamic-contact",
+        ),
         ("qdd-policy-1-1.carbonphysics.ai", "qdd-active-notch-thermal-simplex-policy"),
         ("boiling-1-0.carbonphysics.ai", "two-phase-microchannel-boiling-coldplate"),
         ("manifold-1-2.carbonphysics.ai", "rack-cdu-manifold-uqd-maldistribution"),
