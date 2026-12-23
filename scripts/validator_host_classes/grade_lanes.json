@@ -107,6 +107,13 @@
         "finney"
       ]
     },
+    "cycloidal-gear-tooth-elastohydrodynamic-contact 1.0": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
     "electric-motor-magnetics 1.10": {
       "lanes": 2,
       "networks": [
