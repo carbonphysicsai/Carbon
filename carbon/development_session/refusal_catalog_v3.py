@@ -503,6 +503,22 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "Wait ~12–24 seconds for Grandpa finalization and retry `submit_v3_mainnet.py` (it reuses your unspent extrinsic automatically).",
         ),
         _e(
+            "gamma_spend_pending",
+            "fee_and_signer",
+            "TRANSIENT_SAFE_TO_RETRY",
+            "This attempt costs nothing new: no payment was sent and 0 exam tries consumed. Your EARLIER Gamma spend is not lost: once it settles, your next run finds it and uses it for this submit.",
+            "A Gamma fee spend from your hotkey was sent, or may have been, and is not settled yet (or its local record in `~/.carbon/gamma-spends` cannot be read), so the client pays nothing new on any door until it is: the spend counts at every door of the service, so paying again could pay twice.",
+            "Wait about a minute and re-run the same `submit_v3_mainnet.py` command: the earlier spend is found by its own identity and used for this submit at no extra cost, so nothing is paid twice. Do not delete `~/.carbon/gamma-spends`, and do not pay a TAO burn for the same submit by hand.",
+        ),
+        _e(
+            "gamma_spend_not_available",
+            "fee_and_signer",
+            "MINER_FIX_REQUIRED",
+            _NO_CHARGE,
+            "You asked for the Gamma fee rail (`--rail gamma`) but it cannot be used now: this door does not offer or accept it, SN116 Gamma is not live on chain, your hotkey's Gamma deposit is below 2.25 Gamma, or your signer was not started with `--enable-gamma-spends finney`. Nothing was sent.",
+            "Top up with `scripts/topup_gamma.py`, or start `carbon-miner-signer` with `--enable-gamma-spends finney`, then re-run; or re-run without `--rail gamma` (the default `auto` pays the 0.0125 TAO burn instead).",
+        ),
+        _e(
             "fee_extrinsic_expired",
             "fee_and_signer",
             "MINER_FIX_REQUIRED",
@@ -1856,6 +1872,14 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             _NO_CHARGE,
             "`exam_v3.json['status']` is `'retired'` / `'closed'` for this historical version.",
             "Target the active `status: 'open'` version listed in `SN116_CARBON_JAX_V3_UPGRADE.md`.",
+        ),
+        _e(
+            "v3_score_door_only",
+            "intake_and_setup",
+            "INFORMATIONAL",
+            "Local only: nothing was submitted, 0 exam tries consumed, no fee.",
+            "Local scoring was asked for an exam whose score is computed only at the validator's door (today: Cooling Policy `2.0`): the local preflight checks the build and the physics laws but does not score.",
+            "Nothing to fix in your recipe. The official score comes only from a door submit while that version is open; if it is closed, target the open version listed in `SN116_CARBON_JAX_V3_UPGRADE.md`.",
         ),
         _e(
             "v3_unknown_exam",

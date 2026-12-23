@@ -4,7 +4,7 @@ Bittensor Subnet 116 (`finney`, `netuid 116`) runs **`Carbon-JAX v3`** (`carbon.
 
 - **Starter Kit Index & 3-Command Quickstart:** [`kits/README.md`](kits/README.md)
 - **Live Leaderboard & Validator Feeds:** `https://dashboard.carbonphysics.ai`
-- **Complete 270-Code Refusal & Gate Failure Action Guide:** [`REFUSAL_CODES_V3.md`](REFUSAL_CODES_V3.md) (`python3 -B -m carbon.jax_exam_v3.cli explain-refusal <CODE>`)
+- **Complete 273-Code Refusal & Gate Failure Action Guide:** [`REFUSAL_CODES_V3.md`](REFUSAL_CODES_V3.md) (`python3 -B -m carbon.jax_exam_v3.cli explain-refusal <CODE>`)
 
 ---
 

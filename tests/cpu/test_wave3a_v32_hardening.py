@@ -148,14 +148,14 @@ def test_v32_refusal_codes_registered_and_doors1_4_defaults_preserved() -> None:
         assert code in refusal_catalog_v3.CATALOG
     assert "self_trust" in refusal_catalog_v3.CATALOG
     assert "strata_floor" in refusal_catalog_v3.CATALOG
-    assert len(refusal_catalog_v3.CATALOG) == 276
+    assert len(refusal_catalog_v3.CATALOG) == 279
     assert (
         sum(
             1
             for e in refusal_catalog_v3.CATALOG.values()
             if e.layer != "validator_internal"
         )
-        == 270
+        == 273
     )
     assert len(build_refusal_v2.CODES) == 304
     for doc_rel in (
@@ -166,7 +166,7 @@ def test_v32_refusal_codes_registered_and_doors1_4_defaults_preserved() -> None:
         "REFUSAL_CODES_V3.md",
     ):
         doc_txt = (REPO_ROOT / doc_rel).read_text(encoding="utf-8")
-        assert "270" in doc_txt, f"Missing 270 refusal code count in {doc_rel}"
+        assert "273" in doc_txt, f"Missing 273 refusal code count in {doc_rel}"
 
     default_comp = ComponentSpec(
         challenge_id="legacy-v31",

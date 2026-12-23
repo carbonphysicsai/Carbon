@@ -21,7 +21,7 @@ All twelve active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run o
 
 - **Live Leaderboard & Feeds:** `https://dashboard.carbonphysics.ai`
 - **Full Migration Cookbook & Tensor Contracts:** [`../SN116_CARBON_JAX_V3_UPGRADE.md`](../SN116_CARBON_JAX_V3_UPGRADE.md)
-- **270-Code Actionable Refusal & Gate Failure Guide (`cli explain-refusal <CODE>`):** [`../REFUSAL_CODES_V3.md`](../REFUSAL_CODES_V3.md)
+- **273-Code Actionable Refusal & Gate Failure Guide (`cli explain-refusal <CODE>`):** [`../REFUSAL_CODES_V3.md`](../REFUSAL_CODES_V3.md)
 
 ---
 
