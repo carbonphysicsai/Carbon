@@ -334,6 +334,24 @@
       "train": "cross-roller-bearing-tilt-contact-train-1p2-v1",
       "version": "1.2"
     },
+    "cycloidal-gear-tooth-elastohydrodynamic-contact 1.0": {
+      "allowlist": "v8",
+      "campaign": "direct",
+      "catalog": true,
+      "catalog_entries_from": [],
+      "challenge_id": "cycloidal-gear-tooth-elastohydrodynamic-contact",
+      "development_evaluation": null,
+      "facts": null,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "pack_version": "cycloidal-gear-tooth-elastohydrodynamic-contact-normal-construction-development-1",
+      "predecessor": null,
+      "rebuild_wall_seconds": 648,
+      "sealed_evaluation": "cycloidal-gear-tooth-elastohydrodynamic-contact-pool-sealed-v1",
+      "step_caps": false,
+      "train": "cycloidal-gear-tooth-elastohydrodynamic-contact-train-1p0-v1",
+      "version": "1.0"
+    },
     "electric-motor-magnetics 1.10": {
       "allowlist": "v8",
       "campaign": "catalog",

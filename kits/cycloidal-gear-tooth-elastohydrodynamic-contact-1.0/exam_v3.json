@@ -1,0 +1,407 @@
+{
+  "bounds": [
+    [
+      24.0,
+      78.0
+    ],
+    [
+      6.0,
+      22.0
+    ],
+    [
+      1.8,
+      5.4
+    ],
+    [
+      2.0,
+      28.0
+    ],
+    [
+      0.32,
+      0.72
+    ],
+    [
+      1.0,
+      18.0
+    ],
+    [
+      35.0,
+      480.0
+    ],
+    [
+      400.0,
+      4200.0
+    ],
+    [
+      1.0,
+      3.8
+    ],
+    [
+      20.0,
+      95.0
+    ],
+    [
+      18.0,
+      180.0
+    ],
+    [
+      11.0,
+      24.0
+    ],
+    [
+      0.08,
+      0.55
+    ],
+    [
+      4.0,
+      32.0
+    ],
+    [
+      0.0,
+      4.5
+    ],
+    [
+      0.45,
+      2.8
+    ],
+    [
+      0.32,
+      0.96
+    ],
+    [
+      0.0,
+      2.0
+    ]
+  ],
+  "challenge_id": "cycloidal-gear-tooth-elastohydrodynamic-contact",
+  "cont_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "disc_indices": [
+    17
+  ],
+  "dtype": "float64",
+  "float_const_bytes_max": 1024,
+  "forbid_sub32_float_consts": true,
+  "kind": "component",
+  "kit_tensors": {
+    "cycloid_steel_lube_table": {
+      "data": [
+        [
+          210.0,
+          0.3,
+          1950.0,
+          1.12,
+          46.0,
+          0.115
+        ],
+        [
+          206.0,
+          0.29,
+          2280.0,
+          0.98,
+          42.0,
+          0.078
+        ],
+        [
+          215.0,
+          0.28,
+          2520.0,
+          1.24,
+          34.0,
+          0.095
+        ]
+      ],
+      "dtype": "float64"
+    },
+    "x_mid": {
+      "data": [
+        51.0,
+        14.0,
+        3.6,
+        15.0,
+        0.52,
+        9.5,
+        257.5,
+        2300.0,
+        2.4,
+        57.5,
+        99.0,
+        17.5,
+        0.315,
+        18.0,
+        2.25,
+        1.625,
+        0.64
+      ],
+      "dtype": "float64"
+    },
+    "x_span": {
+      "data": [
+        27.0,
+        8.0,
+        1.8,
+        13.0,
+        0.2,
+        8.5,
+        222.5,
+        1900.0,
+        1.4,
+        37.5,
+        81.0,
+        6.5,
+        0.235,
+        14.0,
+        2.25,
+        1.175,
+        0.32
+      ],
+      "dtype": "float64"
+    },
+    "y_scale": {
+      "data": [
+        0.350179,
+        0.141917,
+        1.014522,
+        0.249279,
+        16.29329,
+        93.401716,
+        39.543216,
+        0.601649,
+        22.462596,
+        234.977871,
+        22.656386,
+        15.551024,
+        14.722007,
+        105.761469,
+        12.282189,
+        4.43903
+      ],
+      "dtype": "float64"
+    }
+  },
+  "latency_cpu_ms": 2.5,
+  "max_nodes": 800,
+  "n_inputs": 18,
+  "n_outputs": 16,
+  "n_trust": 16,
+  "oob_nan_margin": 0.15,
+  "oob_positivity_floors": [
+    [
+      0,
+      12.0
+    ],
+    [
+      1,
+      2.5
+    ],
+    [
+      2,
+      0.8
+    ],
+    [
+      3,
+      0.2
+    ],
+    [
+      4,
+      0.15
+    ],
+    [
+      5,
+      0.1
+    ],
+    [
+      6,
+      10.0
+    ],
+    [
+      7,
+      100.0
+    ],
+    [
+      8,
+      0.5
+    ],
+    [
+      9,
+      5.0
+    ],
+    [
+      10,
+      5.0
+    ],
+    [
+      11,
+      5.0
+    ],
+    [
+      12,
+      0.02
+    ],
+    [
+      13,
+      1.0
+    ],
+    [
+      14,
+      0.0
+    ],
+    [
+      15,
+      0.15
+    ],
+    [
+      16,
+      0.12
+    ]
+  ],
+  "output_weights": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.35,
+    0.35
+  ],
+  "plugins": {
+    "law_check": "carbon.scoring.v3_plugins.cycloidal_1_0_v3:check_laws",
+    "record_extractor": "carbon.scoring.v3_plugins.cycloidal_1_0_v3:extract_record"
+  },
+  "ports": [
+    {
+      "channels": [
+        "transmitted_torque_nm",
+        "input_speed_rpm"
+      ],
+      "direction": "in",
+      "indices": [
+        6,
+        7
+      ],
+      "kind": "electromagnetic",
+      "name": "em_drive_wrench_in",
+      "slot": "x",
+      "units": [
+        "N*m",
+        "rpm"
+      ]
+    },
+    {
+      "channels": [
+        "housing_bulk_temp_c",
+        "overturning_tilt_arcmin"
+      ],
+      "direction": "in",
+      "indices": [
+        9,
+        14
+      ],
+      "kind": "mechanical_wrench",
+      "name": "bearing_tilt_thermal_in",
+      "slot": "x",
+      "units": [
+        "degC",
+        "arcmin"
+      ]
+    },
+    {
+      "channels": [
+        "zero_backlash_torque_ripple_pct",
+        "torsional_stiffness_knm_per_rad",
+        "qdeim_pin1_drive_flange_temp_c",
+        "qdeim_pin3_ring_strain_ue"
+      ],
+      "direction": "out",
+      "indices": [
+        8,
+        9,
+        11,
+        13
+      ],
+      "kind": "mechanical_wrench",
+      "name": "reducer_joint_sensor_out",
+      "slot": "y",
+      "units": [
+        "%",
+        "kN*m/rad",
+        "degC",
+        "1"
+      ]
+    },
+    {
+      "channels": [
+        "flash_contact_peak_temp_c",
+        "qdeim_pin1_drive_flange_temp_c",
+        "qdeim_pin2_nondrive_flange_temp_c",
+        "housing_thermal_dipole_c"
+      ],
+      "direction": "out",
+      "indices": [
+        4,
+        11,
+        12,
+        15
+      ],
+      "kind": "thermal_interface",
+      "name": "housing_thermal_out",
+      "slot": "y",
+      "units": [
+        "degC",
+        "degC",
+        "degC",
+        "degC"
+      ]
+    }
+  ],
+  "schema": "carbon.jax-v3.exam.v1",
+  "sigma_floor": [
+    0.00525268,
+    0.00212875,
+    0.01521783,
+    0.00373918,
+    0.24439935,
+    1.40102574,
+    0.59314824,
+    0.00902473,
+    0.33693894,
+    3.52466806,
+    0.33984579,
+    0.23326536,
+    0.2208301,
+    1.58642204,
+    0.18423284,
+    0.06658545
+  ],
+  "starter_template": "cycloidal-template-1.0",
+  "status": "open",
+  "tier": "component",
+  "train_npz": "train.npz",
+  "version": "1.0"
+}

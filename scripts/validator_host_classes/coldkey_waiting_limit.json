@@ -60,6 +60,10 @@
       "limit": 1,
       "per": "hotkey"
     },
+    "cycloidal-gear-tooth-elastohydrodynamic-contact 1.0": {
+      "limit": 1,
+      "per": "hotkey"
+    },
     "electric-motor-magnetics 1.10": {
       "limit": 1,
       "per": "hotkey"

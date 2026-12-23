@@ -1,0 +1,36 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:33e2514bee8353d00d9f193943ecb658466cb603eef16da4f1205d1aad0efedf",
+    "id": "cycloidal-gear-tooth-elastohydrodynamic-contact",
+    "interface_digest": "sha256:c6bd4aba0abc7a40f0d88740ca7b1840db24eba84752c5907b9ffae5d2687941",
+    "train_digest": "sha256:d11a091bbc531f433eb823ff17e5d43be4514b6bc87cefba9ec1506fdb330e0e",
+    "version": "1.0"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:67c71016a444a046c2e8d53d096e32ecc65c0eee46638acacec350f79631fc22"
+  },
+  "procedure": {
+    "configuration": {
+      "learning_rate": 0.01,
+      "min_lr_ratio": 0.1,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 64,
+      "steps": 380,
+      "train_fraction": 0.85,
+      "trainer": "jax_v3",
+      "weight_decay": 0.01
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.85
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:58bfa88fb8157574c32c82c75146ec53d43b63275d1791a6480468247fa6948c"
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "challenge": "cycloidal-gear-tooth-elastohydrodynamic-contact",
+  "design_objective": {
+    "quantity": "prediction_error",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "record": "public_train_robust_semi_iqr",
+    "scales": {
+      "asperity_load_share_frac": {
+        "value": 0.222536941
+      },
+      "ehd_churning_power_loss_w": {
+        "value": 13.555871971
+      },
+      "flash_contact_peak_temp_c": {
+        "value": 13.047722396
+      },
+      "housing_thermal_dipole_c": {
+        "value": 2.566597232
+      },
+      "l10_contact_fatigue_khours": {
+        "value": 23.163929368
+      },
+      "lambda_lubrication_ratio": {
+        "value": 0.419718843
+      },
+      "min_film_thickness_um": {
+        "value": 0.072985601
+      },
+      "peak_ehd_pressure_gpa": {
+        "value": 0.235727721
+      },
+      "qdeim_pin1_drive_flange_temp_c": {
+        "value": 13.234835094
+      },
+      "qdeim_pin2_nondrive_flange_temp_c": {
+        "value": 12.781643052
+      },
+      "qdeim_pin3_ring_strain_ue": {
+        "value": 65.005185058
+      },
+      "qdeim_pin4_mesh_accel_mps2": {
+        "value": 6.753914155
+      },
+      "shock_impact_survival_margin": {
+        "value": 0.392241514
+      },
+      "subsurface_octahedral_shear_mpa": {
+        "value": 62.557193698
+      },
+      "torsional_stiffness_knm_per_rad": {
+        "value": 131.011568114
+      },
+      "zero_backlash_torque_ripple_pct": {
+        "value": 17.754058858
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "positivity": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "cycloid_pitch_radius_mm",
+      "disc_face_width_mm",
+      "pin_roller_radius_mm",
+      "profile_modification_um",
+      "eccentricity_ratio",
+      "pin_pitch_error_um",
+      "transmitted_torque_nm",
+      "input_speed_rpm",
+      "shock_overload_factor",
+      "housing_bulk_temp_c",
+      "lube_base_viscosity_cst",
+      "pressure_viscosity_gpa_inv",
+      "composite_roughness_um",
+      "eccentric_bearing_clearance_um",
+      "overturning_tilt_arcmin",
+      "housing_radial_stiffness_gn_m",
+      "inlet_meniscus_fill_frac",
+      "steel_lube_class_disc"
+    ],
+    "units": [
+      "mm",
+      "mm",
+      "mm",
+      "um",
+      "1",
+      "um",
+      "N_m",
+      "rpm",
+      "1",
+      "degC",
+      "cSt",
+      "inv_GPa",
+      "um",
+      "um",
+      "arcmin",
+      "GN_per_m",
+      "1",
+      "1"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "peak_ehd_pressure_gpa",
+      "min_film_thickness_um",
+      "lambda_lubrication_ratio",
+      "asperity_load_share_frac",
+      "flash_contact_peak_temp_c",
+      "subsurface_octahedral_shear_mpa",
+      "l10_contact_fatigue_khours",
+      "shock_impact_survival_margin",
+      "zero_backlash_torque_ripple_pct",
+      "torsional_stiffness_knm_per_rad",
+      "ehd_churning_power_loss_w",
+      "qdeim_pin1_drive_flange_temp_c",
+      "qdeim_pin2_nondrive_flange_temp_c",
+      "qdeim_pin3_ring_strain_ue",
+      "qdeim_pin4_mesh_accel_mps2",
+      "housing_thermal_dipole_c"
+    ],
+    "units": [
+      "GPa",
+      "um",
+      "1",
+      "1",
+      "degC",
+      "MPa",
+      "khr",
+      "1",
+      "pct",
+      "kN_m_per_rad",
+      "W",
+      "degC",
+      "degC",
+      "1",
+      "m_per_s2",
+      "degC"
+    ]
+  },
+  "physics_contract": {
+    "law": "check_laws"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "0e1bdf11c7e84fa974e368b9e1508de72048cf5816b541e12337025857b09a20"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.cycloidal-gear-tooth-elastohydrodynamic-contact.interface.v1",
+    "limits": "carbon.cycloidal-gear-tooth-elastohydrodynamic-contact.limits.v1",
+    "resources": "carbon.cycloidal-gear-tooth-elastohydrodynamic-contact.resources.v1"
+  },
+  "scope": "PUBLIC_CYCLOIDAL_1_0_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "48db38dcec734a922b0119641f19cf408638d41d44809435ab703686beac7d02"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "d11a091bbc531f433eb823ff17e5d43be4514b6bc87cefba9ec1506fdb330e0e"
+  },
+  "train_format": "standard component npz (inputs, targets)",
+  "unit_labels": {
+    "1": "dimensionless",
+    "GN_per_m": "giganewton_per_metre",
+    "GPa": "gigapascal",
+    "MPa": "megapascal",
+    "N_m": "newton_metre",
+    "W": "watt",
+    "arcmin": "arcminute",
+    "cSt": "centistokes",
+    "degC": "celsius",
+    "inv_GPa": "inverse_gigapascal",
+    "kN_m_per_rad": "kilonewton_metre_per_radian",
+    "khr": "kilohour",
+    "m_per_s2": "metre_per_second_squared",
+    "mm": "millimetre",
+    "pct": "percent",
+    "rpm": "revolutions_per_minute",
+    "um": "micrometre"
+  },
+  "version": "1.0"
+}

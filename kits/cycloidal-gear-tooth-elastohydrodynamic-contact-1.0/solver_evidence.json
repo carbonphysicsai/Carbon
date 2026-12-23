@@ -1,0 +1,16 @@
+{
+  "challenge": "cycloidal-gear-tooth-elastohydrodynamic-contact",
+  "container_image": "carbon-f08-solvers:pinned",
+  "coupling": "3d_sliced_cycloidal_signorini_contact_and_2d_tehd_reynolds_gw_energy_boussinesq",
+  "mesh_convergence_max_rel_diff": 0.004128,
+  "pde_residual_rel_max": 5.158e-05,
+  "physics_law_violations": 0,
+  "practice_rows": 32,
+  "practice_sha256": "0e1bdf11c7e84fa974e368b9e1508de72048cf5816b541e12337025857b09a20",
+  "public_train_sha256": "d11a091bbc531f433eb823ff17e5d43be4514b6bc87cefba9ec1506fdb330e0e",
+  "schema": "carbon.solver-evidence.v3",
+  "solver": "continuum_2d_tehd_reynolds_gw_conjugate_energy_boussinesq",
+  "train_rows": 216,
+  "train_sha256": "d11a091bbc531f433eb823ff17e5d43be4514b6bc87cefba9ec1506fdb330e0e",
+  "version": "1.0"
+}

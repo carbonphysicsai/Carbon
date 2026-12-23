@@ -133,6 +133,14 @@
     {
       "network": "finney",
       "netuid": 116,
+      "challenge": "cycloidal-gear-tooth-elastohydrodynamic-contact",
+      "version": "1.0",
+      "intake_url": "https://cycloidal-1-0.carbonphysics.ai",
+      "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
+    },
+    {
+      "network": "finney",
+      "netuid": 116,
       "challenge": "coupled-actuator-nextstate-twin",
       "version": "2.0",
       "intake_url": "https://actuator-2-0.carbonphysics.ai",

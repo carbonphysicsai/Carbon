@@ -708,6 +708,44 @@
         "version": "carbon-submission-terms-v1"
       }
     },
+    "cycloidal-gear-tooth-elastohydrodynamic-contact 1.0": {
+      "build": {
+        "facts": {
+          "path": "kits/cycloidal-gear-tooth-elastohydrodynamic-contact-1.0/facts.json",
+          "sha256": "cdf79168fe6a522f299b37bbeff213603a7438e8ccaa21026050de74455a43ed"
+        },
+        "graph_spec": {
+          "discrete_inputs": [
+            17
+          ],
+          "dtype": "float64",
+          "inputs": 18,
+          "layout": null,
+          "outputs": 16,
+          "rows": 216,
+          "train_sha256": "d11a091bbc531f433eb823ff17e5d43be4514b6bc87cefba9ec1506fdb330e0e",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "Cycloidal Gear Tooth Elastohydrodynamic Contact 1.0 (ComponentSpec v3.2, allowlist v8)"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:48db38dcec734a922b0119641f19cf408638d41d44809435ab703686beac7d02",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
+    },
     "electric-motor-magnetics 1.10": {
       "build": {
         "facts": {

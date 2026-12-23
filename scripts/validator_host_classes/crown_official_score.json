@@ -101,6 +101,12 @@
       "minimum_total": 0.05,
       "records": "all"
     },
+    "cycloidal-gear-tooth-elastohydrodynamic-contact 1.0": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
     "electric-motor-magnetics 1.10": {
       "baseline_floor": 0.0,
       "confirmation": {
