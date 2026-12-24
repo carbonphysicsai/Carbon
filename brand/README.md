@@ -6,104 +6,107 @@
   </picture>
 </p>
 
-# Carbon | Brand & Identity Guide v3
+# Carbon | Brand & Identity Guide v4
 
-**Brand & Identity Guide / v3 · November 2026 · GitHub Repository Reference**
+**Brand & Identity Guide / v4 · December 2026 · GitHub Repository Reference**
 
-> **Fast physics models for engineering.** Backed by independent evaluation.
+> **Physical intelligence, built for live machines.**
 >
-> Model discovery and custom physics AI development, building toward a physical intelligence platform.
+> Conventional Physics AI stops at a `500 MB` to `5 GB` prediction on a cloud workstation. Carbon compiles solver-verified physics under `2.6 KB`, uniting real-time 3D hardware co-design, non-invasive Shadow-Mode virtual sensors, and `1,000 Hz` embedded control on a `$4` microcontroller.
 >
-> **Prove the work.**
+> **Design it. See inside it. Control it. Prove the work.**
 
-> **Interactive HTML Brand Board:** GitHub's file viewer does not render `.html` pages directly. Clone or download this repository and open [`brand/Carbon-Brand-Board-v3.html`](./Carbon-Brand-Board-v3.html) locally in a browser to view the full interactive brand specimen with embedded `PP Neue Montreal` typography, composition cards, and live colour swatches.
+> **Interactive HTML Brand Board:** GitHub's file viewer does not render `.html` pages directly. Clone or download this repository and open [`brand/Carbon-Brand-Board-v4.html`](./Carbon-Brand-Board-v4.html) locally in a browser to view the interactive Carbon 2.0 brand specimen with `Geist` and `JetBrains Mono` typography, live dark/light editorial and 3D Studio HUD compositions, colour tokens, and social archetype specimens.
 
 ---
 
 ## Contents
 
-1. [01 Positioning](#01-positioning)
-2. [02 Method, Loop & Current Scope](#02-method-loop--current-scope)
+1. [01 Positioning & Carbon Studio Suite](#01-positioning--carbon-studio-suite)
+2. [02 Subnet 116 Engine & Two-Channel Audience Rule](#02-subnet-116-engine--two-channel-audience-rule)
 3. [03 Logo, Wordmark & GitHub Assets](#03-logo-wordmark--github-assets)
-4. [04 Typography](#04-typography)
-5. [05 Colour & Contrast](#05-colour--contrast)
-6. [06 Composition & Imagery](#06-composition--imagery)
-7. [07 Voice & Sample Copy](#07-voice--sample-copy)
-8. [08 Claims, Disclosure, Ownership & Licensing](#08-claims-disclosure-ownership--licensing)
+4. [04 Typography (`Geist` & `JetBrains Mono`)](#04-typography-geist--jetbrains-mono)
+5. [05 Colour, Tokens & Contrast](#05-colour-tokens--contrast)
+6. [06 Visual Surfaces, 6 Social Archetypes & Motion](#06-visual-surfaces-6-social-archetypes--motion)
+7. [07 Plainspoken Engineering Voice](#07-plainspoken-engineering-voice)
+8. [08 IP Guardrails, Claims, Ownership & Licensing](#08-ip-guardrails-claims-ownership--licensing)
 
 ---
 
-## 01 Positioning
+## 01 Positioning & Carbon Studio Suite
 
-*Lead with the physical modeling problem, the candidate model, and the decision it supports.*
+*Lead with the physical outcome, the verified hardware decision, and the `< 2.6 KB` runtime boundary.*
 
-### Working company description (Current)
+### The core thesis
 
-**Carbon finds and develops fast physics models for specific engineering problems, combining competitive research with independent evaluation.**
+Conventional Physics AI trains `500 MB` to `5 GB` models that take hundreds of milliseconds on a cloud GPU just to predict airflow or stress offline, often requiring multi-month custom simulation engagements for each new part. You cannot embed a `5 GB` cloud model inside a liquid-cooling pump loop or a high-speed robot joint running at `1,000 Hz`.
 
-High-fidelity simulation is accurate, yet slow runtimes limit how many designs or actions a team can test. Carbon connects scoped physical problems with competitive model discovery, isolated reconstruction, and hidden-exam evaluation to find repeatable methods that stay accurate on hard physics, hold up near limits, and transfer to unfamiliar systems.
+**Carbon compiles solver-verified physics under `2.6 KB` (`0.66` to `2.6 KB`), uniting real-time 3D hardware co-design, non-invasive Shadow-Mode virtual sensors, and `1,000 Hz` embedded control on a `$4` microcontroller.**
 
-### The engineering & platform thesis
+- **Tagline:** Physical intelligence, built for live machines.
+- **Product triad:** Design it. See inside it. Control it.
+- **Verification signature:** Prove the work.
+- **Key benchmark anchors:** `< 2.6 KB` compiled C99 footprint · `< 0.35%` 3D reference solver error · `1,000 Hz` (`1.42 µs` step) bare-metal MCU execution.
 
-**Predict what happens. Know when to trust it. Choose the next action.**
+### Carbon Studio: The 3-product suite
 
-Fast predictions only create engineering value when their failure boundaries are known. Carbon turns physical predictions into decisions engineers can trust across design and control.
-
-- **Primary focus:** Model discovery and custom physics AI development.
-- **Platform direction:** Physical intelligence (`State → Predict → Judge → Decide → Act → Verify → Learn`).
-- **Signature:** Prove the work.
-
-> **Messaging priority:** Lead commercial and first-touch communication with fast physics models, competitive discovery, and custom model development alongside existing CAD/CAE workflows. Frame Physical Intelligence and closed-loop decision/control models clearly as the broader platform direction rather than claiming every layer is shipped today.
-
----
-
-## 02 Method, Loop & Current Scope
-
-*Separate model construction, blind testing, and decision use. State the delivery stage alongside every claim.*
-
-### Three-part operating loop
-
-1. **01 / Define the job: Lock the physics spec.**
-   Define the physical system, required outputs, operating conditions, reference solver or measurements, and acceptance criteria. Builders see the problem specification, never the protected exam cases.
-2. **02 / Discover & rebuild: Compete on methods.**
-   Researchers and autonomous agents explore widely using public challenge kits via Miner Control Center and Miner MCP, submitting reproducible construction recipes that isolated workers rebuild in pinned environments.
-3. **03 / Judge, verify & learn: Test blind near limits.**
-   Hidden exams check mandatory physics gates, `>500x` speed gates, near-limit behavior, design transfer, and calibrated self-trust. Verified outcomes map where a method works and where it fails.
-
-### Offerings, tracks & framing rules
-
-| Track / Offering | Value & Role | Current Stage & Framing Rule |
+| Product | Role & Physical Capability | Deployment & Verification Boundary |
 | :--- | :--- | :--- |
-| **Custom Model Development & Discovery** | Scope a physical modeling bottleneck around a customer's system, reference solver, and constraints to develop a fast candidate model with documented limits. | Primary commercial focus. Deliverables, IP terms, feasibility, and deployment support depend on the engagement. Do not require a standalone Evidence Audit first, and do not state that audits are discontinued. |
-| **Subnet 116 Discovery Engine (Predict)** | Open competitive search and hidden-exam evaluation on Bittensor to discover repeatable physics modeling methods. | Motor 1.8 ran on Subnet 116 mainnet and is retired; each next Challenge version is announced when it opens, with its rules on its own page. Battery exited the launch set in Oct 2026; 1D Burgers is an internal pipeline testbed only. |
-| **Trust & Uncertainty Layer (Judge)** | Calibrated error and limit estimates so engineers and optimizers know when to trust a fast prediction and when to run a solver. | Early live evidence. Self-trust grading (models reporting their own uncertainty and getting scored against reality) is live on mainnet; third-party standalone model auditing is not the lead commercial motion. |
-| **Custom Decision & Control Models (Decide)** | Small, fast models and closed loops for active design optimization and bounded operational control (chip thermal control, robot actuator twins). | Planned direction and upcoming subnet challenges. Describe strictly as roadmap and next-on-deck research rather than deployed industrial controllers. |
+| **`01 / Carbon Designer`**<br>`60 FPS Co-Design` | Explore manufacturing CAD geometry and `1,000 Hz` control rules together in real-time 3D (`< 5 ms`). Independent models track calibrated `2σ` uncertainty bounds to block unphysical AI hallucinations before export. | Winning candidates are verified against industrial 3D physics solvers (`OpenFOAM`, `CalculiX`, `GetDP`) and exported as watertight `.STEP` CAD files ready for CNC machining. |
+| **`02 / Virtual Sensor`**<br>`Read-Only Shadow Mode` | Reconstruct live `< 1 ms` 3D internal heat and structural stress where physical wires cannot go (such as `1,500W` to `2,000W` silicon cores or `18,000 RPM` spinning rotor magnets) from `4` outer perimeter pins with automatic 3-pin fault failover. | Enterprise entry wedge. Deploys on Day 1 in `100%` read-only Shadow Mode for 30 days with zero actuation risk to prove live accuracy before enabling closed-loop control. |
+| **`03 / Carbon Controller`**<br>`1,000 Hz Embedded C99` | Flash `1.4` to `1.6 KB` (`< 2.6 KB`) of zero-heap C99 physics firmware onto a standard `$4` microcontroller (`1.42 µs` step time), or step `10,000` parallel GPU joints in `MuJoCo MJX` for high-survival sim-to-real training. | Rides safely beneath true physical limits (`+ 2σ` error margin) to trim `30%` to `40%` blind safety buffers, cutting cooling pump electricity and canceling structural resonance in lightweighted joints. |
 
-> **Stage truth:** The discovery engine is running on Subnet 116. Evidence for the trust layer (self-trust and near-limit testing) is early, and custom decision models and closed control loops are plans in development. Mainnet benchmark wins do not establish customer-specific deployment fitness or formal industrial qualification.
+### Beachhead commercial verticals
+
+- **`01 // AI Data-Center Liquid Cooling`:** High-wattage (`1,500W` to `2,000W`) silicon packages, off-center hotspot suppression, microchannel copper cold plates, and CDU pump power reduction (`~$350k` to `$372k/yr` saved per `100 MW` facility in verified loop benchmarks).
+- **`02 // Robotic & High-Density Actuators`:** Humanoid and industrial QDD brushless joints, ultralight structural mounts paired with `1,000 Hz` active vibration damping (`-85.9%` standalone mount specimen mass; `-28.8%` full joint assembly mass), and slip-ring-free rotor thermal tracking.
+- **Expansion domains:** Autonomous aircraft and drones, aerospace propulsion, defense hardware, and EV power electronics pushed to thermal, structural, or aerodynamic limits.
+
+---
+
+## 02 Subnet 116 Engine & Two-Channel Audience Rule
+
+*Subnet mines physics; Carbon closes the hardware loop. Keep a strict wall between crypto-native and enterprise channels.*
+
+### How Bittensor Subnet 116 (`SN116`) powers Carbon
+
+1. **Competitive `< 2.6 KB` physics compression (`On-Chain`):** Across `12` live `Carbon-JAX v3.2` mainnet challenges (`ComponentSpec`, `StateSpaceSpec`, and `PolicySpec` contracts), global researchers and autonomous agents compete to compress physical laws under `< 2.6 KB` (`float64`), report calibrated `2σ` self-trust, and generalize across unseen designs. Isolated workers rebuild candidate graphs and grade them on sealed near-limit physics exams.
+2. **Solver-verified multi-physics coupling (`Off-Chain`):** Carbon's off-chain engine connects winning models across full hardware assemblies, screens candidate designs in milliseconds, automatically triggers 3D physics containers (`OpenFOAM`, `CalculiX`, `GetDP`) whenever uncertainty rises, and caches verified 3D solves so repeat runs waste zero compute.
+3. **Dynamic bottleneck steering (`Feedback Loop`):** Raw unpatched model performance against 3D reference physics guides challenge upgrades and dynamic incentive weights toward active engineering bottlenecks while keeping private customer CAD strictly off-chain.
+
+### Strict two-audience channel rule
+
+Every external asset must declare its target audience up front and enforce a clean separation between Carbon's decentralized research network and enterprise hardware sales:
+
+| Dimension | Channel A: Bittensor / Crypto X, Telegram & GitHub | Channel B: Enterprise, LinkedIn & Direct Outbound |
+| :--- | :--- | :--- |
+| **Brand & Web Surface** | `@carbonphysicsai` · `SN116` · `carbonphysics.ai` | `Carbon Physics, Inc.` · `carbonphysicshq.ai` |
+| **Network & Token Terms** | **Yes:** SN116 Challenge Kings, `Carbon-JAX v3.2`, protocol vaults, dynamic weights, decentralized R&D moat. | **Zero:** Never mention Bittensor, TAO, subnets, miners, crypto, or tokens in enterprise openings or decks. |
+| **Lead Hook** | Why SN116's `< 2.6 KB` sealed-exam engine and automated 3D verification loop build an uncatchable industrial AI company. | *"Physical intelligence, built for live machines."* Validate on one component in days; start in zero-risk read-only Shadow Mode. |
+| **IP & Security Message** | Sealed public physics exams run on-chain; private customer CAD and compiled controllers stay strictly off-chain. | `SINGLE-TENANT ENTERPRISE CAD & FIRMWARE ISOLATION.` |
 
 ---
 
 ## 03 Logo, Wordmark & GitHub Assets
 
-*Use the supplied artwork. The custom C is part of the wordmark.*
+*Use the supplied vector artwork. Protect the Signal Vermilion inner diamond inside the C-mark.*
 
 ### Standalone SVG assets
 
 | Asset | Intended Surface | File |
 | :--- | :--- | :--- |
-| **Dark Wordmark** (`#121212` + `#F04F34`) | Light surfaces (`#F5F5F0` Mineral White, `#FFFFFF` Pure White) | [`assets/Carbon-Dark-Wordmark.svg`](./assets/Carbon-Dark-Wordmark.svg) |
-| **Light Wordmark** (`#F5F5F0` + `#F04F34`) | Dark surfaces (`#121212` Carbon Black) | [`assets/Carbon-Light-Wordmark.svg`](./assets/Carbon-Light-Wordmark.svg) |
-| **Dark C-Mark Logo** (`#121212` + `#F04F34`) | Light surfaces (avatars and compact placements) | [`assets/Carbon-Dark-Logo.svg`](./assets/Carbon-Dark-Logo.svg) |
-| **Light C-Mark Logo** (`#F5F5F0` + `#F04F34`) | Dark surfaces (avatars and compact placements) | [`assets/Carbon-Light-Logo.svg`](./assets/Carbon-Light-Logo.svg) |
+| **Dark Wordmark** (`#121212` + `#F04F34`) | Light surfaces (`#F6F6F7` Architectural Light, `#FFFFFF` Pure White) | [`assets/Carbon-Dark-Wordmark.svg`](./assets/Carbon-Dark-Wordmark.svg) |
+| **Light Wordmark** (`#F5F5F0` + `#F04F34`) | Dark surfaces (`#080809` Carbon Obsidian, `#07090D` Studio Void) | [`assets/Carbon-Light-Wordmark.svg`](./assets/Carbon-Light-Wordmark.svg) |
+| **Dark C-Mark Logo** (`#121212` + `#F04F34`) | Light surfaces (avatars, favicons, compact chrome) | [`assets/Carbon-Dark-Logo.svg`](./assets/Carbon-Dark-Logo.svg) |
+| **Light C-Mark Logo** (`#F5F5F0` + `#F04F34`) | Dark surfaces (avatars, favicons, compact HUD chrome) | [`assets/Carbon-Light-Logo.svg`](./assets/Carbon-Light-Logo.svg) |
 
-### Geometry, sizing & placement rules
+### Geometry, clear space & placement rules
 
-- **First appearance vs. compact chrome:** Use the full wordmark for the first brand appearance. Use the C-mark for avatars and compact placements (`64px`, `40px`, `24px`, and `16px` scale ladder).
-- **Protect the diamond:** Keep the inner diamond Signal Vermilion (`#F04F34`). Use a flat light or dark field behind the mark so the diamond remains visible.
-- **Preserve artwork integrity:** Preserve the artwork's proportions, spacing, and colours. Do not typeset a replacement "Carbon" or add glow, outlines, or shadows.
-- **Clear space & minimums:** Maintain clear space equal to one C-mark height (`1x`) on each side. Retain the `96px` / `24mm` wordmark width minimum. Inspect at final size; reserve `16px` marks for favicon testing and use `24px` or larger in interfaces.
-- **Surface ink matching & legacy PNG note:** Match dark ink (`#121212`) to light surfaces and light ink (`#F5F5F0`) to dark surfaces. Note that legacy synced PNG folders include the filename `Carbon Dark Work-Mark.png`.
-- **Wide social banners:** On wide social banners (such as LinkedIn `1128 × 191px`), keep the left `25%–30%` clear on `#121212` so profile avatars never overlap typography or logos.
+- **First appearance vs. compact chrome:** Lead with the full wordmark on primary headers, covers, and brand bars. Reserve the standalone C-mark for avatars, favicons, and compact HUD indicators (`64px`, `40px`, `24px`, and `16px` scale ladder; use `24px` or larger inside product UIs).
+- **Protect the diamond:** Keep the inner rotated diamond in Carbon Vermilion (`#F04F34`). Place the mark over clean dark or light negative space so the diamond never collides with background photography or wireframes.
+- **Artwork integrity:** Never re-typeset `"Carbon"` in a live font, alter letter spacing, round geometry, or apply neon glows, drop shadows, or strokes.
+- **Clear space & minimum width:** Maintain clear space equal to at least one C-mark height (`1x`) on all four sides. Keep the full wordmark at `96px` (`24mm`) wide or larger.
+- **Wide social headers:** On wide profile banners (such as X `1500 × 500px` or LinkedIn `1128 × 191px`), keep the lower-left `25%` to `30%` clear on `#080809` so profile avatars never cover typography or telemetry frames.
 
 ### GitHub Markdown `<picture>` snippet (from repository root)
 
@@ -117,139 +120,161 @@ Fast predictions only create engineering value when their failure boundaries are
 
 ---
 
-## 04 Typography
+## 04 Typography (`Geist` & `JetBrains Mono`)
 
-*Use the supplied PP Neue Montreal files. Keep technical labels subordinate to the message.*
+*Pair tight-tracked `Geist` display statements with `JetBrains Mono` (`tabular-nums`) engineering telemetry.*
 
-- **Display specimen:** `Fast physics, tested blind.`
-- **Primary (`PP Neue Montreal` & `PP Neue Montreal Text`):**
-  - Use **Semibold (600)** for headlines, **Regular (400)** (and **Italic 400**) for interface copy, and **PP Neue Montreal Text Book (400)** for longer reading.
-  - Reserve **Extrabold (800)** for short emphasis. Hairline weights belong only in large display experiments, outside small text and social-image body copy.
-  - Use `-2%` to `-4%` (`-0.02em` to `-0.04em`) tracking on large headlines and normal tracking for body copy.
-  - The wordmark is vector artwork, never live-typeset text. Do not export raw `.otf` or `.woff2` font binaries as loose files in the public repository.
-- **Technical / Monospace:**
-  - Use monospace for run IDs, challenge IDs, physical units, axes, and evidence labels. `Neue Montreal Mono` remains the intended technical family; where unavailable (including GitHub Markdown and the standalone HTML board), use the system monospace fallback (`ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace`).
+- **Primary Display & Body Sans (`Geist`):**
+  - Use **Light (`300`)**, **Regular (`400`)**, and **Medium (`500`)** for editorial headlines and social display copy with tight negative tracking (`-0.03em` to `-0.044em`) and compact leading (`1.04` to `1.16`).
+  - **Two-tone contrast statements:** Create hierarchy through luminance, never red-vs-green colouring. Set the primary claim in crisp `#F5F5F7` or `#FFFFFF` white, immediately followed inline by the contrasting clause in `#8E8E98` muted slate.
+  - *Canvas fallback:* On collaborative design canvases where `Geist` is unavailable, use `Manrope` (`400` to `600`) with tight negative letter spacing (`-0.03em`).
+- **Technical & Telemetry Monospace (`JetBrains Mono`):**
+  - Enable `font-variant-numeric: tabular-nums` on every metric, unit, frequency, byte count, axis label, and status badge.
+  - **Section eyebrows:** `8 × 8px` `#F04F34` rotated diamond (`◆`) + `11px` `JetBrains Mono` uppercase, `letter-spacing: 0.14em` to `0.18em`, `#8E8E98` (`◆ THE SHIFT`, `◆ CARBON STUDIO`, `◆ APPLICATIONS`).
+  - **Indexed labels & CTAs:** `01 // THERMAL & FLUIDICS`, `01 / Carbon Designer`, and sharp `0px`-radius solid `#F5F5F7` buttons (`#080809` ink, `11.5px` `JetBrains Mono` `600` uppercase, `letter-spacing: 0.12em`).
 
 ```text
-BENCHMARK / MOTOR 1.8 MAINNET
-SPEED GATE / >500X VS REFERENCE SOLVER
-TRUST LAYER / SELF-TRUST ACTIVE
-VISUAL / ILLUSTRATIVE EXAMPLE
+◆ THE SHIFT // SUB-2.6 KB PHYSICAL INTELLIGENCE
+FOOTPRINT    < 2.6 KB    ZERO-HEAP C99 FIRMWARE
+SOLVER ERROR < 0.35%     3D OPENFOAM / CALCULIX / GETDP PARITY
+CONTROL LOOP 1,000 Hz    1.42 µs STEP ON $4 STM32 MCU
 ```
 
 ---
 
-## 05 Colour & Contrast
+## 05 Colour, Tokens & Contrast
 
-*Keep the core palette. Use colour to direct attention and label real states.*
+*92% to 98% monochrome + tactile metal + earned physical signal.*
 
-### 10-swatch brand palette
+### The golden rule of colour
 
-| Name | Hex | Role |
+92% to 98% of every Carbon composition is monochrome: deep studio obsidian (`#080809` / `#060709`), architectural light (`#F6F6F7` / `#FFFFFF`), cool receded gunmetal (`#747A88` / `#8E8E98`), and `1px` optical blueprint hairlines (`#1E1E24` or `rgba(255, 255, 255, 0.13)`). Saturated colour is strictly earned by physical meaning, never decoration:
+
+- **Carbon Vermilion (`#F04F34`):** The `8px` rotated diamond (`◆`) on eyebrows and the C-mark, peak delta markers on telemetry waveforms, or an active physical limit `BREACH` in 3D Studio telemetry.
+- **Active Emerald (`#10B981`):** `6px` `LIVE` hardware telemetry dots and the active `1,000 Hz` closed-loop MCU ring inside Carbon Studio.
+- **Shadow Amber (`#F59E0B`):** Read-only `Shadow Mode` validation state on live equipment before actuation is enabled.
+- **Thermal / CFD Scalar X-Ray Windows:** Indigo (`#2A1B6E`) → crimson → vermilion/amber (`#F04F34` / `#F59E0B`) → peak yellow (`#FDE047`), strictly enclosed inside sharp `1px` rectangular inspection frames over matte-dark hardware.
+
+### Core design tokens
+
+| Token | Hex / Value | Surface & Role |
 | :--- | :--- | :--- |
-| **Signal Vermilion** | `#F04F34` | Diamond, arrows, emphasis, and selected boundaries. |
-| **Carbon Black** | `#121212` | Dark campaigns, headlines, and body text. |
-| **Mineral White** | `#F5F5F0` | Reading surfaces, light campaigns, and documents. |
-| **Pure White** | `#FFFFFF` | Figures, cards, and document interiors. |
-| **Graphite** | `#454547` | Secondary text and readable small labels. |
-| **Steel** | `#85878C` | Decorative detail; large text only on light surfaces. |
-| **Mist** | `#D8D9D4` | Dividers and supporting structure. |
-| **Fine Line** | `#E8E8E3` | Quiet panels and decorative rules. |
-| **Verification Green** | `#187A55` | A passed state supported by a defined test. |
-| **Warning Amber** | `#A86D00` | Cautions, paired with a readable text label. |
+| `carbon-obsidian` | `#080809` (`#060709` social) | Primary dark background canvas and dark bento cards. |
+| `studio-void` | `#07090D` | Carbon Studio 3D test-bench background void with `#111722` radial floor grid. |
+| `surface-dark-alt` | `#0C0C0E` / `#101014` | Secondary dark bands and subtle elevated card hover states. |
+| `surface-arch-light` | `#F6F6F7` | High-contrast architectural light section canvas. |
+| `card-arch-white` | `#FFFFFF` | Light-mode product cards inside `#DFDFE4` `1px` shared grids. |
+| `rule-dark` | `#1E1E24` / `#222228` | `1px solid` hairline section dividers and dark `gap-px` bento partitions. |
+| `rule-rangefinder` | `rgba(255, 255, 255, 0.13)` | Full-bleed `1px` optical rangefinder lines and `+` registration crosshairs. |
+| `rule-light` | `#DFDFE4` | `1px solid` light bento grid divider. |
+| `ink-white` | `#FFFFFF` / `#F5F5F7` | Primary headlines, hero metrics, and solid primary CTA fill on dark surfaces. |
+| `ink-body-dark` | `#D2D2DA` | Body copy on dark obsidian surfaces. |
+| `ink-slate` | `#8E8E98` / `#747A88` | Monospace eyebrows, secondary labels, and two-tone contrasting headline clauses. |
+| `ink-light-head` | `#0C0C0E` | Primary headlines and ink on `#F6F6F7` and `#FFFFFF` light cards. |
+| `ink-light-body` | `#52525B` | Body copy on light editorial cards. |
+| `accent-vermilion` | `#F04F34` | Brand diamond (`◆`), C-mark core, and physical limit `BREACH` alerts. |
+| `signal-emerald` | `#10B981` | `LIVE` telemetry indicator and active `1,000 Hz` MCU control ring. |
+| `signal-amber` | `#F59E0B` | Read-only `Shadow Mode` validation state indicator. |
 
 ### WCAG 2.2 contrast table
 
-| Pair | Contrast | Text Use |
+| Foreground / Surface Pair | Contrast Ratio | WCAG 2.2 Guidance |
 | :--- | :--- | :--- |
-| Black (`#121212`) / Mineral White (`#F5F5F0`) | `17.13:1` | AA normal text |
-| Graphite (`#454547`) / Mineral White (`#F5F5F0`) | `8.75:1` | AA normal text |
-| Vermilion (`#F04F34`) / Mineral White (`#F5F5F0`) | `3.27:1` | AA large text only |
-| Legacy Vermilion-D (`#D23A1F`) / Mineral White (`#F5F5F0`) | `4.40:1` | AA large text only |
-| Steel (`#85878C`) / Mineral White (`#F5F5F0`) | `3.29:1` | AA large text only |
-| Vermilion (`#F04F34`) / Carbon Black (`#121212`) | `5.24:1` | AA normal text |
-| Green (`#187A55`) / Mineral White (`#F5F5F0`) | `4.86:1` | AA normal text |
-| Amber (`#A86D00`) / Mineral White (`#F5F5F0`) | `3.96:1` | AA large text only |
+| Pure White (`#FFFFFF`) / Carbon Obsidian (`#080809`) | `19.93:1` | AAA / AA normal & small text |
+| Architectural White (`#F5F5F7`) / Carbon Obsidian (`#080809`) | `18.36:1` | AAA / AA normal & small text |
+| Dark Body Ink (`#D2D2DA`) / Carbon Obsidian (`#080809`) | `13.43:1` | AAA / AA normal body text |
+| Slate (`#8E8E98`) / Carbon Obsidian (`#080809`) | `6.14:1` | AA normal text, eyebrows & two-tone headlines |
+| Gunmetal (`#747A88`) / Deep Obsidian (`#060709`) | `4.74:1` | AA normal text & rangefinder captions |
+| Light Headline (`#0C0C0E`) / Architectural Light (`#F6F6F7`) | `17.91:1` | AAA / AA normal & small text |
+| Light Body (`#52525B`) / Pure White (`#FFFFFF`) | `7.63:1` | AAA / AA normal body text |
+| Carbon Vermilion (`#F04F34`) / Carbon Obsidian (`#080809`) | `5.57:1` | AA normal text & breach badges on dark surfaces |
+| Active Emerald (`#10B981`) / Studio Void (`#07090D`) | `8.29:1` | AA status pills paired with text labels |
 
-> **Correction to v1:** Do not use Vermilion-D `#D23A1F` or Steel `#85878C` for small text on Mineral White. Use Graphite `#454547`. Keep Vermilion for accents on light surfaces; pair Vermilion fills with Carbon Black text. Calculate ratios from hex values (`4.5:1` minimum for normal text, `3:1` for large text at `24px` regular or ~`18.7px` bold). Do not round a failing ratio up to a pass, and always pair state colours with words. Reference: [W3C WCAG 2.2 Contrast (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html).
-
----
-
-## 06 Composition & Imagery
-
-*Make the message readable at feed size. Give the wordmark and headline a shared top alignment.*
-
-### Campaign & editorial reference copy
-
-- **Dark campaign (`#121212` surface):**
-  - Headline: **Screen designs before full solver runs.** *(Signal Vermilion underline on `full solver runs.`)*
-  - Subcopy: Custom fast physics models, tested blind near physical limits.
-- **Light editorial (`#FFFFFF` / `#F5F5F0` surface):**
-  - Headline: **Predict the state. Know the limit.**
-  - Subcopy: Documented operating bounds alongside your trusted CAE stack.
-
-### Layout rules
-
-- Use generous margins, a strong headline, and one supporting idea. Align the visible top of the headline with the full wordmark.
-- Use an underline only when it helps hierarchy, ending at the final headline line's right edge. Leave unused corners empty.
-- Centre comparison panels within the space below the subheading. Recompose `1:1` and `16:9` layouts while preserving type legibility.
-
-### Images & motion rules
-
-- Favor hardware-forward, high-contrast studio visuals (electric motor stators/rotors, CNC-machined liquid-cooling cold plates, structural brackets) and crisp vector geometry in monochrome with restrained Signal Vermilion accents. Keep texture out of reading areas.
-- Explicitly ban crypto coin renders, neon cyberpunk palettes, glowing AI brains, and generic stock montages.
-- In system and architecture diagrams, enforce 4-part visual separation:
-  1. `1. Problem Spec & Reference Solver`
-  2. `2. Competitive Model Discovery`
-  3. `3. Isolated Rebuild & Hidden Exam`
-  4. `4. Verified Decision / Customer Use`
-- Give measured plots their scope, physical units, and reference source. Stamp non-measured renders or mock UI cards as `Illustrative visual` or `Illustrative example`. Do not imply scientific proof through decoration.
+> **Accessibility & geometry discipline:** All marketing cards, callouts, and bento grids use razor-sharp `90°` corners (`border-radius: 0px`) and `1px` shared hairline borders (`gap-px`), never drop shadows or rounded pill buttons (`999px`). Always pair status dots (`#10B981`, `#F59E0B`, `#F04F34`) with explicit uppercase `JetBrains Mono` text (`1,000 Hz ON`, `SHADOW MODE`, `BREACH`).
 
 ---
 
-## 07 Voice & Sample Copy
+## 06 Visual Surfaces, 6 Social Archetypes & Motion
 
-*Speak with direct technical and commercial clarity. Match every statement to supported evidence.*
+*Project tier-1 industrial hardware authority across web, 3D Studio, and feed campaigns. Never repeat one stale card template.*
 
-### Sample copy blocks
+### Three unified brand surfaces
 
-- **Engineering & commercial:**
-  > High-fidelity solvers can take hours per run. Carbon finds and develops custom fast physics models around your reference solver, tested blind on cases the builders never saw.
-- **Discovery & hidden exams:**
-  > Most AI models are graded by the teams that built them. On Carbon, researchers submit reproducible recipes, isolated workers rebuild them, and hidden near-limit exams decide what holds up.
-- **Platform direction:**
-  > Prediction tells you what might happen; decisions create the value. Carbon is building from fast physics predictors toward calibrated trust and verified engineering choices.
+1. **Enterprise Editorial & Web (`carbonphysicshq.ai`):** Deep `#080809` hero layouts with framed thermal/CFD X-ray inspection windows over matte hardware, two-tone `Geist` contrast headlines, 3-column tabular `JetBrains Mono` KPI strips, and `#F6F6F7` architectural light `gap-px` product bentos.
+2. **Carbon Studio 3D Tactical Workbench:** `#07090D` test-bench void with radial floor grid and four `18px` `+` registration crosshairs; 4-column top glass KPI bar (`rgba(9, 12, 17, 0.92)`, `1px solid #1E2532`) with `1.5px` silver sparklines; frosted gutter callouts with `9 × 9px` corner L-brackets and 45°-elbowed SVG leader lines; and smoked glass-copper (`#DF8E66`) / glass-titanium (`#9EA9BC`) shaders revealing internal microchannels, rotor magnets, and the `$4` STM32 status ring.
+3. **Social & Campaign Graphics (The 6 Hardware-Prime Archetypes):** Rotate across six distinct visual formats (`1:1` Square `2400 × 2400` and `16:9` Widescreen `3840 × 2160`) so two consecutive posts never share the same layout:
+   - **Archetype A · Open-Sky / Field Machine Documentary (`1:1`):** Full-scale autonomous aircraft, marine, or field test hardware in clear daylight with uncluttered upper sky, `1.5px` top rule, light-weight `Geist` (`300`) headline, and double-line bottom brand bar.
+   - **Archetype B · Smoked-Glass & Archival Rangefinder Bento (`1:1`, zero photo):** Monochrome orbital/isobar linework background, dark-glass upper chamber framed by four floating corner `L`-ticks (`┌ ┐ └ ┘`), and a 3-tile lower rangefinder stat grid (`72h`, `30d`, `1,000 Hz LIVE →`).
+   - **Archetype C · High-Bay Hangar / Test-Floor Documentary (`1:1`):** Candid 35mm documentary photography of engineers working on full-scale propulsion units, turbines, or cooling racks inside dark high-bay hangars.
+   - **Archetype D · Daylight Engineering Vellum + CNC Metal Artifact (`1:1`):** Bright flat-lay over warm `#F2F2EE` physics-sketched drafting vellum topped with a chamfered brushed-aluminum MIL-SPEC plaque (`SILICON / ROBOTS / FLIGHT / ENERGY`) to break up dark-mode feeds.
+   - **Archetype E · Pure Swiss Typographic + Telemetry Waveform (`16:9`, zero photo):** Vector strip chart contrasting lagging outer casing sensors against Carbon's `< 1.0 ms` 4-pin internal reconstruction curve (`#FFFFFF` + `#F04F34` peak delta bar).
+   - **Archetype F · Low-Key Studio Macro Component + Optical Reticle (`16:9`):** Low-key macro hardware on the right ~50% fading into `#060709` negative space on the left ~50%, framed by `1px` rangefinder hairlines and a double-bordered optical target reticle.
 
-### Account voice alignment & editorial bans
+### Hard visual anti-patterns (never ship)
 
-- **Carbon (Company voice):** Direct, technical, and objective. Leads with the physical problem, model discovery, and scoped evaluation results.
-- **Nick Fitzpatrick:** Commercial and buyer-focused on LinkedIn and X. Connects fast physics models to design-space screening, CAE workflow fit, and engineering decisions.
-- **Ryan Bequette:** Grounded in aerospace verification and subnet engineering on X and technical deep dives. Explains build mechanics, failure boundaries, and verification rigor.
-- **Editorial bans:** Zero em dashes anywhere in copy (use periods, commas, colons, or parentheses, and `→` for process flows). Avoid AI hype language, rhetorical-question openers, dramatic one-word fragments, habitual three-part cadences, and unrequested emojis or hashtags.
+- **Zero stoplight red/green SaaS comparison boxes:** Never build flat PowerPoint boxes coloring legacy/competitor text red and Carbon text green, and never use red/green tinted card fills. Contrast strictly via scale and monochrome luminance (`#747A88` vs `#FFFFFF`).
+- **3-second mobile feed rule (`< 24` words):** Cap primary graphic copy at `15` to `24` words so every frame reads on a phone without zooming. Never paste full post paragraphs inside an image, and never ship third-party tool watermarks or `< 22px` micro-print.
+- **Zero sci-fi clichés:** Ban crypto coin renders, glowing AI brains, neon cyberpunk lighting, and generic stock montages.
+
+### Motion & silent auto-loop video standard
+
+- **Zero humans in AI-generated video (hard rule):** Never include humans, faces, or hands in AI-generated video clips. Restrict animated motion loops strictly to unmanned machines, aircraft in flight, industrial test rigs, specular light sweeps across CNC metal, and pure vector telemetry.
+- **Separate raw plates from vector HUDs:** Never pass text or `1px` hairlines through an AI video model. Animate clean unlabelled hardware plates first, then composite 4K transparent Chrome vector typography and `24 fps` target-tracked optical reticles locally.
+- **Silent H.264 `.mp4` delivery:** Export with zero audio tracks (`-an`, `libx264`, `yuv420p`, BT.709, `1440 × 1440` or `1920 × 1080`) for crisp 24-bit infinite auto-loops rather than 256-color `.gif` files.
 
 ---
 
-## 08 Claims, Disclosure, Ownership & Licensing
+## 07 Plainspoken Engineering Voice
 
-*Match every public statement to its verified technical or commercial record.*
+*Describe the physical verb, lead with the hardware outcome in 5 seconds, and speak like one sharp engineer talking to another.*
 
-### Audience & network framing: Bittensor is public; lead buyers with physics.
+### The 4 non-negotiable writing laws
 
-Carbon's discovery engine on Bittensor (Subnet 116) is live and public; the pre-reveal restriction from v2 is retired. With commercial engineering buyers, lead with the physical modeling bottleneck, CAE workflow fit, and tested operating limits, treating Subnet 116 as the research engine under the hood and keeping token mechanics out of customer openings. With miners, researchers, and network participants, explain challenge rules, recipe reconstruction, and emission decay/burn mechanics clearly. Never publish miner income forecasts or promise token returns, and keep Carbon Physics, Inc. corporate revenue distinct from token economics.
+1. **Law 1 · Describe the physical verb, never claim the sci-fi buzzword:** Never label Carbon with self-congratulatory AI hype (*"autonomous AGI loop," "beating commercial SOTA"*). State what the hardware and software physically do step by step and let the reader draw the conclusion.
+2. **Law 2 · Over-a-beer engineer English:** Translate academic and benchmark jargon into concrete physical parts, temperatures, wattages, weights, and latencies.
+3. **Law 3 · Outcome and physical picture in the first 5 seconds:** Never open with textbook background theory on meshing or control loops. Lead immediately with the tangible result (*"tracking heat within ~0.5 °C deep inside a 1,500W chip from 4 outer pins," "cutting cooling pump power while riding safely below thermal limits," "85% lighter actuator mount stabilized at 1,000 Hz"*), anchored in a familiar physical picture (such as a modern fly-by-wire fighter jet).
+4. **Law 4 · Mandatory read-aloud pass:** Read every draft out loud before publishing. Rewrite any sentence that sounds like a whitepaper abstract, benchmark log, or AI launch thread.
 
-### Evidence & claim boundaries: Publish the supported claim.
+### Plain-English translation reference
 
-Separate external literature speedups (such as `1,000x` neural operator papers) from Carbon's own challenge gates (`>500x` speed pass mark) and scoped mainnet results (such as Motor 1.8's `0.11%` full-waveform error, `0.03%` mean torque error, and learned-model error reductions within that motor topology). Do not imply signed commercial customers, paid pilots, recurring revenue, or deployed control loops without approved records. Use `"Passed Physics Gates"` or `"Independently Evaluated"` rather than bare `"Qualified"` labels that imply formal industrial certification. Never expose hidden exam cases, future seeds, unreleased audit logs, or private customer CAD.
+| Technical / Academic Shorthand (Avoid in Public Copy) | Carbon Plainspoken Engineering English (Use Instead) |
+| :--- | :--- |
+| *"Coupled geometry and control co-design"* | *"Designing the physical metal and the 2 KB microchip brain together at the same time, like a modern fighter jet."* |
+| *"Non-invasive boundary state reconstruction"* | *"4 cheap sensors on the outer rim acting like live X-ray vision into buried heat and rotor stress."* |
+| *"Ensemble epistemic uncertainty gating"* | *"Multiple independent models checking each other before a 3D physics solver verifies the winning part."* |
+| *"Zero-actuation shadow validation phase"* | *"30-day read-only Shadow Mode: watches live hardware and proves accuracy without touching a single valve or motor."* |
+| *"Coupled multiphysics surrogate evaluation"* | *"Testing heat, coolant flow, vibration, and metal stress together in milliseconds instead of separate silos."* |
+
+### Surface mechanics & account alignment
+
+- **Zero em dashes & banned AI filler:** Use zero em dashes anywhere in public copy (use periods, commas, colons, parentheses, or `→` for process flows). Ban generic AI filler words (*delve, game-changer, revolutionize, testament, tapestry, unleash, supercharge, paradigm shift, buckle up, surgical*), hashtag spam, and rocket/fire emoji clutter.
+- **Collaborative Bittensor posture:** Never put down or take shots at other Bittensor subnets. Compare SN116 strictly against legacy offline hardware simulation workflows and our own measured milestones.
+- **Account voices:**
+  - **Carbon (`@carbonphysicsai` / `Carbon Physics, Inc.`):** Direct, hardware-first, and evidence-backed; respects the Channel A / Channel B wall strictly.
+  - **Nick Fitzpatrick (Co-founder):** Commercial, crisp, and outcome-first across X, Telegram, and LinkedIn; connects `< 2.6 KB` physics to zero-risk Shadow-Mode adoption, unit economics, and hardware ROI.
+  - **Ryan Bequette (Co-founder & CEO):** Grounded in aerospace verification, embedded systems, and SN116 architecture; explains 3D solver checks, failure boundaries, and `1,000 Hz` C99 execution in plain physical cause and effect.
+
+---
+
+## 08 IP Guardrails, Claims, Ownership & Licensing
+
+*Protect clean corporate IP title, separate corporate revenue from token mechanics, and match every claim to verified evidence.*
+
+### Hard IP, legal & token guardrails
+
+1. **Single-tenant enterprise isolation & clean IP title:** Sealed public physics exams run on Subnet 116; private enterprise CAD, proprietary operating logs, and customer-compiled firmware stay strictly off-chain. `Carbon Physics, Inc.` retains `100%` clean, unencumbered corporate IP title required by enterprise OEMs. Never claim miners hold fractional patent ownership or earn customer `"royalties"` (miners earn on-chain SN116 emissions dynamically weighted toward physical bottlenecks, and any optional challenge incentives are termed *challenge bounties* or *usage bonuses*).
+2. **Corporate revenue vs. Alpha token separation:** Never promise passive USD/USDC yield, dividends, cash distributions, or fixed revenue-split percentages to Alpha holders, and never state that commercial revenue `"replaces"` subnet tokenomics. Frame commercial growth as funding non-dilutive R&D and enterprise GTM while reinforcing the SN116 ecosystem.
+3. **Trade secret & benchmark discipline:** Never publish sealed exam generators, anti-gaming evaluation internals, proprietary internal waveguide dimensions, raw sensor-failover equations, or confidential customer CAD. Distinguish solver-verified Carbon test-rig benchmarks from signed customer field certifications, and use `"3D Solver Verified"` or `"Passed Physics Gates"` rather than implying third-party regulatory sign-off.
 
 ### Ownership & licensing
 
 | Responsibility | Owner / Boundary |
 | :--- | :--- |
-| **Brand, commercial & participant positioning** | **Nick Fitzpatrick**, Co-founder, CMO & COO. Owns brand identity, voice, commercial messaging priority, participant product framing, and announcement timing. |
-| **Technical architecture & delivery claims** | **Ryan Bequette**, Co-founder & CEO. Confirms subnet architecture, runtime capabilities, customer delivery feasibility, and shipped product status. |
-| **Scientific ML & validation claims** | **Hiran Sen**, Scientific ML Lead. Reviews challenge physics scope, reference solver baselines, uncertainty/self-trust calibration, and scientific result interpretation. |
-| **Repository & trademark licensing** | **Carbon Physics, Inc.** Subnet software in this repository is MIT-licensed (see `LICENSE`). The Carbon name, custom C-mark, wordmark, `brand/`, `Business/`, `website/`, and `presentations/` are proprietary to Carbon Physics, Inc. and are excluded from the MIT License. |
+| **Brand, narrative, social & enterprise GTM** | **Nick Fitzpatrick**, Co-founder. Owns brand identity, two-channel narrative positioning, commercial messaging, social/community communications, and announcement timing. |
+| **Technical architecture, product & SN116 runtime** | **Ryan Bequette**, Co-founder & CEO. Confirms `carbon-engine` and Carbon Studio capabilities, embedded C99 runtime specs, SN116 architecture, and customer delivery scope. |
+| **Scientific ML & reference physics validation** | **Hiran Sen**, Scientific ML Lead. Reviews challenge physics contracts, 3D reference solver baselines, uncertainty calibration, and scientific benchmark interpretation. |
+| **Repository & trademark licensing** | **Carbon Physics, Inc.** Subnet software in this repository is MIT-licensed (see root `LICENSE`). The Carbon name, custom C-mark, wordmark, `brand/`, `Business/`, `website/`, and `presentations/` are proprietary to Carbon Physics, Inc. under [`brand/LICENSE`](./LICENSE) and are excluded from the MIT License. |
 
 ---
 
-*Brand & Identity Guide v3 · November 2026 · Carbon Physics, Inc. · Prove the work.*
+*Brand & Identity Guide v4 · December 2026 · Carbon Physics, Inc. · Physical intelligence, built for live machines. Prove the work.*
