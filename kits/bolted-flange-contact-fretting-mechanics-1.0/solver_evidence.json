@@ -1,0 +1,12 @@
+{
+  "challenge": "bolted-flange-contact-fretting-mechanics",
+  "container_image": "carbon-f08-solvers:pinned",
+  "coupling": "2_step_nlgeom_calculix_c3d10_contact_pretension_and_cattaneo_mindlin_fretting",
+  "practice_rows": 32,
+  "practice_sha256": "fed22f21caf60192998551bc8eeb876d89daf573957d7c03033f0e2039f9a57e",
+  "public_train_sha256": "961c7f5714ab7334df0db9a9d5f13ed89842395d0b46699abc489f1064f75138",
+  "schema": "carbon.solver-evidence.v3",
+  "solver": "calculix_c3d10_contact_pretension_cattaneo_mindlin_fretting",
+  "train_rows": 160,
+  "version": "1.0"
+}

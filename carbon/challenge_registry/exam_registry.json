@@ -242,6 +242,44 @@
         "version": "carbon-submission-terms-v1"
       }
     },
+    "bolted-flange-contact-fretting-mechanics 1.0": {
+      "build": {
+        "facts": {
+          "path": "kits/bolted-flange-contact-fretting-mechanics-1.0/facts.json",
+          "sha256": "a692752f8fee50a531492b53e77d25092d6dcb178ffb8947c9397c01fb3f5d61"
+        },
+        "graph_spec": {
+          "discrete_inputs": [
+            17
+          ],
+          "dtype": "float64",
+          "inputs": 18,
+          "layout": null,
+          "outputs": 16,
+          "rows": 160,
+          "train_sha256": "961c7f5714ab7334df0db9a9d5f13ed89842395d0b46699abc489f1064f75138",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "Bolted Flange Contact and Fretting Mechanics 1.0 (ComponentSpec v3.2, allowlist v8)"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:652cd297a8cb80c3bf68a08e08bbc023cb0eb9d8c54442f0b009f58c659c86f8",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
+    },
     "chiplet-qdeim-thermal-pump-policy 1.0": {
       "build": {
         "facts": {

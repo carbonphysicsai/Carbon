@@ -88,6 +88,24 @@
       "train": "ai-coldplate-nextstate-twin-train-1p2-v1",
       "version": "1.2"
     },
+    "bolted-flange-contact-fretting-mechanics 1.0": {
+      "allowlist": "v8",
+      "campaign": "direct",
+      "catalog": true,
+      "catalog_entries_from": [],
+      "challenge_id": "bolted-flange-contact-fretting-mechanics",
+      "development_evaluation": null,
+      "facts": null,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "pack_version": "bolted-flange-contact-fretting-mechanics-normal-construction-development-1",
+      "predecessor": null,
+      "rebuild_wall_seconds": 648,
+      "sealed_evaluation": "bolted-flange-contact-fretting-mechanics-pool-sealed-v1",
+      "step_caps": false,
+      "train": "bolted-flange-contact-fretting-mechanics-train-1p0-v1",
+      "version": "1.0"
+    },
     "chip-cold-plate 1.7": {
       "allowlist": "v8",
       "campaign": "catalog",

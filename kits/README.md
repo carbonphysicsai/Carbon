@@ -10,7 +10,7 @@ All twelve active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run o
 | **2** | **`sic-power-inverter-electrothermal-busbar` `1.0`** | `ComponentSpec` (`18 -> 16 + 16`, `float64`, `v3.2`) | [`kits/sic-inverter-template-1.0/`](sic-inverter-template-1.0/) | [`kits/sic-power-inverter-electrothermal-busbar-1.0/`](sic-power-inverter-electrothermal-busbar-1.0/) | `https://sic-1-0.carbonphysics.ai` |
 | **3** | **`f08-ribbed-bracket` `2.3`** | `ComponentSpec` (`31 -> 24 + 24`, `float64`, `v3.2`) | [`kits/rb-template-2.3/`](rb-template-2.3/) | [`kits/f08_ribbed_bracket_2_3/`](f08_ribbed_bracket_2_3/) | `https://rb-2-3.carbonphysics.ai` |
 | **4** | **`electric-motor-magnetics` `1.13`** | `ComponentSpec` (`26 -> 251 + 14`, `float64`, `v3.2`) | [`kits/motor-template-1.13/`](motor-template-1.13/) | [`kits/motor_1_13/`](motor_1_13/) | `https://motor-1-13.carbonphysics.ai` |
-| **5** | **`cowos-pinfin-jet-coldplate` `1.1`** | `ComponentSpec` (`12 -> 18 + 18`, `float64`, `v3.2`) | [`kits/cowos-pinfin-jet-coldplate-template-1.1/`](cowos-pinfin-jet-coldplate-template-1.1/) | [`kits/cowos-pinfin-jet-coldplate-1.1/`](cowos-pinfin-jet-coldplate-1.1/) | `https://cowos-1-1.carbonphysics.ai` |
+| **5** | **`bolted-flange-contact-fretting-mechanics` `1.0`** | `ComponentSpec` (`18 -> 16 + 16`, `float64`, `v3.2`) | [`kits/flange-template-1.0/`](flange-template-1.0/) | [`kits/bolted-flange-contact-fretting-mechanics-1.0/`](bolted-flange-contact-fretting-mechanics-1.0/) | `https://flange-1-0.carbonphysics.ai` |
 | **6** | **`package-warpage-tim-mechanics` `1.1`** | `ComponentSpec` (`15 -> 14 + 14`, `float64`, `v3.2`) | [`kits/package-warpage-tim-mechanics-template-1.1/`](package-warpage-tim-mechanics-template-1.1/) | [`kits/package-warpage-tim-mechanics-1.1/`](package-warpage-tim-mechanics-1.1/) | `https://warpage-1-1.carbonphysics.ai` |
 | **7** | **`strainwave-flexspline-mechanics` `1.0`** | `ComponentSpec` (`10 -> 10 + 10`, `float64`, `v3.2`) | [`kits/strainwave-flexspline-mechanics-template-1.0/`](strainwave-flexspline-mechanics-template-1.0/) | [`kits/strainwave-flexspline-mechanics-1.0/`](strainwave-flexspline-mechanics-1.0/) | `https://flexspline-1-0.carbonphysics.ai` |
 | **8** | **`cycloidal-gear-tooth-elastohydrodynamic-contact` `1.0`** | `ComponentSpec` (`18 -> 16 + 16`, `float64`, `v3.2`) | [`kits/cycloidal-template-1.0/`](cycloidal-template-1.0/) | [`kits/cycloidal-gear-tooth-elastohydrodynamic-contact-1.0/`](cycloidal-gear-tooth-elastohydrodynamic-contact-1.0/) | `https://cycloidal-1-0.carbonphysics.ai` |
@@ -44,7 +44,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
 
 # Doors 5-8 (v3.2):
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
-  --spec-dir kits --challenge cowos-pinfin-jet-coldplate --version 1.1 --kit kits/cowos-pinfin-jet-coldplate-template-1.1
+  --spec-dir kits --challenge bolted-flange-contact-fretting-mechanics --version 1.0 --kit kits/flange-template-1.0
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
   --spec-dir kits --challenge package-warpage-tim-mechanics --version 1.1 --kit kits/package-warpage-tim-mechanics-template-1.1
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
@@ -67,22 +67,22 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli build-and-verify-kit \
-  --spec-dir kits --challenge cowos-pinfin-jet-coldplate --version 1.1 \
-  --kit kits/cowos-pinfin-jet-coldplate-template-1.1 \
-  --out-dir /tmp/my_cowos_v32_build
+  --spec-dir kits --challenge bolted-flange-contact-fretting-mechanics --version 1.0 \
+  --kit kits/flange-template-1.0 \
+  --out-dir /tmp/my_flange_v32_build
 ```
 
 ### Step 3 — Check live intake / KOTH & submit with your SN116 hotkey
 
 ```bash
-curl -fsS https://cowos-1-1.carbonphysics.ai/carbon/v1/construction/intake | python3 -m json.tool
-curl -fsS https://cowos-1-1.carbonphysics.ai/carbon/v1/koth/cowos-pinfin-jet-coldplate/v3 | python3 -m json.tool
+curl -fsS https://flange-1-0.carbonphysics.ai/carbon/v1/construction/intake | python3 -m json.tool
+curl -fsS https://flange-1-0.carbonphysics.ai/carbon/v1/koth/bolted-flange-contact-fretting-mechanics/v3 | python3 -m json.tool
 
 # Submit via your running carbon-miner-signer (--enable-fee-burns finney):
 CARBON_CHAIN_NETWORK=finney PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/submit_v3_mainnet.py \
   --hotkey <YOUR_REGISTERED_SS58_HOTKEY> \
-  --challenge cowos-pinfin-jet-coldplate --version 1.1 \
-  --kit kits/cowos-pinfin-jet-coldplate-template-1.1
+  --challenge bolted-flange-contact-fretting-mechanics --version 1.0 \
+  --kit kits/flange-template-1.0
 ```
 
 > **Note:** Build or static-contract refusals on the validator are marked **`RELEASED`** (they do **not** consume your `100`/day exam cap and credit your `0.0125 TAO` fee for your next amended submit). Always verify `preflight` passes (`PASS errors=[]`) locally before submitting.

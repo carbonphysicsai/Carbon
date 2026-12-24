@@ -41,6 +41,12 @@
       "minimum_total": 0.05,
       "records": "all"
     },
+    "bolted-flange-contact-fretting-mechanics 1.0": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
     "chiplet-qdeim-thermal-pump-policy 1.0": {
       "baseline_floor": 0.0,
       "margin": 0.0086,

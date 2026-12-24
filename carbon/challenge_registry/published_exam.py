@@ -2149,6 +2149,7 @@ _V3_MAINNET_EXAMS = {
     ("two-phase-microchannel-boiling-coldplate", "1.0"): 3.0,
     ("sic-power-inverter-electrothermal-busbar", "1.0"): 3.0,
     ("cycloidal-gear-tooth-elastohydrodynamic-contact", "1.0"): 3.0,
+    ("bolted-flange-contact-fretting-mechanics", "1.0"): 3.0,
 }
 
 

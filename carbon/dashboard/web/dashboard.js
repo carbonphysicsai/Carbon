@@ -416,7 +416,7 @@
       diagramLeft: "Physical Stack Cross-Section",
       diagramRight: "PG25 Jet → Cu Pin-Fin → TIM → CoWoS",
       flowLeft: "Where Each Challenge Fits · Typed MoE Port Chain",
-      retiredIds: ["ai-chip-cooling", "chiplet-qdeim-thermal-pump-policy"],
+      retiredIds: ["ai-chip-cooling", "chiplet-qdeim-thermal-pump-policy", "cowos-pinfin-jet-coldplate"],
       cardOrderIds: ["ai-coldplate-nextstate-twin", "package-warpage-tim-mechanics", "cowos-pinfin-jet-coldplate", "two-phase-microchannel-boiling-coldplate", "rack-cdu-manifold-uqd-maldistribution"],
     },
     actuator: {
@@ -432,10 +432,20 @@
       diagramRight: "Mount ← Stator/EM → Flexspline → Out",
       flowLeft: "Where Each Challenge Fits · Power, Thermal & Wrench Chain",
       retiredIds: ["coupled-actuator-nextstate-twin", "qdd-3d-endwinding-and-ac-slot-eddy"],
-      cardOrderIds: ["sic-power-inverter-electrothermal-busbar", "coupled-actuator-nextstate-twin", "electric-motor-magnetics", "qdd-3d-endwinding-and-ac-slot-eddy", "strainwave-flexspline-mechanics", "cycloidal-gear-tooth-elastohydrodynamic-contact", "f08-ribbed-bracket", "cross-roller-bearing-tilt-contact", "qdd-active-notch-thermal-simplex-policy"],
+      cardOrderIds: ["sic-power-inverter-electrothermal-busbar", "coupled-actuator-nextstate-twin", "electric-motor-magnetics", "qdd-3d-endwinding-and-ac-slot-eddy", "strainwave-flexspline-mechanics", "cycloidal-gear-tooth-elastohydrodynamic-contact", "f08-ribbed-bracket", "bolted-flange-contact-fretting-mechanics", "cross-roller-bearing-tilt-contact", "qdd-active-notch-thermal-simplex-policy"],
     },
   };
   const STAGE_CATALOG = {
+    "bolted-flange-contact-fretting-mechanics": {
+      sys: "actuator", pin: "[08]", flowPin: "[08] FLG", isTwin: false, short: "Bolted Flange", spec: "ComponentSpec",
+      role: "Stage 7 · Bolted Flange Contact & Fretting Mechanics",
+      cardDesc: "3D CalculiX C3D10 multi-bolt joint prying, flange liftoff gap, micro-slip fretting damping, preload loss and 4-pin Q-DEIM.",
+      fitTitle: "Where it fits · Structural Joint & Bolted Flange Interface",
+      fitText: "Secures housing sections under wrench and cyclic shear; solves 3D unilateral contact prying, liftoff, Cattaneo-Mindlin fretting loss and Q-DEIM.",
+      flowDesc: "3D CalculiX C3D10 bolted flange prying, liftoff gap, micro-slip fretting damping, preload loss & 4-pin Q-DEIM.",
+      ctxStage: "Stage [08] · Bolted Flange Contact & Fretting",
+      ctxDesc: "Couples 3D CalculiX C3D10 multi-bolt preload, external axial/bending/shear loads, unilateral liftoff, interfacial fretting slip and 4 exterior Q-DEIM strain pins.",
+    },
     "sic-power-inverter-electrothermal-busbar": {
       sys: "actuator", pin: "[06]", flowPin: "[06] SIC", isTwin: false, short: "800V SiC Inverter", spec: "ComponentSpec",
       role: "Stage 6 · 800V SiC Power Inverter & Busbar",
@@ -826,25 +836,28 @@
         : h("a", {class: "ctx-node", href: "#/"}, text + " ↗");
     };
     const arr = label => h("span", {class: "ctx-arr", "aria-hidden": "true"}, label ? "── " + label + " ──▶" : "──▶");
-    const chain = meta.sys === "cooling"
-      ? [
-          nodeFor("package-warpage-tim-mechanics", "[01] Warpage & TIM"),
-          arr("r_contact"),
-          nodeFor("cowos-pinfin-jet-coldplate", "[02] CoWoS Pin-Fin"),
-          arr(""),
-          nodeFor("ai-coldplate-nextstate-twin", "[TWIN] AI Cold-Plate Twin"),
-        ]
-      : [
-          nodeFor("electric-motor-magnetics", "[01] Motor"),
-          h("span", {class: "ctx-arr", "aria-hidden": "true"}, "+"),
-          nodeFor("qdd-3d-endwinding-and-ac-slot-eddy", "[02] 3D End-Winding"),
-          arr(""),
-          nodeFor("strainwave-flexspline-mechanics", "[03] Flexspline"),
-          arr("wrench"),
-          nodeFor("f08-ribbed-bracket", "[04] Ribbed Bracket"),
-          arr(""),
-          nodeFor("coupled-actuator-nextstate-twin", "[TWIN] Actuator Twin"),
-        ];
+    const coolingChain = [
+      nodeFor("package-warpage-tim-mechanics", "[01] Warpage & TIM"),
+      arr("r_contact"),
+      nodeFor("cowos-pinfin-jet-coldplate", "[02] CoWoS Pin-Fin"),
+      arr(""),
+      nodeFor("ai-coldplate-nextstate-twin", "[TWIN] AI Cold-Plate Twin"),
+    ];
+    const actuatorChain = [
+      nodeFor("electric-motor-magnetics", "[01] Motor"),
+      h("span", {class: "ctx-arr", "aria-hidden": "true"}, "+"),
+      nodeFor("qdd-3d-endwinding-and-ac-slot-eddy", "[02] 3D End-Winding"),
+      arr(""),
+      nodeFor("strainwave-flexspline-mechanics", "[03] Flexspline"),
+      arr("wrench"),
+      nodeFor("f08-ribbed-bracket", "[04] Ribbed Bracket"),
+      arr(""),
+      nodeFor("coupled-actuator-nextstate-twin", "[TWIN] Actuator Twin"),
+    ];
+    if (slugById["bolted-flange-contact-fretting-mechanics"] || cid === "bolted-flange-contact-fretting-mechanics") {
+      actuatorChain.push(arr(""), nodeFor("bolted-flange-contact-fretting-mechanics", "[08] Bolted Flange"));
+    }
+    const chain = meta.sys === "cooling" ? coolingChain : actuatorChain;
     if (!Object.prototype.hasOwnProperty.call(STAGE_CATALOG, cid)) {
       chain.push(arr(""), h("span", {class: "ctx-node is-here", "aria-current": "step"}, meta.pin + " " + nameOf(cid)));
     }
@@ -1972,8 +1985,8 @@
     const flowNodes = sysKey === "cooling"
       ? [
           flowStepSingle("package-warpage-tim-mechanics", byId, boards),
-          portArrow("↓ couples contact resistance ", "tim_contact_out: r_contact (K·m²/W)", " into ", "die_thermal_in", ""),
-          flowStepSingle("cowos-pinfin-jet-coldplate", byId, boards),
+          byId["cowos-pinfin-jet-coldplate"] ? portArrow("↓ couples contact resistance ", "tim_contact_out: r_contact (K·m²/W)", " into ", "die_thermal_in", "") : null,
+          byId["cowos-pinfin-jet-coldplate"] ? flowStepSingle("cowos-pinfin-jet-coldplate", byId, boards) : null,
           portArrow("↻ closed-loop ", "50 × 0.10 s", " transient thermal-hydraulic state evolution", null, ""),
           flowStepSingle("ai-coldplate-nextstate-twin", byId, boards),
           byId["rack-cdu-manifold-uqd-maldistribution"] ? flowStepSingle("rack-cdu-manifold-uqd-maldistribution", byId, boards) : null,
@@ -1987,6 +2000,7 @@
           byId["cycloidal-gear-tooth-elastohydrodynamic-contact"] ? flowStepSingle("cycloidal-gear-tooth-elastohydrodynamic-contact", byId, boards) : null,
           portArrow("↓ joint reaction wrench ", "flexspline_wrench_out (N, N·m)", " anchored into chassis mount", null, ""),
           flowStepSingle("f08-ribbed-bracket", byId, boards),
+          byId["bolted-flange-contact-fretting-mechanics"] ? flowStepSingle("bolted-flange-contact-fretting-mechanics", byId, boards) : null,
           byId["sic-power-inverter-electrothermal-busbar"] ? flowStepSingle("sic-power-inverter-electrothermal-busbar", byId, boards) : null,
           byId["coupled-actuator-nextstate-twin"] ? flowStepSingle("coupled-actuator-nextstate-twin", byId, boards) : null,
           byId["cross-roller-bearing-tilt-contact"] ? flowStepSingle("cross-roller-bearing-tilt-contact", byId, boards) : null,

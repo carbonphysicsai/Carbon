@@ -1,0 +1,412 @@
+{
+  "bounds": [
+    [
+      90.0,
+      220.0
+    ],
+    [
+      10.0,
+      34.0
+    ],
+    [
+      68.0,
+      175.0
+    ],
+    [
+      6.0,
+      16.0
+    ],
+    [
+      6.0,
+      16.0
+    ],
+    [
+      12.0,
+      85.0
+    ],
+    [
+      5.0,
+      140.0
+    ],
+    [
+      0.2,
+      12.5
+    ],
+    [
+      0.5,
+      45.0
+    ],
+    [
+      0.08,
+      0.42
+    ],
+    [
+      0.4,
+      4.8
+    ],
+    [
+      0.05,
+      1.8
+    ],
+    [
+      1.25,
+      2.6
+    ],
+    [
+      0.0,
+      45.0
+    ],
+    [
+      -20.0,
+      140.0
+    ],
+    [
+      3.0,
+      7.5
+    ],
+    [
+      0.02,
+      0.28
+    ],
+    [
+      0.0,
+      2.0
+    ]
+  ],
+  "challenge_id": "bolted-flange-contact-fretting-mechanics",
+  "cont_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "disc_indices": [
+    17
+  ],
+  "dtype": "float64",
+  "float_const_bytes_max": 1024,
+  "forbid_sub32_float_consts": true,
+  "kind": "component",
+  "kit_tensors": {
+    "flange_material_table": {
+      "data": [
+        [
+          205.0,
+          0.29,
+          12.3,
+          480.0,
+          1.0,
+          14.0
+        ],
+        [
+          71.7,
+          0.33,
+          23.6,
+          215.0,
+          1.55,
+          6.5
+        ],
+        [
+          113.8,
+          0.34,
+          8.6,
+          540.0,
+          0.82,
+          22.0
+        ]
+      ],
+      "dtype": "float64"
+    },
+    "x_mid": {
+      "data": [
+        155.0,
+        22.0,
+        121.5,
+        11.0,
+        11.0,
+        48.5,
+        72.5,
+        6.35,
+        22.75,
+        0.25,
+        2.6,
+        0.925,
+        1.925,
+        22.5,
+        60.0,
+        5.25,
+        0.15
+      ],
+      "dtype": "float64"
+    },
+    "x_span": {
+      "data": [
+        65.0,
+        12.0,
+        53.5,
+        5.0,
+        5.0,
+        36.5,
+        67.5,
+        6.15,
+        22.25,
+        0.17,
+        2.2,
+        0.875,
+        0.675,
+        22.5,
+        80.0,
+        2.25,
+        0.13
+      ],
+      "dtype": "float64"
+    },
+    "y_scale": {
+      "data": [
+        0.140913,
+        81.939077,
+        0.064,
+        7.917741,
+        4.5e-05,
+        0.884278,
+        0.673563,
+        268.987807,
+        64.804816,
+        1.012619,
+        0.884234,
+        0.655088,
+        614.812074,
+        1016.335225,
+        1862.800214,
+        247.050794
+      ],
+      "dtype": "float64"
+    }
+  },
+  "latency_cpu_ms": 2.5,
+  "max_nodes": 800,
+  "n_inputs": 18,
+  "n_outputs": 16,
+  "n_trust": 16,
+  "oob_nan_margin": 0.15,
+  "oob_positivity_floors": [
+    [
+      0,
+      5.0
+    ],
+    [
+      1,
+      1.0
+    ],
+    [
+      2,
+      5.0
+    ],
+    [
+      3,
+      1.0
+    ],
+    [
+      4,
+      1.0
+    ],
+    [
+      5,
+      1.0
+    ],
+    [
+      6,
+      0.5
+    ],
+    [
+      7,
+      0.05
+    ],
+    [
+      8,
+      0.1
+    ],
+    [
+      9,
+      0.02
+    ],
+    [
+      10,
+      0.05
+    ],
+    [
+      11,
+      0.01
+    ],
+    [
+      12,
+      0.5
+    ],
+    [
+      13,
+      0.0
+    ],
+    [
+      15,
+      0.5
+    ],
+    [
+      16,
+      0.005
+    ]
+  ],
+  "output_weights": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.35,
+    0.35
+  ],
+  "plugins": {
+    "law_check": "carbon.scoring.v3_plugins.flange_1_0_v3:check_laws",
+    "record_extractor": "carbon.scoring.v3_plugins.flange_1_0_v3:extract_record"
+  },
+  "ports": [
+    {
+      "channels": [
+        "external_axial_load_kn",
+        "external_bending_moment_knm",
+        "cyclic_transverse_shear_kn"
+      ],
+      "direction": "in",
+      "indices": [
+        6,
+        7,
+        8
+      ],
+      "kind": "mechanical_wrench",
+      "name": "joint_wrench_in",
+      "slot": "x",
+      "units": [
+        "kN",
+        "kN_m",
+        "kN"
+      ]
+    },
+    {
+      "channels": [
+        "initial_bolt_preload_kn",
+        "operating_delta_t_c",
+        "bolt_preload_scatter_frac"
+      ],
+      "direction": "in",
+      "indices": [
+        5,
+        14,
+        16
+      ],
+      "kind": "thermal_preload",
+      "name": "thermal_clamp_in",
+      "slot": "x",
+      "units": [
+        "kN",
+        "degC",
+        "1"
+      ]
+    },
+    {
+      "channels": [
+        "prying_force_ratio",
+        "flange_max_liftoff_gap_um",
+        "contact_area_retained_frac",
+        "joint_axial_stiffness_gn_m",
+        "joint_bending_stiffness_mnm_rad"
+      ],
+      "direction": "out",
+      "indices": [
+        0,
+        1,
+        2,
+        9,
+        10
+      ],
+      "kind": "structural_contact",
+      "name": "flange_compliance_out",
+      "slot": "y",
+      "units": [
+        "1",
+        "um",
+        "1",
+        "GN_per_m",
+        "MN_m_per_rad"
+      ]
+    },
+    {
+      "channels": [
+        "qdeim_pin1_heel_strain_ue",
+        "qdeim_pin2_toe_strain_ue",
+        "qdeim_pin3_bolt_shank_strain_ue",
+        "qdeim_pin4_saddle_shear_strain_ue"
+      ],
+      "direction": "out",
+      "indices": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "kind": "virtual_strain_sensor",
+      "name": "qdeim_strain_out",
+      "slot": "y",
+      "units": [
+        "1",
+        "1",
+        "1",
+        "1"
+      ]
+    }
+  ],
+  "schema": "carbon.jax-v3.exam.v1",
+  "sigma_floor": [
+    0.00211369,
+    1.22908615,
+    0.00096,
+    0.11876611,
+    6.8e-07,
+    0.01326417,
+    0.01010344,
+    4.0348171,
+    0.97207224,
+    0.01518928,
+    0.0132635,
+    0.00982633,
+    9.2221811,
+    15.24502837,
+    27.9420032,
+    3.70576191
+  ],
+  "starter_template": "flange-template-1.0",
+  "status": "open",
+  "tier": "component",
+  "train_npz": "train.npz",
+  "version": "1.0"
+}

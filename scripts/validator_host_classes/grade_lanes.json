@@ -37,6 +37,13 @@
         "finney"
       ]
     },
+    "bolted-flange-contact-fretting-mechanics 1.0": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
     "chiplet-qdeim-thermal-pump-policy 1.0": {
       "lanes": 2,
       "networks": [

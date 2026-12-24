@@ -20,6 +20,10 @@
       "limit": 1,
       "per": "hotkey"
     },
+    "bolted-flange-contact-fretting-mechanics 1.0": {
+      "limit": 1,
+      "per": "hotkey"
+    },
     "chiplet-qdeim-thermal-pump-policy 1.0": {
       "limit": 1,
       "per": "hotkey"

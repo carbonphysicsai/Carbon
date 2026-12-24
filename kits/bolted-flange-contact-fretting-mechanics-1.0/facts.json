@@ -1,0 +1,181 @@
+{
+  "challenge": "bolted-flange-contact-fretting-mechanics",
+  "design_objective": {
+    "quantity": "prediction_error",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "record": "public_train_robust_semi_iqr",
+    "scales": {
+      "prying_force_ratio": {
+        "value": 0.140912957
+      },
+      "flange_max_liftoff_gap_um": {
+        "value": 81.939076635
+      },
+      "contact_area_retained_frac": {
+        "value": 0.064000166
+      },
+      "microslip_annulus_radius_mm": {
+        "value": 7.917740818
+      },
+      "fretting_damping_loss_factor": {
+        "value": 4.5302e-05
+      },
+      "fretting_energy_per_cycle_mj": {
+        "value": 0.789238678
+      },
+      "bolt_preload_loss_pct": {
+        "value": 0.673562688
+      },
+      "bolt_peak_bending_stress_mpa": {
+        "value": 268.987806688
+      },
+      "flange_fillet_vonmises_mpa": {
+        "value": 64.80481628
+      },
+      "joint_axial_stiffness_gn_m": {
+        "value": 1.012618919
+      },
+      "joint_bending_stiffness_mnm_rad": {
+        "value": 0.884233548
+      },
+      "fretting_fatigue_margin": {
+        "value": 0.65508837
+      },
+      "qdeim_pin1_heel_strain_ue": {
+        "value": 614.812073609
+      },
+      "qdeim_pin2_toe_strain_ue": {
+        "value": 1016.335224763
+      },
+      "qdeim_pin3_bolt_shank_strain_ue": {
+        "value": 1862.800213582
+      },
+      "qdeim_pin4_saddle_shear_strain_ue": {
+        "value": 247.050793901
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "positivity": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "flange_od_mm",
+      "flange_thickness_mm",
+      "bolt_circle_dia_mm",
+      "bolt_shank_dia_mm",
+      "bolt_count_equiv",
+      "initial_bolt_preload_kn",
+      "external_axial_load_kn",
+      "external_bending_moment_knm",
+      "cyclic_transverse_shear_kn",
+      "surface_friction_coeff",
+      "interface_roughness_um",
+      "gasket_compliance_gpa_inv",
+      "bolt_edge_distance_ratio",
+      "flange_flatness_crown_um",
+      "operating_delta_t_c",
+      "cyclic_load_cycles_log10",
+      "bolt_preload_scatter_frac",
+      "flange_alloy_gasket_disc"
+    ],
+    "units": [
+      "mm",
+      "mm",
+      "mm",
+      "mm",
+      "1",
+      "kN",
+      "kN",
+      "kN_m",
+      "kN",
+      "1",
+      "um",
+      "inv_GPa",
+      "1",
+      "um",
+      "degC",
+      "1",
+      "1",
+      "1"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "prying_force_ratio",
+      "flange_max_liftoff_gap_um",
+      "contact_area_retained_frac",
+      "microslip_annulus_radius_mm",
+      "fretting_damping_loss_factor",
+      "fretting_energy_per_cycle_mj",
+      "bolt_preload_loss_pct",
+      "bolt_peak_bending_stress_mpa",
+      "flange_fillet_vonmises_mpa",
+      "joint_axial_stiffness_gn_m",
+      "joint_bending_stiffness_mnm_rad",
+      "fretting_fatigue_margin",
+      "qdeim_pin1_heel_strain_ue",
+      "qdeim_pin2_toe_strain_ue",
+      "qdeim_pin3_bolt_shank_strain_ue",
+      "qdeim_pin4_saddle_shear_strain_ue"
+    ],
+    "units": [
+      "1",
+      "um",
+      "1",
+      "mm",
+      "1",
+      "mJ",
+      "pct",
+      "MPa",
+      "MPa",
+      "GN_per_m",
+      "MN_m_per_rad",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1"
+    ]
+  },
+  "physics_contract": {
+    "law": "check_laws"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "fed22f21caf60192998551bc8eeb876d89daf573957d7c03033f0e2039f9a57e"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.bolted-flange-contact-fretting-mechanics.interface.v1",
+    "limits": "carbon.bolted-flange-contact-fretting-mechanics.limits.v1",
+    "resources": "carbon.bolted-flange-contact-fretting-mechanics.resources.v1"
+  },
+  "scope": "PUBLIC_FLANGE_1_0_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "652cd297a8cb80c3bf68a08e08bbc023cb0eb9d8c54442f0b009f58c659c86f8"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "961c7f5714ab7334df0db9a9d5f13ed89842395d0b46699abc489f1064f75138"
+  },
+  "train_format": "standard component npz (inputs, targets)",
+  "unit_labels": {
+    "GN_per_m": "giganewton_per_metre",
+    "MN_m_per_rad": "meganewton_metre_per_radian",
+    "MPa": "megapascal",
+    "inv_GPa": "inverse_gigapascal",
+    "kN": "kilonewton",
+    "kN_m": "kilonewton_metre",
+    "mJ": "millijoule",
+    "pct": "percent",
+    "um": "micrometre"
+  },
+  "version": "1.0"
+}

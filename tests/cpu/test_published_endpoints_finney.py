@@ -52,6 +52,10 @@ FINNEY_DOORS = {
         "cycloidal-gear-tooth-elastohydrodynamic-contact",
         "1.0",
     ): "https://cycloidal-1-0.carbonphysics.ai",
+    (
+        "bolted-flange-contact-fretting-mechanics",
+        "1.0",
+    ): "https://flange-1-0.carbonphysics.ai",
     ("coupled-actuator-nextstate-twin", "2.0"): "https://actuator-2-0.carbonphysics.ai",
     (
         "chiplet-qdeim-thermal-pump-policy",

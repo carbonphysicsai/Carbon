@@ -120,7 +120,7 @@ def test_the_launch_names_are_plain_labels_for_the_four_challenges():
         "sic-power-inverter-electrothermal-busbar": "800V SiC Power Inverter & Busbar",
         "f08-ribbed-bracket": "Ribbed Bracket",
         "electric-motor-magnetics": "Motor",
-        "cowos-pinfin-jet-coldplate": "CoWoS Pin-Fin Cold-Plate",
+        "bolted-flange-contact-fretting-mechanics": "Bolted Flange Contact & Fretting",
         "package-warpage-tim-mechanics": "Package Warpage & TIM",
         "strainwave-flexspline-mechanics": "Strain-Wave Flexspline",
         "cycloidal-gear-tooth-elastohydrodynamic-contact": "Cycloidal Gear Tooth EHD Contact",
@@ -185,7 +185,7 @@ def test_twelve_live_sn116_feed_urls_build_cleanly(tmp_path, monkeypatch, capsys
         ("sic-1-0.carbonphysics.ai", "sic-power-inverter-electrothermal-busbar"),
         ("rb-2-3.carbonphysics.ai", "f08-ribbed-bracket"),
         ("motor-1-13.carbonphysics.ai", "electric-motor-magnetics"),
-        ("cowos-1-1.carbonphysics.ai", "cowos-pinfin-jet-coldplate"),
+        ("flange-1-0.carbonphysics.ai", "bolted-flange-contact-fretting-mechanics"),
         ("warpage-1-1.carbonphysics.ai", "package-warpage-tim-mechanics"),
         ("flexspline-1-0.carbonphysics.ai", "strainwave-flexspline-mechanics"),
         (

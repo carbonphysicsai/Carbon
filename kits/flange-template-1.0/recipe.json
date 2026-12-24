@@ -1,0 +1,37 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:79d763b3769d5cbba6dd5827af0dc8acb2dd14966265cea964b3b8fe10d830ab",
+    "id": "bolted-flange-contact-fretting-mechanics",
+    "interface_digest": "sha256:e42216d99295f4462bb367f86b787d8d09a5193a3f7e1fbf58fdbce0bda99a17",
+    "train_digest": "sha256:961c7f5714ab7334df0db9a9d5f13ed89842395d0b46699abc489f1064f75138",
+    "version": "1.0"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:c7f0e90328063f375e35be936956774047cbd98848d371f9ac83aaf7359212b7"
+  },
+  "procedure": {
+    "configuration": {
+      "learning_rate": 0.01,
+      "min_lr_ratio": 0.08,
+      "n_members": 3,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 13,
+      "steps": 176,
+      "train_fraction": 0.8,
+      "trainer": "jax_v3",
+      "weight_decay": 0.161
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.8
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:24052f6179443e3e07ccbd1c494be7060156aaa261da3c8999ecd08c45fb4cf0"
+  }
+}

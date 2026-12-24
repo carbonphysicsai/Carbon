@@ -27,12 +27,12 @@
     "about": "8-pole 24-slot PM motor magnetics, AC eddy & voided 3D overhang thermal (v1.13).",
     "order": 4
   },
-  "cowos-pinfin-jet-coldplate": {
-    "name": "CoWoS Pin-Fin Cold-Plate",
-    "door": "https://cowos-1-1.carbonphysics.ai",
-    "about": "3D CoWoS Logic/HBM4 CHT, bowed-TIM airgap, boiling void & 21x21 POD (v1.1).",
-    "order": 5,
-    "status": "Open: crowns live"
+  "bolted-flange-contact-fretting-mechanics": {
+    "name": "Bolted Flange Contact & Fretting",
+    "status": "Open: crowns live",
+    "door": "https://flange-1-0.carbonphysics.ai",
+    "about": "3D CalculiX C3D10 bolted flange prying, liftoff, fretting slip & 4-pin Q-DEIM (v1.0).",
+    "order": 5
   },
   "package-warpage-tim-mechanics": {
     "name": "Package Warpage & TIM",

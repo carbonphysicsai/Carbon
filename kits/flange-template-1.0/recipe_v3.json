@@ -1,0 +1,17 @@
+{
+  "schema": "carbon.jax-v3.recipe.v1",
+  "kind": "component",
+  "challenge_id": "bolted-flange-contact-fretting-mechanics",
+  "version": "1.0",
+  "entrypoint": "recipe_v3.py",
+  "training": {
+    "steps": 176,
+    "learning_rate": 0.01,
+    "min_lr_ratio": 0.08,
+    "polish_lbfgs_steps": 13,
+    "train_fraction": 0.8,
+    "n_members": 3,
+    "optimizer": "adamw",
+    "weight_decay": 0.161
+  }
+}
