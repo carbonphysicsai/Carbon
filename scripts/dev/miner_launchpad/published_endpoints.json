@@ -141,6 +141,14 @@
     {
       "network": "finney",
       "netuid": 116,
+      "challenge": "high-speed-centrifugal-refrigerant-impeller",
+      "version": "1.0",
+      "intake_url": "https://impeller-1-0.carbonphysics.ai",
+      "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
+    },
+    {
+      "network": "finney",
+      "netuid": 116,
       "challenge": "bolted-flange-contact-fretting-mechanics",
       "version": "1.0",
       "intake_url": "https://flange-1-0.carbonphysics.ai",

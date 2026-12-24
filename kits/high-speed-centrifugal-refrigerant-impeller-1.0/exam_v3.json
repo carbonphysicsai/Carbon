@@ -1,0 +1,409 @@
+{
+  "bounds": [
+    [
+      26.0,
+      62.0
+    ],
+    [
+      0.28,
+      0.54
+    ],
+    [
+      1.8,
+      6.2
+    ],
+    [
+      18.0,
+      52.0
+    ],
+    [
+      9.0,
+      17.0
+    ],
+    [
+      0.65,
+      2.2
+    ],
+    [
+      0.06,
+      0.34
+    ],
+    [
+      80.0,
+      120.0
+    ],
+    [
+      0.18,
+      1.45
+    ],
+    [
+      180.0,
+      920.0
+    ],
+    [
+      1.5,
+      18.0
+    ],
+    [
+      0.65,
+      1.45
+    ],
+    [
+      3.0,
+      8.0
+    ],
+    [
+      0.04,
+      0.22
+    ],
+    [
+      0.4,
+      3.6
+    ],
+    [
+      1.04,
+      1.28
+    ],
+    [
+      -12.0,
+      24.0
+    ],
+    [
+      0.0,
+      2.0
+    ]
+  ],
+  "challenge_id": "high-speed-centrifugal-refrigerant-impeller",
+  "cont_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "disc_indices": [
+    17
+  ],
+  "dtype": "float64",
+  "float_const_bytes_max": 1024,
+  "forbid_sub32_float_consts": true,
+  "kind": "component",
+  "kit_tensors": {
+    "impeller_alloy_fluid_table": {
+      "data": [
+        [
+          113.8,
+          4430.0,
+          8.6,
+          54.0,
+          0.0185,
+          0.92
+        ],
+        [
+          71.7,
+          2810.0,
+          23.2,
+          68.0,
+          0.0145,
+          1.38
+        ],
+        [
+          196.5,
+          7750.0,
+          10.8,
+          61.0,
+          0.0155,
+          1.24
+        ]
+      ],
+      "dtype": "float64"
+    },
+    "x_mid": {
+      "data": [
+        44.0,
+        0.41,
+        4.0,
+        35.0,
+        13.0,
+        1.425,
+        0.2,
+        100.0,
+        0.815,
+        550.0,
+        9.75,
+        1.05,
+        5.5,
+        0.13,
+        2.0,
+        1.16,
+        6.0
+      ],
+      "dtype": "float64"
+    },
+    "x_span": {
+      "data": [
+        18.0,
+        0.13,
+        2.2,
+        17.0,
+        4.0,
+        0.775,
+        0.14,
+        20.0,
+        0.635,
+        370.0,
+        8.25,
+        0.4,
+        2.5,
+        0.09,
+        1.6,
+        0.12,
+        18.0
+      ],
+      "dtype": "float64"
+    },
+    "y_scale": {
+      "data": [
+        560.405398,
+        8.328398,
+        3.525718,
+        7.789209,
+        0.158693,
+        43.021751,
+        8.883272,
+        39.660141,
+        569.870079,
+        15.973021,
+        1.081875,
+        88.61908,
+        175.101537,
+        571.168206,
+        115.492234,
+        390.313444
+      ],
+      "dtype": "float64"
+    }
+  },
+  "latency_cpu_ms": 2.5,
+  "max_nodes": 800,
+  "n_inputs": 18,
+  "n_outputs": 16,
+  "n_trust": 16,
+  "oob_nan_margin": 0.15,
+  "oob_positivity_floors": [
+    [
+      0,
+      12.0
+    ],
+    [
+      1,
+      0.15
+    ],
+    [
+      2,
+      0.8
+    ],
+    [
+      3,
+      8.0
+    ],
+    [
+      4,
+      5.0
+    ],
+    [
+      5,
+      0.25
+    ],
+    [
+      6,
+      0.01
+    ],
+    [
+      7,
+      45.0
+    ],
+    [
+      8,
+      0.05
+    ],
+    [
+      9,
+      50.0
+    ],
+    [
+      10,
+      0.3
+    ],
+    [
+      11,
+      0.3
+    ],
+    [
+      12,
+      1.5
+    ],
+    [
+      13,
+      0.01
+    ],
+    [
+      14,
+      0.08
+    ],
+    [
+      15,
+      0.9
+    ]
+  ],
+  "output_weights": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.35,
+    0.35
+  ],
+  "plugins": {
+    "law_check": "carbon.scoring.v3_plugins.impeller_1_0_v3:check_laws",
+    "record_extractor": "carbon.scoring.v3_plugins.impeller_1_0_v3:extract_record"
+  },
+  "ports": [
+    {
+      "channels": [
+        "mass_flow_kg_s",
+        "suction_pressure_kpa",
+        "suction_subcooling_c",
+        "inlet_prewhirl_deg"
+      ],
+      "direction": "in",
+      "indices": [
+        8,
+        9,
+        10,
+        16
+      ],
+      "kind": "fluid_thermodynamic",
+      "name": "refrigerant_suction_in",
+      "slot": "x",
+      "units": [
+        "kg_per_s",
+        "kPa",
+        "degC",
+        "deg"
+      ]
+    },
+    {
+      "channels": [
+        "impeller_tip_dia_mm",
+        "rotational_speed_krpm"
+      ],
+      "direction": "in",
+      "indices": [
+        0,
+        7
+      ],
+      "kind": "mechanical_rotational",
+      "name": "shaft_drive_in",
+      "slot": "x",
+      "units": [
+        "mm",
+        "krpm"
+      ]
+    },
+    {
+      "channels": [
+        "pressure_rise_kpa",
+        "isentropic_efficiency_pct",
+        "npsh_cavitation_margin_m",
+        "shaft_input_power_kw"
+      ],
+      "direction": "out",
+      "indices": [
+        0,
+        1,
+        3,
+        9
+      ],
+      "kind": "fluid_thermodynamic",
+      "name": "refrigerant_discharge_out",
+      "slot": "y",
+      "units": [
+        "kPa",
+        "pct",
+        "m",
+        "kW"
+      ]
+    },
+    {
+      "channels": [
+        "qdeim_pin1_inducer_p_kpa",
+        "qdeim_pin2_volute_tongue_p_kpa",
+        "qdeim_pin3_casing_vib_mps2",
+        "qdeim_pin4_seal_cavity_p_kpa"
+      ],
+      "direction": "out",
+      "indices": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "kind": "virtual_sensor",
+      "name": "qdeim_casing_out",
+      "slot": "y",
+      "units": [
+        "kPa",
+        "kPa",
+        "m_per_s2",
+        "kPa"
+      ]
+    }
+  ],
+  "schema": "carbon.jax-v3.exam.v1",
+  "sigma_floor": [
+    8.40608097,
+    0.12492597,
+    0.05288577,
+    0.11683814,
+    0.0023804,
+    0.64532626,
+    0.13324908,
+    0.59490212,
+    8.54805118,
+    0.23959531,
+    0.01622812,
+    1.3292862,
+    2.62652305,
+    8.56752309,
+    1.73238351,
+    5.85470166
+  ],
+  "starter_template": "impeller-template-1.0",
+  "status": "open",
+  "tier": "component",
+  "train_npz": "train.npz",
+  "version": "1.0"
+}

@@ -1321,6 +1321,44 @@
         "version": "carbon-submission-terms-v1"
       }
     },
+    "high-speed-centrifugal-refrigerant-impeller 1.0": {
+      "build": {
+        "facts": {
+          "path": "kits/high-speed-centrifugal-refrigerant-impeller-1.0/facts.json",
+          "sha256": "37804760a7c51d2e66f758c89027ad4ff3ebdc14bde68709988061d08adc0edb"
+        },
+        "graph_spec": {
+          "discrete_inputs": [
+            17
+          ],
+          "dtype": "float64",
+          "inputs": 18,
+          "layout": null,
+          "outputs": 16,
+          "rows": 160,
+          "train_sha256": "63f3299ec203aff351cea9a499bcbdd8342f0fed3a920d6ce8717a4e0d6eff6c",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "High-Speed Centrifugal Refrigerant Impeller 1.0 (ComponentSpec v3.2, allowlist v8)"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:711bb31d32f07da3e5537ba95db4bddf0edd66278d35e5f02677a5b58dbabe9a",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
+    },
     "package-warpage-tim-mechanics 1.0": {
       "build": {
         "facts": {

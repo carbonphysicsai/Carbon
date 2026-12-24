@@ -31,7 +31,7 @@ OTHER = "5DAAnrj7VHTznn2AWBemMuyBwZWs6FNFjdyVXUeYum3PTXFy"
 NOW = datetime.datetime.fromtimestamp(1_800_000_000, datetime.UTC)
 DOOR = "https://door.example/carbon/v1/feed/"
 CHALLENGES = [
-    "ai-coldplate-nextstate-twin",
+    "high-speed-centrifugal-refrigerant-impeller",
     "sic-power-inverter-electrothermal-busbar",
     "f08-ribbed-bracket",
     "electric-motor-magnetics",
@@ -116,7 +116,7 @@ def test_the_launch_names_are_plain_labels_for_the_four_challenges():
     names = json.loads(NAMES_FILE.read_text(encoding="utf-8"))
     labels = {k: (v["name"] if isinstance(v, dict) else v) for k, v in names.items()}
     assert labels == {
-        "ai-coldplate-nextstate-twin": "AI Cold-Plate Twin",
+        "high-speed-centrifugal-refrigerant-impeller": "Centrifugal Refrigerant Impeller",
         "sic-power-inverter-electrothermal-busbar": "800V SiC Power Inverter & Busbar",
         "f08-ribbed-bracket": "Ribbed Bracket",
         "electric-motor-magnetics": "Motor",
@@ -181,7 +181,10 @@ def test_eight_live_sn116_feed_urls_build_cleanly(tmp_path, monkeypatch, capsys)
 
 def test_twelve_live_sn116_feed_urls_build_cleanly(tmp_path, monkeypatch, capsys):
     twelve_doors = [
-        ("coldplate-1-2.carbonphysics.ai", "ai-coldplate-nextstate-twin"),
+        (
+            "impeller-1-0.carbonphysics.ai",
+            "high-speed-centrifugal-refrigerant-impeller",
+        ),
         ("sic-1-0.carbonphysics.ai", "sic-power-inverter-electrothermal-busbar"),
         ("rb-2-3.carbonphysics.ai", "f08-ribbed-bracket"),
         ("motor-1-13.carbonphysics.ai", "electric-motor-magnetics"),
@@ -249,17 +252,17 @@ def test_two_published_boards_build_and_the_rest_wait(tmp_path, monkeypatch, cap
     assert index["fixture"] is False and index["showcase"] is False
     assert [b["state"] for b in index["boards"]] == ["ACCEPTED", "ACCEPTED"]
     assert [b["challenge"]["id"] for b in index["boards"]] == [
-        "ai-coldplate-nextstate-twin",
         "electric-motor-magnetics",
+        "high-speed-centrifugal-refrigerant-impeller",
     ]
     assert not (out / "showcase").exists()
     names = json.loads((out / "data" / "names.json").read_text(encoding="utf-8"))[
         "names"
     ]
-    entry_cp = names["ai-coldplate-nextstate-twin"]
+    entry_cp = names["high-speed-centrifugal-refrigerant-impeller"]
     assert (
         entry_cp["name"] if isinstance(entry_cp, dict) else entry_cp
-    ) == "AI Cold-Plate Twin"
+    ) == "Centrifugal Refrigerant Impeller"
 
 
 @pytest.mark.parametrize(
@@ -408,8 +411,8 @@ def test_the_worker_shows_unpublished_challenges_as_launching_soon(
     index, names = serve([URLS[1], URLS[2]])
     boards = json.loads(index["body"])["boards"]
     assert [(b["challenge"]["id"], b["state"]) for b in boards] == [
-        ("ai-coldplate-nextstate-twin", "ACCEPTED"),
         ("electric-motor-magnetics", "ACCEPTED"),
+        ("high-speed-centrifugal-refrigerant-impeller", "ACCEPTED"),
     ]
     entry_act = json.loads(names["body"])["names"][
         "sic-power-inverter-electrothermal-busbar"
@@ -541,8 +544,8 @@ def test_a_retired_doors_saved_board_builds_without_fetching_its_door(
     assert "SAVED " + str(saved) in said
     assert "2 accepted, 0 refused, 0 not fetched, 2 not published yet" in said
     assert sorted(b["challenge"]["id"] for b in _index(out)["boards"]) == [
-        "ai-coldplate-nextstate-twin",
         "electric-motor-magnetics",
+        "high-speed-centrifugal-refrigerant-impeller",
     ]
 
 

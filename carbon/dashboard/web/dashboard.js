@@ -416,8 +416,8 @@
       diagramLeft: "Physical Stack Cross-Section",
       diagramRight: "PG25 Jet → Cu Pin-Fin → TIM → CoWoS",
       flowLeft: "Where Each Challenge Fits · Typed MoE Port Chain",
-      retiredIds: ["ai-chip-cooling", "chiplet-qdeim-thermal-pump-policy", "cowos-pinfin-jet-coldplate"],
-      cardOrderIds: ["ai-coldplate-nextstate-twin", "package-warpage-tim-mechanics", "cowos-pinfin-jet-coldplate", "two-phase-microchannel-boiling-coldplate", "rack-cdu-manifold-uqd-maldistribution"],
+      retiredIds: ["ai-chip-cooling", "chiplet-qdeim-thermal-pump-policy", "cowos-pinfin-jet-coldplate", "ai-coldplate-nextstate-twin"],
+      cardOrderIds: ["high-speed-centrifugal-refrigerant-impeller", "ai-coldplate-nextstate-twin", "package-warpage-tim-mechanics", "cowos-pinfin-jet-coldplate", "two-phase-microchannel-boiling-coldplate", "rack-cdu-manifold-uqd-maldistribution"],
     },
     actuator: {
       key: "actuator",
@@ -436,6 +436,16 @@
     },
   };
   const STAGE_CATALOG = {
+    "high-speed-centrifugal-refrigerant-impeller": {
+      sys: "cooling", pin: "[05]", flowPin: "[05] IMP", isTwin: false, short: "Refrigerant Impeller", spec: "ComponentSpec",
+      role: "Stage 5 · High-Speed Centrifugal Refrigerant Impeller",
+      cardDesc: "3D OpenFOAM & CalculiX 80-120k RPM impeller aero-hydraulics, NPSH cavitation, blade stress, labyrinth seal and Q-DEIM.",
+      fitTitle: "Where it fits · CDU Refrigerant Chiller Pump Impeller",
+      fitText: "Drives two-phase refrigerant circulation at 80k-120k RPM; couples MRF impeller pressure rise, cavitation margin, centrifugal stress, seal leakage and Q-DEIM.",
+      flowDesc: "3D OpenFOAM MRF & CalculiX C3D10 impeller head, NPSH cavitation margin, blade stress, seal leakage & 4-pin Q-DEIM.",
+      ctxStage: "Stage [05] · Centrifugal Refrigerant Impeller",
+      ctxDesc: "Circulates dense two-phase refrigerant at 80k-120k RPM through the CDU pump loop, coupling cavitation inception, blade stress, labyrinth leakage and 4 casing Q-DEIM pins.",
+    },
     "bolted-flange-contact-fretting-mechanics": {
       sys: "actuator", pin: "[08]", flowPin: "[08] FLG", isTwin: false, short: "Bolted Flange", spec: "ComponentSpec",
       role: "Stage 7 · Bolted Flange Contact & Fretting Mechanics",
@@ -836,13 +846,18 @@
         : h("a", {class: "ctx-node", href: "#/"}, text + " ↗");
     };
     const arr = label => h("span", {class: "ctx-arr", "aria-hidden": "true"}, label ? "── " + label + " ──▶" : "──▶");
+    const waveACooling = Boolean(slugById["high-speed-centrifugal-refrigerant-impeller"] || cid === "high-speed-centrifugal-refrigerant-impeller");
     const coolingChain = [
       nodeFor("package-warpage-tim-mechanics", "[01] Warpage & TIM"),
       arr("r_contact"),
       nodeFor("cowos-pinfin-jet-coldplate", "[02] CoWoS Pin-Fin"),
-      arr(""),
-      nodeFor("ai-coldplate-nextstate-twin", "[TWIN] AI Cold-Plate Twin"),
     ];
+    if (slugById["ai-coldplate-nextstate-twin"] || cid === "ai-coldplate-nextstate-twin" || !waveACooling) {
+      coolingChain.push(arr(""), nodeFor("ai-coldplate-nextstate-twin", "[TWIN] AI Cold-Plate Twin"));
+    }
+    if (waveACooling) {
+      coolingChain.push(arr(""), nodeFor("high-speed-centrifugal-refrigerant-impeller", "[05] Refrigerant Impeller"));
+    }
     const actuatorChain = [
       nodeFor("electric-motor-magnetics", "[01] Motor"),
       h("span", {class: "ctx-arr", "aria-hidden": "true"}, "+"),
@@ -1987,10 +2002,11 @@
           flowStepSingle("package-warpage-tim-mechanics", byId, boards),
           byId["cowos-pinfin-jet-coldplate"] ? portArrow("↓ couples contact resistance ", "tim_contact_out: r_contact (K·m²/W)", " into ", "die_thermal_in", "") : null,
           byId["cowos-pinfin-jet-coldplate"] ? flowStepSingle("cowos-pinfin-jet-coldplate", byId, boards) : null,
-          portArrow("↻ closed-loop ", "50 × 0.10 s", " transient thermal-hydraulic state evolution", null, ""),
-          flowStepSingle("ai-coldplate-nextstate-twin", byId, boards),
+          byId["ai-coldplate-nextstate-twin"] ? portArrow("↻ closed-loop ", "50 × 0.10 s", " transient thermal-hydraulic state evolution", null, "") : null,
+          byId["ai-coldplate-nextstate-twin"] ? flowStepSingle("ai-coldplate-nextstate-twin", byId, boards) : null,
           byId["rack-cdu-manifold-uqd-maldistribution"] ? flowStepSingle("rack-cdu-manifold-uqd-maldistribution", byId, boards) : null,
           byId["two-phase-microchannel-boiling-coldplate"] ? flowStepSingle("two-phase-microchannel-boiling-coldplate", byId, boards) : null,
+          byId["high-speed-centrifugal-refrigerant-impeller"] ? flowStepSingle("high-speed-centrifugal-refrigerant-impeller", byId, boards) : null,
           byId["chiplet-qdeim-thermal-pump-policy"] ? flowStepSingle("chiplet-qdeim-thermal-pump-policy", byId, boards) : null,
         ]
       : [

@@ -53,6 +53,10 @@ FINNEY_DOORS = {
         "1.0",
     ): "https://cycloidal-1-0.carbonphysics.ai",
     (
+        "high-speed-centrifugal-refrigerant-impeller",
+        "1.0",
+    ): "https://impeller-1-0.carbonphysics.ai",
+    (
         "bolted-flange-contact-fretting-mechanics",
         "1.0",
     ): "https://flange-1-0.carbonphysics.ai",

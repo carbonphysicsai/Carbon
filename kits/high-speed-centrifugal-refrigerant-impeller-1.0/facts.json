@@ -1,0 +1,184 @@
+{
+  "challenge": "high-speed-centrifugal-refrigerant-impeller",
+  "design_objective": {
+    "quantity": "prediction_error",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "record": "public_train_robust_semi_iqr",
+    "scales": {
+      "axial_thrust_force_n": {
+        "value": 386.93399775
+      },
+      "bearing_radial_unbalance_n": {
+        "value": 54.798339489
+      },
+      "blade_root_vonmises_mpa": {
+        "value": 26.416683972
+      },
+      "first_blade_passing_margin": {
+        "value": 0.680172709
+      },
+      "isentropic_efficiency_pct": {
+        "value": 5.474016064
+      },
+      "labyrinth_seal_leakage_g_s": {
+        "value": 25.146345364
+      },
+      "npsh_available_m": {
+        "value": 1.865665377
+      },
+      "npsh_cavitation_margin_m": {
+        "value": 4.783429919
+      },
+      "pressure_rise_kpa": {
+        "value": 353.884956073
+      },
+      "qdeim_pin1_inducer_p_kpa": {
+        "value": 151.846220696
+      },
+      "qdeim_pin2_volute_tongue_p_kpa": {
+        "value": 412.669640459
+      },
+      "qdeim_pin3_casing_vib_mps2": {
+        "value": 73.7090944
+      },
+      "qdeim_pin4_seal_cavity_p_kpa": {
+        "value": 291.603535297
+      },
+      "shaft_input_power_kw": {
+        "value": 10.97960299
+      },
+      "shroud_tip_deflection_um": {
+        "value": 4.499838538
+      },
+      "vapor_void_fraction_peak": {
+        "value": 0.027480072
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "positivity": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "impeller_tip_dia_mm",
+      "inducer_hub_ratio",
+      "blade_outlet_width_mm",
+      "blade_backsweep_deg",
+      "blade_count_equiv",
+      "blade_root_thickness_mm",
+      "tip_clearance_mm",
+      "rotational_speed_krpm",
+      "mass_flow_kg_s",
+      "suction_pressure_kpa",
+      "suction_subcooling_c",
+      "volute_throat_area_ratio",
+      "labyrinth_tooth_count",
+      "labyrinth_radial_clr_mm",
+      "surface_roughness_um",
+      "diffuser_vane_gap_ratio",
+      "inlet_prewhirl_deg",
+      "impeller_fluid_alloy_disc"
+    ],
+    "units": [
+      "mm",
+      "1",
+      "mm",
+      "deg",
+      "1",
+      "mm",
+      "mm",
+      "krpm",
+      "kg_per_s",
+      "kPa",
+      "degC",
+      "1",
+      "1",
+      "mm",
+      "um",
+      "1",
+      "deg",
+      "1"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "pressure_rise_kpa",
+      "isentropic_efficiency_pct",
+      "npsh_available_m",
+      "npsh_cavitation_margin_m",
+      "vapor_void_fraction_peak",
+      "blade_root_vonmises_mpa",
+      "shroud_tip_deflection_um",
+      "labyrinth_seal_leakage_g_s",
+      "axial_thrust_force_n",
+      "shaft_input_power_kw",
+      "first_blade_passing_margin",
+      "bearing_radial_unbalance_n",
+      "qdeim_pin1_inducer_p_kpa",
+      "qdeim_pin2_volute_tongue_p_kpa",
+      "qdeim_pin3_casing_vib_mps2",
+      "qdeim_pin4_seal_cavity_p_kpa"
+    ],
+    "units": [
+      "kPa",
+      "pct",
+      "m",
+      "m",
+      "1",
+      "MPa",
+      "um",
+      "g_per_s",
+      "N",
+      "kW",
+      "1",
+      "N",
+      "kPa",
+      "kPa",
+      "m_per_s2",
+      "kPa"
+    ]
+  },
+  "physics_contract": {
+    "law": "check_laws"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "07f2d2f13ec12867c2679811e1e702de1da701d9c1a5991decd3dae927fae342"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.high-speed-centrifugal-refrigerant-impeller.interface.v1",
+    "limits": "carbon.high-speed-centrifugal-refrigerant-impeller.limits.v1",
+    "resources": "carbon.high-speed-centrifugal-refrigerant-impeller.resources.v1"
+  },
+  "scope": "PUBLIC_IMPELLER_1_0_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "711bb31d32f07da3e5537ba95db4bddf0edd66278d35e5f02677a5b58dbabe9a"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "63f3299ec203aff351cea9a499bcbdd8342f0fed3a920d6ce8717a4e0d6eff6c"
+  },
+  "train_format": "standard component npz (inputs, targets)",
+  "unit_labels": {
+    "MPa": "megapascal",
+    "N": "newton",
+    "deg": "degree",
+    "g_per_s": "gram_per_second",
+    "kPa": "kilopascal",
+    "kW": "kilowatt",
+    "kg_per_s": "kilogram_per_second",
+    "krpm": "kilorevolutions_per_minute",
+    "m": "metre",
+    "m_per_s2": "metre_per_second_squared",
+    "pct": "percent",
+    "um": "micrometre"
+  },
+  "version": "1.0"
+}

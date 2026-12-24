@@ -1,0 +1,12 @@
+{
+  "challenge": "high-speed-centrifugal-refrigerant-impeller",
+  "container_image": "opencfd/openfoam-default:latest + carbon-f08-solvers:pinned",
+  "coupling": "2_way_openfoam2512_mrf_tip_diffuser_and_calculix_c3d10_centrif_labyrinth_cavitation",
+  "practice_rows": 32,
+  "practice_sha256": "07f2d2f13ec12867c2679811e1e702de1da701d9c1a5991decd3dae927fae342",
+  "public_train_sha256": "63f3299ec203aff351cea9a499bcbdd8342f0fed3a920d6ce8717a4e0d6eff6c",
+  "schema": "carbon.solver-evidence.v3",
+  "solver": "2way_openfoam2512_simpleFoam_mrf_calculix_c3d10_nlgeom",
+  "train_rows": 160,
+  "version": "1.0"
+}

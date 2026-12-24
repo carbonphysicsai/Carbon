@@ -1,0 +1,37 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:f3a32fbeda389c3c3ec2bbf83303a72d88f83ac8ce1fae0a7d86d9b8fa51d829",
+    "id": "high-speed-centrifugal-refrigerant-impeller",
+    "interface_digest": "sha256:86cda5a503cb84ee54cc4f238deaf54ddeb0a30911cd7f172ab0e3b08dbab09f",
+    "train_digest": "sha256:63f3299ec203aff351cea9a499bcbdd8342f0fed3a920d6ce8717a4e0d6eff6c",
+    "version": "1.0"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:97f78c48ab37a6865c8f24eaffb972c86be846a743d971ac357ba42f59adff8d"
+  },
+  "procedure": {
+    "configuration": {
+      "learning_rate": 0.0162,
+      "min_lr_ratio": 0.03,
+      "n_members": 3,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 16,
+      "steps": 900,
+      "train_fraction": 0.8,
+      "trainer": "jax_v3",
+      "weight_decay": 0.06
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.8
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:f9be377fc7f5c86bd3fbff12674280c88e63117c7028ff4571e23fca2038f443"
+  }
+}

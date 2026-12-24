@@ -192,6 +192,12 @@
       "minimum_total": 0.05,
       "records": "all"
     },
+    "high-speed-centrifugal-refrigerant-impeller 1.0": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
     "package-warpage-tim-mechanics 1.0": {
       "baseline_floor": 0.0,
       "margin": 0.0086,

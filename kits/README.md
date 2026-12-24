@@ -6,7 +6,7 @@ All twelve active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run o
 
 | Door | Challenge (`challenge_id` + `version`) | Contract Kind | Starter Kit Directory | Public Spec & Training Data | Live Validator Door |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1** | **`ai-coldplate-nextstate-twin` `1.2`** | `StateSpaceSpec` (`50` steps, `dt = 0.05 s`, `float64`, `v3.2`) | [`kits/coldplate-twin-template-1.2/`](coldplate-twin-template-1.2/) | [`kits/ai_coldplate_nextstate_twin_1_2/`](ai_coldplate_nextstate_twin_1_2/) | `https://coldplate-1-2.carbonphysics.ai` |
+| **1** | **`high-speed-centrifugal-refrigerant-impeller` `1.0`** | `ComponentSpec` (`18 -> 16 + 16`, `float64`, `v3.2`) | [`kits/impeller-template-1.0/`](impeller-template-1.0/) | [`kits/high-speed-centrifugal-refrigerant-impeller-1.0/`](high-speed-centrifugal-refrigerant-impeller-1.0/) | `https://impeller-1-0.carbonphysics.ai` |
 | **2** | **`sic-power-inverter-electrothermal-busbar` `1.0`** | `ComponentSpec` (`18 -> 16 + 16`, `float64`, `v3.2`) | [`kits/sic-inverter-template-1.0/`](sic-inverter-template-1.0/) | [`kits/sic-power-inverter-electrothermal-busbar-1.0/`](sic-power-inverter-electrothermal-busbar-1.0/) | `https://sic-1-0.carbonphysics.ai` |
 | **3** | **`f08-ribbed-bracket` `2.3`** | `ComponentSpec` (`31 -> 24 + 24`, `float64`, `v3.2`) | [`kits/rb-template-2.3/`](rb-template-2.3/) | [`kits/f08_ribbed_bracket_2_3/`](f08_ribbed_bracket_2_3/) | `https://rb-2-3.carbonphysics.ai` |
 | **4** | **`electric-motor-magnetics` `1.13`** | `ComponentSpec` (`26 -> 251 + 14`, `float64`, `v3.2`) | [`kits/motor-template-1.13/`](motor-template-1.13/) | [`kits/motor_1_13/`](motor_1_13/) | `https://motor-1-13.carbonphysics.ai` |
@@ -34,7 +34,7 @@ Every starter kit contains an editable pure-JAX `recipe_v3.py` plus pre-exported
 ```bash
 # Doors 1-4 (v3.2):
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
-  --spec-dir kits --challenge ai-coldplate-nextstate-twin --version 1.2 --kit kits/coldplate-twin-template-1.2
+  --spec-dir kits --challenge high-speed-centrifugal-refrigerant-impeller --version 1.0 --kit kits/impeller-template-1.0
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
   --spec-dir kits --challenge sic-power-inverter-electrothermal-busbar --version 1.0 --kit kits/sic-inverter-template-1.0
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \

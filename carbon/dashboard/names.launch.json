@@ -1,9 +1,9 @@
 {
-  "ai-coldplate-nextstate-twin": {
-    "name": "AI Cold-Plate Twin",
+  "high-speed-centrifugal-refrigerant-impeller": {
+    "name": "Centrifugal Refrigerant Impeller",
     "status": "Open: crowns live",
-    "door": "https://coldplate-1-2.carbonphysics.ai",
-    "about": "3D conjugate cold-plate, Warpage bowed-TIM port & 4-pin Q-DEIM twin (v1.2).",
+    "door": "https://impeller-1-0.carbonphysics.ai",
+    "about": "3D OpenFOAM & CalculiX 80-120k RPM impeller cavitation, stress, seal & Q-DEIM (v1.0).",
     "order": 1
   },
   "sic-power-inverter-electrothermal-busbar": {

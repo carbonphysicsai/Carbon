@@ -12,7 +12,7 @@ Bittensor Subnet 116 (`finney`, `netuid 116`) runs **`Carbon-JAX v3`** (`carbon.
 
 | Door | Challenge ID & Version | Contract | Starter Kit | Public Spec & Training Data | Live Validator Endpoint |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1** | `ai-coldplate-nextstate-twin` `1.2` | `StateSpaceSpec` (`v3.2`) | [`kits/coldplate-twin-template-1.2/`](kits/coldplate-twin-template-1.2/) | [`kits/ai_coldplate_nextstate_twin_1_2/`](kits/ai_coldplate_nextstate_twin_1_2/) | `https://coldplate-1-2.carbonphysics.ai` |
+| **1** | `high-speed-centrifugal-refrigerant-impeller` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/impeller-template-1.0/`](kits/impeller-template-1.0/) | [`kits/high-speed-centrifugal-refrigerant-impeller-1.0/`](kits/high-speed-centrifugal-refrigerant-impeller-1.0/) | `https://impeller-1-0.carbonphysics.ai` |
 | **2** | `sic-power-inverter-electrothermal-busbar` `1.0` | `ComponentSpec` (`v3.2`) | [`kits/sic-inverter-template-1.0/`](kits/sic-inverter-template-1.0/) | [`kits/sic-power-inverter-electrothermal-busbar-1.0/`](kits/sic-power-inverter-electrothermal-busbar-1.0/) | `https://sic-1-0.carbonphysics.ai` |
 | **3** | `f08-ribbed-bracket` `2.3` | `ComponentSpec` (`v3.2`) | [`kits/rb-template-2.3/`](kits/rb-template-2.3/) | [`kits/f08_ribbed_bracket_2_3/`](kits/f08_ribbed_bracket_2_3/) | `https://rb-2-3.carbonphysics.ai` |
 | **4** | `electric-motor-magnetics` `1.13` | `ComponentSpec` (`v3.2`) | [`kits/motor-template-1.13/`](kits/motor-template-1.13/) | [`kits/motor_1_13/`](kits/motor_1_13/) | `https://motor-1-13.carbonphysics.ai` |
@@ -173,13 +173,11 @@ Because `Carbon-JAX v3` surrogates are differentiated directly inside downstream
 
 ## 6. Challenge Specifications
 
-### Door 1: `ai-coldplate-nextstate-twin` `1.2` (`StateSpaceSpec`, `server_cdu` Tier, `v3.2`)
-- **System:** 50-step (`dt = 0.05 s`, `2.50 s`, `float64`) sub-advection 3D transient liquid-cooled AI microchannel cold plate with bowed-TIM contact inputs (`warpage_tim_contact_in`) and `4`-pin `Q-DEIM` virtual sensor pins (`kit["qdeim_4pin_xy_mm"]`).
-- **Budgets (`v3.2`):** `max_nodes <= 800`, `float_const_bytes_max <= 1024`, `forbid_sub32_float_consts = true`, `oob_nan_margin = 0.15`, `params <= 256 KiB`, `kit <= 4 KiB`, `1 <= d_z <= 24`, warm `step <= 2.5 ms` (`0.125 s` / trajectory) & `value_and_grad <= 50.0 ms` reference CPU.
-- **Inputs:** `theta (12,)` (`channel_width_mm`, `fin_width_mm`, `channel_depth_mm`, `base_thickness_mm`, `tim_thickness_mm`, `header_area_ratio`, `ambient_rack_c`, `split_flow_topology` discrete at index `7`, `bolt_preload_n`, `fouling_skew`, `r_contact_mm2_k_w`, `corner_liftoff_fraction`), `obs_0 (5,)` (`t_edge_diode_0_c`, `t_inlet_0_c`, `t_outlet_0_c`, `delta_p_0_kpa`, `p_total_0_w`), `u_t (6,)` (`flow_lpm_t`, `inlet_c_t`, `p_rail0..3_w_t`).
-- **Outputs `y_t` & `log_sigma_t` `(11,)`:** `t_junction_peak_c`, `t_die_mean_c`, `t_channel_margin_min_c`, `t_outlet_c`, `delta_p_kpa`, `p_leakage_w`, `dt_tim_bow_penalty_c`, `t_qdeim_pin0_c`, `t_qdeim_pin1_c`, `t_qdeim_pin2_c`, `t_qdeim_pin3_c`.
-- **Typed MoE Ports:** `warpage_tim_contact_in`, `die_thermal_out`, `coolant_in`, `coolant_out`.
-- **Audited Laws:** finite rollouts, `delta_p_kpa >= 0`, `p_leakage_w >= 0`, `dt_tim_bow_penalty_c >= 0`, coolant-flow (`1.0 -> 4.5 LPM`) junction cooling, `delta_p` & channel-margin monotonicity, rail-power (`8 -> 150 W/rail`) heating & margin monotonicity, `warpage_tim_contact_in` (`r_contact_mm2_k_w`, `corner_liftoff_fraction`) junction-heating & bow-penalty monotonicity, and every Q-DEIM pin `y[7..10]` at most `1.0 °C` above `t_junction_peak_c`.
+### Door 1: `high-speed-centrifugal-refrigerant-impeller` `1.0` (`ComponentSpec`, `v3.2`, `float64`)
+- **System:** 2-way coupled 3D `OpenFOAM` (`simpleFoam` MRF rotating frame + tip-clearance gap + diffuser annulus) + 3D `CalculiX C3D10` centrifugal & aerodynamic blade stress/deflection, Schnerr-Sauer cavitation inception, compressible labyrinth seal carryover, and 4-pin exterior `Q-DEIM` (`17` continuous + `1` discrete `impeller_fluid_alloy_disc` at index `17` -> `16` outputs + `16` `log_sigma`).
+- **Budgets (`v3.2`):** `max_nodes <= 800`, `float_const_bytes_max <= 1024`, `forbid_sub32_float_consts = true`, `oob_nan_margin = 0.15`, `params <= 128 KiB`, `kit <= 4 KiB`, warm `forward <= 2.5 ms` (`CEILING_SECONDS = 0.0025 s`, `SOLVER_SECONDS = 2400 s`).
+- **Typed MoE Ports:** `refrigerant_suction_in`, `shaft_drive_in`, `refrigerant_discharge_out`, `qdeim_casing_out`.
+- **Audited Laws:** `0 < isentropic_efficiency_pct < 100`, `0 < vapor_void_fraction_peak < 1`, positivity, rotational speed head/stress/power/tongue-p rise & NPSH margin drop, suction pressure & subcooling cavitation laws, labyrinth clearance leakage/efficiency, tip-clearance head/efficiency drop, and blade root thickness stress drop.
 
 ### Door 2: `coupled-actuator-nextstate-twin` `2.0` (`StateSpaceSpec`, `embedded` Tier, `v3.2`)
 - **System:** 64-step (`dt = 0.001 s` / `1,000 Hz`, `64 ms`, `float64`) coupled electromagnetic-thermal PM actuator, compliant QDD gear stage, and cantilevered ribbed mounting bracket resolving a nominal `~132.4 Hz` structural resonance and 3-axis mount reaction wrench under partial initial observability (`d_obs0 = 6 < d_y = 11`).

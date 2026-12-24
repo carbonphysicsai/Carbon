@@ -1,0 +1,17 @@
+{
+  "challenge_id": "high-speed-centrifugal-refrigerant-impeller",
+  "entrypoint": "recipe_v3.py",
+  "kind": "component",
+  "schema": "carbon.jax-v3.recipe.v1",
+  "training": {
+    "learning_rate": 0.0162,
+    "min_lr_ratio": 0.03,
+    "n_members": 3,
+    "optimizer": "adamw",
+    "polish_lbfgs_steps": 16,
+    "steps": 900,
+    "train_fraction": 0.8,
+    "weight_decay": 0.06
+  },
+  "version": "1.0"
+}

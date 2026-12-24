@@ -192,6 +192,13 @@
         "finney"
       ]
     },
+    "high-speed-centrifugal-refrigerant-impeller 1.0": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
     "package-warpage-tim-mechanics 1.0": {
       "lanes": 2,
       "networks": [

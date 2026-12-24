@@ -770,6 +770,7 @@ SN116_CHALLENGES_V3 = {
     "strainwave-flexspline-mechanics": "1.0",
     "cycloidal-gear-tooth-elastohydrodynamic-contact": "1.0",
     "bolted-flange-contact-fretting-mechanics": "1.0",
+    "high-speed-centrifugal-refrigerant-impeller": "1.0",
 }
 SN116_V3_DOORS = [
     ("coldplate-1-1.carbonphysics.ai", "ai-coldplate-nextstate-twin", "1.1"),
@@ -785,6 +786,11 @@ SN116_V3_DOORS = [
         "1.0",
     ),
     ("flange-1-0.carbonphysics.ai", "bolted-flange-contact-fretting-mechanics", "1.0"),
+    (
+        "impeller-1-0.carbonphysics.ai",
+        "high-speed-centrifugal-refrigerant-impeller",
+        "1.0",
+    ),
 ]
 _B58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
@@ -1040,7 +1046,7 @@ def test_fees_v3_doors_fall_back_on_404_and_include_retired_cooling(tmp_path):
     assert fees_resp["status"] == 200
     payload = json.loads(fees_resp["body"])
     assert payload["subnet"] is not None
-    assert payload["subnet"]["boards_counted"] == 10
+    assert payload["subnet"]["boards_counted"] == 11
     assert "ai-chip-cooling-1.1--no-class" in payload["boards"]
     assert payload["boards"]["ai-chip-cooling-1.1--no-class"]["state"] == "ACCEPTED"
     for _host, cid, ver in SN116_V3_DOORS:
@@ -1498,7 +1504,8 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
         tmp_path / "web_v3",
     )
     cooling_names = [
-        "AI Cold-Plate Twin",
+        "Centrifugal Refrigerant Impeller",
+        "Ai Coldplate Nextstate Twin",
         "Package Warpage & TIM",
         "Cowos Pinfin Jet Coldplate",
     ]
@@ -1513,7 +1520,7 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
     # CoWoS 1.1 and Cold-Plate Twin 1.2 are closed: the names files (names.static.json, names.launch.json) hold only the open
     # challenges, as at every earlier swap, so a closed card keeps its old results under the title the page derives from the
     # Challenge id, and the how-to-mine page does not list it
-    closed_names = ["Cowos Pinfin Jet Coldplate"]
+    closed_names = ["Ai Coldplate Nextstate Twin", "Cowos Pinfin Jet Coldplate"]
     for display_name in cooling_names + actuator_names:
         if display_name in closed_names:
             continue
@@ -1548,7 +1555,7 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
     for phrase in (
         "Leaders by System Design",
         "AI Chip & CoWoS Liquid-Cooling Stack",
-        "3 Live Challenges",
+        "4 Live Challenges",
         "tim_contact_out: r_contact (K·m²/W)",
     ):
         assert phrase in rendered["homeText"], phrase

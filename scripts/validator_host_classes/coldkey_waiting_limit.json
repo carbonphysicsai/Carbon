@@ -108,6 +108,10 @@
       "limit": 1,
       "per": "hotkey"
     },
+    "high-speed-centrifugal-refrigerant-impeller 1.0": {
+      "limit": 1,
+      "per": "hotkey"
+    },
     "package-warpage-tim-mechanics 1.0": {
       "limit": 1,
       "per": "hotkey"

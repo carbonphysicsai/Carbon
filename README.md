@@ -8,7 +8,7 @@
 
 | Challenge | Contract | Starter Kit | Public Spec & Training Data | Live Validator Door |
 | :--- | :--- | :--- | :--- | :--- |
-| **`ai-coldplate-nextstate-twin` `1.2`** | `StateSpaceSpec` (`float64`, `v3.2`) | [`kits/coldplate-twin-template-1.2/`](kits/coldplate-twin-template-1.2/) | [`kits/ai_coldplate_nextstate_twin_1_2/`](kits/ai_coldplate_nextstate_twin_1_2/) | `https://coldplate-1-2.carbonphysics.ai` |
+| **`high-speed-centrifugal-refrigerant-impeller` `1.0`** | `ComponentSpec` (`float64`, `v3.2`) | [`kits/impeller-template-1.0/`](kits/impeller-template-1.0/) | [`kits/high-speed-centrifugal-refrigerant-impeller-1.0/`](kits/high-speed-centrifugal-refrigerant-impeller-1.0/) | `https://impeller-1-0.carbonphysics.ai` |
 | **`sic-power-inverter-electrothermal-busbar` `1.0`** | `ComponentSpec` (`float64`, `v3.2`) | [`kits/sic-inverter-template-1.0/`](kits/sic-inverter-template-1.0/) | [`kits/sic-power-inverter-electrothermal-busbar-1.0/`](kits/sic-power-inverter-electrothermal-busbar-1.0/) | `https://sic-1-0.carbonphysics.ai` |
 | **`f08-ribbed-bracket` `2.3`** | `ComponentSpec` (`float64`, `v3.2`) | [`kits/rb-template-2.3/`](kits/rb-template-2.3/) | [`kits/f08_ribbed_bracket_2_3/`](kits/f08_ribbed_bracket_2_3/) | `https://rb-2-3.carbonphysics.ai` |
 | **`electric-motor-magnetics` `1.13`** | `ComponentSpec` (`float64`, `v3.2`) | [`kits/motor-template-1.13/`](kits/motor-template-1.13/) | [`kits/motor_1_13/`](kits/motor_1_13/) | `https://motor-1-13.carbonphysics.ai` |

@@ -70,6 +70,7 @@ SOLVER_SECONDS_BY_VERSION = {
     ("sic-power-inverter-electrothermal-busbar", "1.0"): 2400,
     ("cycloidal-gear-tooth-elastohydrodynamic-contact", "1.0"): 2400,
     ("bolted-flange-contact-fretting-mechanics", "1.0"): 2400,
+    ("high-speed-centrifugal-refrigerant-impeller", "1.0"): 2400,
 }
 
 
@@ -136,6 +137,7 @@ CEILING_SECONDS_BY_VERSION = {
     ("sic-power-inverter-electrothermal-busbar", "1.0"): 0.0025,
     ("cycloidal-gear-tooth-elastohydrodynamic-contact", "1.0"): 0.0025,
     ("bolted-flange-contact-fretting-mechanics", "1.0"): 0.0025,
+    ("high-speed-centrifugal-refrigerant-impeller", "1.0"): 0.0025,
 }
 
 

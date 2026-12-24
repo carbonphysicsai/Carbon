@@ -141,6 +141,12 @@ const SN116_SEED = {
       all_time: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
       exam: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
     },
+    "high-speed-centrifugal-refrigerant-impeller": {
+      challenge_version: "1.0",
+      latest_burn_block: null,
+      all_time: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+      exam: {paid_burns: 0, tao_burned_rao: 0, alpha_burned_rao: 0, miner_fps: []},
+    },
     "bolted-flange-contact-fretting-mechanics": {
       challenge_version: "1.0",
       latest_burn_block: null,

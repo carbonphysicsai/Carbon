@@ -688,6 +688,24 @@
       "train": "f08-ribbed-bracket-train-2p3-v1",
       "version": "2.3"
     },
+    "high-speed-centrifugal-refrigerant-impeller 1.0": {
+      "allowlist": "v8",
+      "campaign": "direct",
+      "catalog": true,
+      "catalog_entries_from": [],
+      "challenge_id": "high-speed-centrifugal-refrigerant-impeller",
+      "development_evaluation": null,
+      "facts": null,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "pack_version": "high-speed-centrifugal-refrigerant-impeller-normal-construction-development-1",
+      "predecessor": null,
+      "rebuild_wall_seconds": 648,
+      "sealed_evaluation": "high-speed-centrifugal-refrigerant-impeller-pool-sealed-v1",
+      "step_caps": false,
+      "train": "high-speed-centrifugal-refrigerant-impeller-train-1p0-v1",
+      "version": "1.0"
+    },
     "package-warpage-tim-mechanics 1.0": {
       "allowlist": "v8",
       "campaign": "direct",

@@ -1,4 +1,4 @@
-"""Wave A cutover invariants for Slot 5 (`flange10`)."""
+"""Shared Wave A cutover invariants across Slot 5 (`flange10`) and Slot 1 (`impeller10`)."""
 
 from __future__ import annotations
 
@@ -12,8 +12,18 @@ ROOT = Path(__file__).resolve().parents[2]
 FINNEY_RECEIVER = "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
 WAVE_A_EXAMS = (
     ("bolted-flange-contact-fretting-mechanics", "1.0", "flange-1-0", 5, "actuator"),
+    (
+        "high-speed-centrifugal-refrigerant-impeller",
+        "1.0",
+        "impeller-1-0",
+        1,
+        "cooling",
+    ),
 )
-RETIRED_EXAMS = (("cowos-pinfin-jet-coldplate", "1.1", "cowos-1-1"),)
+RETIRED_EXAMS = (
+    ("cowos-pinfin-jet-coldplate", "1.1", "cowos-1-1"),
+    ("ai-coldplate-nextstate-twin", "1.2", "coldplate-1-2"),
+)
 
 
 def test_wave_a_published_endpoints_and_registry_alignment() -> None:
