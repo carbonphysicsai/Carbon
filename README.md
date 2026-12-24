@@ -101,7 +101,7 @@ The company's commercial plan is to use the subnet as a research team and pay fo
 | [Vault smart contracts](contracts/vaults/) | Verbatim deployed Solidity source (`CarbonCouncil`, `CarbonTreasuryVault`, `CarbonLoyaltyVault`) and live Finney bytecode verifier |
 | [Project status](docs/publications/PROJECT_STATUS.md) | Implemented capabilities, research evidence, open work, and launch milestones |
 | [Business overview](Business/README.md) | Customers, products, company economics, and market position |
-| [Brand and identity](brand/README.md) | Brand & Identity Guide v3, logo assets, typography, colour palette, voice, and disclosure rules |
+| [Brand and identity](brand/README.md) | Brand & Identity Guide v4, logo assets, typography, colour tokens, voice, and IP/disclosure rules |
 | [Protocol specification](SPEC.md) | Architecture and links to the domain specifications |
 | [Challenge readiness](docs/development/CHALLENGE_READINESS.md) | Per-challenge reference, cost, and review records |
 | [Development Hub](docs/development/carbon_hub/orientation/START_HERE.md) | Implementation map and engineering workstreams |

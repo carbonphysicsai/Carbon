@@ -1,0 +1,1359 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Carbon Brand &amp; Identity Guide v4: sub-2.6 KB physical intelligence positioning, Carbon Studio 3-product suite, SN116 two-channel rule, Geist &amp; JetBrains Mono typography, 92% monochrome design tokens, 6 hardware-prime social archetypes, plainspoken engineering voice, and IP guardrails.">
+  <title>Carbon | Brand &amp; Identity Guide v4</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --carbon-obsidian: #080809;
+      --obsidian-deep: #060709;
+      --studio-void: #07090D;
+      --surface-dark-alt: #0C0C0E;
+      --card-dark-hover: #101014;
+      --surface-arch-light: #F6F6F7;
+      --card-arch-white: #FFFFFF;
+      --rule-dark: #1E1E24;
+      --rule-dark-strong: #2C2C34;
+      --rule-studio: #1E2532;
+      --rule-light: #DFDFE4;
+      --rule-rangefinder: rgba(255, 255, 255, 0.13);
+      --ink-white: #FFFFFF;
+      --ink-arch-white: #F5F5F7;
+      --ink-body-dark: #D2D2DA;
+      --ink-slate: #8E8E98;
+      --ink-gunmetal: #747A88;
+      --ink-light-head: #0C0C0E;
+      --ink-light-body: #52525B;
+      --accent-vermilion: #F04F34;
+      --signal-emerald: #10B981;
+      --signal-amber: #F59E0B;
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; border-radius: 0 !important; }
+    html { scroll-behavior: smooth; background: #050507; }
+    body {
+      margin: 0;
+      background: #050507;
+      color: var(--ink-arch-white);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    a { color: inherit; text-underline-offset: 4px; }
+    a:focus-visible, button:focus-visible { outline: 1px solid var(--accent-vermilion); outline-offset: 3px; }
+    p { margin: 0 0 14px; }
+    p:last-child { margin-bottom: 0; }
+    h1, h2, h3, h4 { margin: 0; font-weight: 400; }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .board {
+      max-width: 1360px;
+      margin: 0 auto;
+      border-left: 1px solid var(--rule-dark);
+      border-right: 1px solid var(--rule-dark);
+      background: var(--carbon-obsidian);
+    }
+
+    /* Eyebrow with signature 8x8 rotated vermilion diamond */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--ink-slate);
+    }
+    .eyebrow::before {
+      content: "";
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      background: var(--accent-vermilion);
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+    .band-light .eyebrow { color: var(--ink-light-body); }
+
+    /* Top utility bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 56px;
+      border-bottom: 1px solid var(--rule-dark);
+      background: var(--carbon-obsidian);
+      gap: 24px;
+    }
+    .wordmark-svg { width: 152px; height: auto; display: block; }
+    .topbar-meta {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--ink-slate);
+    }
+    .cta-solid {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--ink-arch-white);
+      color: var(--carbon-obsidian);
+      padding: 10px 16px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-decoration: none;
+      border: 1px solid var(--ink-arch-white);
+      cursor: pointer;
+    }
+    .cta-solid:hover { background: #FFFFFF; }
+
+    /* Hero with optical rangefinder hairlines */
+    .hero {
+      position: relative;
+      padding: 76px 56px 64px;
+      background:
+        linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px) 0 0 / 136px 136px,
+        linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px) 0 0 / 136px 136px,
+        var(--carbon-obsidian);
+      border-bottom: 1px solid var(--rule-dark);
+    }
+    .crosshair {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.22);
+      line-height: 1;
+      user-select: none;
+    }
+    .ch-tl { top: 20px; left: 20px; }
+    .ch-tr { top: 20px; right: 20px; }
+    .ch-bl { bottom: 20px; left: 20px; }
+    .ch-br { bottom: 20px; right: 20px; }
+
+    .hero h1 {
+      margin-top: 22px;
+      max-width: 1040px;
+      font-size: clamp(34px, 4.3vw, 56px);
+      font-weight: 400;
+      line-height: 1.07;
+      letter-spacing: -0.038em;
+      color: var(--ink-arch-white);
+    }
+    .hero h1 .two-tone-slate { color: var(--ink-slate); }
+
+    .hero-kpi-strip {
+      margin-top: 52px;
+      border: 1px solid var(--rule-dark);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--rule-dark);
+    }
+    .hero-kpi {
+      background: var(--carbon-obsidian);
+      padding: 22px 24px;
+    }
+    .hero-kpi .val {
+      display: block;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 30px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--ink-white);
+      margin-bottom: 6px;
+    }
+    .hero-kpi .lbl {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-slate);
+    }
+
+    /* Sticky jump nav */
+    .subnav {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 22px;
+      padding: 14px 56px;
+      background: rgba(8, 8, 9, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--rule-dark);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--ink-slate);
+    }
+    .subnav a { text-decoration: none; }
+    .subnav a:hover { color: var(--ink-white); }
+
+    /* Section bands */
+    .band-dark {
+      background: var(--carbon-obsidian);
+      color: var(--ink-arch-white);
+      padding: 64px 56px;
+      border-bottom: 1px solid var(--rule-dark);
+    }
+    .band-dark-alt {
+      background: var(--surface-dark-alt);
+      color: var(--ink-arch-white);
+      padding: 64px 56px;
+      border-bottom: 1px solid var(--rule-dark);
+    }
+    .band-light {
+      background: var(--surface-arch-light);
+      color: var(--ink-light-head);
+      padding: 64px 56px;
+      border-bottom: 1px solid var(--rule-light);
+    }
+
+    .sec-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 32px;
+      margin-bottom: 36px;
+    }
+    .sec-header h2 {
+      margin-top: 12px;
+      font-size: clamp(26px, 3vw, 38px);
+      font-weight: 400;
+      letter-spacing: -0.034em;
+      line-height: 1.1;
+    }
+    .sec-header .sec-note {
+      max-width: 410px;
+      font-size: 13.5px;
+      color: var(--ink-slate);
+      text-align: right;
+    }
+    .band-light .sec-header .sec-note { color: var(--ink-light-body); }
+
+    /* Shared 1px gap-px bento grids */
+    .bento-dark-3, .bento-dark-2, .bento-dark-4 {
+      display: grid;
+      gap: 1px;
+      background: var(--rule-dark);
+      border: 1px solid var(--rule-dark);
+    }
+    .bento-dark-3 { grid-template-columns: repeat(3, 1fr); }
+    .bento-dark-2 { grid-template-columns: repeat(2, 1fr); }
+    .bento-dark-4 { grid-template-columns: repeat(4, 1fr); }
+
+    .bento-light-3, .bento-light-2 {
+      display: grid;
+      gap: 1px;
+      background: var(--rule-light);
+      border: 1px solid var(--rule-light);
+    }
+    .bento-light-3 { grid-template-columns: repeat(3, 1fr); }
+    .bento-light-2 { grid-template-columns: repeat(2, 1fr); }
+
+    .card-dark {
+      background: var(--carbon-obsidian);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .band-dark-alt .card-dark { background: var(--surface-dark-alt); }
+    .card-light {
+      background: var(--card-arch-white);
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card-index-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-slate);
+      margin-bottom: 26px;
+    }
+    .card-light .card-index-row { color: #71717A; }
+
+    .card-title {
+      font-size: 22px;
+      font-weight: 500;
+      letter-spacing: -0.028em;
+      margin-bottom: 10px;
+    }
+    .card-body {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ink-body-dark);
+    }
+    .card-light .card-body { color: var(--ink-light-body); }
+
+    .card-foot {
+      margin-top: 24px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule-dark);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-slate);
+    }
+    .card-light .card-foot {
+      border-top-color: var(--rule-light);
+      color: var(--ink-light-head);
+    }
+
+    /* Tables */
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid var(--rule-dark);
+      font-size: 13.5px;
+    }
+    .spec-table th, .spec-table td {
+      padding: 14px 18px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--rule-dark);
+      border-right: 1px solid var(--rule-dark);
+    }
+    .spec-table th {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-slate);
+      background: #0C0C10;
+    }
+    .band-light .spec-table { border-color: var(--rule-light); background: #FFFFFF; }
+    .band-light .spec-table th, .band-light .spec-table td {
+      border-color: var(--rule-light);
+    }
+    .band-light .spec-table th {
+      background: #F0F0F3;
+      color: var(--ink-light-body);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12.5px;
+      padding: 2px 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .band-light code {
+      background: #F2F2F5;
+      border-color: #DCDCE2;
+      color: #0C0C0E;
+    }
+
+    /* Logo specimens */
+    .bento-dark-2 > *, .bento-dark-3 > *, .bento-light-2 > *, .bento-light-3 > * { min-width: 0; }
+    .logo-stage {
+      padding: 44px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 250px;
+    }
+    .logo-stage.dark { background: var(--carbon-obsidian); color: var(--ink-arch-white); }
+    .logo-stage.light { background: var(--surface-arch-light); color: var(--ink-light-head); border-left: 1px solid var(--rule-dark); }
+    .mark-ladder {
+      display: flex;
+      align-items: flex-end;
+      gap: 24px;
+      margin-top: 28px;
+    }
+    .mark-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-slate);
+    }
+
+    /* Swatches */
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--rule-dark);
+      border: 1px solid var(--rule-dark);
+    }
+    .swatch {
+      background: var(--carbon-obsidian);
+      padding: 0;
+      cursor: pointer;
+      text-align: left;
+      border: 0;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+    }
+    .swatch-chip {
+      height: 82px;
+      width: 100%;
+      border-bottom: 1px solid var(--rule-dark);
+      position: relative;
+    }
+    .swatch-meta { padding: 14px 16px; }
+    .swatch-name {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13.5px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    .swatch-hex {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-slate);
+    }
+    .swatch-role {
+      font-size: 12px;
+      color: var(--ink-slate);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    /* Live Nominal-grade & Studio V2 visual specimens */
+    .specimen-bento {
+      background:
+        radial-gradient(circle at 80% 20%, rgba(255,255,255,0.05) 0, transparent 52%),
+        var(--obsidian-deep);
+      border: 1px solid var(--rule-dark);
+      padding: 26px;
+    }
+    .l-chamber {
+      position: relative;
+      padding: 28px 26px;
+      background: rgba(12, 13, 17, 0.9);
+      margin-bottom: 16px;
+    }
+    .l-tick {
+      position: absolute;
+      width: 11px;
+      height: 11px;
+      border-color: rgba(255, 255, 255, 0.48);
+      border-style: solid;
+    }
+    .lt-tl { top: 0; left: 0; border-width: 1px 0 0 1px; }
+    .lt-tr { top: 0; right: 0; border-width: 1px 1px 0 0; }
+    .lt-bl { bottom: 0; left: 0; border-width: 0 0 1px 1px; }
+    .lt-br { bottom: 0; right: 0; border-width: 0 1px 1px 0; }
+
+    .range-tiles {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+    .tile-silver {
+      background: #DFE1E5;
+      color: #080809;
+      padding: 16px;
+      border: 1px solid #FFFFFF;
+    }
+    .tile-silver .big {
+      font-size: 34px;
+      font-weight: 400;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      margin: 12px 0 8px;
+    }
+    .tile-obsidian {
+      background: #050608;
+      color: #FFFFFF;
+      border: 1px solid #23252D;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Carbon Studio V2 Tactical HUD specimen */
+    .studio-hud {
+      background:
+        radial-gradient(circle at 50% 65%, #111722 0%, #07090D 68%);
+      border: 1px solid var(--rule-studio);
+      padding: 22px;
+    }
+    .studio-kpi-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--rule-studio);
+      border: 1px solid var(--rule-studio);
+      margin-bottom: 20px;
+    }
+    .studio-kpi-cell {
+      background: rgba(9, 12, 17, 0.94);
+      padding: 14px 16px;
+    }
+    .studio-kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #8E98A8;
+      margin-bottom: 8px;
+    }
+    .studio-kpi-bot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .studio-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 20px;
+      font-weight: 500;
+      color: #FFFFFF;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #141A24;
+      border: 1px solid #232C3B;
+      padding: 3px 8px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #CBD5E1;
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      display: inline-block;
+      background: var(--signal-emerald);
+    }
+    .dot.amber { background: var(--signal-amber); }
+    .dot.vermilion { background: var(--accent-vermilion); }
+
+    .mode-switch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 16px;
+      background: rgba(10, 14, 21, 0.88);
+      border: 1px solid #1E2634;
+    }
+    .mode-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .mode-btn {
+      background: #0D121B;
+      color: #94A3B8;
+      border: 1px solid #232C3B;
+      padding: 7px 12px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      color: #FFFFFF;
+      border-color: #64748B;
+      background: #161E2C;
+    }
+
+    pre.code-block {
+      margin: 0;
+      padding: 18px 20px;
+      background: #0A0A0D;
+      border: 1px solid var(--rule-dark);
+      color: #D8D8E0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.6;
+      overflow-x: auto;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 32px;
+      padding: 40px 56px;
+      background: #060608;
+      color: var(--ink-slate);
+      font-size: 13px;
+    }
+
+    @media (max-width: 980px) {
+      .topbar, .hero, .subnav, .band-dark, .band-dark-alt, .band-light, .footer { padding-left: 24px; padding-right: 24px; }
+      .hero-kpi-strip, .bento-dark-3, .bento-light-3, .bento-dark-4, .swatch-grid, .studio-kpi-bar, .range-tiles { grid-template-columns: 1fr; }
+      .bento-dark-2, .bento-light-2 { grid-template-columns: 1fr; }
+      .hero-kpi:not(:first-child) { padding-left: 0; }
+      .sec-header { flex-direction: column; align-items: flex-start; }
+      .sec-header .sec-note { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Official reusable Carbon SVG symbols -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="carbon-wordmark" viewBox="0 0 3241 751">
+      <path d="M3107.89 461.847C3107.89 399.083 3080.88 371.094 3023 371.094C2955.48 371.094 2914.97 403.324 2914.97 466.088V722.23H2782.82V288.823H2914.97V348.194H2916.9C2942.94 310.875 2992.14 275.253 3078.95 275.253C3172.51 275.253 3241 326.99 3241 426.224V722.23H3107.89V461.847Z" fill="currentColor"/>
+      <path d="M2454.84 735.8C2295.68 735.8 2198.26 642.503 2198.26 505.95C2198.26 370.246 2295.68 274.404 2456.76 274.404C2615.92 274.404 2713.34 367.701 2713.34 504.254C2713.34 640.807 2615.92 735.8 2454.84 735.8ZM2455.8 646.744C2536.83 646.744 2578.3 591.614 2578.3 505.102C2578.3 418.59 2536.83 364.308 2455.8 364.308C2374.78 364.308 2333.3 418.59 2333.3 505.102C2333.3 591.614 2374.78 646.744 2455.8 646.744Z" fill="currentColor"/>
+      <path d="M1933.15 734.952C1858.88 734.952 1808.72 702.722 1786.53 675.581H1784.6V722.23H1652.45V115.8H1784.6V334.623H1786.53C1808.72 308.331 1858.88 275.253 1933.15 275.253C2061.44 275.253 2150.18 362.613 2150.18 505.102C2150.18 647.592 2061.44 734.952 1933.15 734.952ZM1900.35 645.896C1973.66 645.896 2013.21 589.918 2013.21 505.102C2013.21 420.287 1973.66 365.157 1900.35 365.157C1828.97 365.157 1786.53 416.046 1786.53 505.102C1786.53 595.007 1828.97 645.896 1900.35 645.896Z" fill="currentColor"/>
+      <path d="M1426.65 511.887V722.229H1294.5V288.823H1426.65V363.46H1428.58C1452.7 315.115 1495.14 282.885 1553.98 282.885C1568.45 282.885 1580.98 282.885 1597.38 285.43V389.753C1584.84 388.056 1576.16 387.208 1565.55 387.208C1489.35 387.208 1426.65 433.009 1426.65 511.887Z" fill="currentColor"/>
+      <path d="M899.191 734.952C801.769 734.952 741 684.911 741 609.425C741 516.976 824.919 483.898 935.845 464.391C997.579 453.365 1064.13 445.731 1064.13 403.324C1064.13 376.183 1042.91 356.675 987.933 356.675C920.412 356.675 894.368 378.727 889.546 427.072H761.256C766.079 343.953 832.635 274.404 993.72 274.404C1115.26 274.404 1192.42 318.508 1192.42 443.187V623.844C1192.42 650.136 1195.32 662.01 1212.68 662.01C1215.57 662.01 1218.47 662.01 1224.26 661.162V721.381C1199.18 725.622 1173.13 727.318 1152.88 727.318C1096.93 727.318 1072.82 706.963 1066.06 666.251H1064.13C1029.41 707.811 973.464 734.952 899.191 734.952ZM947.421 651.833C1017.83 651.833 1064.13 608.577 1064.13 549.206V503.406C1045.81 511.887 1015.91 518.672 970.57 528.002C903.05 540.724 877.006 561.928 877.006 598.399C877.006 634.021 901.121 651.833 947.421 651.833Z" fill="currentColor"/>
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M686 187.75C645.536 116.164 583.078 60.2161 508.311 28.5834C433.544 -3.04939 350.647 -8.5991 272.478 12.795C194.308 34.1891 125.234 81.3313 75.9688 146.91C26.7034 212.489 0 292.84 0 375.5C0 458.16 26.7034 538.511 75.9688 604.09C125.234 669.669 194.308 716.811 272.478 738.205C350.647 759.599 433.544 754.049 508.311 722.417C583.078 690.784 645.536 634.836 686 563.25L523.538 540.408C491.843 571.656 451.844 592.686 408.527 600.88C365.209 609.073 320.488 604.067 279.937 586.484C239.386 568.902 204.799 539.521 180.485 502.003C156.171 464.486 143.206 420.49 143.206 375.5C143.206 330.51 156.171 286.514 180.485 248.997C204.799 211.479 239.386 182.098 279.937 164.516C320.488 146.933 365.209 141.927 408.527 150.12C451.844 158.314 491.843 179.344 523.538 210.592L686 187.75Z" fill="currentColor"/>
+      <path d="M618.1 307.8L686.2 375.9L618.1 444L550 375.9L618.1 307.8Z" fill="#F04F34"/>
+    </symbol>
+    <symbol id="carbon-cmark" viewBox="0 0 687 751">
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M686 187.75C645.536 116.164 583.078 60.2161 508.311 28.5834C433.544 -3.04939 350.647 -8.5991 272.478 12.795C194.308 34.1891 125.234 81.3313 75.9688 146.91C26.7034 212.489 0 292.84 0 375.5C0 458.16 26.7034 538.511 75.9688 604.09C125.234 669.669 194.308 716.811 272.478 738.205C350.647 759.599 433.544 754.049 508.311 722.417C583.078 690.784 645.536 634.836 686 563.25L523.538 540.408C491.843 571.656 451.844 592.686 408.527 600.88C365.209 609.073 320.488 604.067 279.937 586.484C239.386 568.902 204.799 539.521 180.485 502.003C156.171 464.486 143.206 420.49 143.206 375.5C143.206 330.51 156.171 286.514 180.485 248.997C204.799 211.479 239.386 182.098 279.937 164.516C320.488 146.933 365.209 141.927 408.527 150.12C451.844 158.314 491.843 179.344 523.538 210.592L686 187.75Z" fill="currentColor"/>
+      <path d="M618.1 307.8L686.2 375.9L618.1 444L550 375.9L618.1 307.8Z" fill="#F04F34"/>
+    </symbol>
+  </svg>
+
+  <div class="board">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div style="color:#F5F5F0">
+        <svg class="wordmark-svg" role="img" aria-label="Carbon"><use href="#carbon-wordmark"/></svg>
+      </div>
+      <div class="topbar-meta">
+        <span>BRAND &amp; IDENTITY GUIDE // V4</span>
+        <span>DECEMBER 2026</span>
+        <a class="cta-solid" href="./README.md">GITHUB MARKDOWN SPEC →</a>
+      </div>
+    </header>
+
+    <!-- Hero (Enterprise Website Two-Tone Editorial Standard) -->
+    <section class="hero">
+      <span class="crosshair ch-tl">+</span>
+      <span class="crosshair ch-tr">+</span>
+      <span class="crosshair ch-bl">+</span>
+      <span class="crosshair ch-br">+</span>
+
+      <span class="eyebrow">THE SHIFT // PHYSICAL INTELLIGENCE FOR LIVE MACHINES</span>
+      <h1>
+        Conventional Physics AI stops at a 5 GB prediction on a cloud workstation.
+        <span class="two-tone-slate">Carbon compiles solver-verified physics under 2.6 KB, uniting 3D hardware co-design, non-invasive Shadow-Mode virtual sensors, and 1,000 Hz embedded control.</span>
+      </h1>
+
+      <div class="hero-kpi-strip">
+        <div class="hero-kpi">
+          <span class="val">&lt; 2.6 KB</span>
+          <span class="lbl">COMPILED ZERO-HEAP C99 FOOTPRINT</span>
+        </div>
+        <div class="hero-kpi">
+          <span class="val">&lt; 0.35%</span>
+          <span class="lbl">3D REFERENCE SOLVER ERROR</span>
+        </div>
+        <div class="hero-kpi">
+          <span class="val">1,000 Hz</span>
+          <span class="lbl">1.42 <span style="text-transform:none">µs</span> STEP ON $4 STM32 MCU</span>
+        </div>
+        <div class="hero-kpi">
+          <span class="val">30 Days</span>
+          <span class="lbl">ZERO-RISK READ-ONLY SHADOW MODE</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sticky Section Navigation -->
+    <nav class="subnav" aria-label="Brand guide sections">
+      <a href="#s01">01 CARBON STUDIO</a>
+      <a href="#s02">02 SN116 &amp; CHANNELS</a>
+      <a href="#s03">03 LOGOS &amp; ASSETS</a>
+      <a href="#s04">04 TYPOGRAPHY</a>
+      <a href="#s05">05 COLOUR TOKENS</a>
+      <a href="#s06">06 SURFACES &amp; ARCHETYPES</a>
+      <a href="#s07">07 VOICE LAWS</a>
+      <a href="#s08">08 IP &amp; GOVERNANCE</a>
+    </nav>
+
+    <!-- 01: Carbon Studio Architectural Light Bento -->
+    <section id="s01" class="band-light">
+      <div class="sec-header">
+        <div>
+          <span class="eyebrow">01 // POSITIONING &amp; CARBON STUDIO</span>
+          <h2>Design it. See inside it. Control it.</h2>
+        </div>
+        <p class="sec-note">Lead with tangible physical decisions and hardware ROI. Onboard a component in days, verify in 3D physics solvers, and start in zero-risk Shadow Mode.</p>
+      </div>
+
+      <div class="bento-light-3" style="margin-bottom:24px;">
+        <article class="card-light">
+          <div>
+            <div class="card-index-row"><span>01</span><span>60 FPS CO-DESIGN</span></div>
+            <h3 class="card-title">Carbon Designer</h3>
+            <p class="card-body">Explore manufacturing CAD geometry and <code>1,000 Hz</code> operating rules together in under <code>5 ms</code>. Independent models track calibrated <code>2σ</code> uncertainty guardrails to block unphysical AI hallucinations before verifying winners in <code>OpenFOAM</code>, <code>CalculiX</code>, and <code>GetDP</code>.</p>
+          </div>
+          <div class="card-foot">WATERTIGHT .STEP CAD EXPORT →</div>
+        </article>
+
+        <article class="card-light">
+          <div>
+            <div class="card-index-row"><span>02</span><span>READ-ONLY SHADOW MODE</span></div>
+            <h3 class="card-title">Virtual Sensor</h3>
+            <p class="card-body">Reconstruct live <code>&lt; 1 ms</code> 3D internal silicon heat and <code>18,000 RPM</code> rotor stress from <code>4</code> cheap outer perimeter pins (with automatic 3-pin fault failover) where physical wires cannot go. Deploys on Day 1 in <code>100%</code> read-only Shadow Mode for 30 days.</p>
+          </div>
+          <div class="card-foot">ENTERPRISE ENTRY WEDGE · ZERO RISK →</div>
+        </article>
+
+        <article class="card-light">
+          <div>
+            <div class="card-index-row"><span>03</span><span>1,000 HZ EMBEDDED C99</span></div>
+            <h3 class="card-title">Carbon Controller</h3>
+            <p class="card-body">Flash <code>1.4</code> to <code>1.6 KB</code> of zero-heap C99 physics firmware onto a standard <code>$4</code> microcontroller (<code>1.42 µs</code> step) or step <code>10,000</code> parallel GPU joints in <code>MuJoCo MJX</code>. Rides safely beneath physical limits to eliminate wasteful <code>30%</code> to <code>40%</code> blind safety buffers.</p>
+          </div>
+          <div class="card-foot">BARE-METAL MCU &amp; SIM-TO-REAL RL →</div>
+        </article>
+      </div>
+
+      <div class="bento-light-2">
+        <div class="card-light">
+          <div>
+            <div class="card-index-row"><span>VERTICAL 01</span><span>THERMAL &amp; FLUIDICS</span></div>
+            <h3 class="card-title">AI Data-Center Liquid Cooling</h3>
+            <p class="card-body">High-wattage (<code>1,500W</code> to <code>2,000W</code>) silicon packages, off-center hotspot suppression, microchannel copper cold plates, and CDU pump power savings (<code>~$350k</code> to <code>$372k/yr</code> per <code>100 MW</code> facility in verified loop benchmarks).</p>
+          </div>
+        </div>
+        <div class="card-light">
+          <div>
+            <div class="card-index-row"><span>VERTICAL 02</span><span>EM, THERMAL &amp; STRUCTURAL</span></div>
+            <h3 class="card-title">Robotic &amp; High-Density Actuators</h3>
+            <p class="card-body">Humanoid and industrial QDD brushless joints, ultralight structural mounts stabilized by <code>1,000 Hz</code> active vibration cancellation (<code>-85.9%</code> standalone mount mass; <code>-28.8%</code> full joint mass), and slip-ring-free rotor thermal tracking.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02: Subnet 116 Engine & Strict Two-Channel Audience Wall -->
+    <section id="s02" class="band-dark">
+      <div class="sec-header">
+        <div>
+          <span class="eyebrow">02 // SUBNET 116 ENGINE &amp; TWO-CHANNEL WALL</span>
+          <h2>Subnet mines physics. Carbon closes the loop.</h2>
+        </div>
+        <p class="sec-note">Identify the target channel before writing a single word. Enforce a hard wall between decentralized R&amp;D messaging and enterprise sales.</p>
+      </div>
+
+      <div class="bento-dark-3" style="margin-bottom:28px;">
+        <div class="card-dark">
+          <div>
+            <div class="card-index-row"><span>STEP 01</span><span>ON-CHAIN DISCOVERY</span></div>
+            <h3 class="card-title">12 Live Carbon-JAX v3.2 Challenges</h3>
+            <p class="card-body">Global researchers and agents compete across <code>ComponentSpec</code>, <code>StateSpaceSpec</code>, and <code>PolicySpec</code> contracts to compress physics under <code>&lt; 2.6 KB</code> with calibrated <code>2σ</code> self-trust, graded on sealed near-limit exams.</p>
+          </div>
+        </div>
+        <div class="card-dark">
+          <div>
+            <div class="card-index-row"><span>STEP 02</span><span>OFF-CHAIN COUPLING</span></div>
+            <h3 class="card-title">3D Reference Solver Verification</h3>
+            <p class="card-body">Carbon wires winning models across full hardware assemblies, screens designs in milliseconds, fires <code>OpenFOAM</code>, <code>CalculiX</code>, and <code>GetDP</code> containers on uncertain blind spots, and caches every 3D solve.</p>
+          </div>
+        </div>
+        <div class="card-dark">
+          <div>
+            <div class="card-index-row"><span>STEP 03</span><span>BOTTLENECK FEEDBACK</span></div>
+            <h3 class="card-title">Dynamic Challenge Steering</h3>
+            <p class="card-body">Raw unpatched model accuracy against 3D reference physics guides challenge upgrades and dynamic incentive weights toward active engineering bottlenecks while keeping customer CAD strictly off-chain.</p>
+          </div>
+        </div>
+      </div>
+
+      <table class="spec-table">
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th>Channel A: Bittensor / Crypto X, Telegram &amp; GitHub</th>
+            <th>Channel B: Enterprise, LinkedIn &amp; Direct Outbound</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono">BRAND &amp; LINKS</td>
+            <td><code>@carbonphysicsai</code> · <code>SN116</code> · <code>carbonphysics.ai</code></td>
+            <td><code>Carbon Physics, Inc.</code> · <code>carbonphysicshq.ai</code></td>
+          </tr>
+          <tr>
+            <td class="mono">CRYPTO / TAO TERMS</td>
+            <td><strong>Yes:</strong> SN116 Challenge Kings, <code>Carbon-JAX v3.2</code>, protocol vaults, dynamic weights, decentralized R&amp;D moat.</td>
+            <td><strong>Zero:</strong> Never mention Bittensor, TAO, subnets, miners, crypto, or tokens in enterprise copy.</td>
+          </tr>
+          <tr>
+            <td class="mono">LEAD HOOK</td>
+            <td>Why SN116's <code>&lt; 2.6 KB</code> sealed-exam engine and automated 3D learning loop build an uncatchable industrial AI company.</td>
+            <td><em>"Physical intelligence, built for live machines."</em> Validate on one part in days; start in read-only Shadow Mode.</td>
+          </tr>
+          <tr>
+            <td class="mono">IP BOUNDARY</td>
+            <td>Sealed public physics exams on-chain; private customer CAD and compiled controllers strictly off-chain.</td>
+            <td class="mono">SINGLE-TENANT ENTERPRISE CAD &amp; FIRMWARE ISOLATION.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 03: Logos, Wordmarks & GitHub Assets -->
+    <section id="s03" class="band-dark-alt">
+      <div class="sec-header">
+        <div>
+          <span class="eyebrow">03 // LOGO, WORDMARK &amp; GITHUB ASSETS</span>
+          <h2>Vector marks &amp; clear-space discipline.</h2>
+        </div>
+        <p class="sec-note">Preserve the Signal Vermilion (#F04F34) inner diamond. Maintain 1x C-mark height clear space on all sides and 96px minimum wordmark width.</p>
+      </div>
+
+      <div class="bento-dark-2" style="margin-bottom:24px;">
+        <div class="logo-stage dark">
+          <div class="card-index-row"><span>DARK SURFACE SPECIMEN (#080809)</span><span>assets/Carbon-Light-Wordmark.svg</span></div>
+          <div style="color:#F5F5F0; padding: 14px 0;">
+            <svg style="width:240px;height:auto;display:block;" role="img" aria-label="Carbon Light Wordmark"><use href="#carbon-wordmark"/></svg>
+          </div>
+          <div class="mark-ladder" style="color:#F5F5F0;">
+            <div class="mark-step"><svg width="59" height="64" style="display:block;"><use href="#carbon-cmark"/></svg><span>64px</span></div>
+            <div class="mark-step"><svg width="37" height="40" style="display:block;"><use href="#carbon-cmark"/></svg><span>40px</span></div>
+            <div class="mark-step"><svg width="22" height="24" style="display:block;"><use href="#carbon-cmark"/></svg><span>24px</span></div>
+            <div class="mark-step"><svg width="15" height="16" style="display:block;"><use href="#carbon-cmark"/></svg><span>16px</span></div>
+          </div>
+        </div>
+
+        <div class="logo-stage light">
+          <div class="card-index-row" style="color:#52525B;"><span>LIGHT SURFACE SPECIMEN (#F6F6F7)</span><span>assets/Carbon-Dark-Wordmark.svg</span></div>
+          <div style="color:#121212; padding: 14px 0;">
+            <svg style="width:240px;height:auto;display:block;" role="img" aria-label="Carbon Dark Wordmark"><use href="#carbon-wordmark"/></svg>
+          </div>
+          <div class="mark-ladder" style="color:#121212;">
+            <div class="mark-step"><svg width="59" height="64" style="display:block;"><use href="#carbon-cmark"/></svg><span style="color:#52525B;">64px</span></div>
+            <div class="mark-step"><svg width="37" height="40" style="display:block;"><use href="#carbon-cmark"/></svg><span style="color:#52525B;">40px</span></div>
+            <div class="mark-step"><svg width="22" height="24" style="display:block;"><use href="#carbon-cmark"/></svg><span style="color:#52525B;">24px</span></div>
+            <div class="mark-step"><svg width="15" height="16" style="display:block;"><use href="#carbon-cmark"/></svg><span style="color:#52525B;">16px</span></div>
+          </div>
+        </div>
+      </div>
+
+      <pre class="code-block">&lt;picture&gt;
+  &lt;source media="(prefers-color-scheme: dark)" srcset="./brand/assets/Carbon-Light-Wordmark.svg"&gt;
+  &lt;source media="(prefers-color-scheme: light)" srcset="./brand/assets/Carbon-Dark-Wordmark.svg"&gt;
+  &lt;img alt="Carbon" src="./brand/assets/Carbon-Dark-Wordmark.svg" width="220"&gt;
+&lt;/picture&gt;</pre>
+    </section>
+
+    <!-- 04: Typography -->
+    <section id="s04" class="band-dark">
+      <div class="sec-header">
+        <div>
+          <span class="eyebrow">04 // TYPOGRAPHY</span>
+          <h2>Geist + JetBrains Mono (tabular-nums).</h2>
+        </div>
+        <p class="sec-note">Create contrast via scale and monochrome luminance (#FFFFFF vs #8E8E98), never red-vs-green stoplight text. Use Manrope only on canvases lacking Geist.</p>
+      </div>
+
+      <div class="bento-dark-2">
+        <div class="card-dark">
+          <div>
+            <div class="card-index-row"><span>PRIMARY SANS</span><span>GEIST 300 / 400 / 500</span></div>
+            <p style="font-size:36px;font-weight:300;letter-spacing:-0.04em;line-height:1.08;color:#FFFFFF;margin-bottom:18px;">
+              See inside sealed machines <span style="color:#8E8E98;">where physical wires cannot go.</span>
+            </p>
+            <p class="card-body">Use Light (<code>300</code>) and Regular (<code>400</code>) at <code>-0.03em</code> to <code>-0.044em</code> tracking for editorial and social headlines, and Medium (<code>500</code>) for bento card titles.</p>
+          </div>
+          <div class="card-foot">LEADING 1.04 TO 1.16 · TWO-TONE INLINE CONTRAST</div>
+        </div>
+
+        <div class="card-dark">
+          <div>
+            <div class="card-index-row"><span>TECHNICAL MONOSPACE</span><span>JETBRAINS MONO · TABULAR-NUMS</span></div>
+            <pre class="code-block" style="margin-bottom:18px;">◆ CARBON STUDIO // TELEMETRY SPEC
+01 // FOOTPRINT      1.6 KB C99     ZERO-HEAP
+02 // CORE X-RAY    75.4 °C ±0.48   4 RIM PINS
+03 // STEP TIME      1.42 µs        1,000 Hz ON</pre>
+            <p class="card-body">Mandatory <code>tabular-nums</code> on all numbers, frequencies, footprints, axis ticks, indexed kickers (<code>01 //</code>), and solid <code>0px</code>-radius uppercase CTAs.</p>
+          </div>
+          <div class="card-foot">UPPERCASE KICKERS: 11PX · TRACKING 0.14EM TO 0.18EM</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05: Colour Tokens & Contrast -->
+    <section id="s05" class="band-dark-alt">
+      <div class="sec-header">
+        <div>
+          <span class="eyebrow">05 // COLOUR, TOKENS &amp; CONTRAST</span>
+          <h2>92% monochrome + tactile metal + earned signal.</h2>
+        </div>
+        <p class="sec-note">Click any swatch to copy its hex value. Saturated colour is strictly earned by physical state (diamond mark, active 1,000 Hz loop, Shadow Mode, or limit breach).</p>
+      </div>
+
+      <div class="swatch-grid" style="margin-bottom:28px;">
+        <button class="swatch" type="button" data-hex="#080809">
+          <span class="swatch-chip" style="background:#080809;"></span>
+          <span class="swatch-meta">
+            <span class="swatch-name"><span>Carbon Obsidian</span><span class="swatch-hex">#080809</span></span>
+            <span class="swatch-role">Primary dark background canvas &amp; dark bento cards (<code>#060709</code> social).</span>
+          </span>
+        </button>
+        <button class="swatch" type="button" data-hex="#07090D">
+          <span class="swatch-chip" style="background:#07090D;"></span>
+          <span class="swatch-meta">
+            <span class="swatch-name"><span>Studio 3D Void</span><span class="swatch-hex">#07090D</span></span>
+            <span class="swatch-role">Carbon Studio 3D test-bench void with <code>#111722</code> radial floor grid.</span>
+          </span>
+        </button>
+        <button class="swatch" type="button" data-hex="#1E1E24">
+          <span class="swatch-chip" style="background:#1E1E24;"></span>
+          <span class="swatch-meta">
+            <span class="swatch-name"><span>Optical Rule Dark</span><span class="swatch-hex">#1E1E24</span></span>
+            <span class="swatch-role"><code>1px solid</code> section hairlines and dark <code>gap-px</code> bento dividers.</span>
+          </span>
+        </button>
+        <button class="swatch" type="button" data-hex="#8E8E98">
+          <span class="swatch-chip" style="background:#8E8E98;"></span>
+          <span class="swatch-meta">
+            <span class="swatch-name"><span>Editorial Slate</span><span class="swatch-hex">#8E8E98</span></span>
+            <span class="swatch-role">Monospace eyebrows &amp; second clause of two-tone headlines (<code>6.14:1</code>).</span>
+          </span>
+        </button>
+        <button class="swatch" type="button" data-hex="#F6F6F7">
+          <span class="swatch-chip" style="background:#F6F6F7;"></span>
+          <span class="swatch-meta">
+            <span class="swatch-name"><span>Architectural Light</span><span class="swatch-hex">#F6F6F7</span></span>
+            <span class="swatch-role">High-contrast light editorial band canvas (<code>#DFDFE4</code> <code>1px</code> rules).</span>
+          </span>
+        </button>
+        <button class="swatch" type="button" data-hex="#F04F34">
+          <span class="swatch-chip" style="background:#F04F34;"></span>
+          <span class="swatch-meta">
+            <span class="swatch-name"><span>Carbon Vermilion</span><span class="swatch-hex">#F04F34</span></span>
+            <span class="swatch-role">C-mark inner diamond (<code>◆</code>), eyebrow diamond, and limit <code>BREACH</code>.</span>
+          </span>
+        </button>
+        <button class="swatch" type="button" data-hex="#10B981">
+          <span class="swatch-chip" style="background:#10B981;"></span>
+          <span class="swatch-meta">
+            <span class="swatch-name"><span>Active Emerald</span><span class="swatch-hex">#10B981</span></span>
+            <span class="swatch-role"><code>6px</code> <code>LIVE</code> hardware dot and <code>1,000 Hz</code> closed-loop STM32 MCU ring.</span>
+          </span>
+        </button>
+        <button class="swatch" type="button" data-hex="#F59E0B">
+          <span class="swatch-chip" style="background:#F59E0B;"></span>
+          <span class="swatch-meta">
+            <span class="swatch-name"><span>Shadow Amber</span><span class="swatch-hex">#F59E0B</span></span>
+            <span class="swatch-role">30-day read-only <code>Shadow Mode</code> validation state indicator.</span>
+          </span>
+        </button>
+      </div>
+
+      <table class="spec-table">
+        <thead>
+          <tr>
+            <th>Foreground / Surface Pair</th>
+            <th>WCAG 2.2 Ratio</th>
+            <th>Approved Typography Role</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Pure White (<code>#FFFFFF</code>) on Carbon Obsidian (<code>#080809</code>)</td><td class="mono">19.93 : 1</td><td>AAA / AA primary display headlines, hero metrics &amp; waveform curves</td></tr>
+          <tr><td>Architectural White (<code>#F5F5F7</code>) on Carbon Obsidian (<code>#080809</code>)</td><td class="mono">18.36 : 1</td><td>AAA / AA editorial headlines &amp; solid primary CTA fills</td></tr>
+          <tr><td>Editorial Slate (<code>#8E8E98</code>) on Carbon Obsidian (<code>#080809</code>)</td><td class="mono">6.14 : 1</td><td>AA normal text, monospace kickers &amp; two-tone contrasting clauses</td></tr>
+          <tr><td>Light Headline (<code>#0C0C0E</code>) on Architectural Light (<code>#F6F6F7</code>)</td><td class="mono">17.91 : 1</td><td>AAA / AA light-mode bento headlines &amp; technical specs</td></tr>
+          <tr><td>Light Body (<code>#52525B</code>) on Pure White (<code>#FFFFFF</code>)</td><td class="mono">7.63 : 1</td><td>AAA / AA light-mode product body copy</td></tr>
+          <tr><td>Carbon Vermilion (<code>#F04F34</code>) on Carbon Obsidian (<code>#080809</code>)</td><td class="mono">5.57 : 1</td><td>AA limit breach callouts &amp; delta markers paired with text labels</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 06: Visual Surfaces, Live Specimens & 6 Social Archetypes -->
+    <section id="s06" class="band-dark">
+      <div class="sec-header">
+        <div>
+          <span class="eyebrow">06 // VISUAL SURFACES, 6 SOCIAL ARCHETYPES &amp; MOTION</span>
+          <h2>Hardware-prime craft. Zero SaaS stoplight cards.</h2>
+        </div>
+        <p class="sec-note">Rotate across 6 distinct archetypes (1:1 2400×2400 and 16:9 3840×2160). Cap feed copy under 24 words for a 3-second mobile read.</p>
+      </div>
+
+      <!-- Live Interactive Studio V2 HUD Specimen -->
+      <div class="studio-hud" style="margin-bottom:24px;">
+        <div class="card-index-row" style="margin-bottom:14px;">
+          <span>SURFACE SPECIMEN // CARBON STUDIO V2 TACTICAL 3D HUD</span>
+          <span id="hud-mode-readout" style="color:#10B981;">● 1,000 Hz CLOSED-LOOP ACTIVE</span>
+        </div>
+
+        <div class="studio-kpi-bar">
+          <div class="studio-kpi-cell">
+            <div class="studio-kpi-top">
+              <span>INTERNAL GPU CORE (X-RAY + 2σ)</span>
+              <svg width="46" height="14" viewBox="0 0 46 14" fill="none"><path d="M1 12L14 11L24 5L35 6L45 4" stroke="#CBD5E1" stroke-width="1.5"/></svg>
+            </div>
+            <div class="studio-kpi-bot">
+              <span class="studio-val" id="kpi-temp">76.9 °C</span>
+              <span class="status-pill"><span class="dot" id="dot-1"></span><span id="pill-1">LIMIT ≤ 93.5 °C</span></span>
+            </div>
+          </div>
+          <div class="studio-kpi-cell">
+            <div class="studio-kpi-top">
+              <span>4-PIN X-RAY VS 1-PIN LAG</span>
+              <svg width="46" height="14" viewBox="0 0 46 14" fill="none"><path d="M1 12L18 11L28 3L45 3" stroke="#CBD5E1" stroke-width="1.5"/></svg>
+            </div>
+            <div class="studio-kpi-bot">
+              <span class="studio-val">±0.48 °C</span>
+              <span class="status-pill">1-PIN LAGS 10.1 °C</span>
+            </div>
+          </div>
+          <div class="studio-kpi-cell">
+            <div class="studio-kpi-top">
+              <span>MICROCHANNEL PRESSURE ΔP</span>
+              <svg width="46" height="14" viewBox="0 0 46 14" fill="none"><path d="M1 11L16 11L27 7L45 7" stroke="#CBD5E1" stroke-width="1.5"/></svg>
+            </div>
+            <div class="studio-kpi-bot">
+              <span class="studio-val" id="kpi-dp">0.3 kPa</span>
+              <span class="status-pill"><span class="dot" id="dot-3"></span><span id="pill-3">LIMIT ≤ 18.0 kPa</span></span>
+            </div>
+          </div>
+          <div class="studio-kpi-cell">
+            <div class="studio-kpi-top">
+              <span>STM32 EDGE GOVERNOR</span>
+              <span class="mono" style="color:#94A3B8;">1.6 KB C99</span>
+            </div>
+            <div class="studio-kpi-bot">
+              <span class="studio-val" id="kpi-mcu">1.42 µs</span>
+              <span class="status-pill"><span class="dot" id="dot-4"></span><span id="pill-4">1,000 Hz ON</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mode-switch-bar">
+          <span class="mono" style="font-size:11px;color:#94A3B8;letter-spacing:0.1em;">INSPECT EARNED SIGNAL STATES (NEVER DECORATIVE):</span>
+          <div class="mode-btns">
+            <button class="mode-btn active" type="button" onclick="setStudioMode('active', this)">1,000 Hz ON (#10B981)</button>
+            <button class="mode-btn" type="button" onclick="setStudioMode('shadow', this)">SHADOW MODE (#F59E0B)</button>
+            <button class="mode-btn" type="button" onclick="setStudioMode('breach', this)">LIMIT BREACH (#F04F34)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two Live Social Specimens: Archetype B & Archetype E -->
+      <div class="bento-dark-2" style="margin-bottom:28px;">
+        <div class="specimen-bento">
+          <div class="card-index-row"><span>ARCHETYPE B SPECIMEN (1:1)</span><span>ZERO-PHOTO RANGEFINDER BENTO</span></div>
+          <div class="l-chamber">
+            <span class="l-tick lt-tl"></span><span class="l-tick lt-tr"></span>
+            <span class="l-tick lt-bl"></span><span class="l-tick lt-br"></span>
+            <p style="font-size:24px;font-weight:300;letter-spacing:-0.036em;line-height:1.15;">
+              <span style="color:#787E8C;">Hardware VPs reject 6-month AI pilots.</span><br>
+              <span style="color:#FFFFFF;">Carbon proves value in days with zero live risk.</span>
+            </p>
+          </div>
+          <div class="range-tiles">
+            <div class="tile-silver">
+              <span class="mono" style="font-size:9.5px;letter-spacing:0.14em;">ENTRY 01</span>
+              <div class="big">72h</div>
+              <span style="font-size:12.5px;font-weight:500;">3D CAD Proof</span>
+            </div>
+            <div class="tile-silver">
+              <span class="mono" style="font-size:9.5px;letter-spacing:0.14em;">ENTRY 02</span>
+              <div class="big">30d</div>
+              <span style="font-size:12.5px;font-weight:500;">Shadow Mode</span>
+            </div>
+            <div class="tile-obsidian">
+              <span class="mono" style="font-size:9.5px;letter-spacing:0.12em;color:#9CA3AF;">DAY 31: FLIP ONE SWITCH</span>
+              <span class="mono" style="font-size:13px;letter-spacing:0.12em;">1,000 Hz LIVE →</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-bento" style="display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div class="card-index-row"><span>ARCHETYPE E SPECIMEN (16:9)</span><span>PURE TELEMETRY WAVEFORM</span></div>
+            <p style="font-size:23px;font-weight:300;letter-spacing:-0.035em;line-height:1.14;margin-bottom:16px;">
+              See inside sealed machines <span style="color:#787E8C;">where physical wires can't go.</span>
+            </p>
+          </div>
+          <svg viewBox="0 0 520 185" style="width:100%;height:auto;border:1px solid #1B1D24;background:#060709;">
+            <line x1="0" y1="45" x2="520" y2="45" stroke="rgba(255,255,255,0.06)"/>
+            <line x1="0" y1="95" x2="520" y2="95" stroke="rgba(255,255,255,0.06)"/>
+            <line x1="0" y1="145" x2="520" y2="145" stroke="rgba(255,255,255,0.06)"/>
+            <!-- Outer sensor lagging dashed line -->
+            <path d="M20 150 Q120 150 185 132 T320 116 T500 138" fill="none" stroke="#68707E" stroke-width="1.5" stroke-dasharray="4 4"/>
+            <!-- Carbon 4-pin reconstruction curve -->
+            <path d="M20 150 C70 148 115 152 140 130 C162 108 172 32 188 32 C205 32 220 142 262 146 C304 150 335 104 372 106 C410 108 450 148 500 146" fill="none" stroke="#FFFFFF" stroke-width="2.2"/>
+            <!-- Peak delta marker -->
+            <line x1="188" y1="20" x2="188" y2="165" stroke="#F04F34" stroke-width="1.3"/>
+            <circle cx="188" cy="32" r="3.5" fill="#FFFFFF"/>
+            <rect x="202" y="22" width="218" height="52" fill="#0B0D12" stroke="#262A34"/>
+            <text x="212" y="37" fill="#F04F34" font-family="JetBrains Mono, monospace" font-size="8.5" letter-spacing="1.1">HIDDEN INTERNAL SPIKE CAUGHT</text>
+            <text x="212" y="53" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="11.5">±0.48 °C Core Accuracy</text>
+            <text x="212" y="66" fill="#8E94A2" font-family="JetBrains Mono, monospace" font-size="8.5">Outer sensor blind by 15.6 °C</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 6 Archetypes Summary + Motion Rule -->
+      <div class="bento-dark-3">
+        <div class="card-dark">
+          <div>
+            <div class="card-index-row"><span>ARCHETYPES A &amp; C</span><span>DOCUMENTARY FIELD &amp; HANGAR</span></div>
+            <h3 class="card-title">Full-Scale Real Hardware</h3>
+            <p class="card-body"><strong>(A)</strong> Open-sky autonomous UAVs, aircraft, and field rigs in daylight (<code>1:1</code>). <strong>(C)</strong> Candid 35mm high-bay hangar test floors (<code>1:1</code>). Uncluttered upper negative space with light <code>Geist 300</code> type and double-line bottom brand bar.</p>
+          </div>
+        </div>
+        <div class="card-dark">
+          <div>
+            <div class="card-index-row"><span>ARCHETYPES D &amp; F</span><span>ARTIFACT &amp; STUDIO MACRO</span></div>
+            <h3 class="card-title">Vellum Plaque &amp; Optical Reticle</h3>
+            <p class="card-body"><strong>(D)</strong> Bright <code>#F2F2EE</code> physics-sketched drafting vellum + brushed aluminum CNC plaque (<code>1:1</code>) to break up dark feeds. <strong>(F)</strong> Low-key studio macro hardware right ~50% + <code>1px</code> optical target reticle (<code>16:9</code>).</p>
+          </div>
+        </div>
+        <div class="card-dark">
+          <div>
+            <div class="card-index-row"><span>MOTION STANDARD</span><span>SILENT H.264 .MP4 AUTO-LOOPS</span></div>
+            <h3 class="card-title">Zero Humans in AI Video</h3>
+            <p class="card-body"><strong>Hard rule:</strong> Never include humans, faces, or hands in AI-generated video. Animate clean raw unmanned hardware plates first, then composite 4K Chrome vector typography and <code>24 fps</code> tracked reticles as silent (<code>-an</code>) <code>yuv420p</code> <code>.mp4</code> loops.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07: Plainspoken Engineering Voice -->
+    <section id="s07" class="band-light">
+      <div class="sec-header">
+        <div>
+          <span class="eyebrow">07 // PLAINSPOKEN ENGINEERING VOICE</span>
+          <h2>Physical verbs first. Zero sci-fi buzzwords.</h2>
+        </div>
+        <p class="sec-note">Zero em dashes anywhere in public copy. Lead in the first 5 seconds with the physical outcome, anchored in an everyday physical picture.</p>
+      </div>
+
+      <div class="bento-light-2" style="margin-bottom:28px;">
+        <div class="card-light">
+          <div>
+            <div class="card-index-row"><span>LAWS 01 &amp; 02</span><span>HUMAN-TO-HUMAN CLARITY</span></div>
+            <h3 class="card-title">Describe the Physical Verb</h3>
+            <p class="card-body">Never claim hype trophies (<em>"autonomous AGI loop," "beating commercial SOTA"</em>) or dump opaque lab shorthand. Describe what the system physically tests, verifies, and flashes onto a <code>$4</code> chip so a sharp engineer gets it over a beer.</p>
+          </div>
+        </div>
+        <div class="card-light">
+          <div>
+            <div class="card-index-row"><span>LAWS 03 &amp; 04</span><span>5-SECOND OUTCOME &amp; READ-ALOUD</span></div>
+            <h3 class="card-title">Outcome Before Theory</h3>
+            <p class="card-body">Never open with textbook explanations of meshing or control theory. Lead with the result (<em>"tracking heat within ~0.5 °C inside a 1,500W chip from 4 outer pins"</em>) and read every draft out loud before publishing.</p>
+          </div>
+        </div>
+      </div>
+
+      <table class="spec-table">
+        <thead>
+          <tr>
+            <th>Academic / Benchmark Shorthand (Avoid in Public Copy)</th>
+            <th>Carbon Plainspoken Engineering English (Use Instead)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>"Coupled geometry and control systems co-design"</td>
+            <td>"Designing the physical metal and the 2 KB microchip brain together at the same time, like a modern fighter jet."</td>
+          </tr>
+          <tr>
+            <td>"Non-invasive boundary state reconstruction"</td>
+            <td>"4 cheap sensors on the outside rim acting like live X-ray vision into buried silicon heat and rotor stress."</td>
+          </tr>
+          <tr>
+            <td>"Ensemble epistemic uncertainty gating"</td>
+            <td>"Multiple independent models checking each other before a 3D physics solver verifies the winning part."</td>
+          </tr>
+          <tr>
+            <td>"Zero-actuation shadow validation phase"</td>
+            <td>"30-day read-only Shadow Mode: watches live hardware and proves accuracy without touching a single valve or motor."</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 08: IP Guardrails, Claims, Ownership & Licensing -->
+    <section id="s08" class="band-dark">
+      <div class="sec-header">
+        <div>
+          <span class="eyebrow">08 // IP GUARDRAILS, CLAIMS, OWNERSHIP &amp; LICENSING</span>
+          <h2>Clean corporate IP title &amp; verified evidence.</h2>
+        </div>
+        <p class="sec-note">Keep customer CAD off-chain, corporate IP 100% unencumbered, and token mechanics strictly separate from passive yield claims.</p>
+      </div>
+
+      <div class="bento-dark-3" style="margin-bottom:28px;">
+        <div class="card-dark">
+          <div>
+            <div class="card-index-row"><span>GUARDRAIL 01</span><span>CLEAN OEM IP TITLE</span></div>
+            <h3 class="card-title">100% Corporate IP Ownership</h3>
+            <p class="card-body"><code>Carbon Physics, Inc.</code> holds 100% clean, unencumbered IP title required by enterprise OEMs. Never claim miners hold fractional patent shares or earn customer "royalties." Miners earn on-chain SN116 emissions (plus any optional challenge bounties).</p>
+          </div>
+        </div>
+        <div class="card-dark">
+          <div>
+            <div class="card-index-row"><span>GUARDRAIL 02</span><span>NO PASSIVE YIELD PROMISES</span></div>
+            <h3 class="card-title">Revenue vs. Token Separation</h3>
+            <p class="card-body">Never promise passive USD/USDC yield, dividends, or fixed revenue-split percentages to Alpha holders, and never write that commercial revenue "replaces" subnet tokenomics. Commercial growth funds R&amp;D/GTM and reinforces the SN116 ecosystem.</p>
+          </div>
+        </div>
+        <div class="card-dark">
+          <div>
+            <div class="card-index-row"><span>GUARDRAIL 03</span><span>TRADE SECRETS &amp; EVIDENCE</span></div>
+            <h3 class="card-title">Protect Sealed Internals</h3>
+            <p class="card-body">Never publish sealed exam generators, anti-gaming evaluation internals, proprietary internal waveguide dimensions, raw failover equations, or customer CAD. Use <code>3D Solver Verified</code> or <code>Passed Physics Gates</code> rather than implying regulatory certification.</p>
+          </div>
+        </div>
+      </div>
+
+      <table class="spec-table">
+        <thead>
+          <tr>
+            <th>Responsibility</th>
+            <th>Owner &amp; Scope Boundary</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Brand, narrative, social &amp; enterprise GTM</strong></td>
+            <td><strong>Nick Fitzpatrick</strong>, Co-founder. Owns brand identity, two-channel positioning, commercial messaging, social/community communications, and announcement timing.</td>
+          </tr>
+          <tr>
+            <td><strong>Technical architecture, product &amp; SN116 runtime</strong></td>
+            <td><strong>Ryan Bequette</strong>, Co-founder &amp; CEO. Confirms <code>carbon-engine</code> and Carbon Studio capabilities, embedded C99 runtime specs, SN116 architecture, and customer delivery scope.</td>
+          </tr>
+          <tr>
+            <td><strong>Scientific ML &amp; reference physics validation</strong></td>
+            <td><strong>Hiran Sen</strong>, Scientific ML Lead. Reviews challenge physics contracts, 3D reference solver baselines, uncertainty calibration, and scientific benchmark interpretation.</td>
+          </tr>
+          <tr>
+            <td><strong>Repository &amp; trademark licensing</strong></td>
+            <td><strong>Carbon Physics, Inc.</strong> Subnet software in this repository is MIT-licensed (see root <code>LICENSE</code>). The Carbon name, C-mark, wordmark, <code>brand/</code>, <code>Business/</code>, <code>website/</code>, and <code>presentations/</code> are proprietary under <code>brand/LICENSE</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer class="footer">
+      <div>
+        <div style="color:#F5F5F0;margin-bottom:10px;">
+          <svg style="width:128px;height:auto;display:block;" role="img" aria-label="Carbon"><use href="#carbon-wordmark"/></svg>
+        </div>
+        <p>Physical intelligence, built for live machines. Design it. See inside it. Control it. Prove the work.</p>
+      </div>
+      <div class="mono" style="text-align:right;font-size:11px;letter-spacing:0.1em;">
+        <div>BRAND &amp; IDENTITY GUIDE V4 · DECEMBER 2026</div>
+        <div>CARBON PHYSICS, INC. · ALL RIGHTS RESERVED</div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // Click-to-copy hex swatches
+    document.querySelectorAll('.swatch').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var hex = btn.getAttribute('data-hex');
+        var hexEl = btn.querySelector('.swatch-hex');
+        if (navigator.clipboard && hex) {
+          navigator.clipboard.writeText(hex);
+          var prev = hexEl.textContent;
+          hexEl.textContent = 'COPIED ' + hex;
+          setTimeout(function () { hexEl.textContent = prev; }, 1200);
+        }
+      });
+    });
+
+    // Interactive Studio V2 Signal State Specimen
+    function setStudioMode(mode, el) {
+      document.querySelectorAll('.mode-btn').forEach(function (b) { b.classList.remove('active'); });
+      el.classList.add('active');
+      var readout = document.getElementById('hud-mode-readout');
+      var temp = document.getElementById('kpi-temp');
+      var dp = document.getElementById('kpi-dp');
+      var mcu = document.getElementById('kpi-mcu');
+      var dot1 = document.getElementById('dot-1');
+      var dot3 = document.getElementById('dot-3');
+      var dot4 = document.getElementById('dot-4');
+      var pill1 = document.getElementById('pill-1');
+      var pill3 = document.getElementById('pill-3');
+      var pill4 = document.getElementById('pill-4');
+
+      if (mode === 'active') {
+        readout.textContent = '● 1,000 Hz CLOSED-LOOP ACTIVE';
+        readout.style.color = '#10B981';
+        temp.textContent = '76.9 °C';
+        dp.textContent = '0.3 kPa';
+        mcu.textContent = '1.42 µs';
+        dot1.className = 'dot';
+        dot3.className = 'dot';
+        dot4.className = 'dot';
+        pill1.textContent = 'LIMIT ≤ 93.5 °C';
+        pill3.textContent = 'LIMIT ≤ 18.0 kPa';
+        pill4.textContent = '1,000 Hz ON';
+      } else if (mode === 'shadow') {
+        readout.textContent = '● ZERO-ACTUATION · 30-DAY READ-ONLY SHADOW MODE';
+        readout.style.color = '#F59E0B';
+        temp.textContent = '81.2 °C';
+        dp.textContent = '4.8 kPa';
+        mcu.textContent = 'READ-ONLY';
+        dot1.className = 'dot amber';
+        dot3.className = 'dot amber';
+        dot4.className = 'dot amber';
+        pill1.textContent = 'TRACKING ±0.48 °C';
+        pill3.textContent = 'CONTROL OFF';
+        pill4.textContent = 'SHADOW MODE';
+      } else {
+        readout.textContent = '◆ UNCONTROLLED BASELINE · HYDRAULIC LIMIT BREACH';
+        readout.style.color = '#F04F34';
+        temp.textContent = '94.8 °C';
+        dp.textContent = '24.6 kPa';
+        mcu.textContent = 'BYPASSED';
+        dot1.className = 'dot vermilion';
+        dot3.className = 'dot vermilion';
+        dot4.className = 'dot vermilion';
+        pill1.textContent = 'BREACH > 93.5 °C';
+        pill3.textContent = 'BREACH > 18.0 kPa';
+        pill4.textContent = 'LEGACY LOOP';
+      }
+    }
+  </script>
+</body>
+</html>
