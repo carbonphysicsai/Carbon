@@ -814,8 +814,8 @@ CATALOG: dict[str, RefusalGuideEntry] = dict(
             "recipe_and_budgets",
             "MINER_FIX_REQUIRED",
             _NO_CHARGE,
-            "Warm compiled single-case CPU inference exceeded `latency_cpu_ms` (`3.1 ms` for `StateSpaceSpec`, `15.0 ms` for `ComponentSpec`).",
-            "Reduce unrolled substeps or matrix widths and verify `fwd_median_ms` with `python3 -B -m carbon.jax_exam_v3.cli preflight`.",
+            "The server timed the warm compiled single-case `forward` (or `step`) call and even its best run was over the exam's forward limit: `latency_cpu_ms` (`latency_budget_ms` on policy exams) in the kit's `exam_v3.json`. As of 24 Dec 2026 that is `2.5 ms` on the open exams and `5.0 ms` on `qdd-active-notch-thermal-simplex-policy` `1.1`.",
+            "The server takes the median of the timed calls in each of up to 3 runs and passes the build on the first run at or under the limit. It times on its own machine, which can be slower than yours, so leave headroom below the limit. Compare `fwd_median_ms` with the limit in `python3 -B -m carbon.jax_exam_v3.cli preflight` (one local run), then reduce unrolled substeps or matrix widths.",
         ),
         _e(
             "v3_grad_latency_exceeded",

@@ -344,6 +344,7 @@ def main(argv: list[str] | None = None) -> int:
         DirectIntakeRefusal,
         read_exam_feedback,
         read_intake,
+        server_timing_lines,
         submit_and_wait,
     )
     from carbon.development_session.refusal_catalog_v3 import format_actionable_box
@@ -649,6 +650,9 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
         print(format_actionable_box(str(rcode)), file=sys.stderr)
+        if str(rcode) == "v3_forward_latency_exceeded":
+            for line in server_timing_lines(result):
+                print(line, file=sys.stderr)
         return 2
 
     print("[3/3] Fetching official exam feedback ...")

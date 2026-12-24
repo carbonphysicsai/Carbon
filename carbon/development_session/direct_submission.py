@@ -8,6 +8,7 @@ reconstructed result is construction evidence, never a scored verdict.
 from __future__ import annotations
 
 import json
+import math
 import os
 import random
 import re
@@ -943,7 +944,7 @@ def _outcome(
         or (pinned is not None and not _same_task_rule(identities, pinned))
     ):
         raise DirectIntakeRefusal("construction_intake_identity_mismatch")
-    result = answer.get("outcome")
+    result, server_timing = _split_server_timing(answer.get("outcome"))
     try:
         check_outcome(
             result,
@@ -990,7 +991,93 @@ def _outcome(
             or any(key in result for key in ("state_digest", "predictions_digest"))
         ):
             raise DirectIntakeRefusal("construction_intake_answer_unrecognised")
+        if server_timing is not None:
+            result = {
+                **result,
+                "failure": {**failure, SERVER_TIMING_FIELD: server_timing},
+            }
     return result, identities
+
+
+#: The one key a door adds to a RECONSTRUCTION_FAILED status answer's ``outcome.failure`` besides the
+#: contract's ``{code, issues}``: the server's own forward-latency run medians and the exam's limit for the
+#: signer's own ``v3_forward_latency_exceeded`` refusal (a v3 door status answer), exactly
+#: ``{"forward_ms_runs": [..], "limit_ms": .., "text": ..}``.
+SERVER_TIMING_FIELD = "server_timing"
+_SERVER_TIMING_KEYS = frozenset({"forward_ms_runs", "limit_ms", "text"})
+#: What the outcome contract (`interface.check_outcome`) allows in ``failure``.
+_FAILURE_CONTRACT_KEYS = frozenset({"code", "issues"})
+#: The outcome states that never carry ``failure`` (`_outcome` refuses one that does).
+_NO_FAILURE_STATES = ("RECONSTRUCTED", "ADMITTED")
+#: The auditor takes at most this many forward run medians.
+_SERVER_TIMING_RUNS_MAX = 3
+
+
+def _timing_ms(value):
+    """``value`` as a float when it is a finite millisecond number in (0, 10000), else None."""
+    if type(value) not in (int, float):
+        return None
+    value = float(value)
+    return value if math.isfinite(value) and 0.0 < value < 10_000.0 else None
+
+
+def _server_timing(value):
+    """The closed ``server_timing`` value, or None when ``value`` is not exactly its shape."""
+    if type(value) is not dict or set(value) != _SERVER_TIMING_KEYS:
+        return None
+    runs, limit, text = value["forward_ms_runs"], value["limit_ms"], value["text"]
+    if type(runs) is not list or not 1 <= len(runs) <= _SERVER_TIMING_RUNS_MAX:
+        return None
+    runs = [_timing_ms(run) for run in runs]
+    limit = _timing_ms(limit)
+    if (
+        limit is None
+        or any(run is None or run <= limit for run in runs)
+        or type(text) is not str
+        or not 0 < len(text) <= 160
+        or not text.isprintable()
+    ):
+        return None
+    return {"forward_ms_runs": runs, "limit_ms": limit, "text": text}
+
+
+def _split_server_timing(outcome):
+    """``(outcome as the contract check reads it, the closed server timing or None)``.
+
+    On a failed outcome (any state but RECONSTRUCTED and ADMITTED, which never carry ``failure``), ``failure``
+    keeps only the contract's ``{code, issues}`` for the check: a key a newer door adds there (``server_timing``
+    today, a future one tomorrow) is taken out, so the miner is still shown the refusal code instead of losing the
+    whole answer. ``server_timing`` alone is given back after the check, on RECONSTRUCTION_FAILED only and only in
+    its closed shape; every other added key, and a malformed timing, is dropped, never shown and never kept. The
+    code itself, the rest of the outcome and the envelope are checked exactly as before.
+    """
+    if type(outcome) is not dict or outcome.get("state") in _NO_FAILURE_STATES:
+        return outcome, None
+    failure = outcome.get("failure")
+    if type(failure) is not dict or not set(failure) - _FAILURE_CONTRACT_KEYS:
+        return outcome, None
+    kept = {key: val for key, val in failure.items() if key in _FAILURE_CONTRACT_KEYS}
+    timing = (
+        _server_timing(failure.get(SERVER_TIMING_FIELD))
+        if outcome.get("state") == "RECONSTRUCTION_FAILED"
+        else None
+    )
+    return {**outcome, "failure": kept}, timing
+
+
+def server_timing_lines(outcome):
+    """Plain lines for a miner about ``outcome``'s ``failure.server_timing``, or ``[]`` when it has none."""
+    failure = outcome.get("failure") if type(outcome) is dict else None
+    timing = failure.get(SERVER_TIMING_FIELD) if type(failure) is dict else None
+    timing = _server_timing(timing)
+    if timing is None:
+        return []
+    runs = " / ".join(f"{run:.2f}" for run in timing["forward_ms_runs"])
+    return [
+        f"Server forward timing: run medians {runs} ms; limit {timing['limit_ms']:g} ms.",
+        "The door times up to 3 runs and passes the build on the first run at or under the limit, so the best run decides; every run above was over.",
+        "This refusal is charged no fee: the door returns this submission's fee as a retry credit on your next call to it, and your next submit's preflight uses that credit (CREDIT_AVAILABLE) instead of a new fee.",
+    ]
 
 
 def _body(facts, *, recipe, contract_digest, receiver, context, tool, fields, request):
