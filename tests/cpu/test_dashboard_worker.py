@@ -1576,7 +1576,7 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
         and "% SN116 Emission" not in rendered["homeText"]
     )
     assert "2.25 γ ($2.25) / 0.0125 τ Submission Fee" in rendered["homeText"]
-    assert "96 Unique Models Graded" in rendered["homeText"]
+    assert "120 Unique Models Graded" in rendered["homeText"]
     assert "Frontier 0.540 → 0.650" in rendered["homeText"]
     assert "Current Exams" in rendered["burnText"]
     assert "Paid Submissions" in rendered["burnText"]
