@@ -51,9 +51,9 @@ def test_the_catalog_names_launch_reserved_and_deferred_challenges(monkeypatch):
     listed = {c["challenge_id"]: c for c in challenges.catalog(NOTHING)["challenges"]}
     # Battery is out of the launch set (OWNER-BATTERY-OUT-OF-LAUNCH-01): implemented and kept,
     # in the historical portfolio, and not offered to a miner (see test_battery_is_not_offered).
+    # a Challenge is listed by its newest row: Motor 1.10 is launch, but 1.11 to 1.13 wait for a readiness record
     assert {k for k, c in listed.items() if c["portfolio"] == "launch"} == {
         "chip-cold-plate",
-        "electric-motor-magnetics",
         "photonic-coupler",
     }
     # F08 1.4 and F02 2.3, the direct-recipe-only versions: launch portfolio,
@@ -412,13 +412,23 @@ def test_launch_pending_readiness_never_counts_as_launch():
     pending = {
         e.challenge_id for e in entries() if e.portfolio == LAUNCH_PENDING_READINESS
     }
-    launch = {e.challenge_id for e in entries() if e.portfolio == "launch"}
     assert pending == {"f08-ribbed-bracket", "f02"} | registry_rows.pending_challenges()
-    assert not pending & launch
+    # a Challenge counts by its newest row: an older version may still be launch beside newer pending ones
+    newest = {e.challenge_id: e for e in entries()}
+    launch = {cid for cid, e in newest.items() if e.portfolio == "launch"}
+    assert (
+        not {
+            cid for cid, e in newest.items() if e.portfolio == LAUNCH_PENDING_READINESS
+        }
+        & launch
+    )
     # The catalog carries the value as it is; nothing rewrites it to launch.
     listed = challenges.catalog(NOTHING)["challenges"]
     for item in listed:
-        if item["challenge_id"] in pending:
+        if (
+            item["challenge_id"] in pending
+            and newest[item["challenge_id"]].version == item["version"]
+        ):
             assert item["portfolio"] == LAUNCH_PENDING_READINESS
 
 

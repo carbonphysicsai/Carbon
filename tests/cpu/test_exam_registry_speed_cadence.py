@@ -231,7 +231,9 @@ def test_no_committed_row_gives_a_valued_challenge_a_second_ceiling():
 
 
 def test_every_version_the_code_serves_has_one_ceiling_asked_either_way():
-    """The grade (`PoolVariant.measure`) and practice ask by version: no served version's number moves."""
+    """The grade (`PoolVariant.measure`) and practice ask by version: no served version's number moves. A version the owner
+    gave a ceiling of its own (`CEILING_SECONDS_BY_VERSION`, e.g. a latency budget) is the one way it may differ from
+    its Challenge's solver rule; every other version asks the rule."""
     asked = [
         key
         for key in sorted(version_registry.keys())
@@ -242,7 +244,8 @@ def test_every_version_the_code_serves_has_one_ceiling_asked_either_way():
     differ = [
         key
         for key in asked
-        if speed_gate.ceiling_seconds(*key) != speed_gate.ceiling_seconds(key[0])
+        if speed_gate.registered_ceiling(*key) is None
+        and speed_gate.ceiling_seconds(*key) != speed_gate.ceiling_seconds(key[0])
     ]
     assert differ == []
 
@@ -332,10 +335,11 @@ def test_the_joint_ceiling_is_registered_directly_and_leaves_its_row_unchanged()
     from carbon.challenge_registry import published_exam as pe
 
     joint = ("ai-chip-cooling", "1.0")
-    assert speed_gate.CEILING_SECONDS_BY_VERSION == {
-        joint: 3.3,
-        ("ai-chip-cooling", "1.1"): 3.3,
-    }
+    assert {
+        key: seconds
+        for key, seconds in speed_gate.CEILING_SECONDS_BY_VERSION.items()
+        if key[0] == "ai-chip-cooling"
+    } == {joint: 3.3, ("ai-chip-cooling", "1.1"): 3.3}
     assert speed_gate.ceiling_seconds(*joint) == 3.3
     assert speed_gate.solver_seconds(*joint) == 92160  # the row's value, unchanged
     assert speed_gate.registered_ceiling("ai-chip-cooling", None) is None

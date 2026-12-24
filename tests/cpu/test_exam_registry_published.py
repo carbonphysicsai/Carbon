@@ -171,7 +171,9 @@ def test_every_published_block_is_mains_byte_for_byte(key):
 
 def test_the_committed_registry_publishes_no_refused_file():
     assert pe.REFUSED == {}
-    assert {key for key in exam_registry.keys("published")} == pe.FROM_REGISTRY
+    # a version is published from a committed registry file, or by the code as a Carbon-JAX v3 mainnet exam
+    published = set(exam_registry.keys("published"))
+    assert published | set(pe._V3_MAINNET_EXAMS) == pe.FROM_REGISTRY
 
 
 def test_the_code_registrations_are_the_reading_of_their_constants_rows():

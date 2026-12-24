@@ -34,8 +34,11 @@ def accuracy_kind(monkeypatch):
 def test_only_a_published_accuracy_parts_file_is_scored_by_accuracy_alone():
     import registry_rows
 
-    # no code version is of this kind: it is exactly the committed published files that say so
-    named = registry_rows.published_parts_versions()
+    # a version is scored by accuracy alone exactly when a committed published file says so, or the code publishes it as
+    # a Carbon-JAX v3 mainnet exam (an accuracy-parts block of its own)
+    named = registry_rows.published_parts_versions() | set(
+        published_exam._V3_MAINNET_EXAMS
+    )
     assert named <= set(published_exam.served())
     for key in published_exam.served():
         assert practice_dual._scored_by_accuracy_alone(*key) is (key in named)

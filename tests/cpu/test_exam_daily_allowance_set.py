@@ -66,21 +66,20 @@ def _admission(cap, block, hotkey="hk1"):
     )
 
 
-def test_the_committed_registry_sets_25():
-    cadence = exam_cap.registered_cadence()
-    assert cadence["daily_allowance"] == 25
-
-
-def test_the_committed_registry_opens_rb_motor_and_the_joint_at_3():
-    """Owner RB20-ALLOWANCE-RAMP (29 Nov 2026): RB 2.0 opens at 3 a day per allowance group, then 10, then 25; the
-    same ramp applies to each later open (Motor 1.9 and joint 1.0, Fri 4 Dec; board B4).
+def test_the_committed_registry_sets_100():
+    """Owner G20 set 25 a day (19 Nov 2026); the v3.1.1 release then set 100 a day with no epoch wait (10 Dec 2026), the
+    number the miner guide and the later launch rulings quote (shared per coldkey group).
     """
     cadence = exam_cap.registered_cadence()
-    assert cadence["daily_allowance_by_challenge"] == {
-        "ai-chip-cooling": 3,
-        "electric-motor-magnetics": 3,
-        "f08-ribbed-bracket": 3,
-    }
+    assert cadence["daily_allowance"] == 100
+
+
+def test_the_committed_registry_carries_no_per_challenge_ramp_any_more():
+    """Owner RB20-ALLOWANCE-RAMP (29 Nov 2026) opened RB 2.0, Motor 1.9 and the joint at 3 a day, then 10, then 25. The
+    ramp is over: the committed registry names no Challenge, so every Challenge takes the one daily_allowance.
+    """
+    cadence = exam_cap.registered_cadence()
+    assert not cadence.get("daily_allowance_by_challenge")
 
 
 @pytest.mark.parametrize("named_last", [False, True])

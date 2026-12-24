@@ -374,16 +374,18 @@ def test_one_threshold_for_every_output_reads_as_one(publish):
     assert "for every output (6 U)" in publish(row=row)["score"]["rule"]["gate"]
 
 
-def test_no_code_version_is_of_this_kind():
+def test_no_code_version_is_of_this_kind_but_the_v3_mainnet_ones():
     import registry_rows
 
-    # no code version is of this kind: it is exactly the committed published files that say so
+    # the accuracy-parts versions are exactly the committed published files that say so, and the Carbon-JAX v3 mainnet
+    # versions the code publishes as accuracy-parts exams (`_V3_MAINNET_EXAMS`)
     named = registry_rows.published_parts_versions()
+    expected = named | set(pe._V3_MAINNET_EXAMS)
     assert {
         key for key, own in pe._REGISTERED_POOL.items() if pe._is_accuracy_parts(own)
-    } == named
+    } == expected
     assert named <= pe.FROM_REGISTRY
-    assert set(pe._PART_WORDS) == named
+    assert set(pe._PART_WORDS) == expected
 
 
 # -- the per-part card lists (model-eval Q5, v2 12509) ---------------------------------------------------------------------

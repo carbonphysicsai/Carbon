@@ -26,7 +26,7 @@ import test_direct_clean_rebuild_acceptance as acceptance
 
 from carbon.challenge_kit import physical_material
 from carbon.challenge_kit.interface_dtype import output_dtype
-from carbon.development_session import physical_graph_adapter_v2
+from carbon.development_session import graph_adapters, physical_graph_adapter_v2
 from carbon.development_session.bundle_construction_worker import (
     infer_public,
     reconstruct_public,
@@ -36,9 +36,12 @@ from carbon.development_session.research_service import DirectFixtureDiscovery
 from carbon.reconstruction import served_recipe_contract
 
 #: Versions that require self-trust (owner TRUST-REQUIRED-3EXAMS): a base-form bundle recipe for one refuses, tested
-#: below, so the bundle rebuild harness here does not run them (their trust build is the graph route's).
+#: below, so the bundle rebuild harness here does not run them (their trust build is the graph route's). The same two
+#: sources `bind_recipe` reads: a v2 graph adapter Spec that offers trust, and every version served natively on v3.
 _TRUST_REQUIRED = frozenset(
     key for key, spec in physical_graph_adapter_v2.SPECS.items() if spec.trust_outputs
+) | frozenset(
+    tuple(key) for key in physical_material.REGISTERED if graph_adapters.serves_v3(*key)
 )
 
 #: Motor and Cooling share this float64 harness; F08 and F02 (float32, their own interfaces)

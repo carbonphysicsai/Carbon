@@ -154,7 +154,7 @@ def test_a_registry_row_may_name_trainer_v5(change):
 
 @pytest.mark.parametrize(
     "change",
-    [{"trainer": "v4"}, {"trainer": "v6"}, {"trainer": "v2", "layout": {"steps": 60}}],
+    [{"trainer": "v4"}, {"trainer": "v99"}, {"trainer": "v2", "layout": {"steps": 60}}],
 )
 def test_a_registry_row_names_only_a_known_trainer(change):
     with pytest.raises(exam_build.ExamBuildRefused, match="build_graph_spec_value"):

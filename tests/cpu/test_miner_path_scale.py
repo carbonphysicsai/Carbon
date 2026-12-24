@@ -119,7 +119,9 @@ class _Door:
         self.owners = [f"5Owner{i:04d}".ljust(48, "x") for i in range(OWNERS)]
         state = _snapshot()
         miners = tuple(
-            Participant(i + 1, owner, f"cold{i // 4}", i + 2)
+            Participant(
+                i + 1, owner, f"cold{i // 4}", min(i + 2, state.finalized_block)
+            )
             for i, owner in enumerate(self.owners)
         )
         state = replace(state, participants=(state.participants[0], *miners))

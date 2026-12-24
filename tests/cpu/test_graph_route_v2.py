@@ -58,11 +58,14 @@ F08, F02 = "f08-ribbed-bracket", "f02"
 MOTOR, COOLING = "electric-motor-magnetics", "chip-cold-plate"
 #: The served v2 versions: a row-served path C stand-in-only version is not served off an explicitly testnet door (v2
 #: 16798; `registry_rows.served_version`); a code-served one (Motor 1.9) is, with its own describe branch below.
-NEW = sorted(
+#: every served version that declares graph adapter v2, Carbon-JAX v3 ones included (what adapter.SPECS is checked against)
+NEW_ALL = sorted(
     k
     for k in version_registry.keys(graph_adapter="v2")
     if registry_rows.served_version(k)
 )
+#: the part of it the v2 route grades (a v3 version is graded by the v3 scorer)
+NEW = [k for k in NEW_ALL if not graph_adapters.serves_v3(*k)]
 #: The pool-graded versions (M2/M3, new, pre-publish): the predecessor's exam plus a pool of pre-solved designs,
 #: each under its own sealed evaluation version.
 POOL = {
@@ -103,8 +106,13 @@ def _serves_own_train(key, lookup):
     return declared.train != lookup(key[0], declared.predecessor).train
 
 
-OWN_TRAIN = frozenset(
+#: every version that serves its own TRAIN, Carbon-JAX v3 ones included (the registry completeness checks count them)
+OWN_TRAIN_ALL = frozenset(
     key for key in OVERLAY if _serves_own_train(key, version_registry.entry)
+)
+#: the part of it the v2 route grades (a v3 version has no v2 adapter row)
+OWN_TRAIN = frozenset(
+    key for key in OWN_TRAIN_ALL if not graph_adapters.serves_v3(*key)
 )
 
 
@@ -651,6 +659,8 @@ def test_every_served_version_resolves_through_the_registry():
     for key, entry in version_registry.VERSIONS.items():
         if not registry_rows.served_version(key):
             continue  # a path C stand-in-only row off testnet: its scorer is not served here
+        if graph_adapters.serves_v3(*key):
+            continue  # a Carbon-JAX v3 version: graded by the v3 scorer, not by the v2 scorer tables below
         assert _known(*key) == key
         assert development.get(key) == entry.development_evaluation, key
         assert sealed.get(key) == entry.sealed_evaluation, key
@@ -703,7 +713,7 @@ def test_versions_naming_the_same_train_serve_the_same_bytes():
         seen.setdefault(entry.train, set()).add(digest)
     assert all(len(digests) == 1 for digests in seen.values()), seen
     assert len(seen) == 6 + len(
-        {version_registry.entry(*key).train for key in OWN_TRAIN}
+        {version_registry.entry(*key).train for key in OWN_TRAIN_ALL}
     )
 
 
@@ -1557,7 +1567,7 @@ def test_an_ensemble_state_with_a_bad_combination_is_refused():
 def test_each_adapter_s_specs_are_exactly_the_versions_declaring_it():
     from carbon.development_session import physical_graph_adapter as v1
 
-    assert set(adapter.SPECS) == set(NEW)
+    assert set(adapter.SPECS) == set(NEW_ALL)
     assert set(v1.SPECS) == version_registry.keys(graph_adapter="v1")
     for key, spec in adapter.SPECS.items():
         assert spec.predecessor == version_registry.entry(*key).predecessor

@@ -95,7 +95,7 @@ def test_the_dashboards_getting_started_does_not_call_itself_the_test_network():
         / "dashboard.js"
     ).read_text(encoding="utf-8")
     assert "This is the test network (subnet 567)" not in page
-    assert "Motor runs on mainnet (subnet 116)" in page
+    assert "run live on mainnet (subnet 116)" in page
 
 
 def test_every_failure_class_the_receiver_can_emit_has_its_row_without_a_hand_written_one():

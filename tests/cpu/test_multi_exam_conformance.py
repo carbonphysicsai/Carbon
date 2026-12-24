@@ -106,6 +106,11 @@ def test_a_v3_row_version_is_served_by_its_v3_spec_and_train(name):
     assert len(first) == declared["rows"] == len(targets)
 
 
+#: Versions the owner retired without keeping a crown row (a retired version has no king to crown): Cooling Policy 2.0,
+#: closed 19 Dec 2026 with no carry-over. Nothing else is exempt: every other v3 row version has its crown row.
+NO_CROWN_ROW_AFTER_RETIREMENT = frozenset({"chiplet-qdeim-thermal-pump-policy 2.0"})
+
+
 @pytest.mark.parametrize("name", V3_ROW_VERSIONS)
 def test_a_v3_row_version_has_its_crown_row_and_one_speed_ceiling(name):
     from carbon.challenge_registry import speed_gate
@@ -114,7 +119,8 @@ def test_a_v3_row_version_has_its_crown_row_and_one_speed_ceiling(name):
     crown = json.loads(
         (ROOT / "scripts/validator_host_classes/crown_official_score.json").read_bytes()
     )
-    assert "minimum_total" in crown["versions"][name]
+    if name not in NO_CROWN_ROW_AFTER_RETIREMENT:
+        assert "minimum_total" in crown["versions"][name]
     assert speed_gate.ceiling_seconds(*key) > 0
 
 

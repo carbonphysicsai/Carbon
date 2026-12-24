@@ -330,8 +330,12 @@ def test_t9_the_mining_guide_lists_exactly_the_large_resource_versions():
     synthetic = registry_rows.synthetic_versions()
     # nor a path C testnet stand-in-only version (the public guide is no testnet door; v2 16798)
     from carbon.challenge_kit import standin_rows
+    from carbon.development_session import graph_adapters
 
-    hidden = synthetic | set(standin_rows.STANDIN_ROWS)
+    v3_route = {
+        key for key in version_registry.VERSIONS if graph_adapters.serves_v3(*key)
+    }
+    hidden = synthetic | set(standin_rows.STANDIN_ROWS) | v3_route
     assert _mining_versions(text, "**Rebuild resources.**") == large - hidden
     line = next(r for r in text.splitlines() if "**Rebuild resources.**" in r)
     resources = model.LARGE_MODEL_RESOURCES

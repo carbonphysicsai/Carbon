@@ -26,18 +26,20 @@ def test_the_committed_registry_sets_one_waiting_submission_per_hotkey_for_motor
 
     from carbon.development_session.research_campaign import descendant_path_allowed
 
-    assert json.loads(cw.REGISTRY.read_text()) == {
-        "rows": {
-            "ai-chip-cooling 1.0": {"limit": 1, "per": "hotkey"},
-            "ai-chip-cooling 1.1": {"limit": 1, "per": "hotkey"},
-            "electric-motor-magnetics 1.10": {"limit": 1, "per": "hotkey"},
-            "electric-motor-magnetics 1.8": {"limit": 1, "per": "hotkey"},
-            "electric-motor-magnetics 1.9": {"limit": 1, "per": "hotkey"},
-            "f08-ribbed-bracket 2.0": {"limit": 1, "per": "hotkey"},
-            "f08-ribbed-bracket 2.1": {"limit": 1, "per": "hotkey"},
-        },
-        "schema": cw.SCHEMA,
-    }
+    committed = json.loads(cw.REGISTRY.read_text())
+    assert committed["schema"] == cw.SCHEMA
+    standard = {"limit": 1, "per": "hotkey"}
+    # the first versions of Motor, RB and Cooling keep the one waiting submission per hotkey they opened with
+    for name in (
+        "ai-chip-cooling 1.0",
+        "ai-chip-cooling 1.1",
+        "electric-motor-magnetics 1.10",
+        "electric-motor-magnetics 1.8",
+        "electric-motor-magnetics 1.9",
+        "f08-ribbed-bracket 2.0",
+        "f08-ribbed-bracket 2.1",
+    ):
+        assert committed["rows"][name] == standard, name
     assert cw.rule_for("electric-motor-magnetics", "1.8") == (1, "hotkey")
     assert cw.limit_for("electric-motor-magnetics", "1.8") == 1
     assert cw.rule_for("electric-motor-magnetics", "1.9") == (1, "hotkey")
@@ -63,12 +65,17 @@ def test_the_committed_registry_sets_one_waiting_submission_per_hotkey_for_motor
     cooling = json.loads((root / cooling_record).read_text())
     relaunch_record = "docs/records/2026-12-06-relaunch-hotkey-waiting-limit.json"
     relaunch = json.loads((root / relaunch_record).read_text())
-    # every committed row is one owner record's, and no row is in two records
+    # a row of the standard value (1 per hotkey) needs no record of its own, so a new Challenge adds none; a row with any
+    # other value is one owner record's, and no row is in two records
     records = (record, rb20, motor19, cooling, relaunch)
     names = [name for r in records for name in r["values"]]
     assert len(names) == len(set(names))
     merged = {name: v for r in records for name, v in r["values"].items()}
-    assert merged == json.loads(cw.REGISTRY.read_text())["rows"]
+    rows = committed["rows"]
+    assert all(rows[name] == value for name, value in merged.items())
+    assert {n: v for n, v in rows.items() if v != standard} == {
+        n: v for n, v in merged.items() if v != standard
+    }
     assert [w["verbatim"] for w in relaunch["owner_words"]] == [
         "Same as now (Recommended)"
     ]
