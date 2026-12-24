@@ -237,6 +237,48 @@ def _plan_rail(rail: str, pf_info: dict, context, hotkey: str, read_facts=None) 
     return {"rail": "gamma" if allowed else "tao", "reason": reason}
 
 
+def _print_law_name(rcode: str, args: argparse.Namespace) -> None:
+    """After a bare law refusal, run the exam's public law check on the miner's own kit and print the law.
+
+    Local only: no door call, no fee, no change to the verdict. Any trouble here is silent; the door's answer stands.
+    """
+    if args.kit is None:
+        return
+    try:
+        from carbon.development_session.law_explain_v3 import (
+            LAW_REFUSAL_CODES,
+            find_law_failure,
+            law_lines,
+        )
+        from carbon.jax_exam_v3 import spec_for
+
+        if rcode not in LAW_REFUSAL_CODES:
+            return
+        print(
+            "[Law check] Naming the law on your own kit (local, free, no door call) ...",
+            file=sys.stderr,
+        )
+        exc = find_law_failure(
+            spec_for(args.challenge, args.version, spec_dirs=[ROOT / "kits"]), args.kit
+        )
+        if exc is None:
+            print(
+                "[Law check] The local public check did not reproduce a law failure; the door's answer above stands.",
+                file=sys.stderr,
+            )
+            return
+        print("\n".join(law_lines(exc.detail)), file=sys.stderr)
+        print(
+            "  Local check, no submit: python -m carbon.development_session.law_explain_v3 preflight "
+            f"--challenge {args.challenge} --version {args.version} --kit <your kit dir> --spec-dir kits",
+            file=sys.stderr,
+        )
+    except Exception as exc:  # noqa: BLE001 - explanatory only
+        print(
+            f"[Law check] not available here ({type(exc).__name__}).", file=sys.stderr
+        )
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         description="Submit a Carbon-JAX v3 recipe to an SN116 validator door via carbon-miner-signer."
@@ -650,6 +692,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
         print(format_actionable_box(str(rcode)), file=sys.stderr)
+        _print_law_name(str(rcode), args)
         if str(rcode) == "v3_forward_latency_exceeded":
             for line in server_timing_lines(result):
                 print(line, file=sys.stderr)
