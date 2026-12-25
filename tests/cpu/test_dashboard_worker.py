@@ -2066,3 +2066,23 @@ def test_worker_serves_subtensor_services_and_decodes_gamma_events(tmp_path):
     assert decoded["gammaMints"][1]["gamma"] == 8_750_000_000
     assert decoded["gammaSpends"] == [{"hotkeyHex": miner_hex, "amount": 2_250_000_000}]
     assert decoded["stakeBurns"] == []
+
+
+def test_dashboard_text_names_only_live_parts_after_wave_a() -> None:
+    """How to mine, the cooling and actuator headers and drawings, and the Flange stage number."""
+    js = (ROOT / "carbon" / "dashboard" / "web" / "dashboard.js").read_text(
+        encoding="utf-8"
+    )
+    command = (
+        "--challenge high-speed-centrifugal-refrigerant-impeller "
+        "--version 1.0 --kit kits/impeller-template-1.0"
+    )
+    assert command in js
+    assert "coldplate-twin-template-1.1" not in js
+    assert "STATE-SPACE LOOP" not in js
+    assert "COUPLED ACTUATOR 5.0s ROLLOUT" not in js
+    assert "wrapped by a 5.0 s transient state-space twin" not in js
+    assert "Stage 8 · Bolted Flange" in js
+    assert "Stage 7 · Bolted Flange" not in js
+    assert 'specOf(e) === "StateSpaceSpec"' in js
+    assert 'specOf(e) === "PolicySpec"' in js

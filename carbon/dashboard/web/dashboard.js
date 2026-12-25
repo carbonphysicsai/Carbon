@@ -412,7 +412,7 @@
       eyebrow: "System 01 · AI Chip & CoWoS Cooling Design",
       title: "AI Chip & CoWoS Liquid-Cooling Stack",
       shortTitle: "AI Chip & CoWoS Cooling",
-      summary: "Models heat extraction from multi-kilowatt Logic + HBM4 silicon through a bolt-clamped compliant TIM bondline into a micro-jet copper pin-fin cold-plate, wrapped by a 5.0 s transient state-space twin.",
+      summary: "Models heat extraction from multi-kilowatt Logic + HBM4 silicon through a bolt-clamped compliant TIM bondline into a two-phase microchannel cold-plate, fed by a rack CDU manifold and a refrigerant impeller pump.",
       diagramLeft: "Physical Stack Cross-Section",
       diagramRight: "PG25 Jet → Cu Pin-Fin → TIM → CoWoS",
       flowLeft: "Where Each Challenge Fits · Typed MoE Port Chain",
@@ -448,7 +448,7 @@
     },
     "bolted-flange-contact-fretting-mechanics": {
       sys: "actuator", pin: "[08]", flowPin: "[08] FLG", isTwin: false, short: "Bolted Flange", spec: "ComponentSpec",
-      role: "Stage 7 · Bolted Flange Contact & Fretting Mechanics",
+      role: "Stage 8 · Bolted Flange Contact & Fretting Mechanics",
       cardDesc: "3D CalculiX C3D10 multi-bolt joint prying, flange liftoff gap, micro-slip fretting damping, preload loss and 4-pin Q-DEIM.",
       fitTitle: "Where it fits · Structural Joint & Bolted Flange Interface",
       fitText: "Secures housing sections under wrench and cyclic shear; solves 3D unilateral contact prying, liftoff, Cattaneo-Mindlin fretting loss and Q-DEIM.",
@@ -1697,16 +1697,16 @@
         h("pattern", {id: "sys-cool-hatch", width: 8, height: 8, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)"},
           h("line", {x1: 0, y1: 0, x2: 0, y2: 8, class: "svg-hatch-stroke"}))),
       h("rect", {x: 8, y: 10, width: 440, height: 214, class: "svg-loop"}),
-      h("rect", {x: 16, y: 2, width: 204, height: 16, class: "svg-pill-red"}),
-      h("text", {x: 23, y: 13, class: "svg-txt-inv"}, "[TWIN] 5.0s STATE-SPACE LOOP"),
+      h("rect", {x: 16, y: 2, width: 164, height: 16, class: "svg-pill-red"}),
+      h("text", {x: 23, y: 13, class: "svg-txt-inv"}, "AI CHIP COOLING STACK"),
       h("rect", {x: 34, y: 30, width: 276, height: 26, class: "svg-manifold"}),
       h("text", {x: 47, y: 46, class: "svg-txt-blue"}, "PG25 MICRO-JET MANIFOLD (L/MIN · T_IN)"),
       h("g", null, jets),
       h("rect", {x: 34, y: 76, width: 276, height: 44, class: "svg-pinfin"}),
       h("g", {class: "svg-cu-pins"}, pins),
-      h("line", {x1: 310, y1: 98, x2: 338, y2: 98, class: "svg-lead-fg"}),
-      h("rect", {x: 338, y: 87, width: 96, height: 22, class: "svg-callout-fg"}),
-      h("text", {x: 346, y: 101, class: "svg-txt-fg"}, "[02] PIN-FIN"),
+      h("line", {x1: 310, y1: 98, x2: 322, y2: 98, class: "svg-lead-fg"}),
+      h("rect", {x: 322, y: 87, width: 122, height: 22, class: "svg-callout-fg"}),
+      h("text", {x: 330, y: 101, class: "svg-txt-fg"}, "PIN-FIN · CLOSED"),
       h("path", {d: "M34,123 Q172,129 310,123 L310,135 Q172,141 34,135 Z", class: "svg-tim"}),
       h("text", {x: 86, y: 133, class: "svg-txt-amber"}, "COMPLIANT TIM BONDLINE (r_contact)"),
       h("line", {x1: 310, y1: 130, x2: 338, y2: 130, class: "svg-lead-amber"}),
@@ -1731,8 +1731,8 @@
         h("pattern", {id: "sys-wall-hatch", width: 7, height: 7, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)"},
           h("line", {x1: 0, y1: 0, x2: 0, y2: 7, class: "svg-hatch-stroke"}))),
       h("rect", {x: 8, y: 10, width: 440, height: 220, class: "svg-loop"}),
-      h("rect", {x: 16, y: 2, width: 252, height: 16, class: "svg-pill-red"}),
-      h("text", {x: 23, y: 13, class: "svg-txt-inv"}, "[TWIN] COUPLED ACTUATOR 5.0s ROLLOUT"),
+      h("rect", {x: 16, y: 2, width: 184, height: 16, class: "svg-pill-red"}),
+      h("text", {x: 23, y: 13, class: "svg-txt-inv"}, "ROBOTIC JOINT DRIVETRAIN"),
       h("rect", {x: 18, y: 44, width: 16, height: 152, fill: "url(#sys-wall-hatch)", class: "svg-substrate"}),
       h("path", {d: "M34,64 L62,64 C66,72 74,72 78,64 L118,64 L118,176 L34,176 Z", class: "svg-bracket"}),
       h("line", {x1: 38, y1: 94, x2: 114, y2: 94, class: "svg-rib"}),
@@ -1990,10 +1990,13 @@
     });
     const byId = {};
     for (const e of sorted) if (e.challenge && e.challenge.id && !byId[e.challenge.id]) byId[e.challenge.id] = e;
-    const twinCount = sorted.filter(e => e.challenge && (stageMetaOf(e.challenge.id) || {}).isTwin).length;
-    const compCount = sorted.length - twinCount;
+    const specOf = e => (e.challenge && (stageMetaOf(e.challenge.id) || {}).spec) || "";
+    const twinCount = sorted.filter(e => specOf(e) === "StateSpaceSpec").length;
+    const policyCount = sorted.filter(e => specOf(e) === "PolicySpec").length;
+    const compCount = sorted.length - twinCount - policyCount;
     const structLabel = [
       twinCount ? twinCount + (twinCount === 1 ? " State-Space Twin" : " State-Space Twins") : null,
+      policyCount ? policyCount + (policyCount === 1 ? " Supervisor Policy" : " Supervisor Policies") : null,
       compCount ? compCount + (sysKey === "cooling" ? (compCount === 1 ? " Coupled Component" : " Coupled Components") : (compCount === 1 ? " Drivetrain Stage" : " Drivetrain Stages")) : null,
     ].filter(Boolean).join(" + ");
 
@@ -2148,7 +2151,7 @@
       h("ol", {class: "steps"},
         step("1", "Check your machine", "Linux x86-64 (or Windows WSL2), Python 3.11+ with JAX, and 16 GB RAM. A local GPU is optional; the validator builds on data-center GPUs."),
         step("2", "Install and preflight", "Clone Carbon and run preflight on any starter kit under kits/.",
-          h("pre", {class: "cmd"}, h("code", null, "git clone https://github.com/carbonphysicsai/Carbon.git ~/carbon && cd ~/carbon && python3 -B -m carbon.jax_exam_v3.cli preflight --spec-dir kits --challenge ai-coldplate-nextstate-twin --version 1.1 --kit kits/coldplate-twin-template-1.1"))),
+          h("pre", {class: "cmd"}, h("code", null, "git clone https://github.com/carbonphysicsai/Carbon.git ~/carbon && cd ~/carbon && python3 -B -m carbon.jax_exam_v3.cli preflight --spec-dir kits --challenge high-speed-centrifugal-refrigerant-impeller --version 1.0 --kit kits/impeller-template-1.0"))),
         step("3", "Practice locally", "Edit recipe_v3.py locally: free, no wallet needed. Preflight checks budgets, smooth-Jaxpr ops, gradients, laws and uncertainty calibration."),
         step("4", "Submit", "Register a hotkey on subnet 116, export your envelope, sign locally, and submit to the Challenge door. The validator rebuilds from scratch and grades on a sealed exam."),
         step("5", "Find yourself", "Your hotkey appears on the board once graded. Beat the leader by the margin while passing every gate to take the crown.")),
