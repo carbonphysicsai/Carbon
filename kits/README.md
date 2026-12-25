@@ -1,6 +1,6 @@
-# SN116 Mainnet `Carbon-JAX v3.2` Starter Kits (12 Live Challenges · `mainnet-winner-v18` Fixed Weights)
+# SN116 Mainnet `Carbon-JAX v3.2` Starter Kits (12 Live Challenges · Weights Re-set Daily)
 
-All twelve active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run on **`Carbon-JAX v3.2`** (`carbon.jax-v3.state.v1`, `trainer: "jax_v3"`). Challenges are weighted by the `mainnet-winner-v18` fixed 12-door emission schedule (`10,000` bps total, `0%` burn) (`100` graded tries/day, `0.0125 TAO` submission fee, `1` in-flight submission per hotkey) under the unchanged SN116 4-rung waterfall & decay mechanism.
+All twelve active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run on **`Carbon-JAX v3.2`** (`carbon.jax-v3.state.v1`, `trainer: "jax_v3"`). Challenge weights are re-set daily and published on [`docs/WEIGHTS_20261224.md`](../docs/WEIGHTS_20261224.md) (`100` graded tries/day, `0.0125 TAO` submission fee, `1` in-flight submission per hotkey) under the unchanged SN116 4-rung waterfall & decay mechanism.
 
 ## 1. Active Mainnet Starter Kits & Endpoints
 
@@ -28,6 +28,8 @@ All twelve active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run o
 ## 2. 3-Command Miner Quickstart
 
 Every starter kit contains an editable pure-JAX `recipe_v3.py` plus pre-exported Level-4 graph envelopes (`recipe.json`, `source-envelope.json`, `submission/`).
+
+The preflight needs Python 3.11+ with JAX and NumPy. If you have not set that up, run Carbon's installer first (`~/carbon/scripts/install_miner.sh`, see section 1 of [`docs/MINING.md`](../docs/MINING.md)) or install them yourself; a bare Python stops with `No module named 'numpy'`.
 
 ### Step 1 — Run the local `preflight` audit (checks budgets, Smooth-Jaxpr ops, gradients, latency, physics laws & self-trust)
 

@@ -2,7 +2,7 @@
 
 ## 1. Contract & Budgets (`Carbon-JAX v3.2`, `allowlist v8`)
 - **Kind:** `component` (`float64`, `max_nodes = 800`, `float_const_bytes_max = 1,024 B`, `forbid_sub32_float_consts = true`, `oob_nan_margin = 0.15`, `latency_cpu_ms = 2.5 ms`)
-- **Public Dataset:** `160` sparse 2-way coupled 3D OpenFOAM MRF rotating-passage + tip-clearance + diffuser hydraulics, 3D CalculiX `C3D10` centrifugal & aerodynamic blade stress/deflection, cavitation inception, compressible labyrinth seal carryover, and 4-pin exterior `Q-DEIM` cases (`train.npz`) + `32` practice cases (`practice.npz`)
+- **Public Dataset:** `160` sparse 2-way coupled 3D OpenFOAM MRF rotating-passage + tip-clearance + the annulus towards the diffuser (diffuser vanes and volute enter as loss and pressure effects and are not resolved in 3D), 3D CalculiX `C3D10` centrifugal & aerodynamic blade stress/deflection, cavitation inception, compressible labyrinth seal carryover, and 4-pin exterior `Q-DEIM` cases (`train.npz`) + `32` practice cases (`practice.npz`)
 - **Entrypoints (`recipe_v3.py`):** `init(key, kit)` and `forward(params, x_cont, x_disc, kit) -> (y_pred, log_sigma)` (`(16,)`, `(16,)`)
 
 ## 2. Input Vector (`18` channels: `17` continuous + `1` discrete alloy/refrigerant pairing)

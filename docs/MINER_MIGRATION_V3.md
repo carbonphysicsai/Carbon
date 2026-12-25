@@ -95,7 +95,7 @@ Because `Carbon-JAX v3` models are Differentiable Surrogates consumed directly i
    - Hidden evaluation cases are stratified across three out-of-distribution physical regimes: **`hard`**, **`limit`**, and **`transfer`**.
    - Each `(stratum, class, output_j)` cell with classical baseline error anchor $A_c \ge 2.25\,U_j$ is scored in $U$-normalized error units $e_c = \text{mean}(\max(|y - y^\star| / U_j,\, 0.03))$:
      $$S_c = \operatorname{clip}\!\left(\frac{\ln(A_c / e_c)}{\ln(A_c / 0.03)},\; -1.0,\; 1.0\right)$$
-   - `total_score` is the unweighted mean across the three strata (`hard`, `limit`, `transfer`), clamped to $[0, 1]$ upon passing all admission gates:
+   - `total_score` combines the unweighted mean across the three strata (`hard`, `limit`, `transfer`) with a slope score on Challenges whose exam has slope pairs (how well the model's derivatives match; the public scorer's default slope weight is `0.30`, and an exam may set its own), clamped to $[0, 1]$ upon passing all admission gates:
      - Classical 1D/lumped baseline (`e_c = A_c`) $\implies$ **`0.000`**
      - First-Crown minimum (`minimum_total`) $\implies$ total strictly above **`0.05`**
      - Saturation ceiling (`e_c <= 0.03 U`) $\implies$ **`1.000`**

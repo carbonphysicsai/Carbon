@@ -2,7 +2,7 @@
 
 ## 1. Contract & Budgets (`Carbon-JAX v3.2`, `allowlist v8`)
 - **Kind:** `component` (`float64`, `max_nodes = 800`, `float_const_bytes_max = 1,024 B`, `forbid_sub32_float_consts = true`, `oob_nan_margin = 0.15`, `latency_cpu_ms = 2.5 ms`)
-- **Public Dataset:** `160` sparse 2-way coupled 3D OpenFOAM MRF rotating-passage + tip-clearance + diffuser hydraulics, 3D CalculiX `C3D10` centrifugal & aerodynamic blade stress/deflection, cavitation inception, compressible labyrinth seal carryover, and 4-pin exterior `Q-DEIM` cases (`train.npz`) + `32` practice cases (`practice.npz`)
+- **Public Dataset:** `160` sparse 2-way coupled 3D OpenFOAM MRF rotating-passage + tip-clearance + the annulus towards the diffuser (diffuser vanes and volute enter as loss and pressure effects and are not resolved in 3D), 3D CalculiX `C3D10` centrifugal & aerodynamic blade stress/deflection, cavitation inception, compressible labyrinth seal carryover, and 4-pin exterior `Q-DEIM` cases (`train.npz`) + `32` practice cases (`practice.npz`)
 - **Entrypoints (`recipe_v3.py`):** `init(key, kit)` and `forward(params, x_cont, x_disc, kit) -> (y_pred, log_sigma)` (`(16,)`, `(16,)`)
 
 ## 2. Input Vector (`18` channels: `17` continuous + `1` discrete alloy/refrigerant pairing)
@@ -26,6 +26,12 @@
 | `15` | `diffuser_vane_gap_ratio` | `continuous` | `[1.04, 1.28]` | `1` |
 | `16` | `inlet_prewhirl_deg` | `continuous (signed)` | `[-12.0, 24.0]` | `deg` |
 | `17` | `impeller_fluid_alloy_disc` | `discrete {0: Ti-6Al-4V + R1233zd(E), 1: Al 7075-T6 + R134a, 2: 17-4PH SS + R513A}` | `[0.0, 2.0]` | `1` |
+
+### Input definitions (what the reference cases do)
+- `inducer_hub_ratio` is not a hub-to-tip ratio, despite its name. It sets the radius of the impeller inlet (eye) as a share of the tip radius, so a higher value means a LARGER inlet and more inlet flow area.
+- `suction_pressure_kpa` is the absolute (not gauge) pressure at the impeller inlet.
+- `volute_throat_area_ratio` is the volute throat area relative to a reference sized for this impeller. A higher value moves the flow at which the volute matches best to a higher flow; away from that flow, losses and the side load on the bearings grow.
+- `inlet_prewhirl_deg` is the swirl angle of the flow entering the impeller. Positive means swirl in the direction of rotation, which lowers the pressure rise; negative means swirl against it.
 
 ## 3. Output Vector (`16` 3D Aero-Hydraulic, Cavitation, Structural, Seal & `Q-DEIM` Channels)
 | Index | Channel | Weight | Unit |

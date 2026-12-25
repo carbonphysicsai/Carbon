@@ -27,6 +27,14 @@
 | `16` | `bolt_preload_scatter_frac` | `continuous` | `[0.02, 0.28]` | `1` |
 | `17` | `flange_alloy_gasket_disc` | `discrete alloy/gasket class {0: 4340 Steel, 1: 7075-T651 Al, 2: Ti-6Al-4V}` | `[0.0, 2.0]` | `1` |
 
+### Input definitions (what the reference cases do)
+- `flange_od_mm` is a nominal size parameter for the flange, not its exact outside diameter. The modelled outer edge always lies outside the bolt holes: it is set by the bolt circle, the bolt size and `bolt_edge_distance_ratio`, with `flange_od_mm` adding to it, and `flange_od_mm` also slightly changes the hub size. When the bolt circle is large compared with `flange_od_mm`, the real edge lies further out than half of `flange_od_mm`; when `flange_od_mm` is large compared with the bolt circle, the edge lies inside half of `flange_od_mm`.
+- `bolt_edge_distance_ratio` is a scaling parameter for how much flange material lies outside the bolt holes, scaled by bolt size, with a fixed minimum margin (higher means more material). It is not the measured edge distance divided by the bolt diameter.
+- `bolt_count_equiv` is the equivalent number of bolts around the full circle. It scales the total bolt area and clamp force; it does not change the hole pattern.
+- `initial_bolt_preload_kn` is the nominal preload of one bolt, not the total. The nominal total clamp force is this value times `bolt_count_equiv`.
+- `bolt_preload_scatter_frac` sets how uneven the bolt preloads are around the ring: a smooth pattern, highest on one side and lowest on the opposite side, with the nominal total unchanged.
+- `flange_alloy_gasket_disc` selects the flange material and gasket type as one pair: 0 = 4340 steel with a spiral-wound gasket, 1 = 7075-T651 aluminium with a PTFE-filled metal gasket, 2 = Ti-6Al-4V with an Inconel C-ring. The bolts are steel in every class.
+
 ## 3. Output Vector (`16` 3D Bolted-Joint Contact, Fretting & Virtual-Strain Channels)
 | Index | Channel | Weight | Unit |
 |---:|---|---:|---|
