@@ -867,28 +867,26 @@
     };
     const arr = label => h("span", {class: "ctx-arr", "aria-hidden": "true"}, label ? "── " + label + " ──▶" : "──▶");
     const waveACooling = Boolean(slugById["high-speed-centrifugal-refrigerant-impeller"] || cid === "high-speed-centrifugal-refrigerant-impeller");
-    const coolingChain = [
-      nodeFor("package-warpage-tim-mechanics", "[01] Warpage & TIM"),
-      arr("r_contact"),
-      nodeFor("cowos-pinfin-jet-coldplate", "[02] CoWoS Pin-Fin"),
-    ];
+    const coolingChain = [nodeFor("package-warpage-tim-mechanics", "[01] Warpage & TIM")];
+    if (slugById["cowos-pinfin-jet-coldplate"] || cid === "cowos-pinfin-jet-coldplate") {
+      coolingChain.push(arr("r_contact"), nodeFor("cowos-pinfin-jet-coldplate", "[02] CoWoS Pin-Fin"));
+    }
     if (slugById["ai-coldplate-nextstate-twin"] || cid === "ai-coldplate-nextstate-twin" || !waveACooling) {
       coolingChain.push(arr(""), nodeFor("ai-coldplate-nextstate-twin", "[TWIN] AI Cold-Plate Twin"));
     }
     if (waveACooling) {
       coolingChain.push(arr(""), nodeFor("high-speed-centrifugal-refrigerant-impeller", "[05] Refrigerant Impeller"));
     }
-    const actuatorChain = [
-      nodeFor("electric-motor-magnetics", "[01] Motor"),
-      h("span", {class: "ctx-arr", "aria-hidden": "true"}, "+"),
-      nodeFor("qdd-3d-endwinding-and-ac-slot-eddy", "[02] 3D End-Winding"),
-      arr(""),
-      nodeFor("strainwave-flexspline-mechanics", "[03] Flexspline"),
-      arr("wrench"),
-      nodeFor("f08-ribbed-bracket", "[04] Ribbed Bracket"),
-      arr(""),
-      nodeFor("coupled-actuator-nextstate-twin", "[TWIN] Actuator Twin"),
-    ];
+    const actuatorChain = [nodeFor("electric-motor-magnetics", "[01] Motor")];
+    // closed challenges appear in the chain only while the page still has a board for them
+    for (const [id, label, sep] of [
+      ["qdd-3d-endwinding-and-ac-slot-eddy", "[02] 3D End-Winding", h("span", {class: "ctx-arr", "aria-hidden": "true"}, "+")],
+      ["strainwave-flexspline-mechanics", "[03] Flexspline", arr("")],
+      ["f08-ribbed-bracket", "[04] Ribbed Bracket", arr("wrench")],
+      ["coupled-actuator-nextstate-twin", "[TWIN] Actuator Twin", arr("")],
+    ]) {
+      if (slugById[id] || cid === id) actuatorChain.push(sep, nodeFor(id, label));
+    }
     if (slugById["bolted-flange-contact-fretting-mechanics"] || cid === "bolted-flange-contact-fretting-mechanics") {
       actuatorChain.push(arr(""), nodeFor("bolted-flange-contact-fretting-mechanics", "[08] Bolted Flange"));
     }

@@ -69,7 +69,7 @@
   "Static smooth-Jaxpr, allowlist and physical-law refusals settle immediately as candidate refusals instead of unresolved infrastructure retries."
  ],
  "known_issues": [
-  "Legacy piecewise v2 doors on mainnet are closed to new submissions. Sitting Ribbed Bracket and Motor kings from the prior mainnet versions carry over under handover until a v3 submission claims the new board's first crown.",
+  "Legacy piecewise v2 doors on mainnet are closed to new submissions.",
   "Piecewise operations such as hard clamps, comparisons, rounding or lookup branches are refused by the smooth-Jaxpr static audit; replace them with smooth softplus, sigmoid or softmax operators as shown in the starter kits.",
   "Where a door publishes it, the dashboard shows that Challenge's queue: how many submissions are waiting and the typical wait.",
   "Close to a latency or gradient check, a local CPU run can differ slightly from the official validator GPU build, so leave comfortable headroom during local preflight."
