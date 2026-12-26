@@ -1,0 +1,412 @@
+{
+  "bounds": [
+    [
+      9.0,
+      25.0
+    ],
+    [
+      2.2,
+      7.8
+    ],
+    [
+      22.0,
+      58.0
+    ],
+    [
+      0.18,
+      0.56
+    ],
+    [
+      14.0,
+      115.0
+    ],
+    [
+      3.5,
+      32.0
+    ],
+    [
+      2.5,
+      42.0
+    ],
+    [
+      95.0,
+      520.0
+    ],
+    [
+      18.0,
+      78.0
+    ],
+    [
+      0.4,
+      24.0
+    ],
+    [
+      11.0,
+      28.0
+    ],
+    [
+      0.15,
+      1.6
+    ],
+    [
+      0.3,
+      4.2
+    ],
+    [
+      0.0,
+      0.85
+    ],
+    [
+      -15.0,
+      65.0
+    ],
+    [
+      2.0,
+      5.5
+    ],
+    [
+      5.0,
+      85.0
+    ],
+    [
+      0.0,
+      2.0
+    ]
+  ],
+  "challenge_id": "dripless-quick-disconnect-poppet-cavitation",
+  "cont_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "disc_indices": [
+    17
+  ],
+  "dtype": "float64",
+  "float_const_bytes_max": 1024,
+  "forbid_sub32_float_consts": true,
+  "kind": "component",
+  "kit_tensors": {
+    "uqd_material_table": {
+      "data": [
+        [
+          193.0,
+          16.2,
+          1028.0,
+          1.48,
+          6.8,
+          510.0
+        ],
+        [
+          68.9,
+          23.4,
+          792.0,
+          3.85,
+          2.1,
+          275.0
+        ],
+        [
+          113.8,
+          8.6,
+          1420.0,
+          0.58,
+          39.5,
+          640.0
+        ]
+      ],
+      "dtype": "float64"
+    },
+    "x_mid": {
+      "data": [
+        17.0,
+        5.0,
+        40.0,
+        0.37,
+        64.5,
+        17.75,
+        22.25,
+        307.5,
+        48.0,
+        12.2,
+        19.5,
+        0.875,
+        2.25,
+        0.425,
+        25.0,
+        3.75,
+        45.0
+      ],
+      "dtype": "float64"
+    },
+    "x_span": {
+      "data": [
+        8.0,
+        2.8,
+        18.0,
+        0.19,
+        50.5,
+        14.25,
+        19.75,
+        212.5,
+        30.0,
+        11.8,
+        8.5,
+        0.725,
+        1.95,
+        0.425,
+        40.0,
+        1.75,
+        40.0
+      ],
+      "dtype": "float64"
+    },
+    "y_scale": {
+      "data": [
+        24.644183,
+        1.079642,
+        0.02709,
+        10.739873,
+        0.591683,
+        0.5022,
+        0.065911,
+        12.867716,
+        2.888055,
+        3.370944,
+        0.179628,
+        8.8648,
+        26.11404,
+        29.526583,
+        29.990926,
+        40.455501
+      ],
+      "dtype": "float64"
+    }
+  },
+  "latency_cpu_ms": 2.5,
+  "max_nodes": 800,
+  "n_inputs": 18,
+  "n_outputs": 16,
+  "n_trust": 16,
+  "oob_nan_margin": 0.15,
+  "oob_positivity_floors": [
+    [
+      0,
+      2.0
+    ],
+    [
+      1,
+      0.5
+    ],
+    [
+      2,
+      5.0
+    ],
+    [
+      3,
+      0.04
+    ],
+    [
+      4,
+      2.0
+    ],
+    [
+      5,
+      0.5
+    ],
+    [
+      6,
+      0.3
+    ],
+    [
+      7,
+      20.0
+    ],
+    [
+      8,
+      2.0
+    ],
+    [
+      9,
+      0.05
+    ],
+    [
+      10,
+      2.0
+    ],
+    [
+      11,
+      0.03
+    ],
+    [
+      12,
+      0.05
+    ],
+    [
+      13,
+      0.0
+    ],
+    [
+      15,
+      0.5
+    ],
+    [
+      16,
+      0.5
+    ]
+  ],
+  "output_weights": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.35,
+    0.35
+  ],
+  "plugins": {
+    "law_check": "carbon.scoring.v3_plugins.uqd_1_0_v3:check_laws",
+    "record_extractor": "carbon.scoring.v3_plugins.uqd_1_0_v3:extract_record"
+  },
+  "ports": [
+    {
+      "channels": [
+        "volumetric_flow_lpm",
+        "supply_static_pressure_kpa",
+        "coolant_inlet_temp_c"
+      ],
+      "direction": "in",
+      "indices": [
+        6,
+        7,
+        8
+      ],
+      "kind": "coolant_stream",
+      "name": "coolant_stream_in",
+      "slot": "x",
+      "units": [
+        "L_per_min",
+        "kPa",
+        "degC"
+      ]
+    },
+    {
+      "channels": [
+        "hose_side_moment_nm",
+        "spring_preload_n",
+        "oring_initial_squeeze_pct"
+      ],
+      "direction": "in",
+      "indices": [
+        9,
+        4,
+        10
+      ],
+      "kind": "mechanical_coupling",
+      "name": "mechanical_coupling_in",
+      "slot": "x",
+      "units": [
+        "N_m",
+        "N",
+        "pct"
+      ]
+    },
+    {
+      "channels": [
+        "pressure_drop_kpa",
+        "flow_coefficient_cv",
+        "cavitation_vapor_void_peak",
+        "disconnect_inclusion_ul",
+        "oring_retained_contact_frac"
+      ],
+      "direction": "out",
+      "indices": [
+        0,
+        1,
+        2,
+        5,
+        6
+      ],
+      "kind": "hydraulic_seal",
+      "name": "uqd_hydraulic_seal_out",
+      "slot": "y",
+      "units": [
+        "kPa",
+        "1",
+        "1",
+        "uL",
+        "1"
+      ]
+    },
+    {
+      "channels": [
+        "qdeim_pin1_throat_hoop_strain_ue",
+        "qdeim_pin2_gland_axial_strain_ue",
+        "qdeim_pin3_collar_bending_strain_ue",
+        "qdeim_pin4_outlet_shear_strain_ue"
+      ],
+      "direction": "out",
+      "indices": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "kind": "virtual_strain_sensor",
+      "name": "qdeim_strain_out",
+      "slot": "y",
+      "units": [
+        "1",
+        "1",
+        "1",
+        "1"
+      ]
+    }
+  ],
+  "schema": "carbon.jax-v3.exam.v1",
+  "sigma_floor": [
+    0.36966275,
+    0.01619463,
+    0.00040635,
+    0.16109809,
+    0.00887524,
+    0.007533,
+    0.00098866,
+    0.19301574,
+    0.04332083,
+    0.05056416,
+    0.00269442,
+    0.132972,
+    0.3917106,
+    0.44289874,
+    0.44986389,
+    0.60683251
+  ],
+  "starter_template": "uqd-template-1.0",
+  "status": "open",
+  "tier": "component",
+  "train_npz": "train.npz",
+  "version": "1.0"
+}

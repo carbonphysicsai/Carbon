@@ -60,6 +60,14 @@ FINNEY_DOORS = {
         "bolted-flange-contact-fretting-mechanics",
         "1.0",
     ): "https://flange-1-0.carbonphysics.ai",
+    (
+        "dripless-quick-disconnect-poppet-cavitation",
+        "1.0",
+    ): "https://uqd-1-0.carbonphysics.ai",
+    (
+        "evtol-dclink-film-capacitor-ripple-thermal",
+        "1.0",
+    ): "https://dclink-1-0.carbonphysics.ai",
     ("coupled-actuator-nextstate-twin", "2.0"): "https://actuator-2-0.carbonphysics.ai",
     (
         "chiplet-qdeim-thermal-pump-policy",

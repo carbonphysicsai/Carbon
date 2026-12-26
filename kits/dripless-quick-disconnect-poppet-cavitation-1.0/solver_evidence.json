@@ -1,0 +1,12 @@
+{
+  "challenge": "dripless-quick-disconnect-poppet-cavitation",
+  "container_image": "carbon-f08-solvers:pinned",
+  "coupling": "3d_nlgeom_calculix_c3d10_poppet_gland_and_2d_fvm_schnerr_sauer_cavitation",
+  "practice_rows": 32,
+  "practice_sha256": "9ab80dfc3169c03d7de66208f403dc3d524e29b5c7d8e4714093f91bc2d1fded",
+  "public_train_sha256": "fa70bf296b4eac3364d3b7ad2dcd064edf7f9621992953e6c19231e7cb9fcf8a",
+  "schema": "carbon.solver-evidence.v3",
+  "solver": "calculix_c3d10_nlgeom_and_2d_fvm_schnerr_sauer_cavitation_v1",
+  "train_rows": 160,
+  "version": "1.0"
+}

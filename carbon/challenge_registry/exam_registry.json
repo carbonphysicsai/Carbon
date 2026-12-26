@@ -784,6 +784,44 @@
         "version": "carbon-submission-terms-v1"
       }
     },
+    "dripless-quick-disconnect-poppet-cavitation 1.0": {
+      "build": {
+        "facts": {
+          "path": "kits/dripless-quick-disconnect-poppet-cavitation-1.0/facts.json",
+          "sha256": "2c810bc173b96231fc04d8fd32643004ed4d0c76d82e45847324b2c215032208"
+        },
+        "graph_spec": {
+          "discrete_inputs": [
+            17
+          ],
+          "dtype": "float64",
+          "inputs": 18,
+          "layout": null,
+          "outputs": 16,
+          "rows": 160,
+          "train_sha256": "fa70bf296b4eac3364d3b7ad2dcd064edf7f9621992953e6c19231e7cb9fcf8a",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "Dripless Quick-Disconnect Poppet and Cavitation 1.0 (ComponentSpec v3.2, allowlist v8)"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:2c5ac372174155554938e28a4bf3fbfbe6e262e45399d8041ccd338e890ce96b",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
+    },
     "electric-motor-magnetics 1.10": {
       "build": {
         "facts": {
@@ -1055,6 +1093,44 @@
       "published": {
         "path": "kits/motor_1_9/published_exam.json",
         "sha256": "4eca3aaef6011b8427d4a965d10a449a136ebad97d089d39f3c3408a941bb0e3"
+      }
+    },
+    "evtol-dclink-film-capacitor-ripple-thermal 1.0": {
+      "build": {
+        "facts": {
+          "path": "kits/evtol-dclink-film-capacitor-ripple-thermal-1.0/facts.json",
+          "sha256": "8e1c6b001160bd1071421f406befeaa062288ee990203dfc0b3c190129608c69"
+        },
+        "graph_spec": {
+          "discrete_inputs": [
+            17
+          ],
+          "dtype": "float64",
+          "inputs": 18,
+          "layout": null,
+          "outputs": 16,
+          "rows": 160,
+          "train_sha256": "5f954cec7b5625972887378242517867752104217138a2cdb68ca63ddaabe2f6",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "eVTOL DC-Link Film Capacitor Ripple and Electrothermal 1.0 (ComponentSpec v3.2, allowlist v8)"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:58c5bd523e29614256c989f93887a5f4693837744a47bcda6e1e2313a772fcbc",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
       }
     },
     "f08-ribbed-bracket 2.0": {

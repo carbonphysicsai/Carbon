@@ -68,6 +68,10 @@
       "limit": 1,
       "per": "hotkey"
     },
+    "dripless-quick-disconnect-poppet-cavitation 1.0": {
+      "limit": 1,
+      "per": "hotkey"
+    },
     "electric-motor-magnetics 1.10": {
       "limit": 1,
       "per": "hotkey"
@@ -89,6 +93,10 @@
       "per": "hotkey"
     },
     "electric-motor-magnetics 1.9": {
+      "limit": 1,
+      "per": "hotkey"
+    },
+    "evtol-dclink-film-capacitor-ripple-thermal 1.0": {
       "limit": 1,
       "per": "hotkey"
     },

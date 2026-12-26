@@ -1,0 +1,181 @@
+{
+  "challenge": "evtol-dclink-film-capacitor-ripple-thermal",
+  "design_objective": {
+    "quantity": "prediction_error",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "record": "public_train_robust_semi_iqr",
+    "scales": {
+      "capacitance_retention_frac": {
+        "value": 0.009572
+      },
+      "core_hotspot_temp_c": {
+        "value": 12.569587
+      },
+      "core_to_base_delta_t_c": {
+        "value": 4.572597
+      },
+      "current_sharing_skew_ratio": {
+        "value": 0.029067
+      },
+      "dielectric_loss_fraction": {
+        "value": 0.084525
+      },
+      "electrothermal_safety_margin": {
+        "value": 0.244421
+      },
+      "equivalent_esr_mohm": {
+        "value": 0.252756
+      },
+      "loop_esl_nh": {
+        "value": 1.699152
+      },
+      "peak_ripple_voltage_vpp": {
+        "value": 2.967483
+      },
+      "potting_interface_shear_mpa": {
+        "value": 2.064762
+      },
+      "qdeim_pin1_top_case_temp_c": {
+        "value": 12.578187
+      },
+      "qdeim_pin2_bus_tab_temp_c": {
+        "value": 12.790758
+      },
+      "qdeim_pin3_endcap_strain_ue": {
+        "value": 142.142728
+      },
+      "qdeim_pin4_sidewall_strain_ue": {
+        "value": 107.549712
+      },
+      "schoopage_end_vonmises_mpa": {
+        "value": 8.281381
+      },
+      "total_power_loss_w": {
+        "value": 8.495067
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "positivity": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "bobbin_width_mm",
+      "bobbin_height_mm",
+      "film_thickness_um",
+      "parallel_bobbin_count",
+      "busbar_cu_thickness_mm",
+      "busbar_dielectric_gap_mm",
+      "dc_bus_voltage_v",
+      "rms_ripple_current_a",
+      "switching_freq_khz",
+      "harmonic_crest_factor",
+      "baseplate_coolant_temp_c",
+      "potting_conductivity_w_mk",
+      "schoopage_contact_res_mohm",
+      "metallization_sheet_ohm_sq",
+      "ambient_air_delta_t_c",
+      "mission_hours_log10",
+      "clamp_preload_kn",
+      "dclink_dielectric_bus_disc"
+    ],
+    "units": [
+      "mm",
+      "mm",
+      "um",
+      "1",
+      "mm",
+      "mm",
+      "V",
+      "A",
+      "kHz",
+      "1",
+      "degC",
+      "W_per_m_K",
+      "mOhm",
+      "Ohm",
+      "degC",
+      "1",
+      "kN",
+      "1"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "core_hotspot_temp_c",
+      "core_to_base_delta_t_c",
+      "equivalent_esr_mohm",
+      "loop_esl_nh",
+      "total_power_loss_w",
+      "current_sharing_skew_ratio",
+      "dielectric_loss_fraction",
+      "peak_ripple_voltage_vpp",
+      "schoopage_end_vonmises_mpa",
+      "potting_interface_shear_mpa",
+      "capacitance_retention_frac",
+      "electrothermal_safety_margin",
+      "qdeim_pin1_top_case_temp_c",
+      "qdeim_pin2_bus_tab_temp_c",
+      "qdeim_pin3_endcap_strain_ue",
+      "qdeim_pin4_sidewall_strain_ue"
+    ],
+    "units": [
+      "degC",
+      "degC",
+      "mOhm",
+      "nH",
+      "W",
+      "1",
+      "1",
+      "V",
+      "MPa",
+      "MPa",
+      "1",
+      "1",
+      "degC",
+      "degC",
+      "1",
+      "1"
+    ]
+  },
+  "physics_contract": {
+    "law": "check_laws"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "09f52518a271ab7eaf16d5957b759337671acf974a4222bfdf08980ed9bbfa63"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.evtol-dclink-film-capacitor-ripple-thermal.interface.v1",
+    "limits": "carbon.evtol-dclink-film-capacitor-ripple-thermal.limits.v1",
+    "resources": "carbon.evtol-dclink-film-capacitor-ripple-thermal.resources.v1"
+  },
+  "scope": "PUBLIC_DCLINK_1_0_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "58c5bd523e29614256c989f93887a5f4693837744a47bcda6e1e2313a772fcbc"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "5f954cec7b5625972887378242517867752104217138a2cdb68ca63ddaabe2f6"
+  },
+  "train_format": "standard component npz (inputs, targets)",
+  "unit_labels": {
+    "A": "ampere",
+    "MPa": "megapascal",
+    "Ohm": "ohm",
+    "W_per_m_K": "watt_per_metre_kelvin",
+    "kHz": "kilohertz",
+    "kN": "kilonewton",
+    "mOhm": "milliohm",
+    "nH": "nanohenry",
+    "um": "micrometre"
+  },
+  "version": "1.0"
+}

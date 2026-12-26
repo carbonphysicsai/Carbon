@@ -2151,6 +2151,8 @@ _V3_MAINNET_EXAMS = {
     ("cycloidal-gear-tooth-elastohydrodynamic-contact", "1.0"): 3.0,
     ("bolted-flange-contact-fretting-mechanics", "1.0"): 3.0,
     ("high-speed-centrifugal-refrigerant-impeller", "1.0"): 3.0,
+    ("dripless-quick-disconnect-poppet-cavitation", "1.0"): 3.0,
+    ("evtol-dclink-film-capacitor-ripple-thermal", "1.0"): 3.0,
 }
 
 

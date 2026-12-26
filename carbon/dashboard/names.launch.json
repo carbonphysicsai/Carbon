@@ -13,11 +13,11 @@
     "about": "3D CalculiX 800V SiC inverter, sintered-Ag stress, PEEC busbar & 4-pin Q-DEIM (v1.0).",
     "order": 2
   },
-  "f08-ribbed-bracket": {
-    "name": "Ribbed Bracket",
+  "dripless-quick-disconnect-poppet-cavitation": {
+    "name": "Dripless UQD Poppet & Cavitation",
     "status": "Open: crowns live",
-    "door": "https://rb-2-3.carbonphysics.ai",
-    "about": "3D float64 ribbed bracket, multi-axis hub wrench, modal/FRF & gauges (v2.3).",
+    "door": "https://uqd-1-0.carbonphysics.ai",
+    "about": "3D CalculiX & FVM dripless UQD poppet lift, cavitation, seal & 4-pin Q-DEIM (v1.0).",
     "order": 3
   },
   "electric-motor-magnetics": {
@@ -41,10 +41,11 @@
     "order": 6,
     "status": "Open: crowns live"
   },
-  "strainwave-flexspline-mechanics": {
-    "name": "Strain-Wave Flexspline",
-    "door": "https://flexspline-1-0.carbonphysics.ai",
-    "about": "Harmonic-drive cup shell buckling, fatigue, stiffness & windup (MPa, N-m/rad, arcmin).",
+  "evtol-dclink-film-capacitor-ripple-thermal": {
+    "name": "eVTOL DC-Link Film Capacitor",
+    "status": "Open: crowns live",
+    "door": "https://dclink-1-0.carbonphysics.ai",
+    "about": "3D PEEC & CalculiX eVTOL DC-link capacitor ripple, hotspot, stress & Q-DEIM (v1.0).",
     "order": 7
   },
   "cycloidal-gear-tooth-elastohydrodynamic-contact": {

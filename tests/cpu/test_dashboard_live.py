@@ -33,7 +33,7 @@ DOOR = "https://door.example/carbon/v1/feed/"
 CHALLENGES = [
     "high-speed-centrifugal-refrigerant-impeller",
     "sic-power-inverter-electrothermal-busbar",
-    "f08-ribbed-bracket",
+    "dripless-quick-disconnect-poppet-cavitation",
     "electric-motor-magnetics",
 ]
 URLS = [DOOR + c for c in CHALLENGES]
@@ -118,11 +118,11 @@ def test_the_launch_names_are_plain_labels_for_the_four_challenges():
     assert labels == {
         "high-speed-centrifugal-refrigerant-impeller": "Centrifugal Refrigerant Impeller",
         "sic-power-inverter-electrothermal-busbar": "800V SiC Power Inverter & Busbar",
-        "f08-ribbed-bracket": "Ribbed Bracket",
+        "dripless-quick-disconnect-poppet-cavitation": "Dripless UQD Poppet & Cavitation",
         "electric-motor-magnetics": "Motor",
         "bolted-flange-contact-fretting-mechanics": "Bolted Flange Contact & Fretting",
         "package-warpage-tim-mechanics": "Package Warpage & TIM",
-        "strainwave-flexspline-mechanics": "Strain-Wave Flexspline",
+        "evtol-dclink-film-capacitor-ripple-thermal": "eVTOL DC-Link Film Capacitor",
         "cycloidal-gear-tooth-elastohydrodynamic-contact": "Cycloidal Gear Tooth EHD Contact",
         "qdd-active-notch-thermal-simplex-policy": "QDD Notch & Simplex Policy",
         "two-phase-microchannel-boiling-coldplate": "Two-Phase Boiling Cold-Plate",
@@ -137,11 +137,11 @@ def test_eight_live_sn116_feed_urls_build_cleanly(tmp_path, monkeypatch, capsys)
     eight_doors = [
         ("coldplate-1-2.carbonphysics.ai", "ai-coldplate-nextstate-twin"),
         ("actuator-2-0.carbonphysics.ai", "coupled-actuator-nextstate-twin"),
-        ("rb-2-3.carbonphysics.ai", "f08-ribbed-bracket"),
+        ("uqd-1-0.carbonphysics.ai", "dripless-quick-disconnect-poppet-cavitation"),
         ("motor-1-13.carbonphysics.ai", "electric-motor-magnetics"),
         ("cowos-1-0.carbonphysics.ai", "cowos-pinfin-jet-coldplate"),
         ("warpage-1-0.carbonphysics.ai", "package-warpage-tim-mechanics"),
-        ("flexspline-1-0.carbonphysics.ai", "strainwave-flexspline-mechanics"),
+        ("dclink-1-0.carbonphysics.ai", "evtol-dclink-film-capacitor-ripple-thermal"),
         (
             "cycloidal-1-0.carbonphysics.ai",
             "cycloidal-gear-tooth-elastohydrodynamic-contact",
@@ -186,11 +186,11 @@ def test_twelve_live_sn116_feed_urls_build_cleanly(tmp_path, monkeypatch, capsys
             "high-speed-centrifugal-refrigerant-impeller",
         ),
         ("sic-1-0.carbonphysics.ai", "sic-power-inverter-electrothermal-busbar"),
-        ("rb-2-3.carbonphysics.ai", "f08-ribbed-bracket"),
+        ("uqd-1-0.carbonphysics.ai", "dripless-quick-disconnect-poppet-cavitation"),
         ("motor-1-13.carbonphysics.ai", "electric-motor-magnetics"),
         ("flange-1-0.carbonphysics.ai", "bolted-flange-contact-fretting-mechanics"),
         ("warpage-1-1.carbonphysics.ai", "package-warpage-tim-mechanics"),
-        ("flexspline-1-0.carbonphysics.ai", "strainwave-flexspline-mechanics"),
+        ("dclink-1-0.carbonphysics.ai", "evtol-dclink-film-capacitor-ripple-thermal"),
         (
             "cycloidal-1-0.carbonphysics.ai",
             "cycloidal-gear-tooth-elastohydrodynamic-contact",

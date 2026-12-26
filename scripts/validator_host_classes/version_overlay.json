@@ -370,6 +370,24 @@
       "train": "cycloidal-gear-tooth-elastohydrodynamic-contact-train-1p0-v1",
       "version": "1.0"
     },
+    "dripless-quick-disconnect-poppet-cavitation 1.0": {
+      "allowlist": "v8",
+      "campaign": "direct",
+      "catalog": true,
+      "catalog_entries_from": [],
+      "challenge_id": "dripless-quick-disconnect-poppet-cavitation",
+      "development_evaluation": null,
+      "facts": null,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "pack_version": "dripless-quick-disconnect-poppet-cavitation-normal-construction-development-1",
+      "predecessor": null,
+      "rebuild_wall_seconds": 648,
+      "sealed_evaluation": "dripless-quick-disconnect-poppet-cavitation-pool-sealed-v1",
+      "step_caps": false,
+      "train": "dripless-quick-disconnect-poppet-cavitation-train-1p0-v1",
+      "version": "1.0"
+    },
     "electric-motor-magnetics 1.10": {
       "allowlist": "v8",
       "campaign": "catalog",
@@ -583,6 +601,24 @@
       "step_caps": false,
       "train": "motor-dev-train-1p9-v2",
       "version": "1.9"
+    },
+    "evtol-dclink-film-capacitor-ripple-thermal 1.0": {
+      "allowlist": "v8",
+      "campaign": "direct",
+      "catalog": true,
+      "catalog_entries_from": [],
+      "challenge_id": "evtol-dclink-film-capacitor-ripple-thermal",
+      "development_evaluation": null,
+      "facts": null,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "pack_version": "evtol-dclink-film-capacitor-ripple-thermal-normal-construction-development-1",
+      "predecessor": null,
+      "rebuild_wall_seconds": 648,
+      "sealed_evaluation": "evtol-dclink-film-capacitor-ripple-thermal-pool-sealed-v1",
+      "step_caps": false,
+      "train": "evtol-dclink-film-capacitor-ripple-thermal-train-1p0-v1",
+      "version": "1.0"
     },
     "f08-ribbed-bracket 2.0": {
       "allowlist": "v8",

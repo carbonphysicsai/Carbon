@@ -71,6 +71,8 @@ SOLVER_SECONDS_BY_VERSION = {
     ("cycloidal-gear-tooth-elastohydrodynamic-contact", "1.0"): 2400,
     ("bolted-flange-contact-fretting-mechanics", "1.0"): 2400,
     ("high-speed-centrifugal-refrigerant-impeller", "1.0"): 2400,
+    ("dripless-quick-disconnect-poppet-cavitation", "1.0"): 2400,
+    ("evtol-dclink-film-capacitor-ripple-thermal", "1.0"): 2400,
 }
 
 
@@ -138,6 +140,8 @@ CEILING_SECONDS_BY_VERSION = {
     ("cycloidal-gear-tooth-elastohydrodynamic-contact", "1.0"): 0.0025,
     ("bolted-flange-contact-fretting-mechanics", "1.0"): 0.0025,
     ("high-speed-centrifugal-refrigerant-impeller", "1.0"): 0.0025,
+    ("dripless-quick-disconnect-poppet-cavitation", "1.0"): 0.0025,
+    ("evtol-dclink-film-capacitor-ripple-thermal", "1.0"): 0.0025,
 }
 
 

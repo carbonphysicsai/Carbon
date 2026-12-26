@@ -417,7 +417,7 @@
       diagramRight: "PG25 Jet → Cu Pin-Fin → TIM → CoWoS",
       flowLeft: "Where Each Challenge Fits · Typed MoE Port Chain",
       retiredIds: ["ai-chip-cooling", "chiplet-qdeim-thermal-pump-policy", "cowos-pinfin-jet-coldplate", "ai-coldplate-nextstate-twin"],
-      cardOrderIds: ["high-speed-centrifugal-refrigerant-impeller", "ai-coldplate-nextstate-twin", "package-warpage-tim-mechanics", "cowos-pinfin-jet-coldplate", "two-phase-microchannel-boiling-coldplate", "rack-cdu-manifold-uqd-maldistribution"],
+      cardOrderIds: ["high-speed-centrifugal-refrigerant-impeller", "dripless-quick-disconnect-poppet-cavitation", "ai-coldplate-nextstate-twin", "package-warpage-tim-mechanics", "cowos-pinfin-jet-coldplate", "two-phase-microchannel-boiling-coldplate", "rack-cdu-manifold-uqd-maldistribution"],
     },
     actuator: {
       key: "actuator",
@@ -431,11 +431,31 @@
       diagramLeft: "Drivetrain & Structural Load-Path Schematic",
       diagramRight: "Mount ← Stator/EM → Flexspline → Out",
       flowLeft: "Where Each Challenge Fits · Power, Thermal & Wrench Chain",
-      retiredIds: ["coupled-actuator-nextstate-twin", "qdd-3d-endwinding-and-ac-slot-eddy"],
-      cardOrderIds: ["sic-power-inverter-electrothermal-busbar", "coupled-actuator-nextstate-twin", "electric-motor-magnetics", "qdd-3d-endwinding-and-ac-slot-eddy", "strainwave-flexspline-mechanics", "cycloidal-gear-tooth-elastohydrodynamic-contact", "f08-ribbed-bracket", "bolted-flange-contact-fretting-mechanics", "cross-roller-bearing-tilt-contact", "qdd-active-notch-thermal-simplex-policy"],
+      retiredIds: ["coupled-actuator-nextstate-twin", "qdd-3d-endwinding-and-ac-slot-eddy", "f08-ribbed-bracket", "strainwave-flexspline-mechanics"],
+      cardOrderIds: ["sic-power-inverter-electrothermal-busbar", "evtol-dclink-film-capacitor-ripple-thermal", "coupled-actuator-nextstate-twin", "electric-motor-magnetics", "qdd-3d-endwinding-and-ac-slot-eddy", "strainwave-flexspline-mechanics", "cycloidal-gear-tooth-elastohydrodynamic-contact", "f08-ribbed-bracket", "bolted-flange-contact-fretting-mechanics", "cross-roller-bearing-tilt-contact", "qdd-active-notch-thermal-simplex-policy"],
     },
   };
   const STAGE_CATALOG = {
+    "dripless-quick-disconnect-poppet-cavitation": {
+      sys: "cooling", pin: "[06]", flowPin: "[06] UQD", isTwin: false, short: "Dripless UQD", spec: "ComponentSpec",
+      role: "Stage 6 · Dripless Quick-Disconnect Poppet & Cavitation",
+      cardDesc: "3D CalculiX C3D10 & 2D FVM dripless UQD poppet lift, vena-contracta cavitation, seal squeeze and Q-DEIM.",
+      fitTitle: "Where it fits · Rack Blind-Mate Dripless UQD Valve",
+      fitText: "Couples blind-mate hose bending cocking, annular poppet cavitation, flat-face inclusion and 4-pin Q-DEIM strain.",
+      flowDesc: "3D CalculiX C3D10 & 2D FVM UQD pressure drop, cavitation void peak, seal contact & 4-pin Q-DEIM.",
+      ctxStage: "Stage [06] · Dripless UQD Poppet & Cavitation",
+      ctxDesc: "Resolves 3D CalculiX C3D10 off-axis hose cocking, locking raceway stress, Schnerr-Sauer throat cavitation and 4 Q-DEIM pins.",
+    },
+    "evtol-dclink-film-capacitor-ripple-thermal": {
+      sys: "actuator", pin: "[09]", flowPin: "[09] DCL", isTwin: false, short: "eVTOL DC-Link", spec: "ComponentSpec",
+      role: "Stage 9 · eVTOL DC-Link Film Capacitor Ripple & Thermal",
+      cardDesc: "3D multi-filament PEEC, orthotropic electrothermal FVM & CalculiX C3D10 film capacitor hotspot, ESR/ESL and Q-DEIM.",
+      fitTitle: "Where it fits · 800V-1150V eVTOL Propulsion DC-Link Bank",
+      fitText: "Buffers high-frequency SiC PWM ripple current; couples 3D PEEC busbar crowding, core hotspot, schoopage stress and Q-DEIM.",
+      flowDesc: "3D PEEC & CalculiX C3D10 DC-link hotspot, ESR/ESL, ripple voltage, schoopage stress & 4-pin Q-DEIM.",
+      ctxStage: "Stage [09] · eVTOL DC-Link Film Capacitor",
+      ctxDesc: "Couples 16-68 kHz 3D PEEC current crowding, anisotropic bobbin conduction, self-healing retention and CalculiX C3D10 stress.",
+    },
     "high-speed-centrifugal-refrigerant-impeller": {
       sys: "cooling", pin: "[05]", flowPin: "[05] IMP", isTwin: false, short: "Refrigerant Impeller", spec: "ComponentSpec",
       role: "Stage 5 · High-Speed Centrifugal Refrigerant Impeller",
@@ -2010,6 +2030,7 @@
           byId["rack-cdu-manifold-uqd-maldistribution"] ? flowStepSingle("rack-cdu-manifold-uqd-maldistribution", byId, boards) : null,
           byId["two-phase-microchannel-boiling-coldplate"] ? flowStepSingle("two-phase-microchannel-boiling-coldplate", byId, boards) : null,
           byId["high-speed-centrifugal-refrigerant-impeller"] ? flowStepSingle("high-speed-centrifugal-refrigerant-impeller", byId, boards) : null,
+          byId["dripless-quick-disconnect-poppet-cavitation"] ? flowStepSingle("dripless-quick-disconnect-poppet-cavitation", byId, boards) : null,
           byId["chiplet-qdeim-thermal-pump-policy"] ? flowStepSingle("chiplet-qdeim-thermal-pump-policy", byId, boards) : null,
         ]
       : [
@@ -2021,6 +2042,7 @@
           flowStepSingle("f08-ribbed-bracket", byId, boards),
           byId["bolted-flange-contact-fretting-mechanics"] ? flowStepSingle("bolted-flange-contact-fretting-mechanics", byId, boards) : null,
           byId["sic-power-inverter-electrothermal-busbar"] ? flowStepSingle("sic-power-inverter-electrothermal-busbar", byId, boards) : null,
+          byId["evtol-dclink-film-capacitor-ripple-thermal"] ? flowStepSingle("evtol-dclink-film-capacitor-ripple-thermal", byId, boards) : null,
           byId["coupled-actuator-nextstate-twin"] ? flowStepSingle("coupled-actuator-nextstate-twin", byId, boards) : null,
           byId["cross-roller-bearing-tilt-contact"] ? flowStepSingle("cross-roller-bearing-tilt-contact", byId, boards) : null,
           byId["qdd-active-notch-thermal-simplex-policy"] ? flowStepSingle("qdd-active-notch-thermal-simplex-policy", byId, boards) : null,

@@ -157,6 +157,22 @@
     {
       "network": "finney",
       "netuid": 116,
+      "challenge": "dripless-quick-disconnect-poppet-cavitation",
+      "version": "1.0",
+      "intake_url": "https://uqd-1-0.carbonphysics.ai",
+      "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
+    },
+    {
+      "network": "finney",
+      "netuid": 116,
+      "challenge": "evtol-dclink-film-capacitor-ripple-thermal",
+      "version": "1.0",
+      "intake_url": "https://dclink-1-0.carbonphysics.ai",
+      "receiver_hotkey": "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
+    },
+    {
+      "network": "finney",
+      "netuid": 116,
       "challenge": "coupled-actuator-nextstate-twin",
       "version": "2.0",
       "intake_url": "https://actuator-2-0.carbonphysics.ai",

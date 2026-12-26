@@ -8,11 +8,11 @@ All twelve active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run o
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **1** | **`high-speed-centrifugal-refrigerant-impeller` `1.0`** | `ComponentSpec` (`18 -> 16 + 16`, `float64`, `v3.2`) | [`kits/impeller-template-1.0/`](impeller-template-1.0/) | [`kits/high-speed-centrifugal-refrigerant-impeller-1.0/`](high-speed-centrifugal-refrigerant-impeller-1.0/) | `https://impeller-1-0.carbonphysics.ai` |
 | **2** | **`sic-power-inverter-electrothermal-busbar` `1.0`** | `ComponentSpec` (`18 -> 16 + 16`, `float64`, `v3.2`) | [`kits/sic-inverter-template-1.0/`](sic-inverter-template-1.0/) | [`kits/sic-power-inverter-electrothermal-busbar-1.0/`](sic-power-inverter-electrothermal-busbar-1.0/) | `https://sic-1-0.carbonphysics.ai` |
-| **3** | **`f08-ribbed-bracket` `2.3`** | `ComponentSpec` (`31 -> 24 + 24`, `float64`, `v3.2`) | [`kits/rb-template-2.3/`](rb-template-2.3/) | [`kits/f08_ribbed_bracket_2_3/`](f08_ribbed_bracket_2_3/) | `https://rb-2-3.carbonphysics.ai` |
+| **3** | **`dripless-quick-disconnect-poppet-cavitation` `1.0`** | `ComponentSpec` (`18 -> 16 + 16`, `float64`, `v3.2`) | [`kits/uqd-template-1.0/`](uqd-template-1.0/) | [`kits/dripless-quick-disconnect-poppet-cavitation-1.0/`](dripless-quick-disconnect-poppet-cavitation-1.0/) | `https://uqd-1-0.carbonphysics.ai` |
 | **4** | **`electric-motor-magnetics` `1.13`** | `ComponentSpec` (`26 -> 251 + 14`, `float64`, `v3.2`) | [`kits/motor-template-1.13/`](motor-template-1.13/) | [`kits/motor_1_13/`](motor_1_13/) | `https://motor-1-13.carbonphysics.ai` |
 | **5** | **`bolted-flange-contact-fretting-mechanics` `1.0`** | `ComponentSpec` (`18 -> 16 + 16`, `float64`, `v3.2`) | [`kits/flange-template-1.0/`](flange-template-1.0/) | [`kits/bolted-flange-contact-fretting-mechanics-1.0/`](bolted-flange-contact-fretting-mechanics-1.0/) | `https://flange-1-0.carbonphysics.ai` |
 | **6** | **`package-warpage-tim-mechanics` `1.1`** | `ComponentSpec` (`15 -> 14 + 14`, `float64`, `v3.2`) | [`kits/package-warpage-tim-mechanics-template-1.1/`](package-warpage-tim-mechanics-template-1.1/) | [`kits/package-warpage-tim-mechanics-1.1/`](package-warpage-tim-mechanics-1.1/) | `https://warpage-1-1.carbonphysics.ai` |
-| **7** | **`strainwave-flexspline-mechanics` `1.0`** | `ComponentSpec` (`10 -> 10 + 10`, `float64`, `v3.2`) | [`kits/strainwave-flexspline-mechanics-template-1.0/`](strainwave-flexspline-mechanics-template-1.0/) | [`kits/strainwave-flexspline-mechanics-1.0/`](strainwave-flexspline-mechanics-1.0/) | `https://flexspline-1-0.carbonphysics.ai` |
+| **7** | **`evtol-dclink-film-capacitor-ripple-thermal` `1.0`** | `ComponentSpec` (`18 -> 16 + 16`, `float64`, `v3.2`) | [`kits/dclink-template-1.0/`](dclink-template-1.0/) | [`kits/evtol-dclink-film-capacitor-ripple-thermal-1.0/`](evtol-dclink-film-capacitor-ripple-thermal-1.0/) | `https://dclink-1-0.carbonphysics.ai` |
 | **8** | **`cycloidal-gear-tooth-elastohydrodynamic-contact` `1.0`** | `ComponentSpec` (`18 -> 16 + 16`, `float64`, `v3.2`) | [`kits/cycloidal-template-1.0/`](cycloidal-template-1.0/) | [`kits/cycloidal-gear-tooth-elastohydrodynamic-contact-1.0/`](cycloidal-gear-tooth-elastohydrodynamic-contact-1.0/) | `https://cycloidal-1-0.carbonphysics.ai` |
 | **9** | **`qdd-active-notch-thermal-simplex-policy` `1.1`** | `PolicySpec` (`64` steps, `dt = 0.001 s`, `float64`, `v3.2`) | [`kits/qdd-policy-template-1.1/`](qdd-policy-template-1.1/) | [`kits/qdd_active_notch_thermal_simplex_policy_1_1/`](qdd_active_notch_thermal_simplex_policy_1_1/) | `https://qdd-policy-1-1.carbonphysics.ai` |
 | **10** | **`two-phase-microchannel-boiling-coldplate` `1.0`** | `ComponentSpec` (`18 -> 16 + 16`, `float64`, `v3.2`) | [`kits/boiling-template-1.0/`](boiling-template-1.0/) | [`kits/two-phase-microchannel-boiling-coldplate-1.0/`](two-phase-microchannel-boiling-coldplate-1.0/) | `https://boiling-1-0.carbonphysics.ai` |
@@ -40,7 +40,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
   --spec-dir kits --challenge sic-power-inverter-electrothermal-busbar --version 1.0 --kit kits/sic-inverter-template-1.0
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
-  --spec-dir kits --challenge f08-ribbed-bracket --version 2.3 --kit kits/rb-template-2.3
+  --spec-dir kits --challenge dripless-quick-disconnect-poppet-cavitation --version 1.0 --kit kits/uqd-template-1.0
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
   --spec-dir kits --challenge electric-motor-magnetics --version 1.13 --kit kits/motor-template-1.13
 
@@ -50,7 +50,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
   --spec-dir kits --challenge package-warpage-tim-mechanics --version 1.1 --kit kits/package-warpage-tim-mechanics-template-1.1
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
-  --spec-dir kits --challenge strainwave-flexspline-mechanics --version 1.0 --kit kits/strainwave-flexspline-mechanics-template-1.0
+  --spec-dir kits --challenge evtol-dclink-film-capacitor-ripple-thermal --version 1.0 --kit kits/dclink-template-1.0
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
   --spec-dir kits --challenge cycloidal-gear-tooth-elastohydrodynamic-contact --version 1.0 --kit kits/cycloidal-template-1.0
 

@@ -1,0 +1,184 @@
+{
+  "challenge": "dripless-quick-disconnect-poppet-cavitation",
+  "design_objective": {
+    "quantity": "prediction_error",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "record": "public_train_robust_semi_iqr",
+    "scales": {
+      "cavitation_erosion_margin": {
+        "value": 8.8648
+      },
+      "cavitation_vapor_void_peak": {
+        "value": 0.02709
+      },
+      "choked_flow_margin": {
+        "value": 10.739873
+      },
+      "disconnect_inclusion_ul": {
+        "value": 0.5022
+      },
+      "flow_coefficient_cv": {
+        "value": 1.079642
+      },
+      "hydraulic_dissipation_w": {
+        "value": 12.867716
+      },
+      "locking_groove_stress_mpa": {
+        "value": 3.370944
+      },
+      "oring_retained_contact_frac": {
+        "value": 0.065911
+      },
+      "poppet_cocking_tilt_mrad": {
+        "value": 0.179628
+      },
+      "poppet_effective_lift_mm": {
+        "value": 0.591683
+      },
+      "poppet_guide_vonmises_mpa": {
+        "value": 2.888055
+      },
+      "pressure_drop_kpa": {
+        "value": 24.644183
+      },
+      "qdeim_pin1_throat_hoop_strain_ue": {
+        "value": 26.11404
+      },
+      "qdeim_pin2_gland_axial_strain_ue": {
+        "value": 29.526583
+      },
+      "qdeim_pin3_collar_bending_strain_ue": {
+        "value": 29.990926
+      },
+      "qdeim_pin4_outlet_shear_strain_ue": {
+        "value": 40.455501
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "positivity": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "nominal_bore_dia_mm",
+      "poppet_stroke_max_mm",
+      "poppet_cone_half_angle_deg",
+      "annular_gap_ratio",
+      "spring_preload_n",
+      "spring_rate_n_per_mm",
+      "volumetric_flow_lpm",
+      "supply_static_pressure_kpa",
+      "coolant_inlet_temp_c",
+      "hose_side_moment_nm",
+      "oring_initial_squeeze_pct",
+      "seat_edge_radius_mm",
+      "surface_roughness_um",
+      "fouling_particulate_index",
+      "ambient_delta_t_c",
+      "mate_cycles_log10",
+      "dissolved_gas_ppm",
+      "uqd_seal_fluid_disc"
+    ],
+    "units": [
+      "mm",
+      "mm",
+      "deg",
+      "1",
+      "N",
+      "N_per_mm",
+      "L_per_min",
+      "kPa",
+      "degC",
+      "N_m",
+      "pct",
+      "mm",
+      "um",
+      "1",
+      "degC",
+      "1",
+      "ppm",
+      "1"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "pressure_drop_kpa",
+      "flow_coefficient_cv",
+      "cavitation_vapor_void_peak",
+      "choked_flow_margin",
+      "poppet_effective_lift_mm",
+      "disconnect_inclusion_ul",
+      "oring_retained_contact_frac",
+      "hydraulic_dissipation_w",
+      "poppet_guide_vonmises_mpa",
+      "locking_groove_stress_mpa",
+      "poppet_cocking_tilt_mrad",
+      "cavitation_erosion_margin",
+      "qdeim_pin1_throat_hoop_strain_ue",
+      "qdeim_pin2_gland_axial_strain_ue",
+      "qdeim_pin3_collar_bending_strain_ue",
+      "qdeim_pin4_outlet_shear_strain_ue"
+    ],
+    "units": [
+      "kPa",
+      "1",
+      "1",
+      "1",
+      "mm",
+      "uL",
+      "1",
+      "W",
+      "MPa",
+      "MPa",
+      "mrad",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1"
+    ]
+  },
+  "physics_contract": {
+    "law": "check_laws"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "9ab80dfc3169c03d7de66208f403dc3d524e29b5c7d8e4714093f91bc2d1fded"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.dripless-quick-disconnect-poppet-cavitation.interface.v1",
+    "limits": "carbon.dripless-quick-disconnect-poppet-cavitation.limits.v1",
+    "resources": "carbon.dripless-quick-disconnect-poppet-cavitation.resources.v1"
+  },
+  "scope": "PUBLIC_UQD_1_0_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "2c5ac372174155554938e28a4bf3fbfbe6e262e45399d8041ccd338e890ce96b"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "fa70bf296b4eac3364d3b7ad2dcd064edf7f9621992953e6c19231e7cb9fcf8a"
+  },
+  "train_format": "standard component npz (inputs, targets)",
+  "unit_labels": {
+    "L_per_min": "litre_per_minute",
+    "MPa": "megapascal",
+    "N": "newton",
+    "N_m": "newton_metre",
+    "N_per_mm": "newton_per_millimetre",
+    "deg": "degree",
+    "kPa": "kilopascal",
+    "mrad": "milliradian",
+    "pct": "percent",
+    "ppm": "part_per_million",
+    "uL": "microlitre",
+    "um": "micrometre"
+  },
+  "version": "1.0"
+}

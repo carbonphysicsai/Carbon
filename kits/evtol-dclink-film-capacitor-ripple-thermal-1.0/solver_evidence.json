@@ -1,0 +1,12 @@
+{
+  "challenge": "evtol-dclink-film-capacitor-ripple-thermal",
+  "container_image": "carbon-f08-solvers:pinned",
+  "coupling": "3d_multifilament_peec_orthotropic_fvm_and_nlgeom_calculix_c3d10",
+  "practice_rows": 32,
+  "practice_sha256": "09f52518a271ab7eaf16d5957b759337671acf974a4222bfdf08980ed9bbfa63",
+  "public_train_sha256": "5f954cec7b5625972887378242517867752104217138a2cdb68ca63ddaabe2f6",
+  "schema": "carbon.solver-evidence.v3",
+  "solver": "peec_3d_orthotropic_fvm_and_calculix_c3d10_nlgeom_v1",
+  "train_rows": 160,
+  "version": "1.0"
+}
