@@ -25,7 +25,8 @@ WORKER = ROOT / "carbon" / "dashboard" / "worker" / "index.mjs"
 #: raised to 304 KiB on 13 Dec for the 2-system hardware blueprints, inline SVG schematics, role-tagged cards and Challenge context strip (~298 KiB total);
 #: raised to 312 KiB on 16 Dec for the 4 Wave 3C Doors 9-12 STAGE_CATALOG entries (~307 KiB total).
 #: raised to 316 KiB on 24 Dec for the Wave A dashboard stage entries (Bolted Flange, Centrifugal Impeller).
-BUDGET_BYTES = 316 * 1024
+#: raised to 320 KiB on 25 Dec for the Wave B dashboard stage entries (Dripless UQD Poppet, eVTOL DC-Link; ~317 KiB total).
+BUDGET_BYTES = 320 * 1024
 CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; "
     "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; "

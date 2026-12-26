@@ -1512,19 +1512,34 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
     actuator_names = [
         "Coupled Actuator Twin",
         "Motor",
-        "Strain-Wave Flexspline",
+        "Strainwave Flexspline Mechanics",
         "Cycloidal Gear Tooth EHD Contact",
-        "Ribbed Bracket",
+        "F08 Ribbed Bracket",
         "Bolted Flange Contact & Fretting",
     ]
     # CoWoS 1.1 and Cold-Plate Twin 1.2 are closed: the names files (names.static.json, names.launch.json) hold only the open
     # challenges, as at every earlier swap, so a closed card keeps its old results under the title the page derives from the
     # Challenge id, and the how-to-mine page does not list it
-    closed_names = ["Ai Coldplate Nextstate Twin", "Cowos Pinfin Jet Coldplate"]
+    # Wave B: Ribbed Bracket 2.3 and Strain-Wave Flexspline 1.0 are closed the same way
+    closed_names = [
+        "Ai Coldplate Nextstate Twin",
+        "Cowos Pinfin Jet Coldplate",
+        "Strainwave Flexspline Mechanics",
+        "F08 Ribbed Bracket",
+    ]
     for display_name in cooling_names + actuator_names:
         if display_name in closed_names:
             continue
         assert display_name in rendered["mineText"], display_name
+    # Wave B: what a miner should see on the how-to-mine page: the two new challenges offered under their names,
+    # the two closed ones (Ribbed Bracket 2.3, Strain-Wave Flexspline 1.0) not offered
+    for new_name in (
+        "Dripless UQD Poppet & Cavitation",
+        "eVTOL DC-Link Film Capacitor",
+    ):
+        assert new_name in rendered["mineText"], new_name
+    for closed_name in ("Strain-Wave Flexspline", "Ribbed Bracket"):
+        assert closed_name not in rendered["mineText"], closed_name
     assert rendered["coolingCardTitles"] == cooling_names
     assert rendered["actuatorCardTitles"] == actuator_names
 
