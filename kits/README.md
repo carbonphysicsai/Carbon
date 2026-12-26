@@ -1,6 +1,6 @@
 # SN116 Mainnet `Carbon-JAX v3.2` Starter Kits (12 Live Challenges · Weights Re-set Daily)
 
-All twelve active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run on **`Carbon-JAX v3.2`** (`carbon.jax-v3.state.v1`, `trainer: "jax_v3"`). Challenge weights are re-set daily and published on [`docs/WEIGHTS_20261224.md`](../docs/WEIGHTS_20261224.md) (`100` graded tries/day, `0.0125 TAO` submission fee, `1` in-flight submission per hotkey) under the unchanged SN116 4-rung waterfall & decay mechanism.
+All twelve active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run on **`Carbon-JAX v3.2`** (`carbon.jax-v3.state.v1`, `trainer: "jax_v3"`). Challenge weights are re-set daily and published on [`docs/WEIGHTS_20261226.md`](../docs/WEIGHTS_20261226.md) (`100` graded tries/day, `0.0125 TAO` submission fee, `1` in-flight submission per hotkey) under the unchanged SN116 4-rung waterfall & decay mechanism.
 
 ## 1. Active Mainnet Starter Kits & Endpoints
 
