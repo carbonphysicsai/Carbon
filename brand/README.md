@@ -271,8 +271,7 @@ CONTROL LOOP 1,000 Hz    1.42 µs STEP ON $4 STM32 MCU
 | Responsibility | Owner / Boundary |
 | :--- | :--- |
 | **Brand, narrative, social & enterprise GTM** | **Nick Fitzpatrick**, Co-founder. Owns brand identity, two-channel narrative positioning, commercial messaging, social/community communications, and announcement timing. |
-| **Technical architecture, product & SN116 runtime** | **Ryan Bequette**, Co-founder & CEO. Confirms `carbon-engine` and Carbon Studio capabilities, embedded C99 runtime specs, SN116 architecture, and customer delivery scope. |
-| **Scientific ML & reference physics validation** | **Hiran Sen**, Scientific ML Lead. Reviews challenge physics contracts, 3D reference solver baselines, uncertainty calibration, and scientific benchmark interpretation. |
+| **Technical architecture, scientific ML & reference physics validation** | **Ryan Bequette**, Co-founder & CEO. Confirms `carbon-engine` and Carbon Studio capabilities, embedded C99 runtime specs, SN116 architecture, challenge physics contracts, 3D reference solver baselines, uncertainty calibration, scientific benchmark interpretation, and customer delivery scope. |
 | **Repository & trademark licensing** | **Carbon Physics, Inc.** Subnet software in this repository is MIT-licensed (see root `LICENSE`). The Carbon name, custom C-mark, wordmark, `brand/`, `Business/`, `website/`, and `presentations/` are proprietary to Carbon Physics, Inc. under [`brand/LICENSE`](./LICENSE) and are excluded from the MIT License. |
 
 ---
