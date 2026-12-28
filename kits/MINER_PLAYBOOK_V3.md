@@ -1,6 +1,6 @@
 # Carbon-JAX v3 Miner Playbook (`ComponentSpec` & `StateSpaceSpec`)
 
-Welcome to **Carbon-JAX v3 / v3.2** — the native unbatched JAX physics-ML & self-trust contract powering all **12 live Bittensor SN116 challenges** (weighted by the `mainnet-winner-v18` fixed 12-door emission schedule, `100` tries/day, `0.0125 TAO` fee, `1` in-flight per hotkey): `high-speed-centrifugal-refrigerant-impeller 1.0`, `sintered-ag-sic-die-attach-delamination 1.0`, `dripless-quick-disconnect-poppet-cavitation 1.0`, `thermo-elastic-wafer-chuck-and-laser-optics 1.0`, `bolted-flange-contact-fretting-mechanics 1.0`, `package-warpage-tim-mechanics 1.1`, `evtol-dclink-film-capacitor-ripple-thermal 1.0`, `cycloidal-gear-tooth-elastohydrodynamic-contact 1.0`, `two-phase-vapor-chamber-wick-spreader 1.0`, `two-phase-microchannel-boiling-coldplate 1.0`, `rack-cdu-manifold-uqd-maldistribution 1.2`, and `cross-roller-bearing-tilt-contact 1.2`.
+Welcome to **Carbon-JAX v3 / v3.2** — the native unbatched JAX physics-ML & self-trust contract powering all **12 live Bittensor SN116 challenges** (weighted by the `mainnet-winner-v18` fixed 12-door emission schedule, `100` tries/day, `0.0125 TAO` fee, `1` in-flight per hotkey): `high-speed-centrifugal-refrigerant-impeller 1.0`, `sintered-ag-sic-die-attach-delamination 1.0`, `dripless-quick-disconnect-poppet-cavitation 1.0`, `thermo-elastic-wafer-chuck-and-laser-optics 1.0`, `bolted-flange-contact-fretting-mechanics 1.0`, `package-warpage-tim-mechanics 1.1`, `evtol-dclink-film-capacitor-ripple-thermal 1.1`, `cycloidal-gear-tooth-elastohydrodynamic-contact 1.0`, `two-phase-vapor-chamber-wick-spreader 1.0`, `two-phase-microchannel-boiling-coldplate 1.0`, `rack-cdu-manifold-uqd-maldistribution 1.2`, and `cross-roller-bearing-tilt-contact 1.2`.
 
 ---
 
@@ -8,7 +8,7 @@ Welcome to **Carbon-JAX v3 / v3.2** — the native unbatched JAX physics-ML & se
 
 In `Carbon-JAX v3`, **miner graphs NEVER have a batch axis**.
 
-- **`ComponentSpec`** (`high-speed-centrifugal-refrigerant-impeller 1.0`, `sintered-ag-sic-die-attach-delamination 1.0`, `dripless-quick-disconnect-poppet-cavitation 1.0`, `thermo-elastic-wafer-chuck-and-laser-optics 1.0`, `bolted-flange-contact-fretting-mechanics 1.0`, `package-warpage-tim-mechanics 1.1`, `evtol-dclink-film-capacitor-ripple-thermal 1.0`, `cycloidal-gear-tooth-elastohydrodynamic-contact 1.0`, `two-phase-vapor-chamber-wick-spreader 1.0`, `two-phase-microchannel-boiling-coldplate 1.0`, `rack-cdu-manifold-uqd-maldistribution 1.2`, `cross-roller-bearing-tilt-contact 1.2`):
+- **`ComponentSpec`** (`high-speed-centrifugal-refrigerant-impeller 1.0`, `sintered-ag-sic-die-attach-delamination 1.0`, `dripless-quick-disconnect-poppet-cavitation 1.0`, `thermo-elastic-wafer-chuck-and-laser-optics 1.0`, `bolted-flange-contact-fretting-mechanics 1.0`, `package-warpage-tim-mechanics 1.1`, `evtol-dclink-film-capacitor-ripple-thermal 1.1`, `cycloidal-gear-tooth-elastohydrodynamic-contact 1.0`, `two-phase-vapor-chamber-wick-spreader 1.0`, `two-phase-microchannel-boiling-coldplate 1.0`, `rack-cdu-manifold-uqd-maldistribution 1.2`, `cross-roller-bearing-tilt-contact 1.2`):
   ```python
   def init(key: jax.Array, kit: Mapping[str, jax.Array]) -> dict[str, Any]:
       # MUST return {"physics": <PyTree>, "trust": <PyTree>}
