@@ -32,9 +32,9 @@ NOW = datetime.datetime.fromtimestamp(1_800_000_000, datetime.UTC)
 DOOR = "https://door.example/carbon/v1/feed/"
 CHALLENGES = [
     "high-speed-centrifugal-refrigerant-impeller",
-    "sic-power-inverter-electrothermal-busbar",
+    "sintered-ag-sic-die-attach-delamination",
     "dripless-quick-disconnect-poppet-cavitation",
-    "electric-motor-magnetics",
+    "bolted-flange-contact-fretting-mechanics",
 ]
 URLS = [DOOR + c for c in CHALLENGES]
 
@@ -117,14 +117,14 @@ def test_the_launch_names_are_plain_labels_for_the_four_challenges():
     labels = {k: (v["name"] if isinstance(v, dict) else v) for k, v in names.items()}
     assert labels == {
         "high-speed-centrifugal-refrigerant-impeller": "Centrifugal Refrigerant Impeller",
-        "sic-power-inverter-electrothermal-busbar": "800V SiC Power Inverter & Busbar",
+        "sintered-ag-sic-die-attach-delamination": "Sintered-Ag SiC Die-Attach & Delam",
         "dripless-quick-disconnect-poppet-cavitation": "Dripless UQD Poppet & Cavitation",
-        "electric-motor-magnetics": "Motor",
+        "thermo-elastic-wafer-chuck-and-laser-optics": "Wafer Chuck & Laser Optics",
         "bolted-flange-contact-fretting-mechanics": "Bolted Flange Contact & Fretting",
         "package-warpage-tim-mechanics": "Package Warpage & TIM",
         "evtol-dclink-film-capacitor-ripple-thermal": "eVTOL DC-Link Film Capacitor",
         "cycloidal-gear-tooth-elastohydrodynamic-contact": "Cycloidal Gear Tooth EHD Contact",
-        "qdd-active-notch-thermal-simplex-policy": "QDD Notch & Simplex Policy",
+        "two-phase-vapor-chamber-wick-spreader": "Two-Phase Vapor-Chamber Spreader",
         "two-phase-microchannel-boiling-coldplate": "Two-Phase Boiling Cold-Plate",
         "rack-cdu-manifold-uqd-maldistribution": "Rack CDU Manifold & UQD",
         "cross-roller-bearing-tilt-contact": "Cross-Roller Bearing Contact",
@@ -138,7 +138,7 @@ def test_eight_live_sn116_feed_urls_build_cleanly(tmp_path, monkeypatch, capsys)
         ("coldplate-1-2.carbonphysics.ai", "ai-coldplate-nextstate-twin"),
         ("actuator-2-0.carbonphysics.ai", "coupled-actuator-nextstate-twin"),
         ("uqd-1-0.carbonphysics.ai", "dripless-quick-disconnect-poppet-cavitation"),
-        ("motor-1-13.carbonphysics.ai", "electric-motor-magnetics"),
+        ("chuck-1-0.carbonphysics.ai", "thermo-elastic-wafer-chuck-and-laser-optics"),
         ("cowos-1-0.carbonphysics.ai", "cowos-pinfin-jet-coldplate"),
         ("warpage-1-0.carbonphysics.ai", "package-warpage-tim-mechanics"),
         ("dclink-1-0.carbonphysics.ai", "evtol-dclink-film-capacitor-ripple-thermal"),
@@ -185,9 +185,9 @@ def test_twelve_live_sn116_feed_urls_build_cleanly(tmp_path, monkeypatch, capsys
             "impeller-1-0.carbonphysics.ai",
             "high-speed-centrifugal-refrigerant-impeller",
         ),
-        ("sic-1-0.carbonphysics.ai", "sic-power-inverter-electrothermal-busbar"),
+        ("agdie-1-0.carbonphysics.ai", "sintered-ag-sic-die-attach-delamination"),
         ("uqd-1-0.carbonphysics.ai", "dripless-quick-disconnect-poppet-cavitation"),
-        ("motor-1-13.carbonphysics.ai", "electric-motor-magnetics"),
+        ("chuck-1-0.carbonphysics.ai", "thermo-elastic-wafer-chuck-and-laser-optics"),
         ("flange-1-0.carbonphysics.ai", "bolted-flange-contact-fretting-mechanics"),
         ("warpage-1-1.carbonphysics.ai", "package-warpage-tim-mechanics"),
         ("dclink-1-0.carbonphysics.ai", "evtol-dclink-film-capacitor-ripple-thermal"),
@@ -195,7 +195,7 @@ def test_twelve_live_sn116_feed_urls_build_cleanly(tmp_path, monkeypatch, capsys
             "cycloidal-1-0.carbonphysics.ai",
             "cycloidal-gear-tooth-elastohydrodynamic-contact",
         ),
-        ("qdd-policy-1-1.carbonphysics.ai", "qdd-active-notch-thermal-simplex-policy"),
+        ("vapor-1-0.carbonphysics.ai", "two-phase-vapor-chamber-wick-spreader"),
         ("boiling-1-0.carbonphysics.ai", "two-phase-microchannel-boiling-coldplate"),
         ("manifold-1-2.carbonphysics.ai", "rack-cdu-manifold-uqd-maldistribution"),
         ("bearing-1-2.carbonphysics.ai", "cross-roller-bearing-tilt-contact"),
@@ -252,7 +252,7 @@ def test_two_published_boards_build_and_the_rest_wait(tmp_path, monkeypatch, cap
     assert index["fixture"] is False and index["showcase"] is False
     assert [b["state"] for b in index["boards"]] == ["ACCEPTED", "ACCEPTED"]
     assert [b["challenge"]["id"] for b in index["boards"]] == [
-        "electric-motor-magnetics",
+        "bolted-flange-contact-fretting-mechanics",
         "high-speed-centrifugal-refrigerant-impeller",
     ]
     assert not (out / "showcase").exists()
@@ -411,15 +411,15 @@ def test_the_worker_shows_unpublished_challenges_as_launching_soon(
     index, names = serve([URLS[1], URLS[2]])
     boards = json.loads(index["body"])["boards"]
     assert [(b["challenge"]["id"], b["state"]) for b in boards] == [
-        ("electric-motor-magnetics", "ACCEPTED"),
+        ("bolted-flange-contact-fretting-mechanics", "ACCEPTED"),
         ("high-speed-centrifugal-refrigerant-impeller", "ACCEPTED"),
     ]
     entry_act = json.loads(names["body"])["names"][
-        "sic-power-inverter-electrothermal-busbar"
+        "sintered-ag-sic-die-attach-delamination"
     ]
     assert (
         entry_act["name"] if isinstance(entry_act, dict) else entry_act
-    ) == "800V SiC Power Inverter & Busbar"
+    ) == "Sintered-Ag SiC Die-Attach & Delam"
     # one of those doors is down (502, not 404): shown as refused, never hidden
     index, _ = serve([URLS[2]])
     boards = json.loads(index["body"])["boards"]
@@ -544,7 +544,7 @@ def test_a_retired_doors_saved_board_builds_without_fetching_its_door(
     assert "SAVED " + str(saved) in said
     assert "2 accepted, 0 refused, 0 not fetched, 2 not published yet" in said
     assert sorted(b["challenge"]["id"] for b in _index(out)["boards"]) == [
-        "electric-motor-magnetics",
+        "bolted-flange-contact-fretting-mechanics",
         "high-speed-centrifugal-refrigerant-impeller",
     ]
 

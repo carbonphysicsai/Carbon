@@ -1511,7 +1511,7 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
     ]
     actuator_names = [
         "Coupled Actuator Twin",
-        "Motor",
+        "Electric Motor Magnetics",
         "Strainwave Flexspline Mechanics",
         "Cycloidal Gear Tooth EHD Contact",
         "F08 Ribbed Bracket",
@@ -1521,11 +1521,13 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
     # challenges, as at every earlier swap, so a closed card keeps its old results under the title the page derives from the
     # Challenge id, and the how-to-mine page does not list it
     # Wave B: Ribbed Bracket 2.3 and Strain-Wave Flexspline 1.0 are closed the same way
+    # Wave C: Motor 1.13 is closed the same way (its name is gone from the names files; the card title is derived from the id)
     closed_names = [
         "Ai Coldplate Nextstate Twin",
         "Cowos Pinfin Jet Coldplate",
         "Strainwave Flexspline Mechanics",
         "F08 Ribbed Bracket",
+        "Electric Motor Magnetics",
     ]
     for display_name in cooling_names + actuator_names:
         if display_name in closed_names:
@@ -1533,12 +1535,20 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
         assert display_name in rendered["mineText"], display_name
     # Wave B: what a miner should see on the how-to-mine page: the two new challenges offered under their names,
     # the two closed ones (Ribbed Bracket 2.3, Strain-Wave Flexspline 1.0) not offered
+    # Wave C: the three new challenges are offered under their names, Motor 1.13 is not offered
     for new_name in (
         "Dripless UQD Poppet & Cavitation",
         "eVTOL DC-Link Film Capacitor",
+        "Sintered-Ag SiC Die-Attach & Delam",
+        "Wafer Chuck & Laser Optics",
+        "Two-Phase Vapor-Chamber Spreader",
     ):
         assert new_name in rendered["mineText"], new_name
-    for closed_name in ("Strain-Wave Flexspline", "Ribbed Bracket"):
+    for closed_name in (
+        "Strain-Wave Flexspline",
+        "Ribbed Bracket",
+        "Electric Motor Magnetics",
+    ):
         assert closed_name not in rendered["mineText"], closed_name
     assert rendered["coolingCardTitles"] == cooling_names
     assert rendered["actuatorCardTitles"] == actuator_names

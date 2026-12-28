@@ -6,11 +6,11 @@
     "about": "3D OpenFOAM & CalculiX 80-120k RPM impeller cavitation, stress, seal & Q-DEIM (v1.0).",
     "order": 1
   },
-  "sic-power-inverter-electrothermal-busbar": {
-    "name": "800V SiC Power Inverter & Busbar",
+  "sintered-ag-sic-die-attach-delamination": {
+    "name": "Sintered-Ag SiC Die-Attach & Delam",
     "status": "Open: crowns live",
-    "door": "https://sic-1-0.carbonphysics.ai",
-    "about": "3D CalculiX 800V SiC inverter, sintered-Ag stress, PEEC busbar & 4-pin Q-DEIM (v1.0).",
+    "door": "https://agdie-1-0.carbonphysics.ai",
+    "about": "3D PEEC & CalculiX sintered-Ag SiC die-attach delam, eigen-taus & POD (v1.0).",
     "order": 2
   },
   "dripless-quick-disconnect-poppet-cavitation": {
@@ -20,11 +20,11 @@
     "about": "3D CalculiX & FVM dripless UQD poppet lift, cavitation, seal & 4-pin Q-DEIM (v1.0).",
     "order": 3
   },
-  "electric-motor-magnetics": {
-    "name": "Motor",
+  "thermo-elastic-wafer-chuck-and-laser-optics": {
+    "name": "Wafer Chuck & Laser Optics",
     "status": "Open: crowns live",
-    "door": "https://motor-1-13.carbonphysics.ai",
-    "about": "8-pole 24-slot PM motor magnetics, AC eddy & voided 3D overhang thermal (v1.13).",
+    "door": "https://chuck-1-0.carbonphysics.ai",
+    "about": "3D spiral CHT & CalculiX wafer chuck Knudsen He gap, eigen-taus & bow (v1.0).",
     "order": 4
   },
   "bolted-flange-contact-fretting-mechanics": {
@@ -55,11 +55,11 @@
     "about": "3D cycloid-pin contact, starved thermal-EHD film, mixed lubrication & shear (v1.0).",
     "order": 8
   },
-  "qdd-active-notch-thermal-simplex-policy": {
-    "name": "QDD Notch & Simplex Policy",
+  "two-phase-vapor-chamber-wick-spreader": {
+    "name": "Two-Phase Vapor-Chamber Spreader",
     "status": "Open: crowns live",
-    "door": "https://qdd-policy-1-1.carbonphysics.ai",
-    "about": "1 kHz closed-loop QDD d-q current, 36-DOF modal notch & demag Simplex policy (v1.1).",
+    "door": "https://vapor-1-0.carbonphysics.ai",
+    "about": "3D Darcy wick & CalculiX vapor-chamber dryout, eigen-taus, CHF & bow (v1.0).",
     "order": 9
   },
   "two-phase-microchannel-boiling-coldplate": {
