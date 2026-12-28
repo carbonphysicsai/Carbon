@@ -877,18 +877,18 @@
     if (waveACooling) {
       coolingChain.push(arr(""), nodeFor("high-speed-centrifugal-refrigerant-impeller", "[05] Refrigerant Impeller"));
     }
-    const actuatorChain = [nodeFor("electric-motor-magnetics", "[01] Motor")];
-    // closed challenges appear in the chain only while the page still has a board for them
+    const actuatorChain = [];
+    // closed challenges appear in the chain only while the page still has a board for them;
+    // the chain starts at the first stage that is present, with no separator before it
     for (const [id, label, sep] of [
+      ["electric-motor-magnetics", "[01] Motor", null],
       ["qdd-3d-endwinding-and-ac-slot-eddy", "[02] 3D End-Winding", h("span", {class: "ctx-arr", "aria-hidden": "true"}, "+")],
       ["strainwave-flexspline-mechanics", "[03] Flexspline", arr("")],
       ["f08-ribbed-bracket", "[04] Ribbed Bracket", arr("wrench")],
       ["coupled-actuator-nextstate-twin", "[TWIN] Actuator Twin", arr("")],
+      ["bolted-flange-contact-fretting-mechanics", "[08] Bolted Flange", arr("")],
     ]) {
-      if (slugById[id] || cid === id) actuatorChain.push(sep, nodeFor(id, label));
-    }
-    if (slugById["bolted-flange-contact-fretting-mechanics"] || cid === "bolted-flange-contact-fretting-mechanics") {
-      actuatorChain.push(arr(""), nodeFor("bolted-flange-contact-fretting-mechanics", "[08] Bolted Flange"));
+      if (slugById[id] || cid === id) actuatorChain.push(...(actuatorChain.length && sep ? [sep] : []), nodeFor(id, label));
     }
     const chain = meta.sys === "cooling" ? coolingChain : actuatorChain;
     if (!Object.prototype.hasOwnProperty.call(STAGE_CATALOG, cid)) {
