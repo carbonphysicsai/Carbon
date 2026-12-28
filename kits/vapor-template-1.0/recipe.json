@@ -1,0 +1,37 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:a9c23db91f80344cd7acd8f390be31aca9c91607ee47f95b3d5ff5dd60012b77",
+    "id": "two-phase-vapor-chamber-wick-spreader",
+    "interface_digest": "sha256:4ae5e12c75cd5b927f59ae3d8f6d21ca7805fb30e218f475a710234d384f0002",
+    "train_digest": "sha256:d66ae2ecdb5e4ac16f4db3320c3b4c4f8dde303e272c01e5a9572db08c956edf",
+    "version": "1.0"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:e85c850c705be10e59a8b31a70e592a1865fc4e6d03e2cfe975c454f8077b7d0"
+  },
+  "procedure": {
+    "configuration": {
+      "learning_rate": 0.01,
+      "min_lr_ratio": 0.05,
+      "n_members": 2,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 12,
+      "steps": 220,
+      "train_fraction": 0.8,
+      "trainer": "jax_v3",
+      "weight_decay": 0.25
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.8
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:976838278f42358880aba9cce7911a7270b35828c5df82813690f3e61b4db9e0"
+  }
+}

@@ -68,6 +68,18 @@ FINNEY_DOORS = {
         "evtol-dclink-film-capacitor-ripple-thermal",
         "1.0",
     ): "https://dclink-1-0.carbonphysics.ai",
+    (
+        "sintered-ag-sic-die-attach-delamination",
+        "1.0",
+    ): "https://agdie-1-0.carbonphysics.ai",
+    (
+        "thermo-elastic-wafer-chuck-and-laser-optics",
+        "1.0",
+    ): "https://chuck-1-0.carbonphysics.ai",
+    (
+        "two-phase-vapor-chamber-wick-spreader",
+        "1.0",
+    ): "https://vapor-1-0.carbonphysics.ai",
     ("coupled-actuator-nextstate-twin", "2.0"): "https://actuator-2-0.carbonphysics.ai",
     (
         "chiplet-qdeim-thermal-pump-policy",

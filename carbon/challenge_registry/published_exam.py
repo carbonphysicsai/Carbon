@@ -281,7 +281,7 @@ _DESIGN_SEARCH = {
         "honesty_scale": NOT_REGISTERED,
     },
     "set_score": "The design score of a set is the mean over its targets.",
-    "targets_and_pools": "6 targets per set, 2 sets; 100 solved designs per " "target",
+    "targets_and_pools": "6 targets per set, 2 sets; 100 solved designs per target",
     "deterministic": "The same model gives the same score, so the paired "
     "repeat check holds.",
     "disclosure": "You see the rounded total and a closed reason code, as "
@@ -2153,6 +2153,9 @@ _V3_MAINNET_EXAMS = {
     ("high-speed-centrifugal-refrigerant-impeller", "1.0"): 3.0,
     ("dripless-quick-disconnect-poppet-cavitation", "1.0"): 3.0,
     ("evtol-dclink-film-capacitor-ripple-thermal", "1.0"): 3.0,
+    ("sintered-ag-sic-die-attach-delamination", "1.0"): 3.0,
+    ("thermo-elastic-wafer-chuck-and-laser-optics", "1.0"): 3.0,
+    ("two-phase-vapor-chamber-wick-spreader", "1.0"): 3.0,
 }
 
 

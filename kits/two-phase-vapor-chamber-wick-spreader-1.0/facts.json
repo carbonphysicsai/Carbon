@@ -1,0 +1,167 @@
+{
+  "challenge": "two-phase-vapor-chamber-wick-spreader",
+  "design_objective": {
+    "quantity": "prediction_error",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "record": "public_train_robust_semi_iqr",
+    "scales": {
+      "active_wetted_wick_fraction": {
+        "value": 0.220107
+      },
+      "boiling_chf_dryout_margin_ratio": {
+        "value": 0.289367
+      },
+      "boltzmann_evap_hotspot_delta_t_c": {
+        "value": 15.145548
+      },
+      "boltzmann_pillar_vonmises_mpa": {
+        "value": 15.047408
+      },
+      "capillary_utilization_ratio": {
+        "value": 0.442936
+      },
+      "condenser_pod_nonuniformity_c": {
+        "value": 3.158811
+      },
+      "lid_thermal_pressure_bow_um": {
+        "value": 4.028576
+      },
+      "liquid_wick_darcy_dp_kpa": {
+        "value": 2.238413
+      },
+      "spreader_nonlinear_rth_k_per_kw": {
+        "value": 3.456063
+      },
+      "tau_fast_3d_s": {
+        "value": 0.005915
+      },
+      "tau_slow_3d_s": {
+        "value": 0.156328
+      },
+      "vapor_chamber_safety_margin": {
+        "value": 0.190832
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "positivity": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "chamber_span_mm",
+      "evap_wick_thickness_mm",
+      "vapor_core_height_mm",
+      "sinter_particle_dia_um",
+      "support_pillar_pitch_mm",
+      "total_package_power_w",
+      "chiplet_hotspot_area_frac",
+      "condenser_coldplate_htc_kw_m2k",
+      "noncondensable_gas_ppm",
+      "socket_clamp_preload_kn",
+      "k_solid_w_mk",
+      "cp_j_kgk",
+      "rho_kg_m3",
+      "e_modulus_gpa",
+      "alpha_cte_ppm_k",
+      "h_fg_kj_kg",
+      "sigma_surf_mn_m",
+      "mu_pa_s"
+    ],
+    "units": [
+      "mm",
+      "mm",
+      "mm",
+      "um",
+      "mm",
+      "W",
+      "1",
+      "kW_per_m2_K",
+      "ppm",
+      "kN",
+      "W_per_m_K",
+      "J_per_kg_K",
+      "kg_per_m3",
+      "GPa",
+      "ppm_per_K",
+      "kJ_per_kg",
+      "mN_per_m",
+      "Pa_s"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "spreader_nonlinear_rth_k_per_kw",
+      "liquid_wick_darcy_dp_kpa",
+      "capillary_utilization_ratio",
+      "active_wetted_wick_fraction",
+      "tau_fast_3d_s",
+      "tau_slow_3d_s",
+      "boltzmann_evap_hotspot_delta_t_c",
+      "condenser_pod_nonuniformity_c",
+      "boiling_chf_dryout_margin_ratio",
+      "boltzmann_pillar_vonmises_mpa",
+      "lid_thermal_pressure_bow_um",
+      "vapor_chamber_safety_margin"
+    ],
+    "units": [
+      "K_per_kW",
+      "kPa",
+      "1",
+      "1",
+      "s",
+      "s",
+      "degC",
+      "degC",
+      "1",
+      "MPa",
+      "um",
+      "1"
+    ]
+  },
+  "physics_contract": {
+    "law": "check_laws"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "06445d7ddf9fbbd4675fe0b6b4ee27413f2b361c241e9cd8bec9fde4fdb2da1c"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.two-phase-vapor-chamber-wick-spreader.interface.v1",
+    "limits": "carbon.two-phase-vapor-chamber-wick-spreader.limits.v1",
+    "resources": "carbon.two-phase-vapor-chamber-wick-spreader.resources.v1"
+  },
+  "scope": "PUBLIC_VAPOR_1_0_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "4fb8abf210056e10a500034671b8dbf7b19c538ff434143847ed12190e60ea0d"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "d66ae2ecdb5e4ac16f4db3320c3b4c4f8dde303e272c01e5a9572db08c956edf"
+  },
+  "train_format": "standard component npz (inputs, targets)",
+  "unit_labels": {
+    "GPa": "gigapascal",
+    "J_per_kg_K": "joule_per_kilogram_kelvin",
+    "K_per_kW": "kelvin_per_kilowatt",
+    "MPa": "megapascal",
+    "Pa_s": "pascal_second",
+    "W_per_m_K": "watt_per_metre_kelvin",
+    "kJ_per_kg": "kilojoule_per_kilogram",
+    "kN": "kilonewton",
+    "kPa": "kilopascal",
+    "kW_per_m2_K": "kilowatt_per_square_metre_kelvin",
+    "kg_per_m3": "kilogram_per_cubic_metre",
+    "mN_per_m": "millinewton_per_metre",
+    "ppm": "part_per_million",
+    "ppm_per_K": "part_per_million_per_kelvin",
+    "um": "micrometre"
+  },
+  "version": "1.0"
+}

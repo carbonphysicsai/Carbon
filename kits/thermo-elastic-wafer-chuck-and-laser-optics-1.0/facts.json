@@ -1,0 +1,165 @@
+{
+  "challenge": "thermo-elastic-wafer-chuck-and-laser-optics",
+  "design_objective": {
+    "quantity": "prediction_error",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "record": "public_train_robust_semi_iqr",
+    "scales": {
+      "boltzmann_rib_vonmises_mpa": {
+        "value": 1.353881
+      },
+      "boltzmann_wafer_hotspot_delta_t_c": {
+        "value": 14.402429
+      },
+      "hydraulic_pumping_power_w": {
+        "value": 143.913815
+      },
+      "knudsen_he_gap_conductance_kw_m2k": {
+        "value": 0.740477
+      },
+      "local_dechuck_leak_fraction": {
+        "value": 0.170844
+      },
+      "nanometer_flatness_safety_margin": {
+        "value": 0.016541
+      },
+      "optical_rms_wavefront_nm": {
+        "value": 817.135893
+      },
+      "spiral_dean_pressure_drop_kpa": {
+        "value": 445.107713
+      },
+      "surface_pv_optical_bow_um": {
+        "value": 1.896577
+      },
+      "tau_fast_3d_s": {
+        "value": 0.087327
+      },
+      "tau_slow_3d_s": {
+        "value": 1.627467
+      },
+      "wafer_radial_pod_contrast_c": {
+        "value": 13.584175
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "positivity": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "chuck_radius_mm",
+      "top_dielectric_plate_mm",
+      "spiral_channel_width_mm",
+      "spiral_channel_height_mm",
+      "total_thermal_load_w",
+      "gaussian_beam_peaking_ratio",
+      "coolant_flow_lpm",
+      "coolant_inlet_temp_c",
+      "electrostatic_clamp_voltage_v",
+      "he_backside_pressure_torr",
+      "k_solid_w_mk",
+      "cp_j_kgk",
+      "rho_kg_m3",
+      "e_modulus_gpa",
+      "alpha_cte_ppm_k",
+      "mu_pa_s",
+      "cp_fluid_j_kgk",
+      "k_fluid_w_mk"
+    ],
+    "units": [
+      "mm",
+      "mm",
+      "mm",
+      "mm",
+      "W",
+      "1",
+      "L_per_min",
+      "degC",
+      "V",
+      "Torr",
+      "W_per_m_K",
+      "J_per_kg_K",
+      "kg_per_m3",
+      "GPa",
+      "ppm_per_K",
+      "Pa_s",
+      "J_per_kg_K",
+      "W_per_m_K"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "spiral_dean_pressure_drop_kpa",
+      "hydraulic_pumping_power_w",
+      "knudsen_he_gap_conductance_kw_m2k",
+      "local_dechuck_leak_fraction",
+      "tau_fast_3d_s",
+      "tau_slow_3d_s",
+      "boltzmann_wafer_hotspot_delta_t_c",
+      "wafer_radial_pod_contrast_c",
+      "surface_pv_optical_bow_um",
+      "optical_rms_wavefront_nm",
+      "boltzmann_rib_vonmises_mpa",
+      "nanometer_flatness_safety_margin"
+    ],
+    "units": [
+      "kPa",
+      "W",
+      "kW_per_m2_K",
+      "1",
+      "s",
+      "s",
+      "degC",
+      "degC",
+      "um",
+      "nm",
+      "MPa",
+      "1"
+    ]
+  },
+  "physics_contract": {
+    "law": "check_laws"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "0044a0cdba7d8295d73355549229a86305e526c598ee9d61a6db5dae7b68839b"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.thermo-elastic-wafer-chuck-and-laser-optics.interface.v1",
+    "limits": "carbon.thermo-elastic-wafer-chuck-and-laser-optics.limits.v1",
+    "resources": "carbon.thermo-elastic-wafer-chuck-and-laser-optics.resources.v1"
+  },
+  "scope": "PUBLIC_CHUCK_1_0_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "18a09f3ce72e94eb770358ca1eba45740cfec880190b23d3f953be41d887ba8f"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "ae49176d1248923d7eb21d74b2434d0e4734eaa3350d886abf3c83798a3fae4f"
+  },
+  "train_format": "standard component npz (inputs, targets)",
+  "unit_labels": {
+    "GPa": "gigapascal",
+    "J_per_kg_K": "joule_per_kilogram_kelvin",
+    "L_per_min": "litre_per_minute",
+    "MPa": "megapascal",
+    "Pa_s": "pascal_second",
+    "Torr": "torr",
+    "W_per_m_K": "watt_per_metre_kelvin",
+    "kPa": "kilopascal",
+    "kW_per_m2_K": "kilowatt_per_square_metre_kelvin",
+    "kg_per_m3": "kilogram_per_cubic_metre",
+    "nm": "nanometre",
+    "ppm_per_K": "part_per_million_per_kelvin",
+    "um": "micrometre"
+  },
+  "version": "1.0"
+}

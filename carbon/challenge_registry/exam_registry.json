@@ -1799,6 +1799,42 @@
         "version": "carbon-submission-terms-v1"
       }
     },
+    "sintered-ag-sic-die-attach-delamination 1.0": {
+      "build": {
+        "facts": {
+          "path": "kits/sintered-ag-sic-die-attach-delamination-1.0/facts.json",
+          "sha256": "889ecc776c7c825c340dae3e7b466f43df69ede8e5b130c7180a4b5ade72cea9"
+        },
+        "graph_spec": {
+          "discrete_inputs": [],
+          "dtype": "float64",
+          "inputs": 18,
+          "layout": null,
+          "outputs": 12,
+          "rows": 160,
+          "train_sha256": "47542a3ec9390f032ea8b09ca96c7decaf45ac4bd83956128ccdd8557f202517",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "Sintered-Ag SiC Die-Attach and Delamination 1.0 (ComponentSpec v3.2, allowlist v8)"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:a6eabf66306b69c5cbfa26080876de9a05b4584e006195625f3ad1c2ae348a48",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
+    },
     "strainwave-flexspline-mechanics 1.0": {
       "build": {
         "facts": {
@@ -1841,6 +1877,42 @@
         "version": "carbon-submission-terms-v1"
       }
     },
+    "thermo-elastic-wafer-chuck-and-laser-optics 1.0": {
+      "build": {
+        "facts": {
+          "path": "kits/thermo-elastic-wafer-chuck-and-laser-optics-1.0/facts.json",
+          "sha256": "1e73cf360504aeefa1bdc680dc523858b87af62fc18bfbe4acf2853f440afaa5"
+        },
+        "graph_spec": {
+          "discrete_inputs": [],
+          "dtype": "float64",
+          "inputs": 18,
+          "layout": null,
+          "outputs": 12,
+          "rows": 160,
+          "train_sha256": "ae49176d1248923d7eb21d74b2434d0e4734eaa3350d886abf3c83798a3fae4f",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "Thermo-Elastic Wafer Chuck and Laser Optics 1.0 (ComponentSpec v3.2, allowlist v8)"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:18a09f3ce72e94eb770358ca1eba45740cfec880190b23d3f953be41d887ba8f",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
+    },
     "two-phase-microchannel-boiling-coldplate 1.0": {
       "build": {
         "facts": {
@@ -1872,6 +1944,42 @@
       },
       "rebuild_gpu_lane_hours": {
         "measurement_digest": "sha256:e97492b05e2ca688cdb3bc6055db0800c7e011cddefb54cf308e09a424ab15fa",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
+    },
+    "two-phase-vapor-chamber-wick-spreader 1.0": {
+      "build": {
+        "facts": {
+          "path": "kits/two-phase-vapor-chamber-wick-spreader-1.0/facts.json",
+          "sha256": "a40e06433f23cff70f4cc40e337befda6885f20587c4ba1c9b0a2e63235a1301"
+        },
+        "graph_spec": {
+          "discrete_inputs": [],
+          "dtype": "float64",
+          "inputs": 18,
+          "layout": null,
+          "outputs": 12,
+          "rows": 160,
+          "train_sha256": "d66ae2ecdb5e4ac16f4db3320c3b4c4f8dde303e272c01e5a9572db08c956edf",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "Two-Phase Vapor-Chamber Wick Spreader 1.0 (ComponentSpec v3.2, allowlist v8)"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:4fb8abf210056e10a500034671b8dbf7b19c538ff434143847ed12190e60ea0d",
         "value": 0.02
       },
       "terms": {

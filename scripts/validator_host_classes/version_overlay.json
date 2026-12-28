@@ -904,6 +904,24 @@
       "train": "sic-power-inverter-electrothermal-busbar-train-1p0-v1",
       "version": "1.0"
     },
+    "sintered-ag-sic-die-attach-delamination 1.0": {
+      "allowlist": "v8",
+      "campaign": "direct",
+      "catalog": true,
+      "catalog_entries_from": [],
+      "challenge_id": "sintered-ag-sic-die-attach-delamination",
+      "development_evaluation": null,
+      "facts": null,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "pack_version": "sintered-ag-sic-die-attach-delamination-normal-construction-development-1",
+      "predecessor": null,
+      "rebuild_wall_seconds": 648,
+      "sealed_evaluation": "sintered-ag-sic-die-attach-delamination-pool-sealed-v1",
+      "step_caps": false,
+      "train": "sintered-ag-sic-die-attach-delamination-train-1p0-v1",
+      "version": "1.0"
+    },
     "strainwave-flexspline-mechanics 1.0": {
       "allowlist": "v8",
       "campaign": "direct",
@@ -922,6 +940,24 @@
       "train": "strainwave-flexspline-mechanics-train-1p0-v1",
       "version": "1.0"
     },
+    "thermo-elastic-wafer-chuck-and-laser-optics 1.0": {
+      "allowlist": "v8",
+      "campaign": "direct",
+      "catalog": true,
+      "catalog_entries_from": [],
+      "challenge_id": "thermo-elastic-wafer-chuck-and-laser-optics",
+      "development_evaluation": null,
+      "facts": null,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "pack_version": "thermo-elastic-wafer-chuck-and-laser-optics-normal-construction-development-1",
+      "predecessor": null,
+      "rebuild_wall_seconds": 648,
+      "sealed_evaluation": "thermo-elastic-wafer-chuck-and-laser-optics-pool-sealed-v1",
+      "step_caps": false,
+      "train": "thermo-elastic-wafer-chuck-and-laser-optics-train-1p0-v1",
+      "version": "1.0"
+    },
     "two-phase-microchannel-boiling-coldplate 1.0": {
       "allowlist": "v8",
       "campaign": "direct",
@@ -938,6 +974,24 @@
       "sealed_evaluation": "two-phase-microchannel-boiling-coldplate-pool-sealed-v1",
       "step_caps": false,
       "train": "two-phase-microchannel-boiling-coldplate-train-1p0-v1",
+      "version": "1.0"
+    },
+    "two-phase-vapor-chamber-wick-spreader 1.0": {
+      "allowlist": "v8",
+      "campaign": "direct",
+      "catalog": true,
+      "catalog_entries_from": [],
+      "challenge_id": "two-phase-vapor-chamber-wick-spreader",
+      "development_evaluation": null,
+      "facts": null,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "pack_version": "two-phase-vapor-chamber-wick-spreader-normal-construction-development-1",
+      "predecessor": null,
+      "rebuild_wall_seconds": 648,
+      "sealed_evaluation": "two-phase-vapor-chamber-wick-spreader-pool-sealed-v1",
+      "step_caps": false,
+      "train": "two-phase-vapor-chamber-wick-spreader-train-1p0-v1",
       "version": "1.0"
     }
   }

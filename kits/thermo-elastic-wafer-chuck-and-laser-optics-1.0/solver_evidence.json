@@ -1,0 +1,12 @@
+{
+  "challenge": "thermo-elastic-wafer-chuck-and-laser-optics",
+  "container_image": "carbon-f08-solvers:pinned",
+  "coupling": "3d_dual_zone_spiral_cht_knudsen_helium_fvm_eigen_and_nlgeom_calculix_c3d10",
+  "practice_rows": 32,
+  "practice_sha256": "0044a0cdba7d8295d73355549229a86305e526c598ee9d61a6db5dae7b68839b",
+  "public_train_sha256": "ae49176d1248923d7eb21d74b2434d0e4734eaa3350d886abf3c83798a3fae4f",
+  "schema": "carbon.solver-evidence.v3",
+  "solver": "chuck10_spiral_cht_knudsen_calculix_c3d10_v2_pd",
+  "train_rows": 160,
+  "version": "1.0"
+}

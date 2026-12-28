@@ -1,0 +1,12 @@
+{
+  "challenge": "sintered-ag-sic-die-attach-delamination",
+  "container_image": "carbon-f08-solvers:pinned",
+  "coupling": "3d_kelvin_peec_delamination_fvm_eigen_and_nlgeom_calculix_c3d10_anand",
+  "practice_rows": 32,
+  "practice_sha256": "73764e372729b693d8d5b0466adb375134d4a18f4d636a54e5ae8ffa4b578896",
+  "public_train_sha256": "47542a3ec9390f032ea8b09ca96c7decaf45ac4bd83956128ccdd8557f202517",
+  "schema": "carbon.solver-evidence.v3",
+  "solver": "agdie10_kelvin_3dfvm_anand_calculix_c3d10_v2_pd",
+  "train_rows": 160,
+  "version": "1.0"
+}

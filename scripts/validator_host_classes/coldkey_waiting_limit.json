@@ -156,11 +156,23 @@
       "limit": 1,
       "per": "hotkey"
     },
+    "sintered-ag-sic-die-attach-delamination 1.0": {
+      "limit": 1,
+      "per": "hotkey"
+    },
     "strainwave-flexspline-mechanics 1.0": {
       "limit": 1,
       "per": "hotkey"
     },
+    "thermo-elastic-wafer-chuck-and-laser-optics 1.0": {
+      "limit": 1,
+      "per": "hotkey"
+    },
     "two-phase-microchannel-boiling-coldplate 1.0": {
+      "limit": 1,
+      "per": "hotkey"
+    },
+    "two-phase-vapor-chamber-wick-spreader 1.0": {
       "limit": 1,
       "per": "hotkey"
     }

@@ -276,6 +276,13 @@
         "finney"
       ]
     },
+    "sintered-ag-sic-die-attach-delamination 1.0": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
     "strainwave-flexspline-mechanics 1.0": {
       "lanes": 2,
       "networks": [
@@ -283,7 +290,21 @@
         "finney"
       ]
     },
+    "thermo-elastic-wafer-chuck-and-laser-optics 1.0": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
     "two-phase-microchannel-boiling-coldplate 1.0": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
+    "two-phase-vapor-chamber-wick-spreader 1.0": {
       "lanes": 2,
       "networks": [
         "testnet",

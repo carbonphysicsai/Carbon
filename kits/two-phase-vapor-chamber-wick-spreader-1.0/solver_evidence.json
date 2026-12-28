@@ -1,0 +1,12 @@
+{
+  "challenge": "two-phase-vapor-chamber-wick-spreader",
+  "container_image": "carbon-f08-solvers:pinned",
+  "coupling": "3d_darcy_forchheimer_biporous_wick_vapor_fvm_eigen_and_nlgeom_calculix_c3d10",
+  "practice_rows": 32,
+  "practice_sha256": "06445d7ddf9fbbd4675fe0b6b4ee27413f2b361c241e9cd8bec9fde4fdb2da1c",
+  "public_train_sha256": "d66ae2ecdb5e4ac16f4db3320c3b4c4f8dde303e272c01e5a9572db08c956edf",
+  "schema": "carbon.solver-evidence.v3",
+  "solver": "vapor10_darcy2d_3dfvm_calculix_c3d10_v2_pd",
+  "train_rows": 160,
+  "version": "1.0"
+}

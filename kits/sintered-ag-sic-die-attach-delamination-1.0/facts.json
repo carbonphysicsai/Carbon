@@ -1,0 +1,167 @@
+{
+  "challenge": "sintered-ag-sic-die-attach-delamination",
+  "design_objective": {
+    "quantity": "prediction_error",
+    "sense": "minimize"
+  },
+  "error_scale": {
+    "record": "public_train_robust_semi_iqr",
+    "scales": {
+      "anand_viscoplastic_strain_pct": {
+        "value": 0.213072
+      },
+      "boltzmann_die_hotspot_delta_t_c": {
+        "value": 7.881046
+      },
+      "boltzmann_sinter_corner_vm_mpa": {
+        "value": 10.677408
+      },
+      "delam_mixed_mode_err_j_m2": {
+        "value": 13.982145
+      },
+      "dynamic_current_sharing_skew_ratio": {
+        "value": 0.057775
+      },
+      "hottest_die_coupled_loss_w": {
+        "value": 14.981718
+      },
+      "nonlinear_rth_constriction_k_per_kw": {
+        "value": 117.834374
+      },
+      "pod_spatial_temp_gradient_c": {
+        "value": 4.080374
+      },
+      "qdeim_substrate_corner_strain_ue": {
+        "value": 39.297025
+      },
+      "tau_fast_3d_s": {
+        "value": 0.000573
+      },
+      "tau_slow_3d_s": {
+        "value": 0.052293
+      },
+      "thermo_mech_delam_safety_margin": {
+        "value": 0.153326
+      }
+    }
+  },
+  "important_limit_definition": {
+    "constraints": {
+      "positivity": 1.0
+    }
+  },
+  "inputs": {
+    "names": [
+      "sic_die_edge_mm",
+      "ag_sinter_thickness_um",
+      "ag_porosity_frac",
+      "ceramic_substrate_thickness_mm",
+      "kelvin_gate_loop_skew_nh",
+      "phase_peak_current_a",
+      "switching_freq_khz",
+      "coolant_base_temp_c",
+      "pinfin_htc_kw_m2k",
+      "edge_delam_crack_len_mm",
+      "baseplate_clamp_preload_kn",
+      "k_sinter_w_mk",
+      "e_sinter_gpa",
+      "sigma_anand_mpa",
+      "k_substrate_w_mk",
+      "alpha_cte_substrate_ppm_k",
+      "cp_substrate_j_kgk",
+      "rho_substrate_kg_m3"
+    ],
+    "units": [
+      "mm",
+      "um",
+      "1",
+      "mm",
+      "nH",
+      "A",
+      "kHz",
+      "degC",
+      "kW_per_m2_K",
+      "mm",
+      "kN",
+      "W_per_m_K",
+      "GPa",
+      "MPa",
+      "W_per_m_K",
+      "ppm_per_K",
+      "J_per_kg_K",
+      "kg_per_m3"
+    ]
+  },
+  "outputs": {
+    "names": [
+      "nonlinear_rth_constriction_k_per_kw",
+      "dynamic_current_sharing_skew_ratio",
+      "hottest_die_coupled_loss_w",
+      "delam_mixed_mode_err_j_m2",
+      "tau_fast_3d_s",
+      "tau_slow_3d_s",
+      "boltzmann_die_hotspot_delta_t_c",
+      "boltzmann_sinter_corner_vm_mpa",
+      "anand_viscoplastic_strain_pct",
+      "pod_spatial_temp_gradient_c",
+      "qdeim_substrate_corner_strain_ue",
+      "thermo_mech_delam_safety_margin"
+    ],
+    "units": [
+      "K_per_kW",
+      "1",
+      "W",
+      "J_per_m2",
+      "s",
+      "s",
+      "degC",
+      "MPa",
+      "pct",
+      "degC",
+      "1",
+      "1"
+    ]
+  },
+  "physics_contract": {
+    "law": "check_laws"
+  },
+  "practice": {
+    "path": "practice.npz",
+    "sha256": "73764e372729b693d8d5b0466adb375134d4a18f4d636a54e5ae8ffa4b578896"
+  },
+  "schema": "carbon.data-family-facts.v1",
+  "schemas": {
+    "interface": "carbon.sintered-ag-sic-die-attach-delamination.interface.v1",
+    "limits": "carbon.sintered-ag-sic-die-attach-delamination.limits.v1",
+    "resources": "carbon.sintered-ag-sic-die-attach-delamination.resources.v1"
+  },
+  "scope": "PUBLIC_AGDIE_1_0_DEVELOPMENT_ONLY",
+  "solver_evidence": {
+    "path": "solver_evidence.json",
+    "sha256": "a6eabf66306b69c5cbfa26080876de9a05b4584e006195625f3ad1c2ae348a48"
+  },
+  "train": {
+    "dtype": "<f8",
+    "path": "train.npz",
+    "sha256": "47542a3ec9390f032ea8b09ca96c7decaf45ac4bd83956128ccdd8557f202517"
+  },
+  "train_format": "standard component npz (inputs, targets)",
+  "unit_labels": {
+    "A": "ampere",
+    "GPa": "gigapascal",
+    "J_per_kg_K": "joule_per_kilogram_kelvin",
+    "J_per_m2": "joule_per_square_metre",
+    "K_per_kW": "kelvin_per_kilowatt",
+    "MPa": "megapascal",
+    "W_per_m_K": "watt_per_metre_kelvin",
+    "kHz": "kilohertz",
+    "kN": "kilonewton",
+    "kW_per_m2_K": "kilowatt_per_square_metre_kelvin",
+    "kg_per_m3": "kilogram_per_cubic_metre",
+    "nH": "nanohenry",
+    "pct": "percent",
+    "ppm_per_K": "part_per_million_per_kelvin",
+    "um": "micrometre"
+  },
+  "version": "1.0"
+}

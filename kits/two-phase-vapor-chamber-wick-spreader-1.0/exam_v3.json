@@ -1,0 +1,321 @@
+{
+  "bounds": [
+    [
+      52.0,
+      118.0
+    ],
+    [
+      0.35,
+      1.45
+    ],
+    [
+      1.2,
+      4.6
+    ],
+    [
+      28.0,
+      135.0
+    ],
+    [
+      6.5,
+      20.0
+    ],
+    [
+      600.0,
+      2600.0
+    ],
+    [
+      0.06,
+      0.34
+    ],
+    [
+      10.0,
+      45.0
+    ],
+    [
+      2.0,
+      95.0
+    ],
+    [
+      2.5,
+      15.0
+    ],
+    [
+      160.0,
+      405.0
+    ],
+    [
+      340.0,
+      520.0
+    ],
+    [
+      7800.0,
+      9200.0
+    ],
+    [
+      105.0,
+      210.0
+    ],
+    [
+      7.2,
+      18.2
+    ],
+    [
+      420.0,
+      2420.0
+    ],
+    [
+      18.0,
+      72.0
+    ],
+    [
+      0.00018,
+      0.00065
+    ]
+  ],
+  "challenge_id": "two-phase-vapor-chamber-wick-spreader",
+  "cont_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+  ],
+  "disc_indices": [],
+  "dtype": "float64",
+  "float_const_bytes_max": 1024,
+  "forbid_sub32_float_consts": true,
+  "kind": "component",
+  "kit_tensors": {},
+  "latency_cpu_ms": 2.5,
+  "max_nodes": 192,
+  "n_inputs": 18,
+  "n_outputs": 12,
+  "n_trust": 12,
+  "oob_nan_margin": 0.15,
+  "oob_positivity_floors": [
+    [
+      0,
+      15.0
+    ],
+    [
+      1,
+      0.08
+    ],
+    [
+      2,
+      0.3
+    ],
+    [
+      3,
+      5.0
+    ],
+    [
+      4,
+      1.5
+    ],
+    [
+      5,
+      80.0
+    ],
+    [
+      6,
+      0.01
+    ],
+    [
+      7,
+      2.0
+    ],
+    [
+      8,
+      0.2
+    ],
+    [
+      9,
+      0.4
+    ],
+    [
+      10,
+      40.0
+    ],
+    [
+      11,
+      100.0
+    ],
+    [
+      12,
+      2500.0
+    ],
+    [
+      13,
+      30.0
+    ],
+    [
+      14,
+      1.5
+    ],
+    [
+      15,
+      100.0
+    ],
+    [
+      16,
+      4.0
+    ],
+    [
+      17,
+      3e-05
+    ]
+  ],
+  "output_weights": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.35,
+    1.0
+  ],
+  "plugins": {
+    "law_check": "carbon.scoring.v3_plugins.vapor_1_0_v3:check_laws",
+    "record_extractor": "carbon.scoring.v3_plugins.vapor_1_0_v3:extract_record"
+  },
+  "ports": [
+    {
+      "channels": [
+        "total_package_power_w",
+        "chiplet_hotspot_area_frac",
+        "socket_clamp_preload_kn"
+      ],
+      "direction": "in",
+      "effort": "chiplet_hotspot_area_frac",
+      "flow": "total_package_power_w",
+      "indices": [
+        5,
+        6,
+        9
+      ],
+      "kind": "chiplet_heat_source",
+      "name": "chiplet_heat_source_in",
+      "slot": "x",
+      "units": [
+        "W",
+        "1",
+        "kN"
+      ]
+    },
+    {
+      "channels": [
+        "condenser_coldplate_htc_kw_m2k",
+        "noncondensable_gas_ppm"
+      ],
+      "direction": "in",
+      "effort": "noncondensable_gas_ppm",
+      "flow": "condenser_coldplate_htc_kw_m2k",
+      "indices": [
+        7,
+        8
+      ],
+      "kind": "coldplate_condenser",
+      "name": "coldplate_condenser_in",
+      "slot": "x",
+      "units": [
+        "kW_per_m2_K",
+        "ppm"
+      ]
+    },
+    {
+      "channels": [
+        "spreader_nonlinear_rth_k_per_kw",
+        "liquid_wick_darcy_dp_kpa",
+        "capillary_utilization_ratio",
+        "active_wetted_wick_fraction"
+      ],
+      "direction": "out",
+      "effort": "liquid_wick_darcy_dp_kpa",
+      "flow": "spreader_nonlinear_rth_k_per_kw",
+      "indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "kind": "two_phase_wick_port",
+      "name": "vapor_wick_port_out",
+      "slot": "y",
+      "units": [
+        "K_per_kW",
+        "kPa",
+        "1",
+        "1"
+      ]
+    },
+    {
+      "channels": [
+        "tau_fast_3d_s",
+        "tau_slow_3d_s",
+        "boltzmann_evap_hotspot_delta_t_c",
+        "condenser_pod_nonuniformity_c",
+        "lid_thermal_pressure_bow_um"
+      ],
+      "direction": "out",
+      "effort": "boltzmann_evap_hotspot_delta_t_c",
+      "flow": "tau_slow_3d_s",
+      "indices": [
+        4,
+        5,
+        6,
+        7,
+        10
+      ],
+      "kind": "modal_spatial_virtual_sensor",
+      "name": "vapor_modal_spatial_out",
+      "slot": "y",
+      "units": [
+        "s",
+        "s",
+        "degC",
+        "degC",
+        "um"
+      ]
+    }
+  ],
+  "schema": "carbon.jax-v3.exam.v1",
+  "sigma_floor": [
+    0.05184094,
+    0.03357619,
+    0.00664404,
+    0.0033016,
+    8.873e-05,
+    0.00234492,
+    0.22718322,
+    0.04738216,
+    0.0043405,
+    0.22571112,
+    0.06042864,
+    0.00286248
+  ],
+  "starter_template": "vapor-template-1.0",
+  "status": "open",
+  "tier": "component",
+  "train_npz": "train.npz",
+  "version": "1.0"
+}

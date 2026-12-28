@@ -264,13 +264,31 @@
       "minimum_total": 0.05,
       "records": "all"
     },
+    "sintered-ag-sic-die-attach-delamination 1.0": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
     "strainwave-flexspline-mechanics 1.0": {
       "baseline_floor": 0.0,
       "margin": 0.0086,
       "minimum_total": 0.05,
       "records": "all"
     },
+    "thermo-elastic-wafer-chuck-and-laser-optics 1.0": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
     "two-phase-microchannel-boiling-coldplate 1.0": {
+      "baseline_floor": 0.0,
+      "margin": 0.0086,
+      "minimum_total": 0.05,
+      "records": "all"
+    },
+    "two-phase-vapor-chamber-wick-spreader 1.0": {
       "baseline_floor": 0.0,
       "margin": 0.0086,
       "minimum_total": 0.05,

@@ -1,0 +1,324 @@
+{
+  "bounds": [
+    [
+      100.0,
+      165.0
+    ],
+    [
+      3.5,
+      12.5
+    ],
+    [
+      1.2,
+      4.8
+    ],
+    [
+      1.5,
+      6.5
+    ],
+    [
+      250.0,
+      2800.0
+    ],
+    [
+      1.15,
+      4.2
+    ],
+    [
+      2.0,
+      18.0
+    ],
+    [
+      15.0,
+      32.0
+    ],
+    [
+      400.0,
+      2600.0
+    ],
+    [
+      4.0,
+      45.0
+    ],
+    [
+      35.0,
+      230.0
+    ],
+    [
+      680.0,
+      1050.0
+    ],
+    [
+      2450.0,
+      3950.0
+    ],
+    [
+      120.0,
+      410.0
+    ],
+    [
+      1.2,
+      6.8
+    ],
+    [
+      0.00045,
+      0.0032
+    ],
+    [
+      1020.0,
+      4200.0
+    ],
+    [
+      0.062,
+      0.64
+    ]
+  ],
+  "challenge_id": "thermo-elastic-wafer-chuck-and-laser-optics",
+  "cont_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+  ],
+  "disc_indices": [],
+  "dtype": "float64",
+  "float_const_bytes_max": 1024,
+  "forbid_sub32_float_consts": true,
+  "kind": "component",
+  "kit_tensors": {},
+  "latency_cpu_ms": 2.5,
+  "max_nodes": 192,
+  "n_inputs": 18,
+  "n_outputs": 12,
+  "n_trust": 12,
+  "oob_nan_margin": 0.15,
+  "oob_positivity_floors": [
+    [
+      0,
+      30.0
+    ],
+    [
+      1,
+      1.0
+    ],
+    [
+      2,
+      0.3
+    ],
+    [
+      3,
+      0.4
+    ],
+    [
+      4,
+      30.0
+    ],
+    [
+      5,
+      0.4
+    ],
+    [
+      6,
+      0.3
+    ],
+    [
+      7,
+      2.0
+    ],
+    [
+      8,
+      50.0
+    ],
+    [
+      9,
+      0.5
+    ],
+    [
+      10,
+      8.0
+    ],
+    [
+      11,
+      200.0
+    ],
+    [
+      12,
+      800.0
+    ],
+    [
+      13,
+      30.0
+    ],
+    [
+      14,
+      0.2
+    ],
+    [
+      15,
+      5e-05
+    ],
+    [
+      16,
+      300.0
+    ],
+    [
+      17,
+      0.015
+    ]
+  ],
+  "output_weights": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.35,
+    1.0
+  ],
+  "plugins": {
+    "law_check": "carbon.scoring.v3_plugins.chuck_1_0_v3:check_laws",
+    "record_extractor": "carbon.scoring.v3_plugins.chuck_1_0_v3:extract_record"
+  },
+  "ports": [
+    {
+      "channels": [
+        "total_thermal_load_w",
+        "gaussian_beam_peaking_ratio",
+        "electrostatic_clamp_voltage_v",
+        "he_backside_pressure_torr"
+      ],
+      "direction": "in",
+      "effort": "electrostatic_clamp_voltage_v",
+      "flow": "total_thermal_load_w",
+      "indices": [
+        4,
+        5,
+        8,
+        9
+      ],
+      "kind": "plasma_optical_flux",
+      "name": "plasma_optical_flux_in",
+      "slot": "x",
+      "units": [
+        "W",
+        "1",
+        "V",
+        "Torr"
+      ]
+    },
+    {
+      "channels": [
+        "coolant_flow_lpm",
+        "coolant_inlet_temp_c"
+      ],
+      "direction": "in",
+      "effort": "coolant_inlet_temp_c",
+      "flow": "coolant_flow_lpm",
+      "indices": [
+        6,
+        7
+      ],
+      "kind": "chiller_coolant",
+      "name": "chiller_coolant_in",
+      "slot": "x",
+      "units": [
+        "L_per_min",
+        "degC"
+      ]
+    },
+    {
+      "channels": [
+        "spiral_dean_pressure_drop_kpa",
+        "hydraulic_pumping_power_w",
+        "knudsen_he_gap_conductance_kw_m2k",
+        "local_dechuck_leak_fraction"
+      ],
+      "direction": "out",
+      "effort": "spiral_dean_pressure_drop_kpa",
+      "flow": "hydraulic_pumping_power_w",
+      "indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "kind": "chuck_hydraulic_seal_port",
+      "name": "chuck_hydraulic_seal_out",
+      "slot": "y",
+      "units": [
+        "kPa",
+        "W",
+        "kW_per_m2_K",
+        "1"
+      ]
+    },
+    {
+      "channels": [
+        "tau_fast_3d_s",
+        "tau_slow_3d_s",
+        "boltzmann_wafer_hotspot_delta_t_c",
+        "surface_pv_optical_bow_um",
+        "optical_rms_wavefront_nm"
+      ],
+      "direction": "out",
+      "effort": "surface_pv_optical_bow_um",
+      "flow": "tau_slow_3d_s",
+      "indices": [
+        4,
+        5,
+        6,
+        8,
+        9
+      ],
+      "kind": "optical_modal_virtual_sensor",
+      "name": "chuck_optical_modal_out",
+      "slot": "y",
+      "units": [
+        "s",
+        "s",
+        "degC",
+        "um",
+        "nm"
+      ]
+    }
+  ],
+  "schema": "carbon.jax-v3.exam.v1",
+  "sigma_floor": [
+    6.67661569,
+    2.15870723,
+    0.01110716,
+    0.00256266,
+    0.0013099,
+    0.02441201,
+    0.21603643,
+    0.20376263,
+    0.02844865,
+    12.2570384,
+    0.02030821,
+    0.00024811
+  ],
+  "starter_template": "chuck-template-1.0",
+  "status": "open",
+  "tier": "component",
+  "train_npz": "train.npz",
+  "version": "1.0"
+}

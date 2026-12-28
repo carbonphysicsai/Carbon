@@ -1,0 +1,37 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:5ef30af41af68a0ef5fdae7cf7e7b894a86320ccfad5270356bd8c7458dee42d",
+    "id": "thermo-elastic-wafer-chuck-and-laser-optics",
+    "interface_digest": "sha256:23d82271623c14f46ae27e4348675cf0f12658e1868dbff5997b790d9e31c79f",
+    "train_digest": "sha256:ae49176d1248923d7eb21d74b2434d0e4734eaa3350d886abf3c83798a3fae4f",
+    "version": "1.0"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:c2b5467fd59563571b11d19dc6718602bc27c71e9a78b3fc4a19c04a7b5c6afc"
+  },
+  "procedure": {
+    "configuration": {
+      "learning_rate": 0.01,
+      "min_lr_ratio": 0.05,
+      "n_members": 2,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 8,
+      "steps": 250,
+      "train_fraction": 0.8,
+      "trainer": "jax_v3",
+      "weight_decay": 0.25
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.8
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:c1793ded50f2d9172241d12423f09e44478979168b821079f75875a7d1a4ecaa"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "challenge_id": "thermo-elastic-wafer-chuck-and-laser-optics",
+  "entrypoint": "recipe_v3.py",
+  "kind": "component",
+  "schema": "carbon.jax-v3.recipe.v1",
+  "training": {
+    "learning_rate": 0.01,
+    "min_lr_ratio": 0.05,
+    "n_members": 2,
+    "optimizer": "adamw",
+    "polish_lbfgs_steps": 8,
+    "steps": 250,
+    "train_fraction": 0.8,
+    "weight_decay": 0.25
+  },
+  "version": "1.0"
+}

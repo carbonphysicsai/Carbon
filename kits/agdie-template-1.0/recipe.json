@@ -1,0 +1,37 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:946e1550c0f304f165c3d769818a628972109e042da79ea169bdc69d7f80c8a5",
+    "id": "sintered-ag-sic-die-attach-delamination",
+    "interface_digest": "sha256:a03237fa74c64ef1670390abcbcee4ac59b87c55cedad54e036abdd8fdf4261a",
+    "train_digest": "sha256:47542a3ec9390f032ea8b09ca96c7decaf45ac4bd83956128ccdd8557f202517",
+    "version": "1.0"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:228e2f12fd8cd39107b8e3cf3e390e29010fe3c7459c3c60bb943edd168f787a"
+  },
+  "procedure": {
+    "configuration": {
+      "learning_rate": 0.01,
+      "min_lr_ratio": 0.05,
+      "n_members": 2,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 8,
+      "steps": 250,
+      "train_fraction": 0.8,
+      "trainer": "jax_v3",
+      "weight_decay": 0.25
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.8
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:d93d44f9ca1b4911db0f2d3bfc7ae8766bcf63d55a56dea5c79acfb0da7d68fa"
+  }
+}
