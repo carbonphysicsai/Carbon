@@ -36,37 +36,37 @@ Every `Carbon-JAX v3` submission begins as a pure-JAX recipe (`recipe_v3.py`):
 ```bash
 # 1. Local non-short-circuiting audit (checks budgets, Smooth-Jaxpr ops, gradients, latency, physics laws & OOF trust)
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
-  --spec-dir kits --challenge ai-coldplate-nextstate-twin --version 1.2 \
-  --kit kits/coldplate-twin-template-1.2
+  --spec-dir kits --challenge bolted-flange-contact-fretting-mechanics --version 1.0 \
+  --kit kits/flange-template-1.0
 
 # 2. Train, verify & export portable Level-4 graph documents + frozen state locally
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli build-and-verify-kit \
-  --spec-dir kits --challenge ai-coldplate-nextstate-twin --version 1.2 \
-  --kit kits/coldplate-twin-template-1.2 --out-dir /tmp/coldplate12_out
+  --spec-dir kits --challenge bolted-flange-contact-fretting-mechanics --version 1.0 \
+  --kit kits/flange-template-1.0 --out-dir /tmp/flange10_out
 
 # 3. Export or refresh the validator submission envelope (`recipe.json` + `source-envelope.json` + `submission/`)
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/dev/export_submission_envelope_v3.py \
-  --challenge ai-coldplate-nextstate-twin --version 1.2 \
-  --kit kits/coldplate-twin-template-1.2 --out-dir /tmp/coldplate12_submit --write-submission-dir
+  --challenge bolted-flange-contact-fretting-mechanics --version 1.0 \
+  --kit kits/flange-template-1.0 --out-dir /tmp/flange10_submit --write-submission-dir
 ```
 
 ### Submitting to the Live SN116 Validator Door
 
-Update to the latest `main` (`./scripts/install_miner.sh --update --network finney` for Control Center, or `git pull origin main` for CLI). Both **Control Center** (with all 8 active `finney` `netuid 116` `v3 / v3.2` doors pre-registered in `published_endpoints.json`) and the **1-command `scripts/submit_v3_mainnet.py` CLI** submit directly through your running `carbon-miner-signer`:
+Update to the latest `main` (`./scripts/install_miner.sh --update --network finney` for Control Center, or `git pull origin main` for CLI). Both **Control Center** (with all active `finney` `netuid 116` `v3 / v3.2` doors pre-registered in `published_endpoints.json`) and the **1-command `scripts/submit_v3_mainnet.py` CLI** submit directly through your running `carbon-miner-signer`:
 
 ```bash
 # Terminal 1 — keep your external signer running (never pass private keys to scripts):
 carbon-miner-signer --wallet <WALLET_NAME> --hotkey <HOTKEY_NAME> --enable-fee-burns finney
 
-# Terminal 2 — export & submit directly to any of the 8 live SN116 v3 / v3.2 doors:
+# Terminal 2 — export & submit directly to any of the live SN116 v3 / v3.2 doors:
 CARBON_CHAIN_NETWORK=finney PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/submit_v3_mainnet.py \
   --hotkey <YOUR_REGISTERED_SS58_HOTKEY> \
-  --challenge ai-coldplate-nextstate-twin --version 1.2 \
-  --kit kits/coldplate-twin-template-1.2
+  --challenge bolted-flange-contact-fretting-mechanics --version 1.0 \
+  --kit kits/flange-template-1.0
 
 # Check live door intake status & KOTH target (`to_beat`):
-curl -fsSL https://coldplate-1-2.carbonphysics.ai/carbon/v1/construction/intake | python3 -m json.tool
-curl -fsSL https://coldplate-1-2.carbonphysics.ai/carbon/v1/koth/ai-coldplate-nextstate-twin/v3 | python3 -m json.tool
+curl -fsSL https://flange-1-0.carbonphysics.ai/carbon/v1/construction/intake | python3 -m json.tool
+curl -fsSL https://flange-1-0.carbonphysics.ai/carbon/v1/koth/bolted-flange-contact-fretting-mechanics/v3 | python3 -m json.tool
 ```
 
 > **Note on `/carbon/v1/construction/intake` fields:** Every SN116 direct receiver reports `"qualification": false, "reward": false, "score_pack": null` on its public transport metadata endpoint by design (identical to `v2` doors); official hidden-pack grading runs automatically post-build and `mainnet-winner-v16` (`wcycle116`) reads the door's `pool.sqlite3` directly for on-chain SN116 weights.
@@ -77,7 +77,7 @@ curl -fsSL https://coldplate-1-2.carbonphysics.ai/carbon/v1/koth/ai-coldplate-ne
 
 Write **unbatched single-example** pure JAX (`auditor_v3` and `trainer_v3` apply `jax.jit(jax.vmap(...))` automatically).
 
-### A. `ComponentSpec` (`f08-ribbed-bracket 2.2`, `electric-motor-magnetics 1.12`, `cowos-pinfin-jet-coldplate 1.1`, `package-warpage-tim-mechanics 1.1`, `strainwave-flexspline-mechanics 1.0`, `qdd-3d-endwinding-and-ac-slot-eddy 1.0`)
+### A. `ComponentSpec` (`high-speed-centrifugal-refrigerant-impeller 1.0`, `sintered-ag-sic-die-attach-delamination 1.0`, `dripless-quick-disconnect-poppet-cavitation 1.0`, `thermo-elastic-wafer-chuck-and-laser-optics 1.0`, `bolted-flange-contact-fretting-mechanics 1.0`, `package-warpage-tim-mechanics 1.1`, `evtol-dclink-film-capacitor-ripple-thermal 1.0`, `cycloidal-gear-tooth-elastohydrodynamic-contact 1.0`, `two-phase-vapor-chamber-wick-spreader 1.0`, `two-phase-microchannel-boiling-coldplate 1.0`, `rack-cdu-manifold-uqd-maldistribution 1.2`, `cross-roller-bearing-tilt-contact 1.2`)
 
 ```python
 def init(key: jax.Array, kit: Mapping[str, jax.Array]) -> dict[str, dict[str, jax.Array]]:
@@ -92,7 +92,7 @@ def forward(
     return y_pred, log_sigma
 ```
 
-### B. `StateSpaceSpec` (`ai-coldplate-nextstate-twin 1.2`, `coupled-actuator-nextstate-twin 2.0`)
+### B. `StateSpaceSpec` (`ai-coldplate-nextstate-twin 1.2`, `coupled-actuator-nextstate-twin 2.0`; both closed)
 
 ```python
 def init(key: jax.Array, kit: Mapping[str, jax.Array]) -> dict[str, dict[str, jax.Array]]:
@@ -116,7 +116,7 @@ def step(
     return z_next, y_t, log_sigma_t
 ```
 
-### C. `PolicySpec` (`qdd-active-notch-thermal-simplex-policy 1.1`, `chiplet-qdeim-thermal-pump-policy 2.0`)
+### C. `PolicySpec` (`qdd-active-notch-thermal-simplex-policy 1.1`, `chiplet-qdeim-thermal-pump-policy 2.0`; both closed)
 
 ```python
 def init(key: jax.Array, kit: Mapping[str, jax.Array]) -> dict[str, list[jax.Array]]:
@@ -179,7 +179,7 @@ Because `Carbon-JAX v3` surrogates are differentiated directly inside downstream
 - **Typed MoE Ports:** `refrigerant_suction_in`, `shaft_drive_in`, `refrigerant_discharge_out`, `qdeim_casing_out`.
 - **Audited Laws:** `0 < isentropic_efficiency_pct < 100`, `0 < vapor_void_fraction_peak < 1`, positivity, rotational speed head/stress/power/tongue-p rise & NPSH margin drop, suction pressure & subcooling cavitation laws, labyrinth clearance leakage/efficiency, tip-clearance head/efficiency drop, and blade root thickness stress drop.
 
-### Door 2: `coupled-actuator-nextstate-twin` `2.0` (`StateSpaceSpec`, `embedded` Tier, `v3.2`)
+### Retired Reference — `coupled-actuator-nextstate-twin` `2.0` (`StateSpaceSpec`, `embedded` Tier, `v3.2`)
 - **System:** 64-step (`dt = 0.001 s` / `1,000 Hz`, `64 ms`, `float64`) coupled electromagnetic-thermal PM actuator, compliant QDD gear stage, and cantilevered ribbed mounting bracket resolving a nominal `~132.4 Hz` structural resonance and 3-axis mount reaction wrench under partial initial observability (`d_obs0 = 6 < d_y = 11`).
 - **Budgets (`v3.2`):** `max_nodes <= 800`, `float_const_bytes_max <= 1024`, `forbid_sub32_float_consts = true`, `oob_nan_margin = 0.15`, `params <= 128 KiB`, `kit <= 4 KiB`, `1 <= d_z <= 32`, warm `step <= 2.5 ms` (`0.160 s` / trajectory) & `value_and_grad <= 50.0 ms` reference CPU.
 - **Inputs:** `theta (11,)` (`stator_stack_len_mm`, `airgap_nom_mm`, `winding_fill_factor`, `rib_thickness_mm`, `bracket_arm_len_mm`, `notch_radius_mm`, `qdd_gear_ratio`, `qdd_torsional_stiffness_scale`, `coolant_flow_lpm`, `pm_remanence_scale`, `mount_stiffness_kn_mm`), `obs_0 (6,)` (`theta_out_0_rad`, `omega_r_0_rad_s`, `t_endwinding_rtd_0_c`, `t_housing_ntc_0_c`, `torque_out_0_nm`, `tip_disp_0_mm`), `u_t (4,)` (`i_d_ref_a`, `i_q_ref_a`, `t_coolant_in_c`, `tau_load_nm`).
@@ -231,4 +231,4 @@ Because `Carbon-JAX v3` surrogates are differentiated directly inside downstream
 
 ### Offline-Fitted Constants (`init` vs `forward`/`step`) & `v16` King Carry-Over Rules
 - **Validator From-Scratch Rebuild (`B5`):** Every `Carbon-JAX v3` submission is lowered to portable Level-4 JSON graphs and **re-initialized from scratch** on the validator (`0.05 * normal` for `physics` leaves, `-3.0` for `trust` 1D biases) before `train_v3` runs on the official public `train.npz`. Pre-fitted weights placed inside `init()` are discarded at Level-4 rebuild, and `init()` must not index `kit[...]`. Trainable capacity belongs in `params` (`<= 131,072 B` on `component`/`embedded`, `<= 262,144 B` on `server_cdu`), while small fixed analytical/physical constants in `forward()`/`init_state()`/`step()` must fit within **`<= 1,024 B`** (`float64`-only, 1D-only) across all 8 `v3.2` Doors 1–8 (or read zero-cost published `kit` tensors).
-- **King Carry-Over Across Version Upgrades (`mainnet-winner-v16` `Handover`):** When a challenge rotates to a new version (`Cold-Plate 1.1 -> 1.2`, `Actuator 1.1 -> 2.0`, `Ribbed Bracket 2.2 -> 2.3`, `Motor 1.12 -> 1.13`), the sitting King on the closing version **continues earning its share of the challenge emission (sized by the day's weights schedule)** via `Handover` until the first eligible challenger crowns on the new version door (`total_score` strictly above `0.05` with all admission gates passed). Previous-version graphs are not auto-ported onto the new board because physical input/output dimensions expanded (`e.g. 24 -> 26 inputs on Motor 1.13 and 29 -> 31 inputs on Ribbed Bracket 2.3`). Unspent submission-fee retry credits (`CREDIT_AVAILABLE`) automatically carry across versions of the same `challenge_id` for the same hotkey. They never carry to a different challenge. A challenge replaced by a different challenge is not a version change: nothing carries over, the closed challenge's last King stops earning once weights switch, and the new challenge's share goes to the Carbon Loyalty Vault until its first King clears `0.050` (this is what happened when Flange 1.0 and Impeller 1.0 replaced CoWoS 1.1 and AI Cold-Plate Twin 1.2, and when UQD 1.0 and DC-Link 1.0 replaced Ribbed Bracket 2.3 and Strain-Wave Flexspline 1.0). Nothing from the paused Cooling Policy 1.0/1.1 carries over; Cooling 2.0 starts with no king.
+- **King Carry-Over Across Version Upgrades (`mainnet-winner-v16` `Handover`):** When a challenge rotates to a new version (past examples, all closed now: `Cold-Plate 1.1 -> 1.2`, `Actuator 1.1 -> 2.0`, `Ribbed Bracket 2.2 -> 2.3`, `Motor 1.12 -> 1.13`), the sitting King on the closing version **continues earning its share of the challenge emission (sized by the day's weights schedule)** via `Handover` until the first eligible challenger crowns on the new version door (`total_score` strictly above `0.05` with all admission gates passed). Previous-version graphs are not auto-ported onto the new board because physical input/output dimensions expanded (`e.g. 24 -> 26 inputs on Motor 1.13 and 29 -> 31 inputs on Ribbed Bracket 2.3`; both are closed). Unspent submission-fee retry credits (`CREDIT_AVAILABLE`) automatically carry across versions of the same `challenge_id` for the same hotkey. They never carry to a different challenge. A challenge replaced by a different challenge is not a version change: nothing carries over, the closed challenge's last King stops earning once weights switch, and the new challenge's share goes to the Carbon Loyalty Vault until its first King clears `0.050` (this is what happened when Flange 1.0 and Impeller 1.0 replaced CoWoS 1.1 and AI Cold-Plate Twin 1.2, and when UQD 1.0 and DC-Link 1.0 replaced Ribbed Bracket 2.3 and Strain-Wave Flexspline 1.0). Nothing from the paused Cooling Policy 1.0/1.1 carries over; Cooling 2.0 starts with no king.

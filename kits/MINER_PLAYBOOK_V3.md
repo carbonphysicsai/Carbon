@@ -1,6 +1,6 @@
 # Carbon-JAX v3 Miner Playbook (`ComponentSpec` & `StateSpaceSpec`)
 
-Welcome to **Carbon-JAX v3 / v3.2** — the native unbatched JAX physics-ML & self-trust contract powering all **12 live Bittensor SN116 challenges** (weighted by the `mainnet-winner-v18` fixed 12-door emission schedule, `100` tries/day, `0.0125 TAO` fee, `1` in-flight per hotkey): `ai-coldplate-nextstate-twin 1.2`, `coupled-actuator-nextstate-twin 2.0`, `f08-ribbed-bracket 2.3`, `electric-motor-magnetics 1.13`, `cowos-pinfin-jet-coldplate 1.1`, `package-warpage-tim-mechanics 1.1`, `strainwave-flexspline-mechanics 1.0`, `qdd-3d-endwinding-and-ac-slot-eddy 1.0`, `qdd-active-notch-thermal-simplex-policy 1.1`, `chiplet-qdeim-thermal-pump-policy 2.0`, `rack-cdu-manifold-uqd-maldistribution 1.2`, and `cross-roller-bearing-tilt-contact 1.2`.
+Welcome to **Carbon-JAX v3 / v3.2** — the native unbatched JAX physics-ML & self-trust contract powering all **12 live Bittensor SN116 challenges** (weighted by the `mainnet-winner-v18` fixed 12-door emission schedule, `100` tries/day, `0.0125 TAO` fee, `1` in-flight per hotkey): `high-speed-centrifugal-refrigerant-impeller 1.0`, `sintered-ag-sic-die-attach-delamination 1.0`, `dripless-quick-disconnect-poppet-cavitation 1.0`, `thermo-elastic-wafer-chuck-and-laser-optics 1.0`, `bolted-flange-contact-fretting-mechanics 1.0`, `package-warpage-tim-mechanics 1.1`, `evtol-dclink-film-capacitor-ripple-thermal 1.0`, `cycloidal-gear-tooth-elastohydrodynamic-contact 1.0`, `two-phase-vapor-chamber-wick-spreader 1.0`, `two-phase-microchannel-boiling-coldplate 1.0`, `rack-cdu-manifold-uqd-maldistribution 1.2`, and `cross-roller-bearing-tilt-contact 1.2`.
 
 ---
 
@@ -8,7 +8,7 @@ Welcome to **Carbon-JAX v3 / v3.2** — the native unbatched JAX physics-ML & se
 
 In `Carbon-JAX v3`, **miner graphs NEVER have a batch axis**.
 
-- **`ComponentSpec`** (`f08-ribbed-bracket 2.3`, `electric-motor-magnetics 1.13`, `cowos-pinfin-jet-coldplate 1.1`, `package-warpage-tim-mechanics 1.1`, `strainwave-flexspline-mechanics 1.0`, `qdd-3d-endwinding-and-ac-slot-eddy 1.0`, `rack-cdu-manifold-uqd-maldistribution 1.2`, `cross-roller-bearing-tilt-contact 1.2`):
+- **`ComponentSpec`** (`high-speed-centrifugal-refrigerant-impeller 1.0`, `sintered-ag-sic-die-attach-delamination 1.0`, `dripless-quick-disconnect-poppet-cavitation 1.0`, `thermo-elastic-wafer-chuck-and-laser-optics 1.0`, `bolted-flange-contact-fretting-mechanics 1.0`, `package-warpage-tim-mechanics 1.1`, `evtol-dclink-film-capacitor-ripple-thermal 1.0`, `cycloidal-gear-tooth-elastohydrodynamic-contact 1.0`, `two-phase-vapor-chamber-wick-spreader 1.0`, `two-phase-microchannel-boiling-coldplate 1.0`, `rack-cdu-manifold-uqd-maldistribution 1.2`, `cross-roller-bearing-tilt-contact 1.2`):
   ```python
   def init(key: jax.Array, kit: Mapping[str, jax.Array]) -> dict[str, Any]:
       # MUST return {"physics": <PyTree>, "trust": <PyTree>}
@@ -23,13 +23,13 @@ In `Carbon-JAX v3`, **miner graphs NEVER have a batch axis**.
       # MUST return (y_phys: (n_outputs,), log_sigma: (n_trust,)) in NATIVE PHYSICAL UNITS
       ...
   ```
-- **`StateSpaceSpec`** (`ai-coldplate-nextstate-twin 1.2`, `coupled-actuator-nextstate-twin 2.0`):
+- **`StateSpaceSpec`** (`ai-coldplate-nextstate-twin 1.2`, `coupled-actuator-nextstate-twin 2.0`; both closed):
   ```python
   def init(key: jax.Array, kit: Mapping[str, jax.Array]) -> dict[str, Any]: ...
   def init_state(params, theta, obs_0, kit) -> jax.Array: ...        # (d_z,), 1 <= d_z <= d_z_max (24 on Cold-Plate 1.2, 32 on Actuator 2.0)
   def step(params, z_t, u_t, theta, kit) -> tuple[jax.Array, jax.Array, jax.Array]: ...
   ```
-- **`PolicySpec`** (`qdd-active-notch-thermal-simplex-policy 1.1`, `chiplet-qdeim-thermal-pump-policy 2.0`): the contract of each is in its kit's `EXAM_EXPLAINED.md` (`kits/qdd-policy-template-1.0`; for Cooling 2.0, `kits/cooling-policy-template-2.0/SPEC.md`).
+- **`PolicySpec`** (`qdd-active-notch-thermal-simplex-policy 1.1`, `chiplet-qdeim-thermal-pump-policy 2.0`; both closed): the contract of each is in its kit's `EXAM_EXPLAINED.md` (`kits/qdd-policy-template-1.0`; for Cooling 2.0, `kits/cooling-policy-template-2.0/SPEC.md`).
 
 ### Native Physical Units Invariant
 - `y_phys` **MUST** be returned directly in **native physical units** (mm/N, MPa/N, Hz, N·m, Wb, °C, etc.) — **never** pre-standardized z-scores.
@@ -72,9 +72,9 @@ Before submitting, run the non-short-circuiting **Layer-A Preflight** (inspects 
 ```bash
 PYTHONPATH=. python -m carbon.jax_exam_v3.cli preflight \
   --spec-dir kits \
-  --challenge f08-ribbed-bracket \
-  --version 2.3 \
-  --kit kits/rb-template-2.3 \
+  --challenge bolted-flange-contact-fretting-mechanics \
+  --version 1.0 \
+  --kit kits/flange-template-1.0 \
   --json
 ```
 
@@ -83,13 +83,13 @@ And run the full static + train + audit + portable Level-4 export check:
 ```bash
 PYTHONPATH=. python -m carbon.jax_exam_v3.cli build-and-verify-kit \
   --spec-dir kits \
-  --challenge f08-ribbed-bracket \
-  --version 2.3 \
-  --kit kits/rb-template-2.3 \
-  --out-dir /tmp/rb23_verify
+  --challenge bolted-flange-contact-fretting-mechanics \
+  --version 1.0 \
+  --kit kits/flange-template-1.0 \
+  --out-dir /tmp/flange10_verify
 ```
 
-For `electric-motor-magnetics` `1.13`, substitute `--challenge electric-motor-magnetics --version 1.13 --kit kits/motor-template-1.13`.
+For `two-phase-vapor-chamber-wick-spreader` `1.0`, substitute `--challenge two-phase-vapor-chamber-wick-spreader --version 1.0 --kit kits/vapor-template-1.0`.
 
 ---
 
@@ -97,6 +97,6 @@ For `electric-motor-magnetics` `1.13`, substitute `--challenge electric-motor-ma
 
 1. **Use `polish_lbfgs_steps` (`15..60`)**: Pure-JAX two-loop `L-BFGS` after `AdamW` typically cuts PDE/FEA residual error by `2x–5x` in `< 2 s`. Ensure your forward graph is genuinely $C^\infty$ so Armijo line search never stalls.
 2. **Encode exact physics laws structurally**:
-   - On RB 2.3, keep `tip_disp` & `G1/G2` strictly linear in `map_share` (`L1`), keep modal & base outputs strictly independent of `map_share` (`L3`), and enforce damping monotonicity (`zeta` -> `daf`).
-   - On Motor 1.13, parameterize current via `(J_q, J_d) = (J*cos(rad), -J*sin(rad))` so `J=0` angle invariance holds identically (`0.0` error), and use zero-mean Fourier harmonics on `kit["rotor_angles_rad"]` so torque ripple preserves exact `mean_torque` monotonicity.
+   - On RB 2.3 (closed), keep `tip_disp` & `G1/G2` strictly linear in `map_share` (`L1`), keep modal & base outputs strictly independent of `map_share` (`L3`), and enforce damping monotonicity (`zeta` -> `daf`).
+   - On Motor 1.13 (closed), parameterize current via `(J_q, J_d) = (J*cos(rad), -J*sin(rad))` so `J=0` angle invariance holds identically (`0.0` error), and use zero-mean Fourier harmonics on `kit["rotor_angles_rad"]` so torque ripple preserves exact `mean_torque` monotonicity.
 3. **Calibrate `trust` bias near native output scales**: Phase-2 trust calibration runs 128 Adam steps at `lr=0.02`; initializing `trust` output bias near `log(typical_error)` prevents under/over-confidence on multi-scale targets (e.g. `1e-6` strain gauges vs `300 Hz` modes).
