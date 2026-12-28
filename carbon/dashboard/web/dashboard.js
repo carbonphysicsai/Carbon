@@ -2064,12 +2064,12 @@
           byId["two-phase-vapor-chamber-wick-spreader"] ? flowStepSingle("two-phase-vapor-chamber-wick-spreader", byId, boards) : null,
         ]
       : [
-          byId["qdd-3d-endwinding-and-ac-slot-eddy"] ? flowStepPairedStator(byId, boards) : flowStepSingle("electric-motor-magnetics", byId, boards),
-          portArrow("↓ electrical drive ", "phase_drive_in → slot_ac_em_out", " · rotor drives cam ", "wavegen_wrench_in", ""),
-          flowStepSingle("strainwave-flexspline-mechanics", byId, boards),
+          byId["qdd-3d-endwinding-and-ac-slot-eddy"] ? flowStepPairedStator(byId, boards) : (byId["electric-motor-magnetics"] ? flowStepSingle("electric-motor-magnetics", byId, boards) : null),
+          (byId["qdd-3d-endwinding-and-ac-slot-eddy"] || byId["electric-motor-magnetics"]) ? portArrow("↓ electrical drive ", "phase_drive_in → slot_ac_em_out", " · rotor drives cam ", "wavegen_wrench_in", "") : null,
+          byId["strainwave-flexspline-mechanics"] ? flowStepSingle("strainwave-flexspline-mechanics", byId, boards) : null,
           byId["cycloidal-gear-tooth-elastohydrodynamic-contact"] ? flowStepSingle("cycloidal-gear-tooth-elastohydrodynamic-contact", byId, boards) : null,
-          portArrow("↓ joint reaction wrench ", "flexspline_wrench_out (N, N·m)", " anchored into chassis mount", null, ""),
-          flowStepSingle("f08-ribbed-bracket", byId, boards),
+          (byId["strainwave-flexspline-mechanics"] && byId["f08-ribbed-bracket"]) ? portArrow("↓ joint reaction wrench ", "flexspline_wrench_out (N, N·m)", " anchored into chassis mount", null, "") : null,
+          byId["f08-ribbed-bracket"] ? flowStepSingle("f08-ribbed-bracket", byId, boards) : null,
           byId["bolted-flange-contact-fretting-mechanics"] ? flowStepSingle("bolted-flange-contact-fretting-mechanics", byId, boards) : null,
           byId["sintered-ag-sic-die-attach-delamination"] ? flowStepSingle("sintered-ag-sic-die-attach-delamination", byId, boards) : null,
           byId["sic-power-inverter-electrothermal-busbar"] ? flowStepSingle("sic-power-inverter-electrothermal-busbar", byId, boards) : null,
