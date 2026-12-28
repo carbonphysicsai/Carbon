@@ -176,6 +176,13 @@
         "finney"
       ]
     },
+    "evtol-dclink-film-capacitor-ripple-thermal 1.1": {
+      "lanes": 2,
+      "networks": [
+        "testnet",
+        "finney"
+      ]
+    },
     "f08-ribbed-bracket 2.0": {
       "lanes": 2,
       "networks": [

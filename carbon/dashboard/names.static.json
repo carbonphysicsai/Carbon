@@ -44,8 +44,8 @@
   "evtol-dclink-film-capacitor-ripple-thermal": {
     "name": "eVTOL DC-Link Film Capacitor",
     "status": "Open: crowns live",
-    "door": "https://dclink-1-0.carbonphysics.ai",
-    "about": "3D PEEC & CalculiX eVTOL DC-link capacitor ripple, hotspot, stress & Q-DEIM (v1.0).",
+    "door": "https://dclink-1-1.carbonphysics.ai",
+    "about": "3D Helmholtz & CalculiX eVTOL DC-link ripple, eigen-taus, delam & Q-DEIM (v1.1).",
     "order": 7
   },
   "cycloidal-gear-tooth-elastohydrodynamic-contact": {

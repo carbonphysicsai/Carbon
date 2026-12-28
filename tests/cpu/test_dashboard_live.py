@@ -190,7 +190,7 @@ def test_twelve_live_sn116_feed_urls_build_cleanly(tmp_path, monkeypatch, capsys
         ("chuck-1-0.carbonphysics.ai", "thermo-elastic-wafer-chuck-and-laser-optics"),
         ("flange-1-0.carbonphysics.ai", "bolted-flange-contact-fretting-mechanics"),
         ("warpage-1-1.carbonphysics.ai", "package-warpage-tim-mechanics"),
-        ("dclink-1-0.carbonphysics.ai", "evtol-dclink-film-capacitor-ripple-thermal"),
+        ("dclink-1-1.carbonphysics.ai", "evtol-dclink-film-capacitor-ripple-thermal"),
         (
             "cycloidal-1-0.carbonphysics.ai",
             "cycloidal-gear-tooth-elastohydrodynamic-contact",

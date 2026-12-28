@@ -1,0 +1,330 @@
+{
+  "bounds": [
+    [
+      32.0,
+      96.0
+    ],
+    [
+      28.0,
+      82.0
+    ],
+    [
+      2.4,
+      7.2
+    ],
+    [
+      1.4,
+      4.2
+    ],
+    [
+      0.8,
+      3.6
+    ],
+    [
+      0.15,
+      1.4
+    ],
+    [
+      0.16,
+      0.52
+    ],
+    [
+      550.0,
+      1150.0
+    ],
+    [
+      30.0,
+      260.0
+    ],
+    [
+      16.0,
+      72.0
+    ],
+    [
+      1.25,
+      2.95
+    ],
+    [
+      25.0,
+      80.0
+    ],
+    [
+      0.42,
+      3.1
+    ],
+    [
+      0.12,
+      1.95
+    ],
+    [
+      2.15,
+      3.25
+    ],
+    [
+      1.8,
+      16.5
+    ],
+    [
+      1.9,
+      4.6
+    ],
+    [
+      2.2,
+      6.4
+    ]
+  ],
+  "challenge_id": "evtol-dclink-film-capacitor-ripple-thermal",
+  "cont_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
+  ],
+  "disc_indices": [],
+  "dtype": "float64",
+  "float_const_bytes_max": 1024,
+  "forbid_sub32_float_consts": true,
+  "kind": "component",
+  "kit_tensors": {},
+  "latency_cpu_ms": 2.5,
+  "max_nodes": 192,
+  "n_inputs": 18,
+  "n_outputs": 12,
+  "n_trust": 12,
+  "oob_nan_margin": 0.15,
+  "oob_positivity_floors": [
+    [
+      0,
+      8.0
+    ],
+    [
+      1,
+      6.0
+    ],
+    [
+      2,
+      0.5
+    ],
+    [
+      3,
+      0.4
+    ],
+    [
+      4,
+      0.2
+    ],
+    [
+      5,
+      0.02
+    ],
+    [
+      6,
+      0.03
+    ],
+    [
+      7,
+      120.0
+    ],
+    [
+      8,
+      4.0
+    ],
+    [
+      9,
+      3.0
+    ],
+    [
+      10,
+      0.5
+    ],
+    [
+      11,
+      2.0
+    ],
+    [
+      12,
+      0.08
+    ],
+    [
+      13,
+      0.02
+    ],
+    [
+      14,
+      1.0
+    ],
+    [
+      15,
+      0.2
+    ],
+    [
+      16,
+      0.4
+    ],
+    [
+      17,
+      0.4
+    ]
+  ],
+  "output_weights": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.35,
+    1.0
+  ],
+  "plugins": {
+    "law_check": "carbon.scoring.v3_plugins.dclink_1_1_v3:check_laws",
+    "record_extractor": "carbon.scoring.v3_plugins.dclink_1_1_v3:extract_record"
+  },
+  "ports": [
+    {
+      "channels": [
+        "dc_bus_voltage_v",
+        "rms_ripple_current_a",
+        "switching_freq_khz",
+        "harmonic_crest_factor"
+      ],
+      "direction": "in",
+      "effort": "dc_bus_voltage_v",
+      "flow": "rms_ripple_current_a",
+      "indices": [
+        7,
+        8,
+        9,
+        10
+      ],
+      "kind": "inverter_ripple",
+      "name": "inverter_ripple_in",
+      "slot": "x",
+      "units": [
+        "V",
+        "A",
+        "kHz",
+        "1"
+      ]
+    },
+    {
+      "channels": [
+        "baseplate_coolant_temp_c",
+        "potting_conductivity_w_mk",
+        "e_potting_bobbin_gpa"
+      ],
+      "direction": "in",
+      "effort": "baseplate_coolant_temp_c",
+      "flow": "potting_conductivity_w_mk",
+      "indices": [
+        11,
+        12,
+        17
+      ],
+      "kind": "coldplate_mount",
+      "name": "coldplate_mount_in",
+      "slot": "x",
+      "units": [
+        "degC",
+        "W_per_m_K",
+        "GPa"
+      ]
+    },
+    {
+      "channels": [
+        "nonlinear_rth_core_to_sink_k_per_kw",
+        "busbar_3d_loop_esl_nh",
+        "harmonic_coupled_esr_mohm",
+        "current_sharing_skew_ratio",
+        "pwm_peak_ripple_voltage_vpp"
+      ],
+      "direction": "out",
+      "effort": "pwm_peak_ripple_voltage_vpp",
+      "flow": "harmonic_coupled_esr_mohm",
+      "indices": [
+        0,
+        1,
+        2,
+        3,
+        7
+      ],
+      "kind": "dclink_impedance_thermal_port",
+      "name": "dclink_impedance_thermal_out",
+      "slot": "y",
+      "units": [
+        "K_per_kW",
+        "nH",
+        "mOhm",
+        "1",
+        "V"
+      ]
+    },
+    {
+      "channels": [
+        "tau_fast_3d_s",
+        "tau_slow_3d_s",
+        "boltzmann_core_hotspot_delta_t_c",
+        "potting_delam_mixed_mode_err_j_m2",
+        "qdeim_bus_tab_hotspot_delta_c"
+      ],
+      "direction": "out",
+      "effort": "boltzmann_core_hotspot_delta_t_c",
+      "flow": "tau_slow_3d_s",
+      "indices": [
+        4,
+        5,
+        6,
+        9,
+        10
+      ],
+      "kind": "modal_spatial_virtual_sensor",
+      "name": "dclink_modal_spatial_out",
+      "slot": "y",
+      "units": [
+        "s",
+        "s",
+        "degC",
+        "J_per_m2",
+        "degC"
+      ]
+    }
+  ],
+  "schema": "carbon.jax-v3.exam.v1",
+  "sigma_floor": [
+    5.65983288,
+    0.01262533,
+    0.00215545,
+    0.00026761,
+    0.26309725,
+    4.46996997,
+    0.17893852,
+    0.04053106,
+    0.2010526,
+    0.00496475,
+    0.223942,
+    0.00274035
+  ],
+  "starter_template": "dclink-template-1.1",
+  "status": "open",
+  "tier": "component",
+  "train_npz": "train.npz",
+  "version": "1.1"
+}

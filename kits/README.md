@@ -12,7 +12,7 @@ All twelve active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run o
 | **4** | **`thermo-elastic-wafer-chuck-and-laser-optics` `1.0`** | `ComponentSpec` (`18 -> 12 + 12`, `float64`, `v3.2`) | [`kits/chuck-template-1.0/`](chuck-template-1.0/) | [`kits/thermo-elastic-wafer-chuck-and-laser-optics-1.0/`](thermo-elastic-wafer-chuck-and-laser-optics-1.0/) | `https://chuck-1-0.carbonphysics.ai` |
 | **5** | **`bolted-flange-contact-fretting-mechanics` `1.0`** | `ComponentSpec` (`18 -> 16 + 16`, `float64`, `v3.2`) | [`kits/flange-template-1.0/`](flange-template-1.0/) | [`kits/bolted-flange-contact-fretting-mechanics-1.0/`](bolted-flange-contact-fretting-mechanics-1.0/) | `https://flange-1-0.carbonphysics.ai` |
 | **6** | **`package-warpage-tim-mechanics` `1.1`** | `ComponentSpec` (`15 -> 14 + 14`, `float64`, `v3.2`) | [`kits/package-warpage-tim-mechanics-template-1.1/`](package-warpage-tim-mechanics-template-1.1/) | [`kits/package-warpage-tim-mechanics-1.1/`](package-warpage-tim-mechanics-1.1/) | `https://warpage-1-1.carbonphysics.ai` |
-| **7** | **`evtol-dclink-film-capacitor-ripple-thermal` `1.0`** | `ComponentSpec` (`18 -> 16 + 16`, `float64`, `v3.2`) | [`kits/dclink-template-1.0/`](dclink-template-1.0/) | [`kits/evtol-dclink-film-capacitor-ripple-thermal-1.0/`](evtol-dclink-film-capacitor-ripple-thermal-1.0/) | `https://dclink-1-0.carbonphysics.ai` |
+| **7** | **`evtol-dclink-film-capacitor-ripple-thermal` `1.1`** | `ComponentSpec` (`18 -> 12 + 12`, `float64`, `v3.2`) | [`kits/dclink-template-1.1/`](dclink-template-1.1/) | [`kits/evtol-dclink-film-capacitor-ripple-thermal-1.1/`](evtol-dclink-film-capacitor-ripple-thermal-1.1/) | `https://dclink-1-1.carbonphysics.ai` |
 | **8** | **`cycloidal-gear-tooth-elastohydrodynamic-contact` `1.0`** | `ComponentSpec` (`18 -> 16 + 16`, `float64`, `v3.2`) | [`kits/cycloidal-template-1.0/`](cycloidal-template-1.0/) | [`kits/cycloidal-gear-tooth-elastohydrodynamic-contact-1.0/`](cycloidal-gear-tooth-elastohydrodynamic-contact-1.0/) | `https://cycloidal-1-0.carbonphysics.ai` |
 | **9** | **`two-phase-vapor-chamber-wick-spreader` `1.0`** | `ComponentSpec` (`18 -> 12 + 12`, `float64`, `v3.2`) | [`kits/vapor-template-1.0/`](vapor-template-1.0/) | [`kits/two-phase-vapor-chamber-wick-spreader-1.0/`](two-phase-vapor-chamber-wick-spreader-1.0/) | `https://vapor-1-0.carbonphysics.ai` |
 | **10** | **`two-phase-microchannel-boiling-coldplate` `1.0`** | `ComponentSpec` (`18 -> 16 + 16`, `float64`, `v3.2`) | [`kits/boiling-template-1.0/`](boiling-template-1.0/) | [`kits/two-phase-microchannel-boiling-coldplate-1.0/`](two-phase-microchannel-boiling-coldplate-1.0/) | `https://boiling-1-0.carbonphysics.ai` |
@@ -50,7 +50,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
   --spec-dir kits --challenge package-warpage-tim-mechanics --version 1.1 --kit kits/package-warpage-tim-mechanics-template-1.1
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
-  --spec-dir kits --challenge evtol-dclink-film-capacitor-ripple-thermal --version 1.0 --kit kits/dclink-template-1.0
+  --spec-dir kits --challenge evtol-dclink-film-capacitor-ripple-thermal --version 1.1 --kit kits/dclink-template-1.1
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m carbon.jax_exam_v3.cli preflight \
   --spec-dir kits --challenge cycloidal-gear-tooth-elastohydrodynamic-contact --version 1.0 --kit kits/cycloidal-template-1.0
 

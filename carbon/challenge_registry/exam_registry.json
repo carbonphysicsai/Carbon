@@ -1133,6 +1133,42 @@
         "version": "carbon-submission-terms-v1"
       }
     },
+    "evtol-dclink-film-capacitor-ripple-thermal 1.1": {
+      "build": {
+        "facts": {
+          "path": "kits/evtol-dclink-film-capacitor-ripple-thermal-1.1/facts.json",
+          "sha256": "2c932a22534a79e909a1ec427b930df3babb52ecfe6bbe68dac2e33099fd7bfd"
+        },
+        "graph_spec": {
+          "discrete_inputs": [],
+          "dtype": "float64",
+          "inputs": 18,
+          "layout": null,
+          "outputs": 12,
+          "rows": 160,
+          "train_sha256": "419a98944c3393cd3f077c3d74cc569a2917be73c7277ef3c9c60f0224c73881",
+          "trainer": "v6",
+          "trust_outputs": 0
+        },
+        "inference_program": "compiled",
+        "module": "carbon.challenge_kit.data_family_build",
+        "nonfinite_rule": "first_free_per_day.v1",
+        "sha256": "b3605e2a8eec8b427b137b379bd84f5351f14315bd0d008d92b1580482438201"
+      },
+      "entry": {
+        "portfolio": "launch_pending_readiness",
+        "status": "open",
+        "title": "eVTOL DC-Link Film Capacitor Ripple and Thermal 1.1 (ComponentSpec v3.2, allowlist v8)"
+      },
+      "rebuild_gpu_lane_hours": {
+        "measurement_digest": "sha256:77515fd9c3c972af72167dfa85cdc52d5b91fc397fcfe25ca0d630466f1b668c",
+        "value": 0.02
+      },
+      "terms": {
+        "sha256": "445a71d4ea982881295fb5f390d27e5d8580fc9f93e14f89743a4ef5d25cabf0",
+        "version": "carbon-submission-terms-v1"
+      }
+    },
     "f08-ribbed-bracket 2.0": {
       "build": {
         "graph_spec": {

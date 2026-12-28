@@ -1,0 +1,18 @@
+{
+  "challenge_id": "evtol-dclink-film-capacitor-ripple-thermal",
+  "entrypoint": "recipe_v3.py",
+  "kind": "component",
+  "schema": "carbon.jax-v3.recipe.v1",
+  "training": {
+    "learning_rate": 0.01,
+    "min_lr_ratio": 0.05,
+    "n_members": 3,
+    "optimizer": "adamw",
+    "polish_lbfgs_steps": 12,
+    "seed": 0,
+    "steps": 200,
+    "train_fraction": 0.8,
+    "weight_decay": 0.4
+  },
+  "version": "1.1"
+}

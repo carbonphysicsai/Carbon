@@ -2153,6 +2153,7 @@ _V3_MAINNET_EXAMS = {
     ("high-speed-centrifugal-refrigerant-impeller", "1.0"): 3.0,
     ("dripless-quick-disconnect-poppet-cavitation", "1.0"): 3.0,
     ("evtol-dclink-film-capacitor-ripple-thermal", "1.0"): 3.0,
+    ("evtol-dclink-film-capacitor-ripple-thermal", "1.1"): 3.0,
     ("sintered-ag-sic-die-attach-delamination", "1.0"): 3.0,
     ("thermo-elastic-wafer-chuck-and-laser-optics", "1.0"): 3.0,
     ("two-phase-vapor-chamber-wick-spreader", "1.0"): 3.0,

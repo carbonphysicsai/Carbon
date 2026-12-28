@@ -66,6 +66,10 @@ FINNEY_DOORS = {
     ): "https://uqd-1-0.carbonphysics.ai",
     (
         "evtol-dclink-film-capacitor-ripple-thermal",
+        "1.1",
+    ): "https://dclink-1-1.carbonphysics.ai",
+    (
+        "evtol-dclink-film-capacitor-ripple-thermal",
         "1.0",
     ): "https://dclink-1-0.carbonphysics.ai",
     (

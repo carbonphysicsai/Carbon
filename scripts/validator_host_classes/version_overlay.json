@@ -620,6 +620,24 @@
       "train": "evtol-dclink-film-capacitor-ripple-thermal-train-1p0-v1",
       "version": "1.0"
     },
+    "evtol-dclink-film-capacitor-ripple-thermal 1.1": {
+      "allowlist": "v8",
+      "campaign": "direct",
+      "catalog": true,
+      "catalog_entries_from": [],
+      "challenge_id": "evtol-dclink-film-capacitor-ripple-thermal",
+      "development_evaluation": null,
+      "facts": null,
+      "graph_adapter": "v2",
+      "output_encoding": null,
+      "pack_version": "evtol-dclink-film-capacitor-ripple-thermal-1p1-normal-construction-development-1",
+      "predecessor": "1.0",
+      "rebuild_wall_seconds": 648,
+      "sealed_evaluation": "evtol-dclink-film-capacitor-ripple-thermal-1p1-pool-sealed-v1",
+      "step_caps": false,
+      "train": "evtol-dclink-film-capacitor-ripple-thermal-train-1p1-v1",
+      "version": "1.1"
+    },
     "f08-ribbed-bracket 2.0": {
       "allowlist": "v8",
       "campaign": "direct",

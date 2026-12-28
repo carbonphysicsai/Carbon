@@ -1,0 +1,38 @@
+{
+  "challenge": {
+    "construction_limits_digest": "sha256:b34a1fad1b32914d1c78ddd5f879d7338f28f017a5a6dcc27cd5cadb5c08623a",
+    "id": "evtol-dclink-film-capacitor-ripple-thermal",
+    "interface_digest": "sha256:00fa62edc8bf1dd99d675d4365a82f2b7012a3e6ae2f84b8713d30309eeb05de",
+    "train_digest": "sha256:419a98944c3393cd3f077c3d74cc569a2917be73c7277ef3c9c60f0224c73881",
+    "version": "1.1"
+  },
+  "output": {
+    "format": "carbon.numeric-graph.v1",
+    "interface_digest": "sha256:c23e3541c9271d386b069e831064f9ba6b8decfe61ab26024c382ff0acb20cc5"
+  },
+  "procedure": {
+    "configuration": {
+      "learning_rate": 0.01,
+      "min_lr_ratio": 0.05,
+      "n_members": 3,
+      "optimizer": "adamw",
+      "polish_lbfgs_steps": 12,
+      "seed": 0,
+      "steps": 200,
+      "train_fraction": 0.8,
+      "trainer": "jax_v3",
+      "weight_decay": 0.4
+    },
+    "entrypoint": null,
+    "initial_state": null,
+    "train_use": {
+      "dataset": "public_train",
+      "train_fraction": 0.8
+    }
+  },
+  "schema": "carbon.construction-recipe.v1",
+  "source": {
+    "kind": "graph",
+    "submission_digest": "sha256:e72268d2b7fc5fc3551f8830eb101dc89d7d507fd2b69eb87f09b398a0e2f11a"
+  }
+}
