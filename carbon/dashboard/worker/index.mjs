@@ -32,7 +32,7 @@ import {liveNetwork} from "./snapshot.mjs";
 // The door queue panel: /data/queue/<slug>.json from each door's public, unsigned queue document (queue.mjs).
 import {doorPanels, queueUrl} from "./queue.mjs";
 // Public submission buyback & burn panels: /data/fees.json and /data/fees/<slug>.json (fees.mjs).
-import {DASHBOARD_FEES_SCHEMA, MIN_FEE_RAO, MIN_GAMMA_FEE_UNITS, SN116_RECEIVER, Sn116BurnLedger, doorFeesWithFallback, feesUrl, liveFees, minerGammaBalance, taoUsdSpot} from "./fees.mjs";
+import {DASHBOARD_FEES_SCHEMA, MIN_GAMMA_FEE_UNITS, SN116_RECEIVER, Sn116BurnLedger, doorFeesWithFallback, feesUrl, liveFees, minerGammaBalance, taoUsdSpot} from "./fees.mjs";
 export {Sn116BurnLedger};
 // Live Finney SN116 Miner Hold Bonus & Holdernomics endpoint: /api/miner-bonus.json (miner_bonus.mjs).
 import {buildLiveMinerBonusPayload} from "./miner_bonus.mjs";
@@ -311,7 +311,7 @@ function buildSubtensorServiceDocs(baseOrigin, namesDoc) {
   const servicesJson = {
     version: 1,
     name: "Carbon Subnet 116 — Blind JAX Physics Evaluation",
-    description: "Blind 3D PDE reference-solver evaluation across 12 live Bittensor SN116 engineering challenges. Dual-rail miner submission fees: 2.25 gamma ($2.25 USD) via spend-gamma or 0.0125 TAO via stake-burn.",
+    description: "Blind 3D PDE reference-solver evaluation across 12 live Bittensor SN116 engineering challenges. Miner submission fee: 2.25 gamma ($2.25 USD) via spend-gamma.",
     publishers: [{netuid: 116, hotkey: SN116_RECEIVER}],
     services: [{type: "openapi", endpoint: `${origin}/services/openapi.json`}],
     payments: [{type: "gamma", signature: "btauth/1", balance: `${origin}/api/gamma-balance.json`}],
@@ -335,12 +335,6 @@ function buildSubtensorServiceDocs(baseOrigin, namesDoc) {
         extrinsic: "SubtensorModule.spend_gamma",
         tx_gas_fee_tao: "0",
       },
-      tao_burn_fallback: {
-        enabled: true,
-        amount_tao: "0.0125",
-        amount_rao: MIN_FEE_RAO,
-        extrinsic: "SubtensorModule.add_stake_burn",
-      },
     },
     challenges,
   };
@@ -350,11 +344,11 @@ function buildSubtensorServiceDocs(baseOrigin, namesDoc) {
     info: {
       title: "Carbon Subnet 116 Evaluation & Gamma Service API",
       version: "1.0.0",
-      description: "Public service discovery, dual-rail Gamma/TAO submission pricing, hotkey Gamma credit telemetry, and live leaderboard feeds for Bittensor Subnet 116.",
+      description: "Public service discovery, Gamma submission pricing, hotkey Gamma credit telemetry, and live leaderboard feeds for Bittensor Subnet 116.",
     },
     servers: [{url: origin}],
     tags: [
-      {name: "Pricing & Gamma", description: "Dual-rail 2.25 gamma ($2.25 USD) and 0.0125 TAO submission pricing and hotkey Gamma spend balance."},
+      {name: "Pricing & Gamma", description: "2.25 gamma ($2.25 USD) submission pricing and hotkey Gamma spend balance."},
       {name: "Leaderboards & Burns", description: "Signed 12-challenge leaderboard feeds and on-chain SN116 buyback-and-burn totals."},
     ],
     components: {
@@ -366,10 +360,10 @@ function buildSubtensorServiceDocs(baseOrigin, namesDoc) {
       "/services/pricing.json": {
         get: {
           operationId: "getSubmissionPricing",
-          summary: "Read dual-rail Gamma ($2.25) and TAO (0.0125 TAO) submission pricing and active door intake URLs",
+          summary: "Read Gamma ($2.25) submission pricing and active door intake URLs",
           tags: ["Pricing & Gamma"],
           security: [],
-          responses: {"200": {description: "Dual-rail submission pricing and active SN116 doors"}},
+          responses: {"200": {description: "Gamma submission pricing and active SN116 doors"}},
         },
       },
       "/api/gamma-balance.json": {

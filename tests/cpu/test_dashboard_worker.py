@@ -1600,7 +1600,7 @@ def test_build_copies_loyalty_without_json_in_web_and_web_has_v3_views(tmp_path)
         "% Equal Emission Slot" not in rendered["homeText"]
         and "% SN116 Emission" not in rendered["homeText"]
     )
-    assert "2.25 γ ($2.25) / 0.0125 τ Submission Fee" in rendered["homeText"]
+    assert "2.25 γ ($2.25) Submission Fee" in rendered["homeText"]
     assert "120 Unique Models Graded" in rendered["homeText"]
     assert "Frontier 0.540 → 0.650" in rendered["homeText"]
     assert "Current Exams" in rendered["burnText"]
@@ -1713,7 +1713,7 @@ def test_fees_tracker_has_no_hardcoded_host_list_and_auto_tracks_future_exams(tm
     assert "MIN_FEE_RAO = 12_500_000" in fees_mjs
     assert "MIN_GAMMA_FEE_UNITS = 2_250_000_000" in fees_mjs
     assert "SN116 Buyback & Burn" in js_text
-    assert "2.25 γ ($2.25) / 0.0125 τ Submission Fee" in js_text
+    assert "2.25 γ ($2.25) Submission Fee" in js_text
     assert "subnetBurnPanel" in js_text
     assert "challengeBurnPanel" in js_text
     assert ".burn-panel" in css_text
@@ -1949,7 +1949,7 @@ def test_worker_without_closed_json_is_unchanged(tmp_path):
 
 
 def test_worker_serves_subtensor_services_and_decodes_gamma_events(tmp_path):
-    """Dual-Rail Gamma ($2.25 / 2.25 gamma) + TAO (0.0125 TAO) service discovery and event decoding."""
+    """Gamma-only ($2.25 / 2.25 gamma) service discovery and event decoding."""
     import struct
     import subprocess
 
@@ -2004,11 +2004,14 @@ def test_worker_serves_subtensor_services_and_decodes_gamma_events(tmp_path):
     pr = json.loads(pr_res["body"])
     assert pr["rails"]["gamma"]["amount_gamma"] == "2.25"
     assert pr["rails"]["gamma"]["amount_gamma_units"] == 2_250_000_000
-    assert pr["rails"]["tao_burn_fallback"]["amount_tao"] == "0.0125"
-    assert pr["rails"]["tao_burn_fallback"]["amount_rao"] == 12_500_000
+    # Gamma only: the retired TAO burn rail is no longer offered in the pricing document.
+    assert set(pr["rails"]) == {"gamma"}
+    assert "0.0125" not in json.dumps(pr)
+    assert "0.0125" not in svc["description"]
     assert len(pr["challenges"]) == 12
 
     gb = json.loads(gb_res["body"])
+    assert "fallback_fee_tao" not in gb
     assert gb["hotkey"] == "5DDLUnX2yicKLC1T5PN7bkwgU51buJt93XQFV1giqhDsGUTk"
     assert gb["submission_fee_gamma"] == "2.25"
     assert gb["credited_usd"] == "0.00"
