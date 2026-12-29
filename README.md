@@ -4,9 +4,9 @@
 
 **Want to mine?** Start with **[SN116 `Carbon-JAX v3.2` Starter Kits](kits/README.md)** · **[`v3.2` Migration Guide & Challenge Specs](SN116_CARBON_JAX_V3_UPGRADE.md)** · **[275-Code Refusal & Troubleshooting Guide](REFUSAL_CODES_V3.md)** · **[Mining on Carbon](docs/MINING.md)** · **[Live Leaderboard](https://dashboard.carbonphysics.ai)**.
 
-## SN116 Mainnet `Carbon-JAX v3.2` Starter Kits (12 Live Challenges · Weights Re-Set Daily · `100` Tries/Day · `2.25 Gamma` Fee (the `0.0125 TAO` Burn Rail Ends at Block 9,829,320) · `1` In-Flight/Hotkey)
+## SN116 Mainnet `Carbon-JAX v3.2` Starter Kits (12 Live Challenges · Weights Re-Set Daily · `100` Tries/Day · `2.25 Gamma` Fee · `1` In-Flight/Hotkey)
 
-> **Notice, 29 Dec 2026 (UTC):** the `0.0125 TAO` burn rail ends at block 9,829,320, about 15:00 UTC (10:00 AM EST) on 29 Dec 2026. From then SN116 is Gamma only: `2.25 Gamma` per submission. Before then, top up your miner hotkey with `scripts/topup_gamma.py` and start `carbon-miner-signer` with `--enable-gamma-spends finney` (steps in [Mining on Carbon](docs/MINING.md)).
+> **Notice, 29 Dec 2026 (UTC):** SN116 is Gamma only. The `0.0125 TAO` burn rail ended at block 9,829,320 (about 15:00 UTC, 10:00 AM EST, on 29 Dec 2026), so every submission now costs `2.25 Gamma` from your hotkey's Gamma deposit. Top up with `scripts/topup_gamma.py`, start `carbon-miner-signer` with `--enable-gamma-spends finney`, and check your deposit with `scripts/show_gamma_deposit.py` (steps in [Mining on Carbon](docs/MINING.md)). Update to the current public main before submitting (`git pull origin main`). An older checkout may fail to pay, because the challenges no longer accept a new TAO burn. A TAO burn finalized at or before that block and not yet spent, and any retry credit you hold, still pay for a submission.
 
 | Challenge | Contract | Starter Kit | Public Spec & Training Data | Live Validator Door |
 | :--- | :--- | :--- | :--- | :--- |

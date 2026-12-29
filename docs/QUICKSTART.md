@@ -69,7 +69,7 @@ Ask your agent to call `carbon_setup_status` and follow it, or open http://127.0
 - Your signer, running in its own terminal until your submission is rebuilt. Every paid submission burns a fee, so turn fee burns on: `finney` for mainnet, `testnet` for the test network.
 
 ```bash
-~/carbon/.venv/bin/carbon-miner-signer --wallet <your wallet> --hotkey <your hotkey> --enable-fee-burns finney
+~/carbon/.venv/bin/carbon-miner-signer --wallet <your wallet> --hotkey <your hotkey> --enable-gamma-spends finney
 ```
 
 ## 3. Load the starter
@@ -207,7 +207,7 @@ Call `carbon_check_result`, or press **Check for result** on the page. Every gra
 
 ## Questions
 
-**What does a submission cost?** 2.25 Gamma, the same for every exam, paid from the Gamma deposit at your miner hotkey as one hotkey-signed spend when you submit (no TAO, no gas). Your signer asks you to confirm each spend unless you set `--max-daily-gamma`. **Notice, 29 Dec 2026 (UTC):** the old 0.0125 TAO burn rail ends at block 9,829,320, about 15:00 UTC (10:00 AM EST) on 29 Dec 2026; after that block Gamma is the only way to pay. Before then, top up your hotkey with `scripts/topup_gamma.py` (a dry run until you add `--execute` with your coldkey wallet) and start your signer with `--enable-gamma-spends finney`; the steps are in [Mining on Carbon](MINING.md). Practice is free. A refusal before your submission is admitted costs nothing. If Carbon fails, you get a retry credit. A withdrawn or duplicate submission uses up its fee.
+**What does a submission cost?** 2.25 Gamma, the same for every exam, paid from the Gamma deposit at your miner hotkey as one hotkey-signed spend when you submit (no TAO, no gas). Your signer asks you to confirm each spend unless you set `--max-daily-gamma`. **Notice, 29 Dec 2026 (UTC):** the old 0.0125 TAO burn rail ended at block 9,829,320 (about 15:00 UTC, 10:00 AM EST, on 29 Dec 2026); Gamma is now the only way to pay. Top up your hotkey with `scripts/topup_gamma.py` (a dry run until you add `--execute` with your coldkey wallet), start your signer with `--enable-gamma-spends finney`, and check your deposit with `scripts/show_gamma_deposit.py`; the steps are in [Mining on Carbon](MINING.md). Update to the current public main before submitting (`git pull origin main`). An older checkout may fail to pay, because the challenges no longer accept a new TAO burn. A TAO burn finalized at or before that block and not yet spent, and any retry credit you hold, still pay for a submission. Practice is free. A refusal before your submission is admitted costs nothing. If Carbon fails, you get a retry credit. A withdrawn or duplicate submission uses up its fee.
 
 **Why is my score 0?** A score of 0 means your model is at or below the free baselines, such as the public starter and classical fits; the best of them on each case sets the zero line. To score, you have to beat them. Your private feedback also shows the raw total before it is floored at 0, which can be negative. Use it to track your progress.
 

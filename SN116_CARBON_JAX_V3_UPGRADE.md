@@ -8,7 +8,7 @@ Bittensor Subnet 116 (`finney`, `netuid 116`) runs **`Carbon-JAX v3`** (`carbon.
 
 ---
 
-## 1. Active Mainnet Doors (12 Live Challenges · Weights Re-Set Daily · `100` Tries/Day · `2.25 Gamma` or `0.0125 TAO` Fee · `1` In-Flight/Hotkey)
+## 1. Active Mainnet Doors (12 Live Challenges · Weights Re-Set Daily · `100` Tries/Day · `2.25 Gamma` Fee · `1` In-Flight/Hotkey)
 
 | Door | Challenge ID & Version | Contract | Starter Kit | Public Spec & Training Data | Live Validator Endpoint |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -56,7 +56,7 @@ Update to the latest `main` (`./scripts/install_miner.sh --update --network finn
 
 ```bash
 # Terminal 1 — keep your external signer running (never pass private keys to scripts):
-carbon-miner-signer --wallet <WALLET_NAME> --hotkey <HOTKEY_NAME> --enable-fee-burns finney
+carbon-miner-signer --wallet <WALLET_NAME> --hotkey <HOTKEY_NAME> --enable-gamma-spends finney
 
 # Terminal 2 — export & submit directly to any of the live SN116 v3 / v3.2 doors:
 CARBON_CHAIN_NETWORK=finney PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/submit_v3_mainnet.py \
