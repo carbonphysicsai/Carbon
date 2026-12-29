@@ -1498,7 +1498,23 @@ NEXT_ACTIONS = {
         "your hotkey's Gamma deposit is below 2.25 Gamma, or your signer was "
         "not started with --enable-gamma-spends finney. Nothing was sent. Top "
         "up with scripts/topup_gamma.py, or submit without --rail gamma to use "
-        "the TAO burn."
+        "the TAO burn (until block 9,829,320, about 15:00 UTC on 29 Dec 2026, "
+        "when the TAO burn rail ends and Gamma is the only way to pay)."
+    ),
+    "gamma_deposit_required": (
+        "SN116 is Gamma only (the TAO burn rail ended at block 9,829,320, about "
+        "15:00 UTC on 29 Dec 2026), and your hotkey's Gamma deposit is below the "
+        "2.25 Gamma a submission costs. Nothing was paid or burned. Top up with "
+        "scripts/topup_gamma.py (a dry run until you add --execute with your "
+        "coldkey wallet), start carbon-miner-signer with --enable-gamma-spends "
+        "finney, then submit again."
+    ),
+    "tao_burn_rail_retired": (
+        "The 0.0125 TAO burn rail ended at block 9,829,320 (about 15:00 UTC on "
+        "29 Dec 2026): SN116 is Gamma only. Nothing was signed or burned. Submit "
+        "again without --rail tao (the default pays 2.25 Gamma), after topping up "
+        "with scripts/topup_gamma.py and starting carbon-miner-signer with "
+        "--enable-gamma-spends finney."
     ),
     "gamma_spend_not_finalized": (
         "Your Gamma spend is not yet finalized on the validator's chain view. "
@@ -1576,8 +1592,9 @@ NEXT_ACTIONS = {
     "signer_refused_gamma_spend_disabled": (
         "Your signer was not started with --enable-gamma-spends finney, so it "
         "signed nothing and nothing was spent. Restart carbon-miner-signer "
-        "with --enable-gamma-spends finney to pay in Gamma, or leave it as "
-        "is to pay the TAO burn."
+        "with --enable-gamma-spends finney to pay in Gamma. Until block "
+        "9,829,320 (about 15:00 UTC on 29 Dec 2026) you may leave it as is to "
+        "pay the TAO burn; after that block Gamma is the only way to pay."
     ),
     "signer_refused_not_a_gamma_spend": (
         "Your signer was asked to sign something that is not the Gamma fee "

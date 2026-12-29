@@ -9,9 +9,14 @@ no gas) when the signer was started with `--enable-gamma-spends finney`, the SN1
 rail is live on chain and your hotkey's Gamma deposit covers it; otherwise the unchanged
 0.0125 TAO burn (`--enable-fee-burns finney`) pays. `--rail gamma|tao` forces one.
 
+Gamma only: the TAO burn rail ends at block 9,829,320 (about 15:00 UTC, 10:00 AM EST, on 29 Dec 2026). A door
+that says it is Gamma only (`gamma_only`) is paid in 2.25 Gamma and nothing else: this script never falls back to a
+TAO burn there and refuses `--rail tao` (`tao_burn_rail_retired`) before anything is signed. Fund your hotkey first
+(`scripts/topup_gamma.py`) and start the signer with `--enable-gamma-spends finney`.
+
 Usage:
-  # Terminal 1 (leave running):
-  carbon-miner-signer --wallet <WALLET> --hotkey <HOTKEY_NAME> --enable-fee-burns finney
+  # Terminal 1 (leave running; after the TAO burn rail ends, `--enable-gamma-spends finney` is the flag that pays):
+  carbon-miner-signer --wallet <WALLET> --hotkey <HOTKEY_NAME> --enable-fee-burns finney --enable-gamma-spends finney
 
   # Terminal 2 (check fee/credit status without burning, or submit with confirmation):
   CARBON_CHAIN_NETWORK=finney python3 -B scripts/submit_v3_mainnet.py \
@@ -199,14 +204,18 @@ def _query_fee_preflight(
         raise ds.DirectIntakeRefusal(code, ds._refusal_retry(answer, code))
     live_fee = answer.get("fee") or fee or {}
     gamma = ds._gamma_terms(fee, live_fee, context)
+    # Gamma only: the door's TAO amount is not a price any more (it may be a placeholder), so it is neither used nor shown.
+    gamma_only = ds._gamma_only(fee, live_fee, answer)
     return {
         "fee_required": True,
         "admissible": bool(answer.get("admissible")),
         "fee_status": answer.get("fee_status", "BURN_REQUIRED"),
         "credit_id": answer.get("credit_id"),
         "unspent_extrinsics": list(answer.get("unspent_extrinsics") or []),
-        "amount_rao": int(live_fee.get("amount_rao", 0)),
-        "amount_tao": int(live_fee.get("amount_rao", 0)) / 1e9,
+        "amount_rao": None if gamma_only else int(live_fee.get("amount_rao", 0)),
+        "amount_tao": None if gamma_only else int(live_fee.get("amount_rao", 0)) / 1e9,
+        # Gamma only: the door says the TAO burn rail is retired (its intake facts or this reply).
+        "gamma_only": gamma_only,
         # Dual-Rail: the door's own Gamma offer (both its intake facts and this reply, exactly the pinned terms).
         "gamma_offered": gamma is not None,
         "gamma_rail_status": answer.get("gamma_rail_status"),
@@ -222,6 +231,23 @@ def _plan_rail(rail: str, pf_info: dict, context, hotkey: str, read_facts=None) 
     """Which rail a payment would use now (read only: nothing is signed or sent)."""
     if not pf_info.get("fee_required"):
         return {"rail": None, "reason": "no_fee"}
+    if pf_info.get("gamma_only"):
+        # Gamma only: there is no TAO rail. The plan says "gamma" (what would be paid) or None (it cannot be paid now).
+        if rail == "tao":
+            return {"rail": None, "reason": "tao_burn_rail_retired"}
+        if not pf_info.get("gamma_offered"):
+            return {"rail": None, "reason": "door_does_not_offer_gamma"}
+        if pf_info.get("gamma_rail_status") not in ("AVAILABLE", "UNREAD"):
+            return {"rail": None, "reason": "door_not_accepting_gamma"}
+        from carbon.chain import gamma_poster as gp
+
+        if read_facts is None:
+            read_facts = gp.SdkGammaChain(context).read_facts
+        facts = read_facts(
+            hotkey=hotkey, service=gp.SERVICE_HOTKEY, netuid=gp.GAMMA_NETUID
+        )
+        allowed, reason = gp.gamma_rail_allowed(facts, gp.FEE_GAMMA_UNITS)
+        return {"rail": "gamma" if allowed else None, "reason": reason}
     if rail == "tao":
         return {"rail": "tao", "reason": "forced"}
     if not pf_info.get("gamma_offered"):
@@ -350,7 +376,8 @@ def main(argv: list[str] | None = None) -> int:
         help=(
             "Fee rail: auto (default) pays 2.25 Gamma when the door offers it and your hotkey "
             "can, else the 0.0125 TAO burn; gamma or tao forces one (gamma fails rather than "
-            "falling back)"
+            "falling back). A Gamma-only door (the TAO burn rail ends at block 9,829,320, about "
+            "15:00 UTC on 29 Dec 2026) is paid in Gamma only and refuses --rail tao"
         ),
     )
     ap.add_argument(
@@ -445,6 +472,19 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(
             f"Local contract digest {contract.digest} not in door served_contracts {served_digests}"
         )
+
+    from carbon.development_session.direct_submission import _gamma_only
+
+    if (
+        args.rail == "tao"
+        and not args.preflight_only
+        and _gamma_only(intake_facts.get("fee"))
+    ):
+        # Gamma only: the door has retired the TAO burn rail. Refused before the signer is even contacted, so
+        # nothing is signed, staged or sent.
+        refused = DirectIntakeRefusal("tao_burn_rail_retired")
+        print(format_actionable_box(refused.code, retry=None), file=sys.stderr)
+        raise refused
 
     signer = connect_signer(args.hotkey, socket_path=args.signer_socket)
     bound = networks.BOUND
@@ -577,6 +617,12 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
+    if pf_info.get("fee_required") and pf_info.get("gamma_only") and args.rail == "tao":
+        # Gamma only: the TAO burn rail is retired. Nothing was signed, staged or sent for a payment.
+        refused = DirectIntakeRefusal("tao_burn_rail_retired")
+        print(format_actionable_box(refused.code, retry=None), file=sys.stderr)
+        raise refused
+
     if pf_info.get("fee_required"):
         fstat = pf_info.get("fee_status")
         if fstat == "CREDIT_AVAILABLE" and pf_info.get("credit_id"):
@@ -594,7 +640,21 @@ def main(argv: list[str] | None = None) -> int:
         else:
             amt_tao = pf_info.get("amount_tao", 0.0125)
             amt_rao = pf_info.get("amount_rao", 12_500_000)
-            if plan["rail"] == "gamma":
+            if pf_info.get("gamma_only") and plan["rail"] != "gamma":
+                # Gamma only and it cannot be paid now: stop here, before staging or signing anything.
+                refused = DirectIntakeRefusal(
+                    "gamma_deposit_required"
+                    if plan["reason"] == "deposit_short"
+                    else "gamma_spend_not_available"
+                )
+                print(format_actionable_box(refused.code, retry=None), file=sys.stderr)
+                raise refused
+            if pf_info.get("gamma_only"):
+                what = "2.250000000 Gamma (hotkey-signed spend: no TAO, no gas)"
+                print(
+                    f"[Fee Check] BURN_REQUIRED -> {what} on {args.network} netuid {context.netuid} (authorized via carbon-miner-signer --enable-gamma-spends). The TAO burn rail is retired (Gamma only): no TAO burn is used."
+                )
+            elif plan["rail"] == "gamma":
                 what = "2.250000000 Gamma (hotkey-signed spend: no TAO, no gas)"
                 print(
                     f"[Fee Check] BURN_REQUIRED -> {what} on {args.network} netuid {context.netuid} (authorized via carbon-miner-signer --enable-gamma-spends). If the Gamma spend cannot be sent, the {amt_tao:.4f} TAO burn is used instead."

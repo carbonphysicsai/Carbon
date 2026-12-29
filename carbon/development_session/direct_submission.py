@@ -257,6 +257,17 @@ STALE_BURN_REFUSALS = frozenset(
 )
 #: The miner's choice of fee rail: Gamma when the door offers it and everything allows, else TAO.
 RAILS = ("auto", "gamma", "tao")
+
+
+def _gamma_only(*fees) -> bool:
+    """Gamma only: the TAO burn rail is retired at block 9,829,320 (about 15:00 UTC on 29 Dec 2026). True when any of
+    these documents (the ``fee`` of the door's intake facts, the ``fee`` of its preflight reply, or the preflight
+    reply itself) says so with a literal ``true``; anything else leaves the Dual-Rail behaviour unchanged. A door
+    that says it is paid in Gamma and nothing else: the client never builds a TAO fee poster for it, and refuses
+    ``--rail tao`` (``tao_burn_rail_retired``) before it broadcasts anything."""
+    return any(type(fee) is dict and fee.get("gamma_only") is True for fee in fees)
+
+
 #: Signer answers after which the miner decided, or must retry: never a silent switch to the TAO rail.
 GAMMA_NO_FALLBACK = frozenset(
     {
@@ -372,11 +383,13 @@ def _pay_with_gamma(
     gamma_poster,
     gamma_chain,
     clock,
+    gamma_only=False,
 ):
     """Pay the fee with the Gamma rail, or return None when nothing was sent and the TAO rail is to be used.
 
     Returns the ``(poster, obtained, elapsed)`` of a finished spend. Raises ``DirectIntakeRefusal`` for a spend
     that was or may have been sent (never a silent TAO fallback there), and for ``--rail gamma`` that cannot run.
+    On a Gamma-only door (``gamma_only``) there is no TAO rail to return to: it raises where it would return None.
     """
     from carbon.chain import gamma_poster as gp
     from carbon.chain.external_signer import (
@@ -387,7 +400,10 @@ def _pay_with_gamma(
     from carbon.chain.models import ChainFailure
 
     def unavailable(reason: str):
-        if rail == "gamma":
+        if gamma_only and reason == "deposit_short":
+            # Gamma only and the hotkey's deposit is below one fee: the one thing to do is top it up.
+            raise DirectIntakeRefusal("gamma_deposit_required")
+        if rail == "gamma" or gamma_only:
             raise DirectIntakeRefusal("gamma_spend_not_available")
 
     if pf_answer.get("gamma_rail_status") not in ("AVAILABLE", "UNREAD"):
@@ -439,7 +455,12 @@ def _pay_with_gamma(
     if code in gp.DONE and type(obtained.get("extrinsic_id")) is str:
         return poster, obtained, elapsed
     nothing_sent = code in gp.NOTHING_SENT or obtained.get("nothing_sent") is True
-    if nothing_sent and code not in GAMMA_NO_FALLBACK and rail != "gamma":
+    if (
+        nothing_sent
+        and code not in GAMMA_NO_FALLBACK
+        and rail != "gamma"
+        and not gamma_only
+    ):
         return None
     retry = (
         {"retry_after_s": int(obtained["retry_after_s"])}
@@ -495,6 +516,10 @@ def _preflight_and_resolve_fee(
 
     if fee_extrinsic is not None and fee_credit_id is not None:
         raise DirectIntakeRefusal("fee_fields_invalid")
+
+    # Gamma only: a miner who forces the retired TAO rail is told so now, before anything is signed or sent.
+    if rail == "tao" and _gamma_only(fee_info):
+        raise DirectIntakeRefusal("tao_burn_rail_retired")
 
     pf_attempts = 0
     pf_stale = False
@@ -639,6 +664,11 @@ def _preflight_and_resolve_fee(
     # rail below is the unchanged fallback, used only when nothing was sent.
     if rail not in RAILS:
         raise DirectIntakeRefusal("fee_fields_invalid")
+    # Gamma only (the door says so in its intake facts or in this preflight reply): the TAO rail is retired. No
+    # FeePoster is built below, and a Gamma payment that cannot be made is a refusal, never a TAO burn.
+    gamma_only = _gamma_only(cur_facts.get("fee"), pf_answer.get("fee"), pf_answer)
+    if gamma_only and rail == "tao":
+        raise DirectIntakeRefusal("tao_burn_rail_retired")
     gamma_terms = (
         None
         if rail == "tao"
@@ -659,6 +689,17 @@ def _preflight_and_resolve_fee(
                 0.0,
                 False,
             )
+        if gamma_only and server_unspent:
+            # A TAO burn finalized before the cutoff and not yet spent stays valid (the door keeps honouring it):
+            # it is reused, nothing is signed or paid, so it is never stranded.
+            return (
+                cur_facts,
+                {"fee_extrinsic": server_unspent[0]},
+                server_unspent[0],
+                None,
+                0.0,
+                False,
+            )
         paid = _pay_with_gamma(
             signer=signer,
             context=context,
@@ -669,6 +710,7 @@ def _preflight_and_resolve_fee(
             gamma_poster=gamma_poster,
             gamma_chain=gamma_chain,
             clock=clock,
+            gamma_only=gamma_only,
         )
         if paid is not None:
             g_poster, g_obtained, g_elapsed = paid
@@ -686,7 +728,10 @@ def _preflight_and_resolve_fee(
                 g_elapsed,
                 g_fresh,
             )
-    elif rail == "gamma":
+    elif rail == "gamma" or gamma_only:
+        raise DirectIntakeRefusal("gamma_spend_not_available")
+    if gamma_only:
+        # Gamma only: nothing above paid, and there is no TAO rail to fall back to (no FeePoster is ever built).
         raise DirectIntakeRefusal("gamma_spend_not_available")
 
     poster = fee_poster

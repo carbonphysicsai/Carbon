@@ -729,3 +729,477 @@ def test_a_no_tao_hotkey_pays_in_gamma(tmp_path, monkeypatch):
         tmp_path, monkeypatch, tao=tao, gamma=gamma, chain=FactsChain(nobody), **OFFER
     )
     assert refused is None and submits == ["9600300-7"] and tao.calls == []
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Gamma only: the TAO burn rail is retired at block 9,829,320 (about 15:00 UTC on 29 Dec 2026). A door that says so
+# (``gamma_only`` true in its intake facts or its preflight reply) is paid in Gamma and nothing else.
+# ---------------------------------------------------------------------------------------------------------------
+
+GAMMA_ONLY_OFFER = {
+    "intake_extra": {**GAMMA_FEE, "gamma_only": True},
+    "pf_fee_extra": {**GAMMA_FEE, "gamma_only": True},
+    "pf_extra": {"gamma_rail_status": "AVAILABLE"},
+}
+
+
+def test_gamma_only_door_is_paid_in_gamma_and_never_in_tao(tmp_path, monkeypatch):
+    tao, gamma = TaoPoster(), GammaPosterFake()
+    refused, submits = _run(
+        tmp_path,
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(GOOD_FACTS),
+        **GAMMA_ONLY_OFFER,
+    )
+    assert refused is None and submits == ["9600300-7"]
+    assert tao.calls == [] and len(gamma.calls) == 1
+
+
+@pytest.mark.parametrize(
+    "intake,pf",
+    [
+        ({**GAMMA_FEE, "gamma_only": True}, GAMMA_FEE),  # said in the intake facts only
+        (
+            GAMMA_FEE,
+            {**GAMMA_FEE, "gamma_only": True},
+        ),  # said in the preflight reply only
+    ],
+)
+def test_gamma_only_said_in_either_document_counts(tmp_path, monkeypatch, intake, pf):
+    tao, gamma = TaoPoster(), GammaPosterFake()
+    refused, submits = _run(
+        tmp_path,
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(GOOD_FACTS),
+        intake_extra=intake,
+        pf_fee_extra=pf,
+        pf_extra={"gamma_rail_status": "AVAILABLE"},
+    )
+    assert refused is None and submits == ["9600300-7"] and tao.calls == []
+
+
+@pytest.mark.parametrize("value", ["true", 1, "yes", None, False])
+def test_only_a_literal_true_makes_a_door_gamma_only(tmp_path, monkeypatch, value):
+    tao = TaoPoster()
+    gamma = GammaPosterFake({"code": "gamma_spend_rejected", "nothing_sent": True})
+    refused, submits = _run(
+        tmp_path,
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(GOOD_FACTS),
+        intake_extra={**GAMMA_FEE, "gamma_only": value},
+        pf_fee_extra={**GAMMA_FEE, "gamma_only": value},
+        pf_extra={"gamma_rail_status": "AVAILABLE"},
+    )
+    # Dual-Rail behaviour is unchanged: a Gamma attempt that sent nothing falls back to the TAO burn.
+    assert refused is None and submits == ["9600200-4"] and tao.calls == [12_500_000]
+
+
+@pytest.mark.parametrize("rail", ["auto", "gamma"])
+def test_gamma_only_refuses_a_tao_fallback_after_a_gamma_attempt_that_sent_nothing(
+    tmp_path, monkeypatch, rail
+):
+    tao = TaoPoster()
+    gamma = GammaPosterFake({"code": "gamma_spend_rejected", "nothing_sent": True})
+    refused, submits = _run(
+        tmp_path,
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(GOOD_FACTS),
+        rail=rail,
+        **GAMMA_ONLY_OFFER,
+    )
+    assert refused is not None and refused.code == "gamma_spend_rejected"
+    assert tao.calls == [] and submits == []
+
+
+@pytest.mark.parametrize(
+    "where",
+    ["intake", "preflight", "both"],
+)
+def test_gamma_only_refuses_rail_tao_and_signs_and_sends_no_payment(
+    tmp_path, monkeypatch, where
+):
+    tao, gamma = TaoPoster(), GammaPosterFake()
+    only = {**GAMMA_FEE, "gamma_only": True}
+    refused, submits = _run(
+        tmp_path,
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(GOOD_FACTS),
+        rail="tao",
+        intake_extra=only if where in ("intake", "both") else GAMMA_FEE,
+        pf_fee_extra=only if where in ("preflight", "both") else GAMMA_FEE,
+        pf_extra={"gamma_rail_status": "AVAILABLE"},
+    )
+    assert refused is not None and refused.code == "tao_burn_rail_retired"
+    assert tao.calls == [] and gamma.calls == [] and submits == []
+
+
+def test_gamma_only_with_a_short_deposit_says_gamma_deposit_required(
+    tmp_path, monkeypatch
+):
+    short = GOOD_FACTS.__class__(
+        **{**GOOD_FACTS.__dict__, "deposit_units": 2_249_999_999}
+    )
+    tao, gamma = TaoPoster(), GammaPosterFake()
+    refused, submits = _run(
+        tmp_path,
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(short),
+        **GAMMA_ONLY_OFFER,
+    )
+    assert refused is not None and refused.code == "gamma_deposit_required"
+    assert tao.calls == [] and gamma.calls == [] and submits == []
+
+
+@pytest.mark.parametrize("status", ["OFF", "CHAIN_DISABLED", None])
+def test_gamma_only_with_a_door_that_does_not_accept_gamma_never_means_tao(
+    tmp_path, monkeypatch, status
+):
+    tao, gamma = TaoPoster(), GammaPosterFake()
+    pf_extra = {} if status is None else {"gamma_rail_status": status}
+    refused, submits = _run(
+        tmp_path,
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(GOOD_FACTS),
+        intake_extra={**GAMMA_FEE, "gamma_only": True},
+        pf_fee_extra={**GAMMA_FEE, "gamma_only": True},
+        pf_extra=pf_extra,
+    )
+    assert refused is not None and refused.code == "gamma_spend_not_available"
+    assert tao.calls == [] and gamma.calls == [] and submits == []
+
+
+@pytest.mark.parametrize(
+    "facts",
+    [
+        None,
+        gp.GammaFacts(read_ok=False),
+        GOOD_FACTS.__class__(**{**GOOD_FACTS.__dict__, "enabled": False}),
+        GOOD_FACTS.__class__(**{**GOOD_FACTS.__dict__, "cap_units": 1}),
+    ],
+)
+def test_gamma_only_with_chain_facts_that_do_not_allow_gamma_never_means_tao(
+    tmp_path, monkeypatch, facts
+):
+    tao, gamma = TaoPoster(), GammaPosterFake()
+    refused, submits = _run(
+        tmp_path,
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(facts),
+        **GAMMA_ONLY_OFFER,
+    )
+    assert refused is not None and refused.code == "gamma_spend_not_available"
+    assert tao.calls == [] and gamma.calls == [] and submits == []
+
+
+def test_gamma_only_door_that_does_not_advertise_the_pinned_gamma_terms_never_means_tao(
+    tmp_path, monkeypatch
+):
+    tao, gamma = TaoPoster(), GammaPosterFake()
+    refused, submits = _run(
+        tmp_path,
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(GOOD_FACTS),
+        intake_extra={"gamma_only": True},
+        pf_fee_extra={"gamma_only": True},
+        pf_extra={"gamma_rail_status": "AVAILABLE"},
+    )
+    assert refused is not None and refused.code == "gamma_spend_not_available"
+    assert tao.calls == [] and gamma.calls == [] and submits == []
+
+
+def test_gamma_only_still_uses_a_credit_the_doors_unspent_gamma_and_an_unspent_pre_cutoff_burn(
+    tmp_path, monkeypatch
+):
+    # 1. a retry credit
+    tao, gamma = TaoPoster(), GammaPosterFake()
+    refused, submits = _run(
+        tmp_path / "a",
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(GOOD_FACTS),
+        fee_status="CREDIT_AVAILABLE",
+        credit_id="cr_1",
+        **GAMMA_ONLY_OFFER,
+    )
+    assert refused is None and submits == ["cr_1"]
+    assert tao.calls == [] and gamma.calls == []
+    # 2. the door's own unspent Gamma spend
+    tao, gamma = TaoPoster(), GammaPosterFake()
+    refused, submits = _run(
+        tmp_path / "b",
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(GOOD_FACTS),
+        unspent_gamma=("9600111-3",),
+        **GAMMA_ONLY_OFFER,
+    )
+    assert refused is None and submits == ["9600111-3"]
+    assert tao.calls == [] and gamma.calls == []
+    # 3. a TAO burn finalized before the cutoff and still unspent: reused, nothing new is signed or paid
+    tao, gamma = TaoPoster(), GammaPosterFake()
+    refused, submits = _run(
+        tmp_path / "c",
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(GOOD_FACTS),
+        unspent_tao=("9600100-2",),
+        **GAMMA_ONLY_OFFER,
+    )
+    assert refused is None and submits == ["9600100-2"]
+    assert tao.calls == [] and gamma.calls == []
+
+
+def test_gamma_only_builds_no_fee_poster_for_an_external_signer(tmp_path, monkeypatch):
+    """With no injected posters a Gamma-only door never reaches the FeePoster construction: a TAO poster class that
+    explodes when built is never built."""
+    from carbon.chain import fee_poster as fee_poster_module
+
+    def explode(*_a, **_k):
+        raise AssertionError("a FeePoster was built on a Gamma-only door")
+
+    monkeypatch.setattr(fee_poster_module, "FeePoster", explode)
+    gamma = GammaPosterFake({"code": "gamma_spend_rejected", "nothing_sent": True})
+    refused, submits = _run(
+        tmp_path,
+        monkeypatch,
+        tao=None,
+        gamma=gamma,
+        chain=FactsChain(GOOD_FACTS),
+        **GAMMA_ONLY_OFFER,
+    )
+    assert refused is not None and refused.code == "gamma_spend_rejected"
+    assert submits == []
+
+
+def test_gamma_only_door_may_advertise_a_placeholder_tao_amount_and_the_sunset_block(
+    tmp_path, monkeypatch
+):
+    only = {
+        **GAMMA_FEE,
+        "gamma_only": True,
+        "amount_rao": 1,
+        "tao_burn_sunset_block": 9_829_320,
+    }
+    tao, gamma = TaoPoster(), GammaPosterFake()
+    refused, submits = _run(
+        tmp_path,
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(GOOD_FACTS),
+        intake_extra=only,
+        pf_fee_extra=only,
+        pf_extra={"gamma_rail_status": "AVAILABLE"},
+    )
+    assert refused is None and submits == ["9600300-7"]
+    assert tao.calls == [] and len(gamma.calls) == 1
+
+
+def test_an_armed_sunset_block_alone_changes_nothing_before_the_cutoff(
+    tmp_path, monkeypatch
+):
+    armed = {**GAMMA_FEE, "tao_burn_sunset_block": 9_829_320}
+    tao, gamma = TaoPoster(), GammaPosterFake()
+    refused, submits = _run(
+        tmp_path,
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(GOOD_FACTS),
+        rail="tao",
+        intake_extra=armed,
+        pf_fee_extra=armed,
+        pf_extra={"gamma_rail_status": "AVAILABLE"},
+    )
+    # Dual-Rail is unchanged until the door says gamma_only: --rail tao still pays the TAO burn.
+    assert refused is None and submits == ["9600200-4"] and tao.calls == [12_500_000]
+    assert gamma.calls == []
+
+
+# Tolerance: the door sends ``gamma_only`` inside ``fee``, but the client also accepts a literal
+# ``true`` at the top level of the preflight reply; either place counts, nothing else does.
+REPLY_GAMMA_ONLY = {
+    "intake_extra": {**GAMMA_FEE, "tao_burn_sunset_block": 9_829_320},
+    "pf_fee_extra": {**GAMMA_FEE, "tao_burn_sunset_block": 9_829_320},
+    "pf_extra": {"gamma_rail_status": "AVAILABLE", "gamma_only": True},
+}
+
+
+def test_gamma_only_at_the_top_of_the_preflight_reply_is_paid_in_gamma(
+    tmp_path, monkeypatch
+):
+    tao, gamma = TaoPoster(), GammaPosterFake()
+    refused, submits = _run(
+        tmp_path,
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(GOOD_FACTS),
+        **REPLY_GAMMA_ONLY,
+    )
+    assert refused is None and submits == ["9600300-7"]
+    assert tao.calls == [] and len(gamma.calls) == 1
+
+
+def test_gamma_only_at_the_top_of_the_preflight_reply_refuses_rail_tao(
+    tmp_path, monkeypatch
+):
+    tao, gamma = TaoPoster(), GammaPosterFake()
+    refused, submits = _run(
+        tmp_path,
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(GOOD_FACTS),
+        rail="tao",
+        **REPLY_GAMMA_ONLY,
+    )
+    assert refused is not None and refused.code == "tao_burn_rail_retired"
+    assert tao.calls == [] and gamma.calls == [] and submits == []
+
+
+def test_gamma_only_at_the_top_of_the_preflight_reply_never_falls_back_to_tao(
+    tmp_path, monkeypatch
+):
+    tao = TaoPoster()
+    gamma = GammaPosterFake({"code": "gamma_spend_rejected", "nothing_sent": True})
+    refused, submits = _run(
+        tmp_path,
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(GOOD_FACTS),
+        **REPLY_GAMMA_ONLY,
+    )
+    assert refused is not None and refused.code == "gamma_spend_rejected"
+    assert tao.calls == [] and submits == []
+
+
+def test_gamma_only_at_the_top_of_the_preflight_reply_reuses_an_unspent_tao_burn(
+    tmp_path, monkeypatch
+):
+    tao, gamma = TaoPoster(), GammaPosterFake()
+    refused, submits = _run(
+        tmp_path,
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(GOOD_FACTS),
+        unspent_tao=("9600100-2",),
+        **REPLY_GAMMA_ONLY,
+    )
+    assert refused is None and submits == ["9600100-2"]
+    assert tao.calls == [] and gamma.calls == []
+
+
+@pytest.mark.parametrize("value", ["true", 1, None, False])
+def test_only_a_literal_true_at_the_top_of_the_reply_counts(
+    tmp_path, monkeypatch, value
+):
+    tao = TaoPoster()
+    gamma = GammaPosterFake({"code": "gamma_spend_rejected", "nothing_sent": True})
+    refused, submits = _run(
+        tmp_path,
+        monkeypatch,
+        tao=tao,
+        gamma=gamma,
+        chain=FactsChain(GOOD_FACTS),
+        intake_extra=GAMMA_FEE,
+        pf_fee_extra=GAMMA_FEE,
+        pf_extra={"gamma_rail_status": "AVAILABLE", "gamma_only": value},
+    )
+    assert refused is None and submits == ["9600200-4"] and tao.calls == [12_500_000]
+
+
+def _intake_facts_for(contract, ctx):
+    return {
+        "schema": client.PUBLIC_SCHEMA,
+        "network": ctx.network,
+        "genesis": ctx.genesis_hash,
+        "netuid": ctx.netuid,
+        "challenge": {"id": "synthetic-linear-field-2d", "version": "1.3"},
+        "receiver": RECEIVER,
+        "snapshot": {"id": "snap-1"},
+        "discovery_path": client.INFO_PATH,
+        "path": client.SUBMIT_PATH,
+        "tools": [client.SUBMIT_TOOL, client.STATUS_TOOL],
+        "served_contracts": [{"level": 0, "digest": contract.digest}],
+        "fee": {
+            "policy_version": "tao-burn-v1",
+            "amount_rao": 12_500_000,
+            "netuid": 116,
+            "challenge_id": "synthetic-linear-field-2d",
+            "receiver": RECEIVER,
+            "min_block": 9_600_000,
+            "remark_version": "carbon.fee.v2",
+            "preflight_tool": "construction_preflight",
+            "tao_burn_sunset_block": 9_829_320,
+            **GAMMA_FEE,
+        },
+        "score_pack": None,
+        "qualification": False,
+        "reward": False,
+    }
+
+
+@pytest.mark.parametrize(
+    "status,code",
+    [
+        (402, "gamma_deposit_required"),
+    ],
+)
+def test_the_doors_gamma_only_preflight_refusals_reach_the_miner_by_code(
+    tmp_path, monkeypatch, status, code
+):
+    """The door answers these non-200 with ``refused`` = the code: the client stops with that code, pays nothing."""
+    contract, ctx, recipe = _env(monkeypatch)
+    facts = _intake_facts_for(contract, ctx)
+    tao, gamma = TaoPoster(), GammaPosterFake()
+    sent = []
+
+    def send(_url, body, _hdrs):
+        sent.append(json.loads(body)["tool"])
+        return status, {"refused": code, "fee": facts["fee"], "retry_after_s": 60}
+
+    (tmp_path / "camp").mkdir(parents=True, exist_ok=True)
+    with pytest.raises(client.DirectIntakeRefusal) as refused:
+        client.submit_and_wait(
+            "http://127.0.0.1:9080",
+            "signer",
+            root=tmp_path / "camp",
+            epoch=1,
+            recipe=recipe,
+            contract_digest=contract.digest,
+            receiver=RECEIVER,
+            context=ctx,
+            read=lambda _u: facts,
+            send=send,
+            fee_poster=tao,
+            gamma_poster=gamma,
+            gamma_chain=FactsChain(GOOD_FACTS),
+            wait_s=0,
+        )
+    assert refused.value.code == code
+    assert sent == ["construction_preflight"]
+    assert tao.calls == [] and gamma.calls == []

@@ -60,6 +60,9 @@ CLIENT = (
     "fee_preflight_unavailable",
     "fee_preflight_reply_invalid",
     "fee_not_required_by_door",
+    # Gamma only (the TAO burn rail ends at block 9,829,320): refused by the client before it signs or sends a payment.
+    "tao_burn_rail_retired",
+    "gamma_deposit_required",
 )
 #: The miner's signer refusing a submission burn: closed code -> the signer's refusal name.
 SIGNER = {
