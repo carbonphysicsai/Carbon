@@ -12,7 +12,7 @@ This guide gets you from a clean machine to your first graded model.
 
 > **You need a machine with 32 GB of memory.** With less, the installer stops at step 1 and says so ("This machine has X GiB of memory. Carbon needs 32 GB to install and practise; with less, the install fails partway. Use a machine with 32 GB or more."). An expert can go on anyway with `--allow-low-memory`; the install may fail partway.
 
-> **SN116 Mainnet `Carbon-JAX v3.2` Starter Kits (12 active challenges · weights re-set daily, see [`WEIGHTS_20261226.md`](WEIGHTS_20261226.md) · `100` tries/day · `2.25 Gamma` or `0.0125 TAO` fee · `1` in-flight per hotkey):** All twelve active mainnet challenges — **`high-speed-centrifugal-refrigerant-impeller 1.0`**, **`sintered-ag-sic-die-attach-delamination 1.0`**, **`dripless-quick-disconnect-poppet-cavitation 1.0`**, **`thermo-elastic-wafer-chuck-and-laser-optics 1.0`**, **`bolted-flange-contact-fretting-mechanics 1.0`**, **`package-warpage-tim-mechanics 1.1`**, **`evtol-dclink-film-capacitor-ripple-thermal 1.1`**, **`cycloidal-gear-tooth-elastohydrodynamic-contact 1.0`**, **`two-phase-vapor-chamber-wick-spreader 1.0`**, **`two-phase-microchannel-boiling-coldplate 1.0`**, **`rack-cdu-manifold-uqd-maldistribution 1.2`**, and **`cross-roller-bearing-tilt-contact 1.2`** — are in **[`kits/README.md`](../kits/README.md)** with full tensor contracts and local `preflight` commands in **[`SN116_CARBON_JAX_V3_UPGRADE.md`](../SN116_CARBON_JAX_V3_UPGRADE.md)** and the 273-code troubleshooting catalog in **[`REFUSAL_CODES_V3.md`](../REFUSAL_CODES_V3.md)**. When a new version of the same challenge replaces an old one, the old version's last payable King may keep earning under the `Handover` rule below until the new version's first King clears `0.050`. When a different challenge replaces a closed one, nothing carries over.
+> **SN116 Mainnet `Carbon-JAX v3.2` Starter Kits (12 active challenges · weights re-set daily, see [`WEIGHTS_20261226.md`](WEIGHTS_20261226.md) · `100` tries/day · `2.25 Gamma` fee (the `0.0125 TAO` burn rail ends at block 9,829,320, about 15:00 UTC on 29 Dec 2026) · `1` in-flight per hotkey):** All twelve active mainnet challenges — **`high-speed-centrifugal-refrigerant-impeller 1.0`**, **`sintered-ag-sic-die-attach-delamination 1.0`**, **`dripless-quick-disconnect-poppet-cavitation 1.0`**, **`thermo-elastic-wafer-chuck-and-laser-optics 1.0`**, **`bolted-flange-contact-fretting-mechanics 1.0`**, **`package-warpage-tim-mechanics 1.1`**, **`evtol-dclink-film-capacitor-ripple-thermal 1.1`**, **`cycloidal-gear-tooth-elastohydrodynamic-contact 1.0`**, **`two-phase-vapor-chamber-wick-spreader 1.0`**, **`two-phase-microchannel-boiling-coldplate 1.0`**, **`rack-cdu-manifold-uqd-maldistribution 1.2`**, and **`cross-roller-bearing-tilt-contact 1.2`** — are in **[`kits/README.md`](../kits/README.md)** with full tensor contracts and local `preflight` commands in **[`SN116_CARBON_JAX_V3_UPGRADE.md`](../SN116_CARBON_JAX_V3_UPGRADE.md)** and the 275-code troubleshooting catalog in **[`REFUSAL_CODES_V3.md`](../REFUSAL_CODES_V3.md)**. When a new version of the same challenge replaces an old one, the old version's last payable King may keep earning under the `Handover` rule below until the new version's first King clears `0.050`. When a different challenge replaces a closed one, nothing carries over.
 
 > **Known limit of the starters for Sintered-Ag SiC Die-Attach 1.0, Thermo-Elastic Wafer Chuck 1.0 and Two-Phase Vapor Chamber 1.0.**
 > `log_sigma` must be in the output's own physical units. These three starters leave out the size of each output, so their error estimate is far too small, and preflight prints `Trust is OVERCONFIDENT`. A starter submitted unchanged may fail the self-trust conditions.
@@ -141,10 +141,12 @@ Your signer signs your submissions with your hotkey. Keys stay in your wallet. I
 
 Leave it running. On the test network (subnet 567), pass `--enable-fee-burns testnet` instead of `finney`. When a Challenge version requires an official submission burn, each paid submission burns 0.0125 TAO. The signer enforces a per-submission cap (`--max-single-fee-tao`, default `0.025` TAO, which is also the most it can be set to) and asks you to confirm each burn in its terminal unless you set a rolling 24-hour budget (`--max-daily-fee-tao <TAO>`) for unattended agent runs. Your own withdrawal of a submission, and a duplicate submission, use up its fee. When a submission fails on Carbon's side, you get a retry credit for it, never also a free re-run. Local burn state and unspent burn receipts are stored in `~/.carbon/fee-burns` (`python -m carbon.chain.fee_poster status` inspects them, and `python -m carbon.chain.fee_poster clear` resets an expired record after you verify on-chain).
 
-**How a submission is paid.** Each paid submission costs one of two things, and your submit command picks for you:
+> **Notice, 29 Dec 2026 (UTC): the 0.0125 TAO burn rail ends at block 9,829,320, about 15:00 UTC (10:00 AM EST) on 29 Dec 2026. From that block SN116 is Gamma only: 2.25 Gamma per submission.** Before then, top up your miner hotkey with `scripts/topup_gamma.py` (steps under **Getting Gamma** below) and start your signer with `--enable-gamma-spends finney` (the command below). After the block, `--rail tao` is refused (`tao_burn_rail_retired`) before anything is signed, and a hotkey with less than 2.25 Gamma is refused (`gamma_deposit_required`) before any payment, so no TAO is burned. A TAO burn finalized at or before that block and not yet spent still pays for one submission.
+
+**How a submission is paid.** Each paid submission costs one of two things until block 9,829,320, and your submit command picks for you (after it, only the Gamma rail below exists):
 
 - **2.25 Gamma** (used first when the door offers it and your hotkey holds enough Gamma on subnet 116): the signer signs one `spend_gamma` from your hotkey. It costs no TAO and no transaction fee. The spend is read back from the finalized chain before the door accepts it.
-- **0.0125 TAO** burn (the rail described above, unchanged): used when you hold no Gamma, or when the door does not offer Gamma. The burn cap, the daily budget and the confirmation prompt above apply to it as before.
+- **0.0125 TAO** burn (the rail described above, unchanged until block 9,829,320): used when you hold no Gamma, or when the door does not offer Gamma. The burn cap, the daily budget and the confirmation prompt above apply to it as before. **This rail ends at block 9,829,320 (about 15:00 UTC on 29 Dec 2026).**
 
 To let the signer sign Gamma spends, start it with Gamma enabled as well (Gamma spends work on mainnet only, so there is no testnet form):
 
@@ -161,6 +163,12 @@ Without `--max-daily-gamma <GAMMA>` the signer asks you to confirm each Gamma sp
 
 ```bash
 python3 scripts/topup_gamma.py --hotkey-address <your hotkey address> --from-tao <TAO> --min-gamma-out <GAMMA>
+```
+
+**Check your Gamma deposit (read-only).** This reads the chain only: no wallet, no key, nothing is signed or sent. It prints the Gamma held at your miner hotkey (in Gamma), the deposit's daily spend cap if it has one, and how many 2.25 Gamma submissions it covers:
+
+```bash
+python3 scripts/show_gamma_deposit.py --hotkey-address <your hotkey address>
 ```
 
 ## 3. Open the Control Center

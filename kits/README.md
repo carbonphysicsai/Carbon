@@ -1,6 +1,8 @@
 # SN116 Mainnet `Carbon-JAX v3.2` Starter Kits (12 Live Challenges · Weights Re-set Daily)
 
-All twelve active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run on **`Carbon-JAX v3.2`** (`carbon.jax-v3.state.v1`, `trainer: "jax_v3"`). Challenge weights are re-set daily and published on [`docs/WEIGHTS_20261226.md`](../docs/WEIGHTS_20261226.md) (`100` graded tries/day, `2.25 Gamma` or `0.0125 TAO` submission fee, `1` in-flight submission per hotkey) under the unchanged SN116 4-rung waterfall & decay mechanism.
+All twelve active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run on **`Carbon-JAX v3.2`** (`carbon.jax-v3.state.v1`, `trainer: "jax_v3"`). Challenge weights are re-set daily and published on [`docs/WEIGHTS_20261226.md`](../docs/WEIGHTS_20261226.md) (`100` graded tries/day, `2.25 Gamma` submission fee, `1` in-flight submission per hotkey) under the unchanged SN116 4-rung waterfall & decay mechanism.
+
+> **Notice, 29 Dec 2026 (UTC):** the `0.0125 TAO` burn rail ends at block 9,829,320, about 15:00 UTC (10:00 AM EST) on 29 Dec 2026. From then SN116 is Gamma only: `2.25 Gamma` per submission. Before then, top up your miner hotkey with `scripts/topup_gamma.py` and start `carbon-miner-signer` with `--enable-gamma-spends finney` (steps in [`docs/MINING.md`](../docs/MINING.md)).
 
 ## 1. Active Mainnet Starter Kits & Endpoints
 
@@ -21,7 +23,7 @@ All twelve active Bittensor Subnet 116 (`finney`, `netuid 116`) challenges run o
 
 - **Live Leaderboard & Feeds:** `https://dashboard.carbonphysics.ai`
 - **Full Migration Cookbook & Tensor Contracts:** [`../SN116_CARBON_JAX_V3_UPGRADE.md`](../SN116_CARBON_JAX_V3_UPGRADE.md)
-- **273-Code Actionable Refusal & Gate Failure Guide (`cli explain-refusal <CODE>`):** [`../REFUSAL_CODES_V3.md`](../REFUSAL_CODES_V3.md)
+- **275-Code Actionable Refusal & Gate Failure Guide (`cli explain-refusal <CODE>`):** [`../REFUSAL_CODES_V3.md`](../REFUSAL_CODES_V3.md)
 
 ---
 
@@ -87,4 +89,4 @@ CARBON_CHAIN_NETWORK=finney PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/submit_
   --kit kits/flange-template-1.0
 ```
 
-> **Note:** Build or static-contract refusals on the validator are marked **`RELEASED`** (they do **not** consume your `100`/day exam cap and credit your fee (`2.25 Gamma` or `0.0125 TAO`) for your next amended submit). Always verify `preflight` passes (`PASS errors=[]`) locally before submitting.
+> **Note:** Build or static-contract refusals on the validator are marked **`RELEASED`** (they do **not** consume your `100`/day exam cap and credit your fee (`2.25 Gamma`, or a `0.0125 TAO` burn made at or before block 9,829,320) for your next amended submit). Always verify `preflight` passes (`PASS errors=[]`) locally before submitting.
